@@ -3,10 +3,10 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=6';
-import { makeStore } from './store.js?v=6';
-import { placesAround } from './places.js?v=6';
-import { photoFor } from './photos.js?v=6';
+} from './rules.js?v=7';
+import { makeStore } from './store.js?v=7';
+import { placesAround } from './places.js?v=7';
+import { photoFor } from './photos.js?v=7';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

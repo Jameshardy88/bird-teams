@@ -1,15 +1,16 @@
 // Outposts on the map: real places from OpenStreetMap, plus generated spots where real ones are thin.
-import { distance, hash, seeded } from './rules.js?v=6';
+import { distance, hash, seeded } from './rules.js?v=7';
 
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
 const RADIUS = 2500;      // metres around the player to look
 const GRID = 0.0055;      // about 600 m grid cells for generated spots
 
-// Wood and grain are common, stone a little rarer, diamonds quite rare (about 1 real place in 30).
+// Real places: parks are wood, churches and memorials are stone, the rest grain; about 1 in 30 is diamonds.
+// Wild spots: stone is a little rarer than wood or grain, diamonds much rarer (see wildRes).
 function kindOf(tags, id) {
   if (hash('diamond' + id) % 30 === 0) return 'diamonds';
   if (tags.leisure === 'park' || tags.leisure === 'garden' || tags.landuse === 'forest' || tags.natural === 'wood') return 'wood';
-  if (tags.amenity === 'place_of_worship' || tags.historic) return hash('stone' + id) % 3 === 0 ? 'grain' : 'stone';
+  if (tags.amenity === 'place_of_worship' || tags.historic) return 'stone';
   return 'grain';
 }
 function labelOf(tags) {
@@ -24,7 +25,7 @@ function labelOf(tags) {
 }
 
 async function fetchReal(lat, lng) {
-  const key = `bt-osm3-${lat.toFixed(2)},${lng.toFixed(2)}`;
+  const key = `bt-osm4-${lat.toFixed(2)},${lng.toFixed(2)}`;
   try {
     const cached = JSON.parse(localStorage.getItem(key));
     if (cached && Date.now() - cached.at < 7 * 864e5) return cached.list;
