@@ -3,13 +3,13 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=32';
-import { makeStore } from './store.js?v=32';
-import { placesAround } from './places.js?v=32';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=32';
-import { photoFor } from './photos.js?v=32';
-import { GameMap } from './gamemap.js?v=32';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=32';
+} from './rules.js?v=33';
+import { makeStore } from './store.js?v=33';
+import { placesAround } from './places.js?v=33';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=33';
+import { photoFor } from './photos.js?v=33';
+import { GameMap } from './gamemap.js?v=33';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=33';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -913,7 +913,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 32;
+const APP_VERSION = 33;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

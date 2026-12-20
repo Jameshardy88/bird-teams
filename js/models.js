@@ -1,8 +1,8 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=32';
-import { buildHouses } from './houses.js?v=32';
+import { EMBLEM } from './art.js?v=33';
+import { buildHouses } from './houses.js?v=33';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -574,7 +574,7 @@ const PROP = {
   rock: new THREE.DodecahedronGeometry(1, 0),
 };
 const LAMP_MAT = new THREE.MeshLambertMaterial({ color: '#fff3c4', emissive: '#ffd36b', emissiveIntensity: 0.55 });
-const PUDDLE_MAT = new THREE.MeshLambertMaterial({ color: '#9fc0de', emissive: '#bcd6ee', emissiveIntensity: 0.55, transparent: true, opacity: 0, depthWrite: false });
+const PUDDLE_MAT = new THREE.MeshLambertMaterial({ color: '#7d97ad', emissive: '#9fb4c8', emissiveIntensity: 0.2, transparent: true, opacity: 0, depthWrite: false });
 const RIPPLE_MAT = new THREE.MeshBasicMaterial({ color: '#dfeaf4', transparent: true, opacity: 0, depthWrite: false });
 const PUDDLE = { disc: new THREE.CircleGeometry(1, 18).rotateX(-Math.PI / 2), ring: new THREE.RingGeometry(0.82, 1, 20).rotateX(-Math.PI / 2) };
 const SNOW = new THREE.Color('#f2f6fa');
@@ -639,7 +639,7 @@ export class World3D {
   // Rain: puddles show, with little ripples while it's still raining. Snow: white roofs and trees.
   setWeather({ wet, snow, raining }) {
     this.wet = wet; this.raining = raining;
-    PUDDLE_MAT.opacity = 0.9 * wet; RIPPLE_MAT.opacity = raining ? 0.55 : 0;
+    PUDDLE_MAT.opacity = 0.75 * wet; RIPPLE_MAT.opacity = raining ? 0.35 : 0;
     if (this.puddleMeshes) for (const m of this.puddleMeshes) m.visible = wet > 0.02;
     if (Math.abs((this.snow ?? -1) - snow) > 0.01) { this.snow = snow; this.applySnow(); }
   }
