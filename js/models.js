@@ -1,8 +1,8 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=24';
-import { buildHouses } from './houses.js?v=24';
+import { EMBLEM } from './art.js?v=25';
+import { buildHouses } from './houses.js?v=25';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -517,6 +517,8 @@ const PROP = {
   bloom: new THREE.IcosahedronGeometry(0.4, 0),
   rock: new THREE.DodecahedronGeometry(1, 0),
 };
+const CRIT = { ball: new THREE.SphereGeometry(1, 10, 7), box: new THREE.BoxGeometry(1, 1, 1) };
+function hash1(n) { let h = Math.imul(n ^ 0x5bd1e995, 2654435761); h ^= h >>> 15; return (h >>> 0) / 4294967296; }
 const BLOOMS = ['#f9a8d4', '#fde047', '#ffffff', '#f87171', '#c4b5fd', '#fb923c'].map((c) => new THREE.Color(c));
 const LEAVES = ['#4f9a3f', '#5fae4a', '#6dbb55', '#3f8a3a', '#7cc35e'].map((c) => new THREE.Color(c));
 
@@ -551,7 +553,7 @@ export class World3D {
         const t = self.clock.getElapsedTime();
         WIND.value = t;
         for (const it of self.items) it.frame(px, t);
-        self.swayFoliage(t);
+        self.swayFoliage(t); self.moveCritters(t);
         self.renderer.resetState();
         self.renderer.render(self.scene, self.camera);
         self.map.triggerRepaint();
@@ -594,6 +596,53 @@ export class World3D {
     });
     crowns.instanceColor.needsUpdate = true;
     this.sway = { crowns, sway };
+  }
+  // Ducks paddling on water and pigeons pecking in parks. Each part is one instanced mesh, moved every frame.
+  setCritters(ducks, pigeons) {
+    for (const m of this.critterMeshes || []) { this.scene.remove(m); m.dispose?.(); }
+    this.critterMeshes = []; this.critters = null;
+    if (!ducks.length && !pigeons.length) return;
+    const mk = (geom, color, n) => {
+      const m = new THREE.InstancedMesh(geom, new THREE.MeshLambertMaterial({ color, flatShading: true }), Math.max(1, n));
+      m.count = n; m.frustumCulled = false; this.scene.add(m); this.critterMeshes.push(m); return m;
+    };
+    const d = ducks.map((p) => { const [x, z] = this.local(p.lat, p.lng); return { x, z, r: p.r, white: p.r > 0.7 }; });
+    const g = pigeons.map((p) => { const [x, z] = this.local(p.lat, p.lng); return { x, z, r: p.r }; });
+    const parts = {
+      dBody: mk(CRIT.ball, '#ffffff', d.length), dHead: mk(CRIT.ball, '#ffffff', d.length), dBeak: mk(CRIT.box, '#f59e0b', d.length),
+      pBody: mk(CRIT.ball, '#8b96a3', g.length), pHead: mk(CRIT.ball, '#5f6b78', g.length), pBeak: mk(CRIT.box, '#2b2f36', g.length), pWing: mk(CRIT.ball, '#a7b1bc', g.length),
+    };
+    const brown = new THREE.Color('#8a6a4a'), green = new THREE.Color('#2f7a3a'), white = new THREE.Color('#f6f1e6');
+    d.forEach((k, i) => { parts.dBody.setColorAt(i, k.white ? white : brown); parts.dHead.setColorAt(i, k.white ? white : green); });
+    for (const m of [parts.dBody, parts.dHead]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    this.critters = { d, g, parts };
+  }
+  moveCritters(t) {
+    const c = this.critters; if (!c) return;
+    const B = new THREE.Matrix4(), L = new THREE.Matrix4(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), I = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    const put = (mesh, i, x, y, z, sx, sy, sz) => { L.compose(v.set(x, y, z), I, sc.set(sx, sy, sz)); M.multiplyMatrices(B, L); mesh.setMatrixAt(i, M); };
+    c.d.forEach((k, i) => {
+      // paddle slowly round a small circle, bobbing on the water
+      const sp = 0.05 + k.r * 0.05, a = t * sp * (k.r > 0.5 ? 1 : -1) + k.r * 40, rad = 1 + k.r * 2;
+      const dir = k.r > 0.5 ? 1 : -1, x = k.x + Math.cos(a) * rad, z = k.z + Math.sin(a) * rad, yaw = Math.atan2(-dir * Math.sin(a), dir * Math.cos(a));
+      B.compose(v.set(x, Math.sin(t * 2 + k.r * 9) * 0.06, z), q.setFromAxisAngle(up, yaw), sc.setScalar(3));
+      put(c.parts.dBody, i, 0, 0.3, 0, 0.55, 0.38, 0.85);
+      const nod = Math.max(0, Math.sin(t * 0.7 + k.r * 20)) ** 8 * 0.25;
+      put(c.parts.dHead, i, 0, 0.78 - nod, 0.62 + nod * 0.4, 0.3, 0.3, 0.32);
+      put(c.parts.dBeak, i, 0, 0.72 - nod, 0.98 + nod * 0.4, 0.2, 0.08, 0.3);
+    });
+    c.g.forEach((k, i) => {
+      // peck at the ground, now and then turn and hop
+      const turn = Math.floor(t / (3 + k.r * 3) + k.r * 10), yaw = hash1(turn * 31 + i) * Math.PI * 2;
+      const hopT = (t / (3 + k.r * 3) + k.r * 10) % 1, hop = hopT < 0.12 ? Math.sin((hopT / 0.12) * Math.PI) * 0.35 : 0;
+      B.compose(v.set(k.x, hop, k.z), q.setFromAxisAngle(up, yaw), sc.setScalar(2.3));
+      const peck = Math.max(0, Math.sin(t * 5 + k.r * 30)) ** 3;
+      put(c.parts.pBody, i, 0, 0.42, 0, 0.34, 0.32, 0.55);
+      put(c.parts.pWing, i, 0, 0.5, -0.05, 0.36, 0.22, 0.42);
+      put(c.parts.pHead, i, 0, 0.78 - peck * 0.48, 0.38 + peck * 0.2, 0.19, 0.19, 0.2);
+      put(c.parts.pBeak, i, 0, 0.74 - peck * 0.5, 0.58 + peck * 0.22, 0.07, 0.06, 0.16);
+    });
+    for (const m of Object.values(c.parts)) m.instanceMatrix.needsUpdate = true;
   }
   // Small scenery that doesn't move: street lamps, flower patches and rocks.
   setProps(pts) {

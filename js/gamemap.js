@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=24';
+import { World3D, REF_ZOOM } from './models.js?v=25';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 const C = {
@@ -187,7 +187,7 @@ export class GameMap {
   }
   scatter() {
     const z = this.map.getZoom();
-    if (z < 14.5) { this.world.setFoliage([]); this.world.setBuildings([]); return; }
+    if (z < 14.5) { this.world.setFoliage([]); this.world.setBuildings([]); this.world.setCritters([], []); return; }
     const cl = this.clearings || [];
     const inClearing = (x, y, pad = 4) => cl.some((c) => metresBetween(c.lng, c.lat, x, y) < c.r + pad);
     const bounds = this.map.getBounds();
@@ -242,7 +242,7 @@ export class GameMap {
 
     // Trees, bushes, flowers and rocks in parks, woods and gardens.
     const STEP = 14; // metres between possible plant spots
-    const seen = new Set(), out = [];
+    const seen = new Set(), out = [], pigeons = [];
     const DENSITY = { wood: 0.55, forest: 0.55, park: 0.22, grass: 0.13, residential: 0.06, cemetery: 0.18, university: 0.08, school: 0.08 };
     const feats = ['park', 'landcover', 'landuse'].flatMap((l) => this.map.querySourceFeatures('omt', { sourceLayer: l }).map((f) => ({ f, l })));
     for (const { f, l } of feats) {
@@ -260,6 +260,14 @@ export class GameMap {
           const h = hash2(gx, gy);
           const garden = cls === 'park' || cls === 'grass' || cls === 'residential' || cls === 'cemetery';
           const flower = garden && hash2(gx * 17, gy * 3) < 0.07, rock = (cls === 'park' || cls === 'wood' || cls === 'forest') && hash2(gx * 23, gy * 29) < 0.025;
+          const flock = garden && pigeons.length < 150 && hash2(gx * 41, gy * 43) < 0.025;
+          if (flock) {
+            const plng = (gx + 0.5) * dLng, plat = (gy + 0.5) * dLat;
+            if (inPoly(plng, plat, poly) && !blocked(plng, plat, 6)) {
+              const n = 3 + Math.floor(hash2(gx * 3, gy * 7) * 3);
+              for (let j = 0; j < n; j++) pigeons.push({ lat: plat + ((hash2(gx + j, gy * 5) - 0.5) * 5) / 111320, lng: plng + ((hash2(gx * 9, gy + j) - 0.5) * 5) / KX, r: hash2(gx * 11 + j, gy) });
+            }
+          }
           if (h > dens && !flower && !rock) continue;
           const lng = (gx + hash2(gy, gx * 3)) * dLng, lat = (gy + hash2(gx * 7, gy)) * dLat;
           if (!inPoly(lng, lat, poly) || blocked(lng, lat, 4)) continue;
@@ -297,6 +305,25 @@ export class GameMap {
       }
     }
     this.world.setFoliage(out);
+
+    // Ducks paddling on ponds, lakes and rivers (only where there's room for their little circle).
+    const ducks = [];
+    const DSTEP = 22;
+    for (const [x0, y0, x1, y1, poly] of water) {
+      const a0 = Math.max(x0, bw), b0 = Math.max(y0, bs), a1 = Math.min(x1, be), b1 = Math.min(y1, bn);
+      if (a0 > a1 || b0 > b1 || ducks.length > 80) continue;
+      const dLat = DSTEP / 110540, dLng = DSTEP / KX;
+      for (let gy = Math.floor(b0 / dLat); gy <= b1 / dLat; gy++) for (let gx = Math.floor(a0 / dLng); gx <= a1 / dLng; gx++) {
+        if (hash2(gx * 19, gy * 37) > 0.45) continue;
+        const lng = (gx + hash2(gy, gx * 5)) * dLng, lat = (gy + hash2(gx * 3, gy)) * dLat;
+        const room = [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].every(([dx, dy]) => inPoly(lng + dx / KX, lat + dy / 110540, poly));
+        if (!room || inClearing(lng, lat, 4)) continue;
+        // a pair or a little family
+        const n = 1 + Math.floor(hash2(gx * 5, gy * 3) * 3);
+        for (let j = 0; j < n; j++) ducks.push({ lat: lat + (j * 1.6) / 110540, lng: lng + (j * 1.1) / KX, r: hash2(gx * 7 + j, gy * 13) });
+      }
+    }
+    this.world.setCritters(ducks, pigeons);
   }
   on(type, cb) {
     if (type === 'click') this.map.on('click', (e) => cb({ latlng: { lat: e.lngLat.lat, lng: e.lngLat.lng } }));
