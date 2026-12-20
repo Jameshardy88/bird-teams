@@ -265,3 +265,24 @@ figure.photo { margin-top: -22px; }
 .nest-row .nest-name { flex: 1; min-width: 0; font: 800 15px Nunito, sans-serif; padding: 10px 12px; border-radius: 12px; border: 2px solid #d6c4a3; background: #fff; color: inherit; }
 .nest-row .nest-name:focus { outline: none; border-color: #e0a93a; }
 .chip-main { font: 900 12px Nunito, sans-serif; background: #5a9e3a; color: #fff; padding: 4px 10px; border-radius: 999px; }
+
+/* Several nests */
+.nest-tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; padding-bottom: 2px; }
+.nest-tabs button { flex: none; display: flex; flex-direction: column; align-items: flex-start; font: 900 14px Nunito, sans-serif; padding: 6px 12px; border-radius: 12px; border: 2px solid #d6c4a3; background: #fff; color: inherit; }
+.nest-tabs button small { font-size: 11px; color: var(--soft); font-weight: 700; }
+.nest-tabs button.on { border-color: #e0a93a; background: #fff4d6; }
+.fly-from { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.fly-from span { font-weight: 900; }
+.fly-from select { flex: 1; min-width: 0; font: 800 14px Nunito, sans-serif; padding: 8px 10px; border-radius: 12px; border: 2px solid #d6c4a3; background: #fff; color: inherit; }
+.nest-birds { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 14px; padding: 8px 12px; margin: 6px 0; box-shadow: 0 2px 6px rgba(0,0,0,.07); }
+.nest-birds > span { flex: 1; display: flex; flex-direction: column; }
+.nest-birds small { color: var(--soft); font-weight: 700; font-size: 12px; }
+
+/* Income per hour */
+.income { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.income span { display: flex; flex-direction: column; align-items: center; background: #fff; border-radius: 12px; padding: 8px 4px; box-shadow: 0 2px 6px rgba(0,0,0,.07); }
+.income b { font-size: 16px; color: #3f7a26; }
+.income small { font-size: 11px; color: var(--soft); font-weight: 700; }
+.income span.none b { color: var(--soft); }
+
+.mini:disabled, .mini.hot:disabled { background: #d9d2c4; color: #8a8173; box-shadow: none; cursor: default; }

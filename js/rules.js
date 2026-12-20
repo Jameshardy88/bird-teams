@@ -55,16 +55,37 @@ export function nestUpgradeCost(level) {
   return { wood: 250 * level, grain: 150 * level, stone: 100 * level, gold: 10 * (level - 1), diamonds: level >= 3 ? 2 * (level - 2) : 0 };
 }
 
-export function birdCap(p) {
-  // Start with 10 birds but room for 25, so you can raise more straight away.
-  return 25 + 3 * (p.buildings.roost - 1) + 5 * (p.nestLevel - 1);
+// Every nest has its own birds and its own buildings (Roost, Training Perch, Storehouse and so on).
+export const NEST_BUILDINGS = () => ({ roost: 1, perch: 1, storehouse: 1, lookout: 1, signal: 1 });
+// Bring older players (one shared set of birds and buildings) up to date: it all moves to the main nest.
+export function normaliseNests(p) {
+  if (!p?.nests) return p;
+  const main = p.nests.find((n) => n.main) || p.nests[0];
+  for (const n of p.nests) {
+    if (n.birds == null) n.birds = n === main ? (p.birdsHome || 0) : 0;
+    if (!n.buildings) n.buildings = n === main && p.buildings ? { ...p.buildings } : NEST_BUILDINGS();
+    if (!n.level) n.level = n === main ? p.nestLevel || 1 : 1;
+  }
+  delete p.birdsHome; delete p.buildings; delete p.nestLevel;
+  return p;
 }
+// How many birds a nest can house. The main nest starts with room for 25, extra nests 15.
+export function nestCap(n) {
+  return (n.main ? 25 : 15) + 3 * ((n.buildings?.roost || 1) - 1) + 5 * ((n.level || 1) - 1);
+}
+// Your total bird cap: all your nests added up.
+export function birdCap(p) { return (p.nests || []).reduce((a, n) => a + nestCap(n), 0); }
+// How hard birds from a nest fight (its Training Perch).
+export function nestStrength(n) { return 1 + 0.15 * ((n?.buildings?.perch || 1) - 1); }
+// Birds out at outposts fight at the strength of your best Training Perch.
 export function birdStrength(p) {
-  return 1 + 0.15 * ((p?.buildings?.perch || 1) - 1);
+  return Math.max(1, ...(p?.nests || []).map(nestStrength));
 }
-export function protectedShare(p) {
-  return Math.min(0.8, 0.3 + 0.1 * (p.buildings.storehouse || 1));
+// The share of your resources a nest's Storehouse keeps safe when that nest is raided.
+export function protectedShare(n) {
+  return Math.min(0.8, 0.3 + 0.1 * (n?.buildings?.storehouse || 1));
 }
+export const homeBirds = (p) => (p.nests || []).reduce((a, n) => a + (n.birds || 0), 0);
 
 // Travel time on a curve: short hops take minutes, 10 miles about an hour.
 export function travelMinutes(metres) {
