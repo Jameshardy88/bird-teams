@@ -3,12 +3,12 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=19';
-import { makeStore } from './store.js?v=19';
-import { placesAround } from './places.js?v=19';
-import { photoFor } from './photos.js?v=19';
-import { GameMap } from './gamemap.js?v=19';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=19';
+} from './rules.js?v=20';
+import { makeStore } from './store.js?v=20';
+import { placesAround } from './places.js?v=20';
+import { photoFor } from './photos.js?v=20';
+import { GameMap } from './gamemap.js?v=20';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=20';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -70,7 +70,7 @@ function placeModel(key, kind, opts, ll) {
   m.setLatLng(ll);
 }
 // How much ground each model takes up, in metres: map buildings and trees there are hidden.
-const CLEAR_R = { banner: 9, statue: 11, monument: 10, church: 18, dome: 17, playground: 15, allotment: 14, park: 13, wild: 11, castle: 18 };
+const CLEAR_R = { banner: 9, statue: 11, monument: 10, church: 18, dome: 17, playground: 15, allotment: 14, park: 13, wild: 11, castle: 18, fountain: 13, library: 19, windmill: 12, war: 11, bench: 10, pond: 15, pub: 19 };
 function renderMarkers() {
   const seen = new Set(), clear = [];
   for (const id of allOutpostIds()) {
@@ -756,7 +756,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 19;
+const APP_VERSION = 20;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

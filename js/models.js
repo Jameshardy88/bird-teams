@@ -1,7 +1,7 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=19';
+import { EMBLEM } from './art.js?v=20';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -146,6 +146,97 @@ function landmarkModel({ look, team, color, res, kind }) {
     part(g.box, mat('#6b4423'), [8, 12, 1], [0, 6, 18.4], o);
     flag(o, team, color, 12, 16, [0, 22, 18.6]);
     tokenY = 70;
+  } else if (['fountain', 'library', 'windmill', 'war', 'bench', 'pond', 'pub'].includes(look)) {
+    const ground = (c, r, y = 0.5) => { const d = part(g.disc, mat(c), [r, r, 1], [0, y, 0], o); d.rotation.x = -Math.PI / 2; return d; };
+    const wood = mat('#8a5a2b'), water = mat('#5fb4e0', { emissive: '#2a7fb0', emissiveIntensity: 0.25 });
+    shadow(o, 32);
+    if (look === 'fountain') {
+      ground('#d9cdb6', 24);
+      part(g.cyl, stone, [17, 5, 17], [0, 2.5, 0], o);
+      const w1 = ground('#5fb4e0', 15.5, 5.2); w1.material = water;
+      part(g.cyl, stone, [2.5, 18, 2.5], [0, 13, 0], o);
+      part(g.cyl, stone, [7, 2, 7], [0, 22, 0], o);
+      const w2 = ground('#5fb4e0', 6, 23.1); w2.material = water;
+      part(g.cyl, stone, [1.2, 7, 1.2], [0, 26, 0], o);
+      part(g.ball, water, [2.4, 4, 2.4], [0, 31, 0], o);
+      tokenY = 50;
+    } else if (look === 'library') {
+      shadow(o, 36);
+      part(g.box, dark, [36, 3, 26], [0, 1.5, 2], o);
+      part(g.box, stone, [30, 22, 18], [0, 14, -2], o);
+      part(prism, mat('#c9bfae'), [34, 9, 22], [0, 25, -2], o);
+      for (const x of [-11, -4, 4, 11]) part(g.cyl, mat('#f3ecdf'), [1.6, 19, 1.6], [x, 12.5, 9], o);
+      part(g.box, mat('#f3ecdf'), [30, 2.5, 3], [0, 23, 9], o);
+      part(g.box, mat('#6b4423'), [6, 11, 1], [0, 8.5, 7.2], o);
+      // a book over the door
+      part(g.box, mat('#b8322a'), [5, 6, 1.4], [-2.6, 18, 8], o).rotation.y = 0.35;
+      part(g.box, mat('#2f6db0'), [5, 6, 1.4], [2.6, 18, 8], o).rotation.y = -0.35;
+      tokenY = 56;
+    } else if (look === 'windmill') {
+      ground('#9fcf68', 24);
+      part(new THREE.CylinderGeometry(0.62, 1, 1, 8), mat('#f3ecdf'), [11, 42, 11], [0, 21, 0], o);
+      part(g.cone, mat('#6b4423'), [8.5, 9, 8.5], [0, 46.5, 0], o);
+      part(g.box, mat('#6b4423'), [4, 7, 1], [0, 3.5, 10.4], o);
+      for (const y of [16, 30]) part(g.box, mat('#4b6a8a'), [2.6, 3.4, 0.8], [0, y, 8.6], o);
+      const sails = new THREE.Group(); sails.position.set(0, 44, 9.5); o.add(sails);
+      part(g.cyl, wood, [1.4, 3, 1.4], [0, 0, -1], sails).rotation.x = Math.PI / 2;
+      for (let i = 0; i < 4; i++) {
+        const arm = new THREE.Group(); arm.rotation.z = (i * Math.PI) / 2; sails.add(arm);
+        part(g.box, wood, [1.2, 22, 0.8], [0, 11, 0], arm);
+        part(g.box, mat('#efe4cc'), [5, 15, 0.4], [3, 13.5, 0.4], arm);
+      }
+      o.userData.sails = sails;
+      tokenY = 84;
+    } else if (look === 'war') {
+      ground('#9fcf68', 22);
+      part(g.box, dark, [24, 3, 24], [0, 1.5, 0], o);
+      part(g.box, dark, [17, 3, 17], [0, 4.5, 0], o);
+      part(g.box, stone, [9, 14, 9], [0, 13, 0], o);
+      part(g.box, stone, [4, 40, 4], [0, 40, 0], o);
+      part(g.box, stone, [16, 4, 4], [0, 48, 0], o);
+      part(g.box, mat('#3f4a3a'), [9.2, 6, 0.4], [0, 13, 4.7], o);
+      // poppy wreath
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; part(g.ball, mat(i % 3 ? '#d62828' : '#2f6b2a'), [1.3, 1.3, 0.8], [Math.cos(a) * 3.6, 13 + Math.sin(a) * 3.6, 5.6], o); }
+      tokenY = 74;
+    } else if (look === 'bench') {
+      ground('#9fcf68', 18);
+      part(g.box, wood, [18, 1.4, 5], [0, 6, 0], o); part(g.box, wood, [18, 5, 1.2], [0, 10, -2.4], o);
+      for (const x of [-7.5, 7.5]) part(g.box, mat('#3b3b3b'), [1.2, 6, 5], [x, 3, 0], o);
+      part(g.box, mat('#d4af37'), [4, 1.4, 0.3], [0, 10, -1.7], o);
+      part(g.cyl6, wood, [1.8, 16, 1.8], [-12, 8, -8], o);
+      part(g.ball, mat('#4f9a3a'), [9, 8, 9], [-12, 21, -8], o);
+      for (let i = 0; i < 5; i++) part(g.ball, mat(['#f9a8d4', '#fde047', '#ffffff'][i % 3]), [1.2, 1.2, 1.2], [-6 + i * 3, 1.2, 6], o);
+      tokenY = 46;
+    } else if (look === 'pond') {
+      ground('#9fcf68', 28);
+      const w = part(g.disc, water, [22, 15, 1], [0, 0.9, 0], o); w.rotation.x = -Math.PI / 2;
+      for (const [x, z] of [[-6, 3], [4, -5], [8, 6]]) { const l = part(g.disc, mat('#4f9a3a'), [2.4, 2.4, 1], [x, 1.1, z], o); l.rotation.x = -Math.PI / 2; }
+      part(g.ball, mat('#f9a8d4'), [1, 0.8, 1], [4, 1.6, -5], o);
+      for (let i = 0; i < 7; i++) part(g.cyl, mat('#6f8f3a'), [0.4, 8 + (i % 3) * 2, 0.4], [-20 + i * 1.3, 4, 8 - (i % 2) * 2], o);
+      // a duck
+      part(g.ball, mat('#f3ecdf'), [3, 2.4, 4], [-2, 2, -4], o); part(g.ball, mat('#2f6b2a'), [1.8, 1.8, 1.8], [-2, 4.6, -1.4], o);
+      part(g.box, mat('#f5a623'), [1, 0.6, 1.6], [-2, 4.3, 0.6], o);
+      tokenY = 44;
+    } else {
+      shadow(o, 36);
+      part(g.box, mat('#f3ecdf'), [28, 18, 18], [0, 9, -3], o);
+      part(g.box, mat('#3b2412'), [28.4, 3, 18.4], [0, 1.5, -3], o);
+      part(prism, mat('#7a5232'), [31, 10, 21], [0, 18, -3], o);
+      part(g.box, dark, [3, 8, 3], [8, 25, -3], o);
+      for (const x of [-8, 8]) part(g.box, mat('#4b6a8a'), [5, 5, 0.8], [x, 10, 6.2], o);
+      part(g.box, mat('#3b2412'), [5, 10, 1], [0, 5, 6.2], o);
+      // hanging sign
+      part(g.box, mat('#3b2412'), [7, 1, 1], [-12, 15, 9], o);
+      part(g.box, mat('#c0392b'), [5, 6, 0.6], [-13, 10.5, 9], o);
+      part(g.ball, mat('#e0a43a'), [1.6, 1.6, 0.5], [-13, 10.5, 9.4], o);
+      // picnic table and a barrel
+      part(g.box, wood, [10, 1, 5], [8, 5, 13], o); for (const z of [9.5, 16.5]) part(g.box, wood, [10, 0.8, 2], [8, 3, z], o);
+      part(g.cyl, wood, [2.8, 6, 2.8], [-6, 3, 13], o);
+      tokenY = 48;
+    }
+    part(g.cyl, mat('#6b4423'), [1.1, 50, 1.1], [20, 25, 14], o);
+    part(g.box, mat('#6b4423'), [20, 2, 2], [20, 49, 14], o);
+    flag(o, team, color, 18, 25, [20, 35, 15.6]);
   } else if (['playground', 'allotment', 'park', 'wild'].includes(look)) {
     const ground = (c, r) => { const d = part(g.disc, mat(c), [r, r, 1], [0, 0.5, 0], o); d.rotation.x = -Math.PI / 2; };
     const wood = mat('#8a5a2b'), leaf = mat('#4f9a3a'), leaf2 = mat('#3f8530');
@@ -234,7 +325,7 @@ function landmarkModel({ look, team, color, res, kind }) {
   }
   const t = token(res, kind);
   if (t) { t.position.set(0, tokenY, 0); o.add(t); }
-  return { group: o, spin: t, sway: null };
+  return { group: o, spin: t, sway: null, sails: o.userData.sails || null };
 }
 
 // Team birds in flight, facing +z, with wings that flap.
@@ -534,6 +625,7 @@ export class World3D {
         }
         if (model.spin) { model.spin.userData.y ??= model.spin.position.y; model.spin.rotation.y = t * 1.4 + phase; model.spin.position.y = model.spin.userData.y + Math.sin(t * 2 + phase) * 2; }
         if (model.sway) model.sway.rotation.y = Math.sin(t * 1.3 + phase) * 0.18;
+        if (model.sails) model.sails.rotation.z = t * 0.9;
         if (model.legs) {
           let d = target - heading; d = Math.atan2(Math.sin(d), Math.cos(d));
           heading += d * 0.15; model.group.rotation.y = heading;

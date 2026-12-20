@@ -1,5 +1,5 @@
 // Outposts on the map: real places from OpenStreetMap, plus generated spots where real ones are thin.
-import { distance, hash, seeded } from './rules.js?v=19';
+import { distance, hash, seeded } from './rules.js?v=20';
 
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
 const RADIUS = 2500;      // metres around the player to look
@@ -10,11 +10,21 @@ const GRID = 0.0055;      // about 600 m grid cells for generated spots
 function kindOf(tags, id) {
   if (hash('diamond' + id) % 30 === 0) return 'diamonds';
   if (tags.leisure === 'park' || tags.leisure === 'garden' || tags.landuse === 'forest' || tags.natural === 'wood') return 'wood';
+  if (tags.amenity === 'library' || tags.amenity === 'bench') return 'wood';
+  if (tags.amenity === 'fountain') return 'stone';
+  if (tags.man_made === 'windmill' || tags.amenity === 'pub' || tags.natural === 'water') return 'grain';
   if (tags.amenity === 'place_of_worship' || tags.historic) return 'stone';
   return 'grain';
 }
 // What the outpost looks like on the map.
 function lookOf(tags) {
+  if (tags.amenity === 'fountain') return 'fountain';
+  if (tags.amenity === 'library') return 'library';
+  if (tags.man_made === 'windmill') return 'windmill';
+  if (tags.amenity === 'pub') return 'pub';
+  if (tags.amenity === 'bench') return 'bench';
+  if (tags.natural === 'water') return 'pond';
+  if (tags.memorial === 'war_memorial') return 'war';
   if (tags.amenity === 'place_of_worship') return tags.religion && tags.religion !== 'christian' ? 'dome' : 'church';
   if (tags.tourism === 'artwork' || tags.memorial === 'statue' || tags.memorial === 'bust') return tags.artwork_type && !/statue|sculpture|bust/.test(tags.artwork_type) ? 'monument' : 'statue';
   if (tags.historic) return 'monument';
@@ -28,6 +38,13 @@ function labelOf(tags) {
   if (tags.leisure === 'park') return 'Park';
   if (tags.leisure === 'playground') return 'Playground';
   if (tags.landuse === 'allotments') return 'Allotments';
+  if (tags.amenity === 'fountain') return 'Fountain';
+  if (tags.amenity === 'library') return 'Library';
+  if (tags.man_made === 'windmill') return 'Windmill';
+  if (tags.amenity === 'pub') return 'Pub';
+  if (tags.amenity === 'bench') return 'Memorial bench';
+  if (tags.natural === 'water') return 'Pond';
+  if (tags.memorial === 'war_memorial') return 'War memorial';
   if (tags.amenity === 'place_of_worship') return 'Church';
   if (tags.historic) return 'Memorial';
   if (tags.tourism === 'artwork') return 'Statue';
@@ -35,7 +52,7 @@ function labelOf(tags) {
 }
 
 async function fetchReal(lat, lng) {
-  const key = `bt-osm6-${lat.toFixed(2)},${lng.toFixed(2)}`;
+  const key = `bt-osm7-${lat.toFixed(2)},${lng.toFixed(2)}`;
   try {
     const cached = JSON.parse(localStorage.getItem(key));
     if (cached && Date.now() - cached.at < 7 * 864e5) return cached.list;
@@ -48,7 +65,11 @@ async function fetchReal(lat, lng) {
     nwr["amenity"="place_of_worship"]${a};
     node["historic"~"memorial|monument"]${a};
     node["tourism"="artwork"]${a};
-  );out center 400;`;
+    nwr["amenity"~"^(fountain|library|pub)$"]${a};
+    nwr["man_made"="windmill"]${a};
+    nwr["natural"="water"]["water"="pond"]${a};
+    node["amenity"="bench"]["memorial"]${a};
+  );out center 900;`;
   const res = await fetch(OVERPASS, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
   if (!res.ok) throw new Error('Map data service busy (' + res.status + ')');
   const json = await res.json();
@@ -63,7 +84,9 @@ async function fetchReal(lat, lng) {
     if (tags.image) photo.image = tags.image;
     list.push({ id: `osm-${e.type[0]}${e.id}`, lat: p.lat, lng: p.lng, name: labelOf(tags), res: kindOf(tags, `${e.type}${e.id}`), look: lookOf(tags), photo });
   }
-  // keep spots at least 60 m apart so markers don't pile up
+  // keep spots at least 60 m apart so markers don't pile up; benches and ponds give way to everything else
+  const minor = (s) => (s.look === 'bench' ? 2 : s.look === 'pond' ? 1 : 0);
+  list.sort((x, y) => minor(x) - minor(y));
   const kept = [];
   for (const s of list) if (!kept.some((k) => distance(k, s) < 60)) kept.push(s);
   try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), list: kept })); } catch { /* ignore */ }
