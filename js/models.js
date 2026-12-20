@@ -1,7 +1,7 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=16';
+import { EMBLEM } from './art.js?v=17';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -226,6 +226,14 @@ export function personModel(color) {
 
 export const REF_ZOOM = 17;
 
+// Trees and bushes: two shared shapes drawn many times at once (instancing), so hundreds stay cheap.
+const TREE = {
+  trunk: new THREE.CylinderGeometry(0.35, 0.5, 1, 6).translate(0, 0.5, 0),
+  crown: new THREE.IcosahedronGeometry(1, 1),
+  pine: new THREE.ConeGeometry(1, 1, 7).translate(0, 0.5, 0),
+};
+const LEAVES = ['#4f9a3f', '#5fae4a', '#6dbb55', '#3f8a3a', '#7cc35e'].map((c) => new THREE.Color(c));
+
 export class World3D {
   constructor(map) {
     this.map = map;
@@ -257,11 +265,48 @@ export class World3D {
         const t = self.clock.getElapsedTime();
         WIND.value = t;
         for (const it of self.items) it.frame(px, t);
+        self.swayFoliage(t);
         self.renderer.resetState();
         self.renderer.render(self.scene, self.camera);
         self.map.triggerRepaint();
       },
     };
+  }
+  // pts: [{lat, lng, kind: 'tree'|'bush', r: 0..1}]. Sizes are real-ish metres, a bit generous so they read well.
+  setFoliage(pts) {
+    for (const m of this.foliage || []) { this.scene.remove(m); m.dispose?.(); }
+    this.foliage = [];
+    if (!pts.length) return;
+    const trees = pts.filter((p) => p.kind === 'tree'), bushes = pts.filter((p) => p.kind === 'bush');
+    const wood = new THREE.MeshLambertMaterial({ color: '#7a4f2b', flatShading: true });
+    const leaf = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true });
+    const mk = (geom, mat, n) => { const m = new THREE.InstancedMesh(geom, mat, n); m.frustumCulled = false; this.scene.add(m); this.foliage.push(m); return m; };
+    const trunks = mk(TREE.trunk, wood, trees.length), crowns = mk(TREE.crown, leaf, trees.length + bushes.length);
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    const sway = [];
+    trees.forEach((p, i) => {
+      const [x, z] = this.local(p.lat, p.lng), h = 7 + p.r * 6, w = 4.2 + p.r * 2.6;
+      M.compose(v.set(x, 0, z), q.identity(), sc.set(1.6 + p.r, h * 0.55, 1.6 + p.r)); trunks.setMatrixAt(i, M);
+      sway.push({ i, x, z, y: h * 0.55 + w * 0.7, w, hgt: w * 0.95, ph: p.r * 6 });
+      crowns.setColorAt(i, LEAVES[Math.floor(p.r * 977) % LEAVES.length]);
+    });
+    bushes.forEach((p, j) => {
+      const i = trees.length + j, [x, z] = this.local(p.lat, p.lng), w = 1.8 + p.r * 1.6;
+      sway.push({ i, x, z, y: w * 0.55, w, hgt: w * 0.7, ph: p.r * 6 });
+      crowns.setColorAt(i, LEAVES[(Math.floor(p.r * 571) + 2) % LEAVES.length]);
+    });
+    crowns.instanceColor.needsUpdate = true;
+    this.sway = { crowns, sway };
+  }
+  swayFoliage(t) {
+    const s = this.sway; if (!s) return;
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), e = new THREE.Euler();
+    for (const p of s.sway) {
+      e.set(Math.sin(t * 1.1 + p.ph) * 0.05, 0, Math.cos(t * 0.9 + p.ph) * 0.05);
+      M.compose(v.set(p.x, p.y, p.z), q.setFromEuler(e), sc.set(p.w, p.hgt, p.w));
+      s.crowns.setMatrixAt(p.i, M);
+    }
+    s.crowns.instanceMatrix.needsUpdate = true;
   }
   local(lat, lng) {
     if (!this.origin) this.origin = maplibregl.MercatorCoordinate.fromLngLat([lng, lat], 0);

@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=16';
+import { World3D, REF_ZOOM } from './models.js?v=17';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 const C = {
@@ -8,16 +8,21 @@ const C = {
   building: '#fbf1dc', buildingTop: '#f3dfb8', rail: '#b9a27a',
 };
 
+const WALL_H = ['max', 4, ['*', 0.55, ['min', ['coalesce', ['get', 'render_height'], 6], 24]]];
+
 const STYLE = {
   version: 8,
+  sky: { 'sky-color': '#7cc8f2', 'horizon-color': '#e9f6ff', 'fog-color': '#e4f1d6', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.75 },
   sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors' } },
   layers: [
-    { id: 'bg', type: 'background', paint: { 'background-color': C.ground } },
+    { id: 'bg', type: 'background', paint: { 'background-pattern': 'grass' } },
     { id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover',
       paint: { 'fill-color': ['match', ['get', 'class'], 'wood', C.wood, 'grass', C.grass, 'farmland', C.farm, 'sand', '#f3e2a9', 'wetland', '#8fd0b0', C.grass] } },
+    { id: 'landcover-grass', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', ['grass', 'wood']]],
+      paint: { 'fill-pattern': ['match', ['get', 'class'], 'wood', 'forest', 'grass'] } },
     { id: 'landuse', type: 'fill', source: 'omt', 'source-layer': 'landuse',
-      paint: { 'fill-color': ['match', ['get', 'class'], 'residential', '#a9df90', 'cemetery', '#86c977', 'pitch', '#7ccf6e', 'school', '#b2e397', '#a6dc8e'], 'fill-opacity': 0.8 } },
-    { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': C.park } },
+      paint: { 'fill-color': ['match', ['get', 'class'], 'residential', '#a9df90', 'cemetery', '#86c977', 'pitch', '#7ccf6e', 'school', '#b2e397', '#a6dc8e'], 'fill-opacity': 0.55 } },
+    { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-pattern': 'lawn' } },
     { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': C.water, 'fill-outline-color': C.waterEdge } },
     { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway', paint: { 'line-color': C.water, 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1, 18, 8] } },
     { id: 'road-edge', type: 'line', source: 'omt', 'source-layer': 'transportation',
@@ -35,11 +40,18 @@ const STYLE = {
       paint: { 'line-color': C.rail, 'line-width': 2, 'line-dasharray': [3, 2] } },
     { id: 'buildings', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 14,
       paint: {
-        'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6], 0, C.building, 24, C.buildingTop],
-        'fill-extrusion-height': ['*', 0.5, ['min', ['coalesce', ['get', 'render_height'], 6], 24]],
+        'fill-extrusion-pattern': 'wall',
+        'fill-extrusion-height': WALL_H,
         'fill-extrusion-base': 0,
-        'fill-extrusion-opacity': 0.8,
-        'fill-extrusion-vertical-gradient': true,
+        'fill-extrusion-opacity': 1,
+      } },
+    { id: 'roofs', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 14,
+      paint: {
+        'fill-extrusion-color': ['match', ['%', ['floor', ['/', ['to-number', ['id'], 0], 10]], 6],
+          0, '#c0684c', 1, '#6f7f91', 2, '#9a6a45', 3, '#7f8f5a', 4, '#b5835a', '#5f6b78'],
+        'fill-extrusion-base': WALL_H,
+        'fill-extrusion-height': ['+', WALL_H, 1.6],
+        'fill-extrusion-opacity': 1,
       } },
     { id: 'flights', type: 'line', source: 'flights', layout: { 'line-cap': 'round' },
       paint: { 'line-color': ['get', 'color'], 'line-width': 4, 'line-dasharray': [0.2, 2] } },
@@ -62,11 +74,47 @@ function circle(lat, lng, metres, steps = 48) {
   return coords;
 }
 
+// Little textures, drawn once: grass with tufts and flowers, a darker forest floor, a lawn, and a wall with windows.
+function rand(seed) { let x = seed; return () => ((x = (x * 16807) % 2147483647) / 2147483647); }
+function pattern(name) {
+  const size = name === 'wall' ? 32 : 64;
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'), r = rand(name.length * 977 + 13);
+  if (name === 'wall') {
+    g.fillStyle = '#f6ead1'; g.fillRect(0, 0, 32, 32);
+    g.fillStyle = '#e6d5b4'; g.fillRect(0, 30, 32, 2);
+    for (const x of [5, 19]) {
+      g.fillStyle = '#8a6a4a'; g.fillRect(x - 1, 8, 10, 14);
+      g.fillStyle = '#9fd0ea'; g.fillRect(x, 9, 8, 12);
+      g.fillStyle = '#d8eef8'; g.fillRect(x, 9, 3, 12);
+      g.fillStyle = '#8a6a4a'; g.fillRect(x, 14.5, 8, 1);
+    }
+  } else {
+    const base = { grass: '#93d67c', lawn: '#86cf6c', forest: '#5fae55' }[name];
+    g.fillStyle = base; g.fillRect(0, 0, 64, 64);
+    const tuft = name === 'forest' ? ['#4f9a47', '#6fbe60'] : ['#7cc566', '#a9e08f'];
+    for (let i = 0; i < 46; i++) {
+      const x = r() * 64, y = r() * 64;
+      g.strokeStyle = tuft[i % 2]; g.lineWidth = 1.3; g.beginPath();
+      g.moveTo(x, y); g.lineTo(x - 1.5, y - 3.5); g.moveTo(x, y); g.lineTo(x + 0.3, y - 4); g.moveTo(x, y); g.lineTo(x + 2, y - 3); g.stroke();
+    }
+    if (name !== 'forest') for (let i = 0; i < 5; i++) {
+      const x = r() * 64, y = r() * 64;
+      g.fillStyle = ['#fff7c2', '#f9a8d4', '#fde047', '#ffffff'][i % 4];
+      g.beginPath(); g.arc(x, y, 1.4, 0, Math.PI * 2); g.fill();
+    }
+  }
+  return g.getImageData(0, 0, size, size);
+}
+
 export class GameMap {
   constructor(el) {
     this.map = new maplibregl.Map({
       container: el, style: STYLE, center: [-0.09, 51.505], zoom: 16.5, pitch: 55, bearing: 0,
       maxPitch: 70, minZoom: 12, maxZoom: 18.5, attributionControl: { compact: true }, dragRotate: true, pitchWithRotate: true,
+    });
+    this.map.on('styleimagemissing', (e) => {
+      if (['grass', 'lawn', 'forest', 'wall'].includes(e.id) && !this.map.hasImage(e.id)) this.map.addImage(e.id, pattern(e.id));
     });
     this.ready = new Promise((r) => this.map.once('load', r));
     this.world = new World3D(this.map);
@@ -78,7 +126,59 @@ export class GameMap {
       c.classList.toggle('far', z < 15.3);
     };
     this.map.on('zoom', fit); fit();
+    // Trees and bushes in parks, woods and gardens, placed again whenever the map settles somewhere new.
+    let last = '';
+    this.map.on('idle', () => {
+      const c = this.map.getCenter(), key = `${c.lng.toFixed(3)},${c.lat.toFixed(3)},${Math.round(this.map.getZoom())}`;
+      if (key !== last) { last = key; this.scatter(); }
+    });
     this.ready.then(() => this.map.addLayer(this.world.layer));
+  }
+  scatter() {
+    if (this.map.getZoom() < 14.5) { this.world.setFoliage([]); return; }
+    const bounds = this.map.getBounds();
+    const feats = ['park', 'landcover', 'landuse'].flatMap((l) => this.map.querySourceFeatures('omt', { sourceLayer: l }).map((f) => ({ f, l })));
+    const [bw, bs, be, bn] = [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()];
+    // Buildings, so no tree grows through a roof.
+    const blds = [];
+    for (const f of this.map.querySourceFeatures('omt', { sourceLayer: 'building' })) {
+      const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
+      for (const poly of polys) {
+        let [x0, y0, x1, y1] = [180, 90, -180, -90];
+        for (const [x, y] of poly[0]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        const pad = 0.00006; blds.push([x0 - pad, y0 - pad, x1 + pad, y1 + pad, poly]);
+      }
+    }
+    const onBuilding = (x, y) => blds.some(([x0, y0, x1, y1, poly]) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && inPoly(x, y, poly));
+    const STEP = 14; // metres between possible plant spots
+    const seen = new Set(), out = [];
+    const DENSITY = { wood: 0.55, forest: 0.55, park: 0.22, grass: 0.13, residential: 0.06, cemetery: 0.18, university: 0.08, school: 0.08 };
+    for (const { f, l } of feats) {
+      const cls = l === 'park' ? 'park' : f.properties.class;
+      const dens = DENSITY[cls];
+      if (!dens || !f.geometry) continue;
+      const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
+      for (const poly of polys) {
+        let [x0, y0, x1, y1] = [180, 90, -180, -90];
+        for (const [x, y] of poly[0]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        [x0, y0, x1, y1] = [Math.max(x0, bw), Math.max(y0, bs), Math.min(x1, be), Math.min(y1, bn)];
+        if (x0 > x1 || y0 > y1) continue;
+        const dLat = STEP / 111320, dLng = STEP / (111320 * Math.cos((y0 * Math.PI) / 180));
+        for (let gy = Math.floor(y0 / dLat); gy <= y1 / dLat; gy++) for (let gx = Math.floor(x0 / dLng); gx <= x1 / dLng; gx++) {
+          const k = gx + ',' + gy;
+          if (seen.has(k)) continue;
+          const h = hash2(gx, gy);
+          if (h > dens) continue;
+          const lng = (gx + hash2(gy, gx * 3)) * dLng, lat = (gy + hash2(gx * 7, gy)) * dLat;
+          if (!inPoly(lng, lat, poly) || onBuilding(lng, lat)) continue;
+          seen.add(k);
+          const big = cls === 'wood' || cls === 'forest' || cls === 'park' ? hash2(gx * 5, gy * 11) > 0.35 : hash2(gx, gy * 13) > 0.6;
+          out.push({ lat, lng, kind: big ? 'tree' : 'bush', r: hash2(gx * 13, gy * 5) });
+          if (out.length > 2500) break;
+        }
+      }
+    }
+    this.world.setFoliage(out);
   }
   on(type, cb) {
     if (type === 'click') this.map.on('click', (e) => cb({ latlng: { lat: e.lngLat.lat, lng: e.lngLat.lng } }));
@@ -107,4 +207,18 @@ export class GameMap {
     await this.ready;
     this.map.getSource('range').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { color }, geometry: { type: 'Polygon', coordinates: [circle(lat, lng, metres)] } }] });
   }
+}
+
+function hash2(a, b) {
+  let h = (a * 374761393 + b * 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function inPoly(x, y, rings) {
+  let inside = false;
+  for (const ring of rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
 }
