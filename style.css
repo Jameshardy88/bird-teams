@@ -157,3 +157,29 @@ figure.photo { margin-top: -22px; }
 /* Number badge that rides above a flying flock */
 .pin.flying { pointer-events: none; }
 .pin.flying .count { position: static; display: block; transform: translateY(calc(-110px * var(--mk, 1))); }
+
+/* Outposts list and attack warnings */
+.alert-chip { pointer-events: auto; background: #c0392b; color: #fff; border: 2px solid #ffd36b; border-radius: 999px; padding: 2px 10px; font: 900 12px Nunito, sans-serif; box-shadow: 0 2px 6px rgba(0,0,0,.3); animation: pulse 1.4s ease-in-out infinite; }
+.alert-chip[hidden] { display: none; }
+@keyframes pulse { 50% { transform: scale(1.06); } }
+.tabs .badge.alarm { background: #f59e0b; animation: pulse 1.4s ease-in-out infinite; }
+.olist { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.olist li { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 14px; padding: 8px 10px; box-shadow: 0 2px 6px rgba(0,0,0,.07); border-left: 6px solid #6aa84f; }
+.olist li.low { border-left-color: #f59e0b; background: #fff8e8; }
+.olist li.bad { border-left-color: #c0392b; background: #fdecea; }
+.olist li > span:first-child:not(.oi) { flex: 1; display: block; line-height: 1.4; }
+.olist li > span:first-child:not(.oi) small { display: block; }
+.olist li > span:first-child:not(.oi) .link { min-height: 0; }
+.olist .ot { flex: 1; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.olist .ot .link { min-height: 0; text-align: left; }
+.olist small { color: var(--soft); font-weight: 700; font-size: 12px; }
+.olist .st { color: #4a2f1b; }
+.olist li.bad .st, .olist li.bad b { color: #a12b1f; }
+.olist .on { display: flex; flex-direction: column; align-items: center; min-width: 46px; }
+.olist .on b { font: 22px 'Lilita One', Nunito, sans-serif; line-height: 1; }
+.olist .on small { font-size: 11px; white-space: nowrap; }
+.mini { border: none; border-radius: 12px; padding: 8px 10px; background: var(--blue); color: #fff; font: 900 13px Nunito, sans-serif; white-space: nowrap; min-height: 40px; }
+.mini.hot { background: #c0392b; }
+.warn-h { color: #a12b1f; }
+.pin .count.alarm { box-shadow: 0 0 0 3px #c0392b, 0 2px 6px rgba(0,0,0,.3); animation: pulse 1.2s ease-in-out infinite; }
+.alarm-note { background: #fdecea; color: #a12b1f; border-radius: 12px; padding: 8px 10px; font-weight: 800; }

@@ -3,12 +3,12 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=20';
-import { makeStore } from './store.js?v=20';
-import { placesAround } from './places.js?v=20';
-import { photoFor } from './photos.js?v=20';
-import { GameMap } from './gamemap.js?v=20';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=20';
+} from './rules.js?v=21';
+import { makeStore } from './store.js?v=21';
+import { placesAround } from './places.js?v=21';
+import { photoFor } from './photos.js?v=21';
+import { GameMap } from './gamemap.js?v=21';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=21';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -78,7 +78,8 @@ function renderMarkers() {
     if (!o) continue;
     const color = o.team ? TEAMS[o.team]?.color || PIGEON_COLOR : PIGEON_COLOR;
     const count = o.owner ? stationedTotal(o) : o.pigeons;
-    const html = `<span class="hit"></span><span class="count" style="background:${color}">${count}</span>`;
+    const raided = o.pigeonRaid && o.pigeonRaid.at > now() - 5000;
+    const html = `<span class="hit"></span><span class="count${raided ? ' alarm' : ''}" style="background:${color}">${raided ? '⚠ ' : ''}${count}</span>`;
     seen.add('o' + id);
     clear.push({ lat: o.lat, lng: o.lng, r: CLEAR_R[o.look] || 9 });
     placeModel('o' + id, 'banner', { team: o.team || 'pigeon', color, res: o.res, kind: o.kind, look: o.look, size: 1.25 }, [o.lat, o.lng]);
@@ -263,7 +264,7 @@ async function landFlight(f) {
       const survivors = f.count - lose(f.count, r.winnerLossShare);
       const goneHome = defenders.filter(([pid]) => pid !== 'pigeons').map(([pid, n]) => [pid, n - lose(n, r.loserLossShare)]);
       outcome = { type: 'won', r, survivors, defCount, goneHome, wasOwner: o.owner, gold: Math.round((6 + 4 * defCount) * r.lootShare) };
-      return { ...o, owner: p.id, team: p.team, kind: null, birds: { [p.id]: Math.max(1, survivors) }, pigeons: 0, lastTopUp: now(), lastPigeonCheck: now() };
+      return { ...o, owner: p.id, team: p.team, kind: null, birds: { [p.id]: Math.max(1, survivors) }, pigeons: 0, lastTopUp: now(), lastPigeonCheck: now(), pigeonRaid: null };
     }
     const lost = lose(f.count, r.loserLossShare);
     outcome = { type: 'lost', r, home: f.count - lost, lost };
@@ -388,9 +389,13 @@ async function tick() {
 }
 
 const pigeonPending = new Set();
+// Pigeons give warning: an attack is announced, then lands PIGEON.warnMinutes later.
+// Birds you add before then join the fight.
 async function pigeonCheck(o, t) {
-  const every = (PIGEON.checkEveryHours * HOUR) / speed();
-  if (t - (o.lastPigeonCheck || 0) < every || pigeonPending.has(o.id)) return;
+  const every = (PIGEON.checkEveryHours * HOUR) / speed(), warn = (PIGEON.warnMinutes * 60e3) / speed();
+  const raid = o.pigeonRaid;
+  if (raid ? t < raid.at : t - (o.lastPigeonCheck || 0) < every) return;
+  if (pigeonPending.has(o.id)) return;
   pigeonPending.add(o.id);
   const p = me();
   let outcome = null;
@@ -398,10 +403,22 @@ async function pigeonCheck(o, t) {
     await S.store.txOutpost(o.id, (cur) => {
       outcome = null;
       if (!cur || cur.owner !== p.id) return undefined;
-      cur.lastPigeonCheck = t;
-      if (t - (cur.lastTopUp || 0) < (PIGEON.graceHours * HOUR) / speed()) return cur;
-      const rnd = seeded(hash(o.id + t));
-      const pigeons = PIGEON.attackMin + Math.floor(rnd() * (PIGEON.attackMax - PIGEON.attackMin + 1));
+      const r0 = cur.pigeonRaid;
+      if (!r0) {
+        const due = (cur.lastPigeonCheck || 0) + every;
+        if (t < due) return undefined;
+        const start = Math.max(due, t - warn);
+        cur.lastPigeonCheck = start;
+        if (start - (cur.lastTopUp || 0) < (PIGEON.graceHours * HOUR) / speed()) return cur;
+        const rnd = seeded(hash(o.id + start));
+        const pigeons = PIGEON.attackMin + Math.floor(rnd() * (PIGEON.attackMax - PIGEON.attackMin + 1));
+        cur.pigeonRaid = { count: pigeons, at: start + warn };
+        outcome = { type: 'warn', pigeons, at: start + warn };
+        return cur;
+      }
+      if (t < r0.at) return undefined;
+      const pigeons = r0.count;
+      cur.pigeonRaid = null; cur.lastPigeonCheck = r0.at;
       const bonus = cur.kind === 'defence' ? 1.5 : 1;
       const defence = Object.entries(cur.birds || {}).reduce((a, [pid, n]) => a + n * birdStrength(S.players[pid]) * bonus, 0);
       const r = fight(pigeons * PIGEON.strength, defence);
@@ -415,6 +432,11 @@ async function pigeonCheck(o, t) {
       return cur;
     });
   } finally { pigeonPending.delete(o.id); }
+  if (outcome?.type === 'warn') {
+    const m = Math.max(1, Math.round((outcome.at - now()) / 60000));
+    log(`${outcome.pigeons} pigeons are heading for ${o.name}! They attack in about ${m} min. Send birds to help.`);
+    if (outcome.at > now()) toast(`${outcome.pigeons} pigeons heading for ${o.name}`);
+  }
   if (outcome?.type === 'lost') { returnHome(outcome.back, { lat: o.lat, lng: o.lng }); log(`Pigeons took back ${o.name}! ${outcome.back} of your birds are flying home.`); savePlayer(true); }
   if (outcome?.type === 'held') log(`Your birds at ${o.name} fought off ${outcome.pigeons} pigeons. Top it up to keep it safe.`);
 }
@@ -441,6 +463,11 @@ function renderHud() {
   if ($('#who')._html !== html) { $('#who').innerHTML = html; $('#who')._html = html; }
   $('#res').innerHTML = RESOURCES.map((k) => `<span class="pill p-${k}" aria-label="${RES_NAME[k]} ${fmt(p.res[k] || 0)}">${resIcon(k, 20)}<b>${S.settings.unlimited ? '∞' : fmt(p.res[k] || 0)}</b></span>`).join('');
   $('#birdsBadge').textContent = p.birdsHome;
+  const inc = incoming(), al = $('#alertChip');
+  const atext = inc.length ? `⚠ ${inc.length} attack${inc.length > 1 ? 's' : ''} incoming · ${timeLeft(inc[0].at - now())}` : '';
+  if (al.textContent !== atext) al.textContent = atext;
+  al.hidden = !inc.length;
+  $('#birdsBadge').classList.toggle('alarm', inc.length > 0);
   $('#mode').textContent = (S.store.shared ? 'Shared world' : 'Solo') + (S.settings.fast ? ' · fast time' : '') + (S.settings.rich ? ' · rich' : '') + (S.settings.unlimited ? ' · unlimited' : '');
 }
 function setTab(name) {
@@ -524,6 +551,7 @@ function outpostSheet() {
   const kindText = o.kind === 'mine' ? `${RES_NAME[o.res] || 'Grain'} mine` : o.kind === 'defence' ? 'Defence post' : o.owner ? 'Not chosen yet' : `Can become a ${o.res} mine or defence post`;
   const stationed = o.owner ? Object.entries(o.birds).filter(([, n]) => n > 0).map(([pid, n]) => `${esc(S.players[pid]?.name || 'someone')} ${n}`).join(', ') : `${o.pigeons} pigeons`;
   let actions = '';
+  if (o.pigeonRaid && o.pigeonRaid.at > now() - 5000 && mineHere > 0) actions += `<p class="note alarm-note">⚠ ${esc(outpostStatus(o, p).text)}</p>`;
   if (o.owner === p.id && !o.kind) {
     actions += `<p class="note">Choose what it becomes. This is locked until another team captures it.</p><div class="row"><button class="big" data-act="kind-mine">${RES_NAME[o.res] || 'Grain'} mine<small>${rateText(mineRatePerHour(fromNest.metres, o.res) * rich())}/hour for you here</small></button><button class="big" data-act="kind-defence">Defence post<small>Stronger defenders, protects nests within a mile</small></button></div>`;
   }
@@ -594,18 +622,70 @@ function enemyNestSheet() {
   <p class="note">${n.main ? 'A main nest can be raided but never captured.' : 'An extra nest. A crushing raid destroys it.'} Their Storehouse keeps some of their resources safe.</p>${actions}`;
 }
 
+// Everything that is heading for your outposts and nests: pigeon attacks and other players' birds.
+function incoming() {
+  const p = me(), t = now(), out = [];
+  for (const o of Object.values(S.outposts)) {
+    if (!(o.birds?.[p.id] > 0) || !o.pigeonRaid || o.pigeonRaid.at < t - 5000) continue;
+    out.push({ who: 'Pigeons', count: o.pigeonRaid.count, at: o.pigeonRaid.at, id: o.id, name: o.name, kind: 'outpost' });
+  }
+  for (const q of Object.values(S.players)) {
+    if (q.id === p.id || q.team === p.team) continue;
+    for (const f of q.flights || []) {
+      if (f.arrive < t) continue;
+      if (f.purpose === 'attack' && S.outposts[f.target.id]?.birds?.[p.id] > 0) out.push({ who: q.name, team: q.team, count: f.count, at: f.arrive, id: f.target.id, name: S.outposts[f.target.id].name, kind: 'outpost' });
+      if (f.purpose === 'raid' && f.target.owner === p.id) out.push({ who: q.name, team: q.team, count: f.count, at: f.arrive, id: f.target.id, name: 'your nest', kind: 'nest' });
+    }
+  }
+  return out.sort((x, y) => x.at - y.at);
+}
+function timeLeft(ms) {
+  const m = Math.max(0, Math.ceil(ms / 60000));
+  return m < 1 ? 'any moment' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+}
+// How each outpost you're in is doing, and what it needs.
+function outpostStatus(o, p) {
+  const t = now(), need = o.kind === 'defence' ? PIGEON.holdDefence : PIGEON.hold;
+  const total = stationedTotal(o), mine = o.birds[p.id] || 0;
+  const onWay = (p.flights || []).filter((f) => f.target?.id === o.id && f.purpose !== 'return').reduce((a, f) => a + f.count, 0);
+  const bonus = o.kind === 'defence' ? 1.5 : 1, str = birdStrength(p) * bonus;
+  const defence = Object.entries(o.birds).reduce((a, [pid, n]) => a + n * birdStrength(S.players[pid]) * bonus, 0);
+  if (o.pigeonRaid && o.pigeonRaid.at > t - 5000) {
+    const arriving = (p.flights || []).filter((f) => f.target?.id === o.id && f.purpose !== 'return' && f.arrive <= o.pigeonRaid.at).reduce((a, f) => a + f.count, 0);
+    const att = o.pigeonRaid.count * PIGEON.strength, def = defence + arriving * str;
+    const short = Math.max(0, Math.ceil((att - def) / str + 1e-9));
+    return { level: 'bad', send: short, need, total, mine, onWay,
+      text: `${o.pigeonRaid.count} pigeons attack in ${timeLeft(o.pigeonRaid.at - t)}. ${short ? `Send ${short} more to hold it.` : 'You have enough birds to hold it.'}` };
+  }
+  if (o.owner === p.id && total + onWay < need) return { level: 'low', send: need - total - onWay, need, total, mine, onWay, text: `Low. ${need} birds always beat the pigeons.` };
+  const safeFor = (o.lastTopUp || 0) + (PIGEON.graceHours * HOUR) / speed() - t;
+  return { level: 'ok', send: 0, need, total, mine, onWay, text: o.owner !== p.id ? "Helping a teammate's outpost." : safeFor > 0 ? `Pigeons leave it alone for ${timeLeft(safeFor)}.` : 'Strong enough to beat any pigeon attack.' };
+}
 function birdsSheet() {
   const p = me();
   const cap = birdCap(p), total = birdsTotal(p);
+  const inc = incoming();
+  const incHtml = inc.length ? `<h3 class="warn-h">Incoming attacks</h3><ul class="olist">${inc.map((a) => `<li class="bad"><span><b>${a.count} ${a.who === 'Pigeons' ? 'pigeons' : `of ${esc(a.who)}'s birds`}</b> → ${a.kind === 'nest' ? 'your nest' : `<button class="link" data-act="goto-${esc(a.id)}">${esc(a.name)}</button>`}<small>Lands in ${timeLeft(a.at - now())}</small></span></li>`).join('')}</ul>` : '';
+  const mineOps = Object.values(S.outposts).filter((o) => o.birds?.[p.id] > 0).map((o) => ({ o, st: outpostStatus(o, p) }));
+  const rank = { bad: 0, low: 1, ok: 2 };
+  mineOps.sort((x, y) => rank[x.st.level] - rank[y.st.level] || x.st.total - y.st.total);
+  const rows = mineOps.map(({ o, st }) => {
+    const kind = o.kind === 'mine' ? `${RES_NAME[o.res]} mine · ${rateText(mineRatePerHour(nearestNest(p, o).metres, o.res) * rich())}/h` : o.kind === 'defence' ? 'Defence post' : 'Not chosen yet';
+    const send = st.send > 0 ? Math.min(st.send, p.birdsHome) : Math.min(1, p.birdsHome);
+    const btn = send > 0 ? `<button class="mini${st.send > 0 ? ' hot' : ''}" data-act="topup-${esc(o.id)}" data-n="${send}">Send ${send}</button>` : '';
+    return `<li class="${st.level}"><span class="oi">${resIcon(o.res, 26)}</span><span class="ot"><button class="link" data-act="goto-${esc(o.id)}">${esc(o.name)}</button><small>${kind}</small><small class="st">${st.text}</small></span>
+      <span class="on"><b>${st.total}</b><small>of ${st.need}${st.onWay ? ` · +${st.onWay} flying` : ''}</small></span>${btn}</li>`;
+  }).join('') || '<li class="ok"><span class="ot">None yet. Walk to an outpost and take it from the pigeons.</span></li>';
   const flights = (p.flights || []).map((f) => {
     const left = Math.max(0, f.arrive - now());
     const what = f.purpose === 'return' ? 'Flying home' : f.purpose === 'raid' ? 'Raiding a nest' : f.purpose === 'attack' ? `Attacking ${esc(outpostView(f.target.id)?.name || 'an outpost')}` : `Going to ${esc(outpostView(f.target.id)?.name || 'an outpost')}`;
     return `<li>${f.count} · ${what} · <b>${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}</b></li>`;
   }).join('') || '<li>None</li>';
-  const posts = Object.values(S.outposts).filter((o) => o.birds?.[p.id] > 0).map((o) => `<li><button class="link" data-act="goto-${esc(o.id)}">${esc(o.name)}</button> · ${o.birds[p.id]} · ${o.kind || 'unchosen'}</li>`).join('') || '<li>None</li>';
-  return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Your birds</h2><p>${p.birdsHome} at home · ${total} in all · cap ${cap}</p></div>
+  return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Birds & outposts</h2><p>${p.birdsHome} at home · ${total} in all · cap ${cap}</p></div>
+  ${incHtml}
+  <h3>Your outposts</h3><ul class="olist">${rows}</ul>
   <button class="go" data-act="raise" ${total < cap && afford(p.res, COST.bird) ? '' : 'disabled'}>Raise a bird · ${costText(COST.bird)}</button>
-  <h3>In the air</h3><ul>${flights}</ul><h3>Stationed</h3><ul>${posts}</ul>`;
+  <h3>In the air</h3><ul>${flights}</ul>`;
 }
 
 function ago(t) {
@@ -680,7 +760,7 @@ $('#sheetBody').addEventListener('click', async (e) => {
       const birds = { ...cur.birds };
       if (have - n > 0) { birds[p.id] = have - n; return { ...cur, birds }; }
       delete birds[p.id];
-      if (cur.owner === p.id && Object.values(birds).every((x) => !x)) return { ...cur, owner: null, team: null, kind: null, birds: {}, pigeons: 1 };
+      if (cur.owner === p.id && Object.values(birds).every((x) => !x)) return { ...cur, owner: null, team: null, kind: null, birds: {}, pigeons: 1, pigeonRaid: null };
       return { ...cur, birds };
     });
     if (n) { returnHome(n, { lat: o.lat, lng: o.lng }); log(`${n} birds leaving ${o.name}.`); savePlayer(true); }
@@ -691,11 +771,17 @@ $('#sheetBody').addEventListener('click', async (e) => {
   if (act.startsWith('up-')) { const k = act.slice(3); spend(p.res, upgradeCost(p.buildings[k])); p.buildings[k]++; gainXp(20 * p.buildings[k]); log(`${BUILDINGS[k].name} is now level ${p.buildings[k]}.`); savePlayer(true); renderHud(); return refreshSheet(); }
   if (act === 'build-nest') { spend(p.res, COST.extraNest); p.nests.push({ id: uid(), lat: S.pos.lat, lng: S.pos.lng, main: false }); gainXp(60); log('New nest built.'); savePlayer(true); renderMarkers(); return refreshSheet(); }
   if (act.startsWith('main-')) { const id = act.slice(5); p.nests.forEach((n) => (n.main = n.id === id)); savePlayer(true); renderMarkers(); return refreshSheet(); }
+  if (act.startsWith('topup-')) {
+    const o = outpostView(act.slice(6)); const n = Math.min(Number(btn.dataset.n) || 1, p.birdsHome);
+    if (!o || n < 1) return;
+    sendFlight('station', { type: 'outpost', id: o.id, name: o.name, res: o.res }, { lat: o.lat, lng: o.lng }, n);
+    log(`${n} bird${n > 1 ? 's' : ''} on their way to ${o.name}.`); toast(`${n} bird${n > 1 ? 's' : ''} flying to ${o.name}`); return refreshSheet();
+  }
   if (act.startsWith('goto-')) { const o = outpostView(act.slice(5)); if (o) { followMe = false; map.setView([o.lat, o.lng]); openOutpost(o.id); } return; }
   if (act === 'recentre') { followMe = true; if (S.pos) map.setView([S.pos.lat, S.pos.lng]); return closeSheet(); }
   if (act === 'reset') {
     if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Tap again to delete your progress'; return; }
-    for (const o of Object.values(S.outposts)) if (o.birds?.[p.id]) await S.store.txOutpost(o.id, (cur) => { if (!cur) return undefined; const b = { ...cur.birds }; delete b[p.id]; return cur.owner === p.id ? { ...cur, owner: null, team: null, kind: null, birds: {}, pigeons: 2 } : { ...cur, birds: b }; });
+    for (const o of Object.values(S.outposts)) if (o.birds?.[p.id]) await S.store.txOutpost(o.id, (cur) => { if (!cur) return undefined; const b = { ...cur.birds }; delete b[p.id]; return cur.owner === p.id ? { ...cur, owner: null, team: null, kind: null, birds: {}, pigeons: 2, pigeonRaid: null } : { ...cur, birds: b }; });
     await S.store.txPlayer(p.id, () => null);
     if (!S.store.shared) await S.store.reset();
     try { localStorage.removeItem('bt-me'); } catch { /* */ }
@@ -712,6 +798,7 @@ $('#tabs').onclick = (e) => {
   else openSheet(t);
 };
 $('#setBtn').onclick = () => openSheet('settings');
+$('#alertChip').onclick = () => openSheet('birds');
 document.querySelectorAll('.tabs .ic').forEach((el) => { el.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON[el.dataset.ic]}</svg>`; });
 $('#centreBtn').onclick = () => { followMe = true; if (S.pos) map.panTo([S.pos.lat, S.pos.lng]); };
 $('#closeSheet').onclick = closeSheet;
@@ -756,7 +843,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 20;
+const APP_VERSION = 21;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

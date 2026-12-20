@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -21,7 +21,7 @@
     </button>
   </div>
   <div id="res" class="res"></div>
-  <div class="chips"><span id="gps" class="gps">Looking for you…</span><span id="mode" class="mode"></span></div>
+  <div class="chips"><span id="gps" class="gps">Looking for you…</span><span id="mode" class="mode"></span><button id="alertChip" class="alert-chip" hidden></button></div>
 </header>
 
 <button id="centreBtn" class="centre" aria-label="Centre on me">
@@ -63,6 +63,6 @@
 </div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=20"></script>
+<script type="module" src="js/app.js?v=21"></script>
 </body>
 </html>

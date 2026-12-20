@@ -107,6 +107,8 @@ export const PIGEON = {
   graceHours: 24,       // topped up within this long: pigeons leave it alone
   attackMin: 2, attackMax: 6,
   strength: 0.5,        // a pigeon fights at half the strength of a team bird
+  warnMinutes: 30,      // you see an attack coming this long before it lands
+  hold: 4, holdDefence: 2, // birds that always beat the biggest pigeon attack
 };
 export const TRICKLE = { floor: 3, everyHours: 24 };
 

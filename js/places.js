@@ -1,5 +1,5 @@
 // Outposts on the map: real places from OpenStreetMap, plus generated spots where real ones are thin.
-import { distance, hash, seeded } from './rules.js?v=20';
+import { distance, hash, seeded } from './rules.js?v=21';
 
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
 const RADIUS = 2500;      // metres around the player to look
