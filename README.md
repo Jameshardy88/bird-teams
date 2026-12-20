@@ -53,8 +53,9 @@ To play in the same world as friends, the game needs a small online database. Fi
 - `js/app.js`: the game itself.
 - `js/places.js`: finds outposts from OpenStreetMap.
 - `js/gamemap.js`: the tilted game map (MapLibre with OpenFreeMap tiles).
-- `js/art.js`: the drawings: team banners, castles, your walker, icons.
-- `vendor/`: a copy of MapLibre GL 4.7.1 (BSD licence, see `vendor/LICENSE.txt`).
+- `js/models.js`: the 3D models on the map (you, outposts, nests), built with three.js.
+- `js/art.js`: flat drawings: team emblems, flags and icons.
+- `vendor/`: copies of MapLibre GL 4.7.1 (BSD licence, `vendor/LICENSE.txt`) and three.js r170 (MIT licence, `vendor/THREE-LICENSE.txt`).
 - `js/store.js`: saving, solo or shared.
 - `config.js`: the Firebase settings for a shared world.
 

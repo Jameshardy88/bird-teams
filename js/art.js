@@ -18,7 +18,7 @@ export const RES_ICON = {
   grain: '<path d="M12 3 L12 22 M12 7 L8 4.5 M12 7 L16 4.5 M12 11.5 L8 9 M12 11.5 L16 9 M12 16 L8 13.5 M12 16 L16 13.5" stroke="#d6a21e" stroke-width="2.4" stroke-linecap="round" fill="none"/>',
   stone: '<path d="M3 17 L5 9 L11 5 L18 7 L21 15 L16 20 L7 20 Z" fill="#b6c0cc"/><path d="M5 9 L11 12 L18 7 M11 12 L12 20 M11 12 L21 15" stroke="#64748b" stroke-width="1.4" fill="none"/>',
   gold: '<circle cx="12" cy="12" r="9.5" fill="#f5c400" stroke="#b98f00" stroke-width="2"/><path d="M12 7 L13.5 10.5 L17 11 L14.4 13.4 L15 17 L12 15.2 L9 17 L9.6 13.4 L7 11 L10.5 10.5 Z" fill="#fff3b0"/>',
-  diamonds: '<path d="M3 9 L7 3 L17 3 L21 9 L12 22 Z" fill="#c084fc"/><path d="M3 9 L21 9 M7 3 L10 9 L12 3 L14 9 L17 3 M10 9 L12 22 L14 9" stroke="#7e22ce" stroke-width="1.3" fill="none" stroke-linejoin="round"/>',
+  diamonds: '<path d="M3 9 L7 3 L17 3 L21 9 L12 22 Z" fill="#bdefff"/><path d="M3 9 L7 3 L10 9 Z M14 9 L17 3 L21 9 Z" fill="#e9fbff"/><path d="M10 9 L12 22 L14 9 Z" fill="#8fdcf5"/><path d="M3 9 L21 9 M7 3 L10 9 L12 3 L14 9 L17 3 M10 9 L12 22 L14 9 M3 9 L7 3 L17 3 L21 9 L12 22 Z" stroke="#2b8fbf" stroke-width="1.2" fill="none" stroke-linejoin="round"/><path d="M18.5 2 L19.2 3.6 L20.8 4.3 L19.2 5 L18.5 6.6 L17.8 5 L16.2 4.3 L17.8 3.6 Z" fill="#fff"/>',
 };
 export function resIcon(k, size = 22) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${RES_ICON[k] || ''}</svg>`;
@@ -93,9 +93,9 @@ export function birdSvg(color, size = 30) {
 
 // Tab bar icons (24 x 24, gold).
 export const TAB_ICON = {
-  map: '<path d="M12 22 Q5 14 5 9.5 A7 7 0 0 1 19 9.5 Q19 14 12 22 Z" fill="#f5c400"/><circle cx="12" cy="9.5" r="3" fill="#1e3a8a"/>',
+  map: '<path d="M12 22 Q5 14 5 9.5 A7 7 0 0 1 19 9.5 Q19 14 12 22 Z" fill="#f5c400"/><circle cx="12" cy="9.5" r="3" fill="#4a2f1b"/>',
   nest: '<path d="M3 21 L3 10 L6 10 L6 7 L9 7 L9 10 L15 10 L15 7 L18 7 L18 10 L21 10 L21 21 Z" fill="#f5c400"/><path d="M10 21 L10 16 Q12 13.5 14 16 L14 21 Z" fill="#92400e"/>',
-  birds: '<ellipse cx="11" cy="14" rx="7" ry="6" fill="#f5c400"/><circle cx="16" cy="8.5" r="4.5" fill="#f5c400"/><path d="M20 8 L23 9 L20 10.5 Z" fill="#f97316"/><circle cx="17" cy="7.5" r="1" fill="#1e3a8a"/>',
+  birds: '<ellipse cx="11" cy="14" rx="7" ry="6" fill="#f5c400"/><circle cx="16" cy="8.5" r="4.5" fill="#f5c400"/><path d="M20 8 L23 9 L20 10.5 Z" fill="#f97316"/><circle cx="17" cy="7.5" r="1" fill="#4a2f1b"/>',
   journal: '<path d="M2 5 Q7 3 12 6 Q17 3 22 5 L22 20 Q17 18 12 20.5 Q7 18 2 20 Z" fill="#f5c400"/><path d="M12 6 L12 20.5" stroke="#92400e" stroke-width="1.5"/>',
   teams: '<path d="M6 3 L18 3 L18 9 Q18 15 12 15 Q6 15 6 9 Z" fill="#f5c400"/><path d="M6 5 L3 5 Q3 10 7 11 M18 5 L21 5 Q21 10 17 11" stroke="#f5c400" stroke-width="1.8" fill="none"/><rect x="10.5" y="15" width="3" height="4" fill="#f5c400"/><rect x="7" y="19" width="10" height="2.5" rx="1" fill="#f5c400"/>',
 };

@@ -1,4 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
+import { World3D } from './models.js?v=10';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 const C = {
@@ -68,6 +69,8 @@ export class GameMap {
       maxPitch: 70, attributionControl: { compact: true }, dragRotate: true, pitchWithRotate: true,
     });
     this.ready = new Promise((r) => this.map.once('load', r));
+    this.world = new World3D(this.map);
+    this.ready.then(() => this.map.addLayer(this.world.layer));
   }
   on(type, cb) {
     if (type === 'click') this.map.on('click', (e) => cb({ latlng: { lat: e.lngLat.lat, lng: e.lngLat.lng } }));

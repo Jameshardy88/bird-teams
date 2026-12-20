@@ -3,12 +3,12 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=9';
-import { makeStore } from './store.js?v=9';
-import { placesAround } from './places.js?v=9';
-import { photoFor } from './photos.js?v=9';
-import { GameMap } from './gamemap.js?v=9';
-import { bannerPin, castleSvg, personSvg, faceSvg, birdSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=9';
+} from './rules.js?v=10';
+import { makeStore } from './store.js?v=10';
+import { placesAround } from './places.js?v=10';
+import { photoFor } from './photos.js?v=10';
+import { GameMap } from './gamemap.js?v=10';
+import { faceSvg, birdSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=10';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -60,6 +60,15 @@ function allOutpostIds() {
 }
 function stationedTotal(o) { return Object.values(o.birds || {}).reduce((a, b) => a + b, 0); }
 
+// Each outpost and nest is a 3D model, plus an invisible tap area with its number badge.
+const models = new Map();
+function placeModel(key, kind, opts, ll) {
+  const sig = JSON.stringify(opts);
+  let m = models.get(key);
+  if (m && m.sig !== sig) { m.remove(); m = null; }
+  if (!m) { m = map.world.add(kind, opts, ll); m.sig = sig; models.set(key, m); }
+  m.setLatLng(ll);
+}
 function renderMarkers() {
   const seen = new Set();
   for (const id of allOutpostIds()) {
@@ -67,8 +76,9 @@ function renderMarkers() {
     if (!o) continue;
     const color = o.team ? TEAMS[o.team]?.color || PIGEON_COLOR : PIGEON_COLOR;
     const count = o.owner ? stationedTotal(o) : o.pigeons;
-    const html = bannerPin({ team: o.team || 'pigeon', color, res: o.res, count, kind: o.kind });
+    const html = `<span class="hit"></span><span class="count" style="background:${color}">${count}</span>`;
     seen.add('o' + id);
+    placeModel('o' + id, 'banner', { team: o.team || 'pigeon', color, res: o.res, kind: o.kind, size: 1.25 }, [o.lat, o.lng]);
     let m = markers.get('o' + id);
     if (!m) { m = map.marker([o.lat, o.lng], { className: 'pin', onClick: () => openOutpost(id) }); markers.set('o' + id, m); }
     if (m._sig !== html) { m.setHtml(html); m._sig = html; }
@@ -78,7 +88,8 @@ function renderMarkers() {
       const key = 'n' + p.id + n.id;
       seen.add(key);
       const color = TEAMS[p.team]?.color || '#333';
-      const html = `${castleSvg({ team: p.team, color, main: n.main })}<span class="tag" style="background:${color}">${p.id === S.meId ? 'My nest' : esc(p.name)}</span>`;
+      placeModel(key, 'castle', { team: p.team, color, main: !!n.main, size: 1.4 }, [n.lat, n.lng]);
+      const html = `<span class="hit wide"></span><span class="tag" style="background:${color}">${p.id === S.meId ? 'My nest' : esc(p.name)}</span>`;
       let m = markers.get(key);
       if (!m) { m = map.marker([n.lat, n.lng], { className: 'pin nest', onClick: () => (p.id === S.meId ? openNest() : openEnemyNest(p.id, n.id)) }); markers.set(key, m); }
       m.setLatLng([n.lat, n.lng]);
@@ -86,13 +97,14 @@ function renderMarkers() {
     }
   }
   for (const [k, m] of markers) if (!seen.has(k)) { m.remove(); markers.delete(k); }
+  for (const [k, m] of models) if (!seen.has(k)) { m.remove(); models.delete(k); }
 }
 
 const flightMarkers = new Map();
 function renderFlights() {
   const p = me();
   const flights = p?.flights || [];
-  const color = p ? TEAMS[p.team].color : '#2563eb';
+  const color = p ? TEAMS[p.team].color : '#7a5232';
   map.setFlights(flights.map((f) => ({ from: f.from, to: f.toPos, color })));
   const ids = new Set();
   for (const f of flights) {
@@ -106,21 +118,21 @@ function renderFlights() {
   for (const [id, m] of flightMarkers) if (!ids.has(id)) { m.remove(); flightMarkers.delete(id); }
 }
 
-// You: a person who walks smoothly to each new GPS fix and faces the way they're going.
+// You: a 3D person who walks smoothly to each new GPS fix and turns to face the way they're going.
 function setPos(pos) {
   const prev = S.pos;
   S.pos = pos;
   const ll = [pos.lat, pos.lng];
-  const color = me() ? TEAMS[me().team].color : '#2563eb';
+  const color = me() ? TEAMS[me().team].color : '#7a5232';
+  if (meMarker && meMarker._color !== color) { meMarker.remove(); meMarker = null; }
   if (!meMarker) {
-    meMarker = map.marker(ll, { className: 'me', html: personSvg(color) });
+    meMarker = map.world.add('person', { color, size: 1.6 }, ll);
     meMarker._color = color;
-    map.setView(ll, 17);
+    if (!prev) map.setView(ll, 17);
   } else {
-    if (meMarker._color !== color) { meMarker.setHtml(personSvg(color)); meMarker._color = color; }
     walkTo(prev, pos);
-    if (followMe) map.panTo(ll);
   }
+  if (followMe) map.panTo(ll);
   map.setRange(pos.lat, pos.lng, RANGE.outpostAttack, color);
   if (!S.placesCentre || distance(S.placesCentre, pos) > 1000) loadPlaces(pos);
   $('#gps').textContent = S.settings.testWalk ? 'Test walk: tap the map to move' : `GPS ±${Math.round(pos.acc || 0)} m`;
@@ -128,18 +140,15 @@ function setPos(pos) {
 }
 function walkTo(from, to) {
   if (!from || distance(from, to) < 1.5) { meMarker.setLatLng([to.lat, to.lng]); return; }
-  const el = meMarker.el;
-  const a = map.map.project([from.lng, from.lat]), b = map.map.project([to.lng, to.lat]);
-  el.classList.toggle('left', b.x < a.x - 2);
-  el.classList.toggle('toward', b.y > a.y + 4 && Math.abs(b.y - a.y) > Math.abs(b.x - a.x));
-  el.classList.add('walking');
+  meMarker.faceToward([to.lat, to.lng]);
+  meMarker.setWalking(true);
   cancelAnimationFrame(walkAnim); clearTimeout(walkStop);
   const ms = Math.min(2500, Math.max(600, distance(from, to) * 60)), start = performance.now();
   const step = (t) => {
     const k = Math.min(1, (t - start) / ms);
     meMarker.setLatLng([from.lat + (to.lat - from.lat) * k, from.lng + (to.lng - from.lng) * k]);
     if (k < 1) walkAnim = requestAnimationFrame(step);
-    else walkStop = setTimeout(() => el.classList.remove('walking'), 300);
+    else walkStop = setTimeout(() => meMarker.setWalking(false), 300);
   };
   walkAnim = requestAnimationFrame(step);
 }
@@ -446,12 +455,13 @@ function refreshSheet(fromTick = false) {
   body._html = html; body.innerHTML = html;
 }
 const photos = {}; // id -> undefined (not asked), 'loading', null (none) or a photo
+const photoWhy = {};
 function loadPhoto(id) {
   if (photos[id] !== undefined && photos[id] !== 'failed') return;
   const place = S.places[id] || outpostView(id);
   if (!place || id.startsWith('grid-')) { photos[id] = null; return; }
   photos[id] = 'loading';
-  photoFor(place).then((ph) => { photos[id] = ph; }, () => { photos[id] = 'failed'; }).finally(() => {
+  photoFor(place).then((ph) => { photos[id] = ph; }, (e) => { photos[id] = 'failed'; photoWhy[id] = e?.message || ''; }).finally(() => {
     if (S.sheet?.kind === 'outpost' && S.sheet.id === id) refreshSheet();
   });
 }
@@ -468,11 +478,11 @@ function photoBlock(o) {
   const art = o.res === 'stone'
     ? '<path d="M100 150 L112 90 L160 62 L210 85 L225 148 Z" fill="#cbd5e1"/><path d="M112 90 L160 112 L210 85 M160 112 L165 150" stroke="#94a3b8" stroke-width="5" fill="none"/>'
     : o.res === 'diamonds'
-    ? '<path d="M120 80 L140 50 L180 50 L200 80 L160 145 Z" fill="#67e8f9"/><path d="M120 80 L200 80 M140 50 L152 80 L160 50 L168 80 L180 50 M152 80 L160 145 L168 80" stroke="#0e7490" stroke-width="3" fill="none"/>'
+    ? '<path d="M120 80 L140 50 L180 50 L200 80 L160 145 Z" fill="#bdefff"/><path d="M120 80 L200 80 M140 50 L152 80 L160 50 L168 80 L180 50 M152 80 L160 145 L168 80" stroke="#2b8fbf" stroke-width="3" fill="none"/>'
     : o.res === 'wood'
     ? '<path d="M160 150 L160 105" stroke="#7a4a22" stroke-width="14" stroke-linecap="round"/><circle cx="140" cy="80" r="32" fill="#4caf50"/><circle cx="182" cy="78" r="34" fill="#43a047"/><circle cx="160" cy="55" r="30" fill="#66bb6a"/>'
     : '<g stroke="#e3b23c" stroke-width="6" stroke-linecap="round" fill="none"><path d="M160 150 L160 50"/><path d="M160 70 L142 58 M160 70 L178 58 M160 92 L142 80 M160 92 L178 80 M160 114 L142 102 M160 114 L178 102"/></g>';
-  const why = ph === 'failed' ? '<span class="why">The photo library didn\'t answer. Close and reopen to try again.</span>' : '';
+  const why = ph === 'failed' ? `<span class="why">The photo library didn't answer. Close and reopen to try again.<small>Reason: ${esc(photoWhy[o.id] || 'unknown')}</small></span>` : '';
   return `<div class="photo drawn" style="--c:${color}"><svg viewBox="0 0 320 160" aria-hidden="true"><ellipse cx="160" cy="160" rx="200" ry="40" fill="#8fd88a"/>${art}</svg>${why}</div>`;
 }
 const openNest = () => openSheet('nest');
