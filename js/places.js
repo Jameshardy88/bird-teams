@@ -1,0 +1,73 @@
+// Outposts on the map: real places from OpenStreetMap, plus generated spots where real ones are thin.
+import { distance, hash, seeded } from './rules.js';
+
+const OVERPASS = 'https://overpass-api.de/api/interpreter';
+const RADIUS = 2500;      // metres around the player to look
+const GRID = 0.0055;      // about 600 m grid cells for generated spots
+
+function kindOf(tags) {
+  if (tags.leisure === 'park' || tags.leisure === 'garden' || tags.landuse === 'forest' || tags.natural === 'wood') return 'wood';
+  return 'grain';
+}
+function labelOf(tags) {
+  if (tags.name) return tags.name;
+  if (tags.leisure === 'park') return 'Park';
+  if (tags.leisure === 'playground') return 'Playground';
+  if (tags.amenity === 'place_of_worship') return 'Church';
+  if (tags.historic) return 'Memorial';
+  if (tags.tourism === 'artwork') return 'Statue';
+  return 'Landmark';
+}
+
+async function fetchReal(lat, lng) {
+  const key = `bt-osm-${lat.toFixed(2)},${lng.toFixed(2)}`;
+  try {
+    const cached = JSON.parse(localStorage.getItem(key));
+    if (cached && Date.now() - cached.at < 7 * 864e5) return cached.list;
+  } catch { /* ignore */ }
+  const a = `(around:${RADIUS},${lat},${lng})`;
+  const q = `[out:json][timeout:25];(
+    nwr["leisure"="park"]${a};
+    nwr["leisure"="playground"]${a};
+    nwr["amenity"="place_of_worship"]${a};
+    node["historic"~"memorial|monument"]${a};
+    node["tourism"="artwork"]${a};
+  );out center 400;`;
+  const res = await fetch(OVERPASS, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+  if (!res.ok) throw new Error('Map data service busy (' + res.status + ')');
+  const json = await res.json();
+  const list = [];
+  for (const e of json.elements || []) {
+    const p = e.type === 'node' ? { lat: e.lat, lng: e.lon } : e.center && { lat: e.center.lat, lng: e.center.lon };
+    if (!p) continue;
+    const tags = e.tags || {};
+    list.push({ id: `osm-${e.type[0]}${e.id}`, lat: p.lat, lng: p.lng, name: labelOf(tags), res: kindOf(tags) });
+  }
+  // keep spots at least 60 m apart so markers don't pile up
+  const kept = [];
+  for (const s of list) if (!kept.some((k) => distance(k, s) < 60)) kept.push(s);
+  try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), list: kept })); } catch { /* ignore */ }
+  return kept;
+}
+
+function generated(lat, lng, real) {
+  const out = [];
+  const span = Math.ceil(RADIUS / 600);
+  const ci = Math.floor(lat / GRID), cj = Math.floor(lng / GRID);
+  for (let i = ci - span; i <= ci + span; i++) {
+    for (let j = cj - span; j <= cj + span; j++) {
+      const rnd = seeded(hash(`cell${i}:${j}`));
+      const p = { lat: (i + 0.15 + 0.7 * rnd()) * GRID, lng: (j + 0.15 + 0.7 * rnd()) * GRID };
+      if (distance(p, { lat, lng }) > RADIUS) continue;
+      if (real.some((r) => distance(r, p) < 300)) continue;
+      out.push({ id: `grid-${i}-${j}`, ...p, name: 'Wild spot', res: rnd() < 0.5 ? 'wood' : 'grain' });
+    }
+  }
+  return out;
+}
+
+export async function placesAround(lat, lng) {
+  let real = [], error = null;
+  try { real = await fetchReal(lat, lng); } catch (e) { error = e.message || String(e); }
+  return { places: [...real, ...generated(lat, lng, real)], error };
+}

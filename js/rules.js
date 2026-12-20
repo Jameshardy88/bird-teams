@@ -1,0 +1,126 @@
+// Bird Teams: game rules and numbers. Tweak balance here.
+
+export const TEAMS = {
+  eagle: { name: 'Eagle', color: '#a16207' },
+  owl: { name: 'Owl', color: '#2563eb' },
+  robin: { name: 'Robin', color: '#ea580c' },
+  flamingo: { name: 'Flamingo', color: '#db2777' },
+};
+export const PIGEON_COLOR = '#64748b';
+
+export const MILE = 1609.34;
+export const START = { wood: 300, grain: 250, gold: 0, birds: 10 };
+
+export const RANGE = {
+  outpostAttack: 60,          // metres: you must be this close to order an attack
+  nestRaid: MILE / 4,         // a quarter of a mile
+  extraNestMin: 3 * MILE,     // extra nests at least 3 miles from your first nest
+  defenceCover: MILE,         // defence posts help nests within a mile
+};
+
+export const COST = {
+  bird: { grain: 30, wood: 10 },
+  extraNest: { wood: 300, grain: 200, gold: 20 },
+};
+
+export const BUILDINGS = {
+  roost: { name: 'Roost', does: 'Houses birds. +2 bird cap a level.' },
+  perch: { name: 'Training Perch', does: 'Birds 15% stronger a level.' },
+  storehouse: { name: 'Storehouse', does: 'Keeps a share of resources and gold safe from raids.' },
+  lookout: { name: 'Lookout Tower', does: 'Spots incoming raids sooner. (Not working yet.)' },
+  signal: { name: 'Signal Tree', does: 'Sends flares farther. (Not working yet.)' },
+};
+
+export function upgradeCost(level) {
+  return { wood: 100 * level, grain: 60 * level, gold: level > 1 ? 5 * (level - 1) : 0 };
+}
+export function nestUpgradeCost(level) {
+  return { wood: 250 * level, grain: 150 * level, gold: 10 * (level - 1) };
+}
+
+export function birdCap(p) {
+  return 10 + 2 * (p.buildings.roost - 1) + 2 * (p.nestLevel - 1);
+}
+export function birdStrength(p) {
+  return 1 + 0.15 * ((p?.buildings?.perch || 1) - 1);
+}
+export function protectedShare(p) {
+  return Math.min(0.8, 0.3 + 0.1 * (p.buildings.storehouse || 1));
+}
+
+// Travel time on a curve: short hops take minutes, 10 miles about an hour.
+export function travelMinutes(metres) {
+  const miles = metres / MILE;
+  return Math.max(1, 7.5 * Math.pow(miles, 0.9));
+}
+
+// Mines pay more the farther they are from your nearest nest.
+export function mineRatePerHour(metresFromNearestNest) {
+  const miles = metresFromNearestNest / MILE;
+  return Math.min(80, 6 + 12 * miles);
+}
+
+// A fight: totals of strength, the bigger one wins.
+// clarity 0..1: how clear the win is (twice the loser's strength or more = 1).
+export function fight(attack, defence) {
+  const aWins = attack > defence;
+  const W = Math.max(attack, defence), L = Math.max(0.0001, Math.min(attack, defence));
+  const r = W / L;
+  const clarity = Math.max(0, Math.min(1, r - 1));
+  return {
+    attackerWins: aWins,
+    ratio: r,
+    clarity,
+    winnerLossShare: Math.min(0.6, 0.5 / r),
+    loserLossShare: Math.min(1, 0.6 + 0.2 * r),
+    lootShare: 0.15 + 0.85 * clarity,
+  };
+}
+
+export function lose(count, share) {
+  return Math.min(count, Math.ceil(count * share - 0.0001));
+}
+
+// Pigeons: how many hold an untouched outpost, seeded from its id so everyone sees the same.
+export function hash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+export function seeded(seed) {
+  let s = seed || 1;
+  return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+}
+export function defaultPigeons(id) {
+  return 2 + (hash(id) % 3); // 2 to 4
+}
+
+export const PIGEON = {
+  checkEveryHours: 12,  // pigeons may try to retake an outpost this often
+  graceHours: 24,       // topped up within this long: pigeons leave it alone
+  attackMin: 2, attackMax: 6,
+};
+export const TRICKLE = { floor: 3, everyHours: 24 };
+
+export function distance(a, b) {
+  const R = 6371000, toR = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * toR, dLng = (b.lng - a.lng) * toR;
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * toR) * Math.cos(b.lat * toR) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+
+export function nearestNest(p, point) {
+  let best = null, bd = Infinity;
+  for (const n of p.nests || []) { const d = distance(n, point); if (d < bd) { bd = d; best = n; } }
+  return { nest: best, metres: bd };
+}
+
+export function canAfford(res, cost) {
+  return Object.entries(cost).every(([k, v]) => (res[k] || 0) >= v);
+}
+export function pay(res, cost) {
+  for (const [k, v] of Object.entries(cost)) res[k] = (res[k] || 0) - v;
+}
+export function costText(cost) {
+  return Object.entries(cost).filter(([, v]) => v > 0).map(([k, v]) => `${v} ${k}`).join(', ');
+}
