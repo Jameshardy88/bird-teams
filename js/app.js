@@ -5,8 +5,8 @@ import {
   costText, seeded, hash,
 } from './rules.js';
 import { makeStore } from './store.js';
-import { placesAround } from './places.js?v=4';
-import { photoFor } from './photos.js?v=4';
+import { placesAround } from './places.js?v=5';
+import { photoFor } from './photos.js?v=5';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -396,12 +396,17 @@ async function pigeonCheck(o, t) {
 }
 
 // ---------- HUD ----------
+const RES_ICON = {
+  wood: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="6" rx="3" fill="#c98a4a"/><circle cx="19" cy="8" r="2.2" fill="#f0c99a"/><rect x="2" y="13" width="20" height="6" rx="3" fill="#a0612b"/><circle cx="19" cy="16" r="2.2" fill="#e9b27a"/></svg>',
+  grain: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L12 22 M12 7 L8 4.5 M12 7 L16 4.5 M12 11.5 L8 9 M12 11.5 L16 9 M12 16 L8 13.5 M12 16 L16 13.5" stroke="#c9961a" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>',
+  gold: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#f5c400" stroke="#b98f00" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#b98f00" stroke-width="1.6"/><path d="M8 7 L10 9" stroke="#fff6c2" stroke-width="1.6" stroke-linecap="round"/></svg>',
+};
 function renderHud() {
   const p = me();
   if (!p) return;
   const fmt = (n) => Math.floor(n).toLocaleString();
   $('#who').innerHTML = `<span class="lvl" style="background:${TEAMS[p.team].color}">${p.nestLevel}</span><span><b>${esc(p.name)}</b><small style="color:${TEAMS[p.team].color}">${TEAMS[p.team].name} team</small></span>`;
-  $('#res').innerHTML = `<span><i class="r-wood"></i>${fmt(p.res.wood)}</span><span><i class="r-grain"></i>${fmt(p.res.grain)}</span><span><i class="r-gold"></i>${fmt(p.res.gold)}</span>`;
+  $('#res').innerHTML = `<span aria-label="Wood ${fmt(p.res.wood)}">${RES_ICON.wood}${fmt(p.res.wood)}</span><span aria-label="Grain ${fmt(p.res.grain)}">${RES_ICON.grain}${fmt(p.res.grain)}</span><span aria-label="Gold ${fmt(p.res.gold)}">${RES_ICON.gold}${fmt(p.res.gold)}</span>`;
   $('#birdsBtn').innerHTML = `<b>${p.birdsHome}</b><small>home of ${birdsTotal(p)}</small>`;
   $('#birdsBtn').style.background = TEAMS[p.team].color;
   $('#mode').textContent = (S.store.shared ? 'Shared world' : 'Solo') + (S.settings.fast ? ' · fast time' : '');
