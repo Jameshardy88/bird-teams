@@ -3,13 +3,13 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=28';
-import { makeStore } from './store.js?v=28';
-import { placesAround } from './places.js?v=28';
-import { Sky, PREVIEWS } from './sky.js?v=28';
-import { photoFor } from './photos.js?v=28';
-import { GameMap } from './gamemap.js?v=28';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=28';
+} from './rules.js?v=29';
+import { makeStore } from './store.js?v=29';
+import { placesAround } from './places.js?v=29';
+import { Sky, PREVIEWS } from './sky.js?v=29';
+import { photoFor } from './photos.js?v=29';
+import { GameMap } from './gamemap.js?v=29';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=29';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -90,7 +90,7 @@ function renderMarkers() {
     const html = `<span class="hit"></span><span class="count${raided ? ' alarm' : ''}" style="background:${color}">${raided ? '⚠ ' : ''}${count}</span>`;
     seen.add('o' + id);
     clear.push({ lat: o.lat, lng: o.lng, r: (CLEAR_R[o.look] || 9) + (o.upgrades && Object.values(o.upgrades).some(Boolean) ? 12 : 0) });
-    placeModel('o' + id, 'banner', { team: o.team || 'pigeon', color, res: o.res, kind: o.kind, look: o.look, scarecrow: !!o.upgrades?.scarecrow, tower: !!o.upgrades?.tower, hut: !!o.upgrades?.hut, size: 1.25 }, [o.lat, o.lng]);
+    placeModel('o' + id, 'banner', { team: o.team || 'pigeon', color, res: o.res, kind: o.kind, look: o.look, scarecrow: !!o.upgrades?.scarecrow, tower: o.kind === 'defence' && !!o.upgrades?.tower, hut: !!o.upgrades?.hut, size: 1.25 }, [o.lat, o.lng]);
     let m = markers.get('o' + id);
     if (!m) { m = map.marker([o.lat, o.lng], { className: 'pin', onClick: () => openOutpost(id) }); markers.set('o' + id, m); }
     if (m._sig !== html) { m.setHtml(html); m._sig = html; }
@@ -582,7 +582,7 @@ function outpostSheet() {
   const friendly = o.owner && o.team === p.team;
   const mineHere = o.birds?.[p.id] || 0;
   const held = o.owner ? `${esc(ownerP?.name || 'A player')} · ${TEAMS[o.team].name} team` : 'Held by pigeons';
-  const kindText = o.kind === 'mine' ? `${RES_NAME[o.res] || 'Grain'} mine` : o.kind === 'defence' ? 'Defence post' : o.owner ? 'Not chosen yet' : `Can become a ${o.res} mine or defence post`;
+  const kindText = o.kind === 'mine' ? `${RES_NAME[o.res] || 'Grain'} mine` : o.kind === 'defence' ? (o.upgrades?.tower ? 'Defence tower' : 'Defence post') : o.owner ? 'Not chosen yet' : `Can become a ${o.res} mine or defence post`;
   const stationed = o.owner ? Object.entries(o.birds).filter(([, n]) => n > 0).map(([pid, n]) => `${esc(S.players[pid]?.name || 'someone')} ${n}`).join(', ') : `${o.pigeons} pigeons`;
   let actions = '';
   if (o.pigeonRaid && o.pigeonRaid.at > now() - 5000 && mineHere > 0) actions += `<p class="note alarm-note">⚠ ${esc(outpostStatus(o, p).text)}</p>`;
@@ -688,7 +688,7 @@ function timeLeft(ms) {
 }
 // How each outpost you're in is doing, and what it needs.
 function outpostStatus(o, p) {
-  const t = now(), need = Math.ceil((o.kind === 'defence' ? PIGEON.holdDefence : PIGEON.hold) / (o.upgrades?.tower ? 1.5 : 1));
+  const t = now(), need = o.kind === 'defence' ? PIGEON.holdDefence : PIGEON.hold;
   const total = stationedTotal(o), mine = o.birds[p.id] || 0;
   const onWay = (p.flights || []).filter((f) => f.target?.id === o.id && f.purpose !== 'return').reduce((a, f) => a + f.count, 0);
   const bonus = outpostDefence(o), str = birdStrength(p) * bonus;
@@ -713,8 +713,8 @@ function birdsSheet() {
   const rank = { bad: 0, low: 1, ok: 2 };
   mineOps.sort((x, y) => rank[x.st.level] - rank[y.st.level] || x.st.total - y.st.total);
   const rows = mineOps.map(({ o, st }) => {
-    const ups = Object.keys(OUTPOST_UPGRADES).filter((k) => o.upgrades?.[k]).map((k) => OUTPOST_UPGRADES[k].name.toLowerCase());
-    const kind = (o.kind === 'mine' ? `${RES_NAME[o.res]} mine · ${rateText(outpostRate(nearestNest(p, o).metres, o) * rich())}/h` : o.kind === 'defence' ? 'Defence post' : 'Not chosen yet') + (ups.length ? ' · ' + ups.join(', ') : '');
+    const ups = Object.keys(OUTPOST_UPGRADES).filter((k) => k !== 'tower' && o.upgrades?.[k]).map((k) => OUTPOST_UPGRADES[k].name.toLowerCase());
+    const kind = (o.kind === 'mine' ? `${RES_NAME[o.res]} mine · ${rateText(outpostRate(nearestNest(p, o).metres, o) * rich())}/h` : o.kind === 'defence' ? (o.upgrades?.tower ? 'Defence tower' : 'Defence post') : 'Not chosen yet') + (ups.length ? ' · ' + ups.join(', ') : '');
     const send = st.send > 0 ? Math.min(st.send, p.birdsHome) : Math.min(1, p.birdsHome);
     const btn = send > 0 ? `<button class="mini${st.send > 0 ? ' hot' : ''}" data-act="topup-${esc(o.id)}" data-n="${send}">Send ${send}</button>` : '';
     return `<li class="${st.level}"><span class="oi">${resIcon(o.res, 26)}</span><span class="ot"><button class="link" data-act="goto-${esc(o.id)}">${esc(o.name)}</button><small>${kind}</small><small class="st">${st.text}</small></span>
@@ -898,7 +898,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 28;
+const APP_VERSION = 29;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

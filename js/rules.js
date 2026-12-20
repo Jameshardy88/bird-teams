@@ -31,11 +31,11 @@ export const COST = {
 // Outpost upgrades: lost when the outpost is captured.
 export const OUTPOST_UPGRADES = {
   scarecrow: { name: 'Scarecrow', does: 'Pigeons attack half as often.', cost: { wood: 120, grain: 60, stone: 30 } },
-  tower: { name: 'Defence tower', does: 'Birds here fight 50% harder, against pigeons and players.', cost: { wood: 150, stone: 100, gold: 10 } },
+  tower: { name: 'Defence tower', does: 'Turns the defence post into a tower: birds here fight 2.25 times as hard instead of 1.5, against pigeons and players.', cost: { wood: 150, stone: 100, gold: 10 }, only: 'defence' },
   hut: { name: "Gatherers' hut", does: 'This mine pays 50% more.', cost: { wood: 100, grain: 100, stone: 40 }, only: 'mine' },
 };
-// How much harder birds fight at an outpost: defence posts and towers both help.
-export function outpostDefence(o) { return (o?.kind === 'defence' ? 1.5 : 1) * (o?.upgrades?.tower ? 1.5 : 1); }
+// How much harder birds fight at an outpost: a defence post helps, and upgrading it to a tower helps more.
+export function outpostDefence(o) { return o?.kind === 'defence' ? (o.upgrades?.tower ? 2.25 : 1.5) : 1; }
 // What a mine pays an hour, with its upgrades.
 export function outpostRate(metres, o) { return mineRatePerHour(metres, o.res) * (o.upgrades?.hut ? 1.5 : 1); }
 
