@@ -3,14 +3,14 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=36';
-import { makeStore } from './store.js?v=36';
-import { placesAround } from './places.js?v=36';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=36';
-import { photoFor } from './photos.js?v=36';
-import { GameMap } from './gamemap.js?v=36';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=36';
-import { FEATHER, feathersNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=36';
+} from './rules.js?v=39';
+import { makeStore } from './store.js?v=39';
+import { placesAround } from './places.js?v=39';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=39';
+import { photoFor } from './photos.js?v=39';
+import { GameMap } from './gamemap.js?v=39';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=39';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=39';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -245,15 +245,27 @@ function featherList() {
   const t = now(), taken = p.feathersTaken || {};
   return feathersNear(S.pos, t, { low: birdsTotal(p) < FEATHER.comebackBelow }).filter((f) => !taken[f.id]);
 }
+function forageList() {
+  const p = me(); if (!p || !S.pos) return [];
+  const taken = p.forageTaken || {};
+  return forageNear(S.pos, now()).filter((f) => !taken[f.id]);
+}
 function renderFeathers() {
-  const list = featherList(), seen = new Set();
-  for (const f of list) {
+  const seen = new Set();
+  for (const f of featherList()) {
     seen.add(f.id);
     if (featherMarkers.has(f.id)) continue;
-    const m = map.marker([f.lat, f.lng], { className: 'feather' + (f.golden ? ' golden' : ''), anchor: 'bottom', html: FEATHER_SVG(f.golden), onClick: () => collectFeather(f.id) });
+    const m = map.marker([f.lat, f.lng], { className: 'feather' + (f.golden ? ' golden' : ''), anchor: 'bottom', html: `<span class="drift" style="--dir:${hash(f.id) % 2 ? 1 : -1};--dl:${(hash(f.id + 'd') % 1500) / 1000}s">${FEATHER_SVG(f.golden)}</span>`, onClick: () => collectFeather(f.id) });
     featherMarkers.set(f.id, m);
   }
-  for (const [k, m] of featherMarkers) if (!seen.has(k)) { m.remove(); featherMarkers.delete(k); }
+  for (const f of forageList()) {
+    seen.add(f.id);
+    if (featherMarkers.has(f.id)) continue;
+    const m = map.marker([f.lat, f.lng], { className: 'forage' + (f.bumper ? ' bumper' : ''), anchor: 'bottom', html: `<span class="bub">${resIcon(f.res, f.bumper ? 30 : 24)}</span>`, onClick: () => gatherForage(f.id) });
+    featherMarkers.set(f.id, m);
+  }
+  // gone or picked up: fade away rather than vanish
+  for (const [k, m] of featherMarkers) if (!seen.has(k)) { featherMarkers.delete(k); m.el.classList.add('leaving'); setTimeout(() => m.remove(), 700); }
 }
 function collectFeather(id, auto = false) {
   const p = me(); if (!p) return;
@@ -270,6 +282,21 @@ function collectFeather(id, auto = false) {
   bump('feathers', f.worth);
   savePlayer(); renderFeathers(); renderHud();
   if (S.sheet?.kind === 'birds') refreshSheet();
+}
+
+function gatherForage(id, auto = false) {
+  const p = me(); if (!p) return;
+  const f = forageList().find((x) => x.id === id); if (!f) return;
+  const d = distance(f, S.pos);
+  if (d > FEATHER.pickUp) { if (!auto) toast(`${f.name}: walk closer to gather (${Math.round(d)} m away).`); return; }
+  const t = now();
+  p.forageTaken = Object.fromEntries(Object.entries(p.forageTaken || {}).filter(([, until]) => until > t));
+  p.forageTaken[f.id] = f.until;
+  p.res[f.res] = (p.res[f.res] || 0) + f.worth;
+  gainXp(f.bumper ? 8 : 3);
+  toast(`${f.name}: +${f.worth} ${f.res}`);
+  bump('forage');
+  savePlayer(); renderFeathers(); renderHud();
 }
 
 // ---------- daily challenges and streak ----------
@@ -330,6 +357,7 @@ function walked(prev, pos) {
     if (o && !d.visited.includes(id) && distance(o, pos) <= RANGE.outpostAttack) { d.visited.push(id); bump('visit'); }
   }
   for (const f of featherList()) if (distance(f, pos) <= FEATHER.autoPickUp) collectFeather(f.id, true);
+  for (const f of forageList()) if (distance(f, pos) <= FEATHER.autoPickUp) gatherForage(f.id, true);
   renderFeathers();
 }
 
@@ -1067,7 +1095,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 36;
+const APP_VERSION = 39;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

@@ -231,3 +231,31 @@ figure.photo { margin-top: -22px; }
 .badges li { display: flex; gap: 10px; align-items: center; background: #fff; border-radius: 12px; padding: 6px 10px; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
 .badges li > span { display: flex; flex-direction: column; }
 .badges small { color: var(--soft); font-weight: 700; font-size: 12px; }
+
+/* Forage spots */
+.mk.forage { z-index: 3; cursor: pointer; animation: bob 3s ease-in-out infinite; }
+.mk.forage .bub { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: rgba(255,250,235,.92); border: 2.5px solid #8a5a32; box-shadow: 0 3px 4px rgba(0,0,0,.25); }
+.mk.forage.bumper .bub { width: 44px; height: 44px; border-color: #e0a93a; box-shadow: 0 0 8px #fde68a, 0 3px 4px rgba(0,0,0,.25); }
+
+/* Feathers drift down on the wind as they arrive; forage spots grow in; both fade away when they go */
+.mk.feather .drift { display: block; animation: waft-in 3.2s ease-out var(--dl, 0s) both; }
+@keyframes waft-in {
+  0% { opacity: 0; transform: translate(calc(var(--dir) * -70px), -130px) rotate(calc(var(--dir) * -45deg)); }
+  20% { opacity: .85; transform: translate(calc(var(--dir) * -25px), -95px) rotate(calc(var(--dir) * 25deg)); }
+  45% { transform: translate(calc(var(--dir) * -50px), -55px) rotate(calc(var(--dir) * -20deg)); }
+  70% { transform: translate(calc(var(--dir) * -15px), -20px) rotate(calc(var(--dir) * 14deg)); }
+  88% { transform: translate(calc(var(--dir) * -4px), -4px) rotate(calc(var(--dir) * -5deg)); }
+  100% { opacity: 1; transform: none; }
+}
+.mk.forage .bub { animation: grow-in 1.4s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes grow-in { 0% { opacity: 0; transform: scale(.2); } 100% { opacity: 1; transform: none; } }
+.mk.leaving { pointer-events: none; }
+.mk.leaving > * { animation: fade-away .7s ease-in forwards !important; }
+@keyframes fade-away { to { opacity: 0; transform: translateY(-18px) scale(.8); } }
+@media (prefers-reduced-motion: reduce) { .mk.feather .drift, .mk.forage .bub { animation-duration: .01s; } }
+/* Feathers and forage spots keep a fixed size on the ground, like the models: smaller when zoomed out, bigger zoomed in */
+.mk.feather > span, .mk.forage > span { display: block; scale: calc(var(--mk, .8) / .8); transform-origin: 50% 100%; }
+.mk.feather, .mk.forage { animation: none; }
+.mk.feather > span > svg { animation: bob 2.4s ease-in-out infinite; }
+.mk.forage > .bub > svg { animation: bob 3s ease-in-out infinite; }
+.far .mk.feather, .far .mk.forage { display: none; }

@@ -1,5 +1,5 @@
-// Feathers you find while walking, daily challenges and daily streaks.
-import { hash, seeded } from './rules.js?v=36';
+// Feathers and forage spots you find while walking, daily challenges, daily streaks and outpost badges.
+import { hash, seeded } from './rules.js?v=39';
 
 // ---------- feathers ----------
 // Feathers appear in "spawns" around you, like wild creatures in other walking games.
@@ -9,36 +9,68 @@ export const FEATHER = {
   perBird: 10,          // feathers that make one bird
   cell: 120,            // metres per square
   windowMins: 15,       // how long a feather stays before a new set appears
-  chance: 0.3,          // chance of a feather in each square
-  comebackChance: 0.6,  // when you're low on birds, feathers turn up twice as often
+  chance: 0.45,         // chance of a feather in each square
+  comebackChance: 0.9,  // when you're low on birds, feathers turn up twice as often
   comebackBelow: 5,     // "low on birds" means fewer than this
   goldenChance: 0.06,   // some feathers are golden
   golden: 5,            // and a golden one is worth this many
-  pickUp: 40,           // metres: tap to pick one up from this close
-  autoPickUp: 12,       // metres: walk over one and it's picked up for you
-  showWithin: 500,      // metres: feathers this close are shown
+  pickUp: 60,           // metres: tap to pick one up from this close (same as attacking an outpost)
+  autoPickUp: 25,       // metres: walk near one and it's picked up for you
+  showWithin: 72,       // metres: they only show once you're near enough to pick up, or just outside (20% more)
 };
 
 const M_LAT = 110540;
 const mLng = (lat) => 111320 * Math.cos((lat * Math.PI) / 180);
 
-// The feathers near a spot right now. Each has id, lat, lng, worth, golden and until (when it goes).
-export function feathersNear(pos, t, { low = false, speed = 1 } = {}) {
-  const win = (FEATHER.windowMins * 60e3) / speed, w = Math.floor(t / win);
+// Spawns on a grid of squares: each square, in each time window, may hold one thing at a spot
+// worked out from the square and the time. make(rnd) decides what's there (or null for nothing).
+function spawnsNear(pos, t, { cell, windowMins, seed }, make) {
+  const win = windowMins * 60e3, w = Math.floor(t / win);
   const lat0 = Math.floor(pos.lat) + 0.5, kx = mLng(lat0); // fixed per 1-degree band, so squares don't move
-  const cx0 = Math.floor((pos.lng * kx) / FEATHER.cell), cy0 = Math.floor((pos.lat * M_LAT) / FEATHER.cell);
-  const reach = Math.ceil(FEATHER.showWithin / FEATHER.cell), out = [];
-  const chance = low ? FEATHER.comebackChance : FEATHER.chance;
+  const cx0 = Math.floor((pos.lng * kx) / cell), cy0 = Math.floor((pos.lat * M_LAT) / cell);
+  const reach = Math.ceil(FEATHER.showWithin / cell), out = [];
   for (let dx = -reach; dx <= reach; dx++) for (let dy = -reach; dy <= reach; dy++) {
-    const cx = cx0 + dx, cy = cy0 + dy, rnd = seeded(hash(`f:${cx}:${cy}:${w}`));
-    const roll = rnd(), gold = rnd() < FEATHER.goldenChance, fx = rnd(), fy = rnd();
-    if (roll > chance) continue;
-    const lat = ((cy + 0.1 + fy * 0.8) * FEATHER.cell) / M_LAT, lng = ((cx + 0.1 + fx * 0.8) * FEATHER.cell) / kx;
+    const cx = cx0 + dx, cy = cy0 + dy, rnd = seeded(hash(`${seed}:${cx}:${cy}:${w}`));
+    const fx = rnd(), fy = rnd(), what = make(rnd);
+    if (!what) continue;
+    const lat = ((cy + 0.1 + fy * 0.8) * cell) / M_LAT, lng = ((cx + 0.1 + fx * 0.8) * cell) / kx;
     const d = Math.hypot((lat - pos.lat) * M_LAT, (lng - pos.lng) * kx);
     if (d > FEATHER.showWithin) continue;
-    out.push({ id: `${cx}:${cy}:${w}`, lat, lng, golden: gold, worth: gold ? FEATHER.golden : 1 + (rnd() < 0.3 ? 1 : 0), until: (w + 1) * win, metres: d });
+    out.push({ id: `${seed}:${cx}:${cy}:${w}`, lat, lng, until: (w + 1) * win, metres: d, ...what });
   }
   return out;
+}
+
+// The feathers near a spot right now. Each has id, lat, lng, worth, golden and until (when it goes).
+export function feathersNear(pos, t, { low = false } = {}) {
+  const chance = low ? FEATHER.comebackChance : FEATHER.chance;
+  return spawnsNear(pos, t, { cell: FEATHER.cell, windowMins: FEATHER.windowMins, seed: 'f' }, (rnd) => {
+    const roll = rnd(), gold = rnd() < FEATHER.goldenChance, extra = rnd() < 0.3;
+    return roll > chance ? null : { golden: gold, worth: gold ? FEATHER.golden : 1 + (extra ? 1 : 0) };
+  });
+}
+
+// ---------- forage spots ----------
+// Fallen branches (wood), wild wheat (grain) and loose stones (stone) to gather as you walk.
+export const FORAGE = {
+  cell: 150,            // metres per square
+  windowMins: 30,       // a new set every half hour
+  chance: 0.4,          // chance of a spot in each square
+  kinds: [              // what you might find, and how much
+    { res: 'wood', name: 'Fallen branches', weight: 0.4, min: 20, max: 40 },
+    { res: 'grain', name: 'Wild wheat', weight: 0.4, min: 20, max: 40 },
+    { res: 'stone', name: 'Loose stones', weight: 0.2, min: 10, max: 20 },
+  ],
+  bumperChance: 0.08,   // now and then a big find, worth 3 times as much
+};
+export function forageNear(pos, t) {
+  return spawnsNear(pos, t, { cell: FORAGE.cell, windowMins: FORAGE.windowMins, seed: 'g' }, (rnd) => {
+    const roll = rnd(), pick = rnd(), amt = rnd(), bumper = rnd() < FORAGE.bumperChance;
+    if (roll > FORAGE.chance) return null;
+    let acc = 0; const k = FORAGE.kinds.find((x) => (acc += x.weight) >= pick) || FORAGE.kinds[0];
+    const n = Math.round(k.min + amt * (k.max - k.min)) * (bumper ? 3 : 1);
+    return { res: k.res, name: bumper ? `Big pile of ${k.name.toLowerCase()}` : k.name, worth: n, bumper };
+  });
 }
 
 // ---------- daily challenges ----------
@@ -57,6 +89,8 @@ export const CHALLENGES = [
   { id: 'raise3', stat: 'raise', goal: 3, text: 'Raise 3 birds', reward: { stone: 50, feathers: 2 } },
   { id: 'build1', stat: 'build', goal: 1, text: 'Build or upgrade something', reward: { wood: 80, stone: 40 } },
   { id: 'defend1', stat: 'defend', goal: 1, text: 'Fight off a pigeon attack', reward: { gold: 8, grain: 60 } },
+  { id: 'forage4', stat: 'forage', goal: 4, text: 'Gather from 4 forage spots', reward: { gold: 6, feathers: 2 } },
+  { id: 'forage8', stat: 'forage', goal: 8, text: 'Gather from 8 forage spots', reward: { gold: 12, stone: 40 } },
   { id: 'raid1', stat: 'raid', goal: 1, text: 'Win a raid on a rival nest', reward: { gold: 15, diamonds: 1 } },
 ];
 // Finishing all three in a day earns this too.
@@ -89,7 +123,7 @@ export function pickChallenges(playerId, day, solo = false) {
   const pool = CHALLENGES.filter((c) => !(solo && c.stat === 'raid')), out = []; // no rival nests to raid when playing solo
   while (out.length < 3 && pool.length) {
     const c = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
-    if (!out.some((o) => o.stat === c.stat)) out.push(c.id);
+    if (!out.some((id) => CHALLENGES.find((x) => x.id === id).stat === c.stat)) out.push(c.id);
   }
   return out;
 }
