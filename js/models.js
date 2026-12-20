@@ -1,7 +1,7 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=17';
+import { EMBLEM } from './art.js?v=18';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -109,7 +109,129 @@ function token(res, kind) {
   return t;
 }
 
-export function bannerModel({ team, color, res, kind }) {
+const prism = (() => {
+  const sh = new THREE.Shape(); sh.moveTo(-0.5, 0); sh.lineTo(0.5, 0); sh.lineTo(0, 1); sh.lineTo(-0.5, 0);
+  return new THREE.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5);
+})();
+const g4 = { spire: new THREE.ConeGeometry(1, 1, 4).rotateY(Math.PI / 4), obelisk: new THREE.CylinderGeometry(0.62, 1, 1, 4).rotateY(Math.PI / 4),
+  dome: new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2) };
+
+// Landmark outposts: churches, other places of worship, statues and monuments, each flying its team's banner.
+function landmarkModel({ look, team, color, res, kind }) {
+  const o = new THREE.Group();
+  const stone = mat('#e6dccb'), dark = mat('#b9ad98'), glass = mat('#4b6a8a'), slate = mat('#6f7f91');
+  let tokenY = 110;
+  if (look === 'church') {
+    shadow(o, 40);
+    part(g.box, stone, [26, 22, 42], [0, 11, -8], o);
+    part(prism, slate, [28, 14, 44], [0, 22, -8], o);
+    for (const z of [-20, -8, 4]) for (const x of [-13.2, 13.2]) part(g.box, glass, [0.8, 9, 4.5], [x, 12, z], o);
+    part(g.box, dark, [15, 44, 15], [0, 22, 19], o);
+    part(g4.spire, slate, [11.5, 30, 11.5], [0, 59, 19], o);
+    part(g.box, mat('#e0a43a'), [1.4, 9, 1.4], [0, 78, 19], o);
+    part(g.box, mat('#e0a43a'), [6, 1.4, 1.4], [0, 79.5, 19], o);
+    part(g.box, mat('#6b4423'), [7, 11, 1], [0, 5.5, 26.6], o);
+    part(g.cyl, glass, [3, 0.8, 3], [0, 36, 26.6], o).rotation.x = Math.PI / 2;
+    flag(o, team, color, 11, 15, [0, 22, 27.6]);
+    tokenY = 96;
+  } else if (look === 'dome') {
+    shadow(o, 38);
+    part(g.box, stone, [36, 20, 36], [0, 10, 0], o);
+    part(g.cyl, stone, [12, 10, 12], [0, 25, 0], o);
+    part(g4.dome, mat('#7fb7a8'), [13, 13, 13], [0, 30, 0], o);
+    part(g.ball, mat('#e0a43a'), [2, 2, 2], [0, 44, 0], o);
+    for (const x of [-17, 17]) for (const z of [-17, 17]) {
+      part(g.cyl, stone, [3, 30, 3], [x, 15, z], o); part(g.cone, mat('#7fb7a8'), [3.6, 7, 3.6], [x, 33.5, z], o);
+    }
+    part(g.box, mat('#6b4423'), [8, 12, 1], [0, 6, 18.4], o);
+    flag(o, team, color, 12, 16, [0, 22, 18.6]);
+    tokenY = 70;
+  } else {
+    shadow(o, 30);
+    part(g.box, dark, [30, 6, 30], [0, 3, 0], o);
+    part(g.box, stone, [22, 10, 22], [0, 11, 0], o);
+    if (look === 'statue') {
+      const bronze = mat('#6f9c8a');
+      part(g.box, bronze, [5, 15, 5], [-3, 23.5, 0], o); part(g.box, bronze, [5, 15, 5], [3, 23.5, 0], o);
+      part(g.box, bronze, [13, 15, 7], [0, 37, 0], o);
+      part(g.ball, bronze, [5, 5, 5], [0, 50, 0], o);
+      const arm = part(g.box, bronze, [4, 15, 4], [9, 46, 0], o); arm.rotation.z = -0.5;
+      part(g.box, bronze, [4, 13, 4], [-8.5, 36, 0], o);
+      tokenY = 84;
+    } else {
+      part(g4.obelisk, stone, [7, 52, 7], [0, 42, 0], o);
+      part(g4.spire, stone, [4.6, 7, 4.6], [0, 71.5, 0], o);
+      tokenY = 92;
+    }
+    part(g.cyl, mat('#6b4423'), [1.1, 50, 1.1], [20, 25, 14], o);
+    part(g.box, mat('#6b4423'), [20, 2, 2], [20, 49, 14], o);
+    flag(o, team, color, 18, 25, [20, 35, 15.6]);
+  }
+  const t = token(res, kind);
+  if (t) { t.position.set(0, tokenY, 0); o.add(t); }
+  return { group: o, spin: t, sway: null };
+}
+
+// Team birds in flight, facing +z, with wings that flap.
+export function birdModel(team, color) {
+  const o = new THREE.Group();
+  const body = new THREE.Group(); o.add(body);
+  const S = (c) => soft(c);
+  const wings = [];
+  const wing = (span, chord, c, tip, y = 0, z = 0) => {
+    for (const side of [-1, 1]) {
+      const w = new THREE.Group(); w.position.set(side * 3, y, z); body.add(w);
+      bit(pg.ball, S(c), [span / 2, 0.9, chord / 2], [side * span / 2, 0, 0], w);
+      if (tip) bit(pg.ball, S(tip), [span / 5, 0.95, chord / 2.6], [side * span * 0.92, 0, -0.5], w);
+      w.userData.side = side; wings.push(w);
+    }
+  };
+  let flap = 7, amp = 0.6;
+  if (team === 'eagle') {
+    bit(pg.ball, S('#5b3a1e'), [5, 4.6, 11], [0, 0, 0], body);
+    bit(pg.ball, S('#ffffff'), 4.2, [0, 1.8, 10], body);
+    bit(pg.ball, S('#f5c400'), [1.6, 1.5, 3], [0, 1, 14.4], body);
+    for (const x of [-1.9, 1.9]) bit(pg.ball, S('#1f2937'), 0.8, [x, 2.8, 13], body);
+    bit(pg.ball, S('#ffffff'), [4, 0.9, 5], [0, 0.4, -12], body);
+    wing(30, 10, '#6b4423', '#3b2412', 1, 1); flap = 3.2; amp = 0.45;
+  } else if (team === 'owl') {
+    bit(pg.ball, S('#8a6a4a'), [7, 7.5, 7.5], [0, 0, 0], body);
+    bit(pg.ball, S('#e9d8b8'), [5.5, 5.5, 2], [0, 2, 6.2], body);
+    for (const x of [-2.5, 2.5]) { bit(pg.ball, S('#f5c400'), 2, [x, 2.6, 7.6], body); bit(pg.ball, S('#1f2937'), 1, [x, 2.6, 9.2], body); }
+    bit(pg.ball, S('#e0a43a'), [0.9, 1.3, 1.2], [0, 0.6, 8.6], body);
+    for (const x of [-4, 4]) bit(pg.ball, S('#6b4c30'), [1.3, 3, 1.3], [x, 7, 2], body);
+    wing(18, 10, '#7a5a3a', '#5b4128', 0.5, -1); flap = 5; amp = 0.55;
+  } else if (team === 'flamingo') {
+    bit(pg.ball, S('#f472b6'), [5, 4.6, 9], [0, 0, 0], body);
+    const n1 = bit(pg.neck, S('#f472b6'), [1.1, 12, 1.1], [0, 1.5, 12], body); n1.rotation.x = Math.PI / 2 - 0.25;
+    bit(pg.ball, S('#f472b6'), 2.6, [0, 3, 18.5], body);
+    const bk = bit(pg.ball, S('#1f2937'), [0.9, 0.9, 2.6], [0, 1.6, 21.4], body); bk.rotation.x = 0.5;
+    for (const x of [-1.2, 1.2]) bit(pg.neck, S('#f9a8d4'), [0.5, 16, 0.5], [x, -0.5, -15], body).rotation.x = Math.PI / 2;
+    wing(24, 9, '#f9a8d4', '#1f2937', 0.8, 1); flap = 4; amp = 0.5;
+  } else {
+    bit(pg.ball, S('#7c4a26'), [5, 5, 6.2], [0, 0, 0], body);
+    bit(pg.ball, S('#e2452f'), [4, 4.2, 3], [0, -0.6, 3.8], body);
+    bit(pg.ball, S('#7c4a26'), 3.6, [0, 2.6, 5.2], body);
+    bit(pg.ball, S('#f5c400'), [0.7, 0.7, 1.6], [0, 2.3, 9.2], body);
+    for (const x of [-1.8, 1.8]) bit(pg.ball, S('#1f2937'), 0.7, [x, 3.4, 7.8], body);
+    bit(pg.ball, S('#5b3418'), [2.4, 0.7, 4], [0, 1, -6.4], body);
+    wing(14, 7, '#6b3f20', '#4a2a14', 0.8, 0); flap = 11; amp = 0.7;
+  }
+  return { group: o, body, wings, flap, amp };
+}
+
+function flockModel({ team, color, count }) {
+  const o = new THREE.Group(), flock = [];
+  const n = Math.min(3, count || 1), spots = [[0, 0, 0], [-16, -4, -14], [16, 3, -12]];
+  for (let i = 0; i < n; i++) {
+    const b = birdModel(team, color); b.group.position.set(...spots[i]); b.ph = i * 1.7; o.add(b.group); flock.push(b);
+  }
+  return { group: o, flock };
+}
+
+export function bannerModel(opts) {
+  if (opts.look && opts.look !== 'banner') return landmarkModel(opts);
+  const { team, color, res, kind } = opts;
   const o = new THREE.Group();
   shadow(o, 26);
   part(g.cyl, mat('#9c958c'), [22, 8, 22], [0, 4, 0], o);
@@ -315,7 +437,7 @@ export class World3D {
   }
   add(kind, opts, [lat, lng]) {
     const self = this;
-    const model = kind === 'person' ? personModel(opts.color) : kind === 'castle' ? castleModel(opts) : bannerModel(opts);
+    const model = kind === 'person' ? personModel(opts.color) : kind === 'castle' ? castleModel(opts) : kind === 'birds' ? flockModel(opts) : bannerModel(opts);
     const root = new THREE.Group(); root.add(model.group); this.scene.add(root);
     let heading = 0, target = 0, walking = false, walkAmt = 0, phase = Math.random() * 6;
     const size = opts.size || 1;
@@ -327,9 +449,24 @@ export class World3D {
         if (Math.hypot(dx, dz) > 0.5) target = Math.atan2(dx, dz);
       },
       setWalking(v) { walking = v; },
+      // Birds: fly from one spot to another between two times (ms), arcing up and down.
+      fly(from, to, depart, arrive) {
+        const a = self.local(from[0], from[1]), b = self.local(to[0], to[1]);
+        model.route = { a, b, depart, arrive };
+        target = heading = Math.atan2(b[0] - a[0], b[1] - a[1]);
+        model.group.rotation.y = heading;
+      },
       remove() { self.scene.remove(root); self.items.delete(it); },
       frame(px, t) {
         root.scale.setScalar(px * size);
+        if (model.route) {
+          const r = model.route, k = Math.min(1, Math.max(0, (Date.now() - r.depart) / Math.max(1, r.arrive - r.depart)));
+          root.position.set(r.a[0] + (r.b[0] - r.a[0]) * k, (55 + Math.sin(Math.PI * k) * 45) * px * size, r.a[1] + (r.b[1] - r.a[1]) * k);
+        }
+        if (model.flock) for (const bd of model.flock) {
+          for (const w of bd.wings) w.rotation.z = w.userData.side * Math.sin(t * bd.flap + bd.ph) * bd.amp;
+          bd.body.position.y = Math.sin(t * bd.flap + bd.ph) * -1.2;
+        }
         if (model.spin) { model.spin.userData.y ??= model.spin.position.y; model.spin.rotation.y = t * 1.4 + phase; model.spin.position.y = model.spin.userData.y + Math.sin(t * 2 + phase) * 2; }
         if (model.sway) model.sway.rotation.y = Math.sin(t * 1.3 + phase) * 0.18;
         if (model.legs) {

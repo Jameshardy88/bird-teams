@@ -153,3 +153,7 @@ figure.photo { margin-top: -22px; }
 .pin .hit { width: calc(64px * var(--mk, 1)); height: calc(130px * var(--mk, 1)); }
 .pin .hit.wide { width: calc(80px * var(--mk, 1)); height: calc(100px * var(--mk, 1)); }
 .far .pin .count, .far .pin .tag { display: none; }
+
+/* Number badge that rides above a flying flock */
+.pin.flying { pointer-events: none; }
+.pin.flying .count { position: static; display: block; transform: translateY(calc(-110px * var(--mk, 1))); }

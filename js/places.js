@@ -1,5 +1,5 @@
 // Outposts on the map: real places from OpenStreetMap, plus generated spots where real ones are thin.
-import { distance, hash, seeded } from './rules.js?v=17';
+import { distance, hash, seeded } from './rules.js?v=18';
 
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
 const RADIUS = 2500;      // metres around the player to look
@@ -13,6 +13,13 @@ function kindOf(tags, id) {
   if (tags.amenity === 'place_of_worship' || tags.historic) return 'stone';
   return 'grain';
 }
+// What the outpost looks like on the map.
+function lookOf(tags) {
+  if (tags.amenity === 'place_of_worship') return tags.religion && tags.religion !== 'christian' ? 'dome' : 'church';
+  if (tags.tourism === 'artwork' || tags.memorial === 'statue' || tags.memorial === 'bust') return tags.artwork_type && !/statue|sculpture|bust/.test(tags.artwork_type) ? 'monument' : 'statue';
+  if (tags.historic) return 'monument';
+  return 'banner';
+}
 function labelOf(tags) {
   if (tags.name) return tags.name;
   if (tags.leisure === 'park') return 'Park';
@@ -25,7 +32,7 @@ function labelOf(tags) {
 }
 
 async function fetchReal(lat, lng) {
-  const key = `bt-osm4-${lat.toFixed(2)},${lng.toFixed(2)}`;
+  const key = `bt-osm5-${lat.toFixed(2)},${lng.toFixed(2)}`;
   try {
     const cached = JSON.parse(localStorage.getItem(key));
     if (cached && Date.now() - cached.at < 7 * 864e5) return cached.list;
@@ -51,7 +58,7 @@ async function fetchReal(lat, lng) {
     if (tags.wikimedia_commons) photo.commons = tags.wikimedia_commons;
     if (tags.wikidata) photo.wikidata = tags.wikidata;
     if (tags.image) photo.image = tags.image;
-    list.push({ id: `osm-${e.type[0]}${e.id}`, lat: p.lat, lng: p.lng, name: labelOf(tags), res: kindOf(tags, `${e.type}${e.id}`), photo });
+    list.push({ id: `osm-${e.type[0]}${e.id}`, lat: p.lat, lng: p.lng, name: labelOf(tags), res: kindOf(tags, `${e.type}${e.id}`), look: lookOf(tags), photo });
   }
   // keep spots at least 60 m apart so markers don't pile up
   const kept = [];

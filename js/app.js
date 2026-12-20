@@ -3,12 +3,12 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=17';
-import { makeStore } from './store.js?v=17';
-import { placesAround } from './places.js?v=17';
-import { photoFor } from './photos.js?v=17';
-import { GameMap } from './gamemap.js?v=17';
-import { faceSvg, birdSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=17';
+} from './rules.js?v=18';
+import { makeStore } from './store.js?v=18';
+import { placesAround } from './places.js?v=18';
+import { photoFor } from './photos.js?v=18';
+import { GameMap } from './gamemap.js?v=18';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=18';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -51,7 +51,7 @@ function outpostView(id) {
   const place = S.places[id];
   const rec = S.outposts[id];
   if (!place && !rec) return null;
-  const base = { id, name: place?.name ?? rec.name, lat: place?.lat ?? rec.lat, lng: place?.lng ?? rec.lng, res: place?.res ?? rec.res };
+  const base = { id, name: place?.name ?? rec.name, lat: place?.lat ?? rec.lat, lng: place?.lng ?? rec.lng, res: place?.res ?? rec.res, look: place?.look || rec?.look || 'banner' };
   if (!rec) return { ...base, owner: null, team: null, kind: null, birds: {}, pigeons: defaultPigeons(id) };
   return { ...base, ...rec, birds: rec.birds || {} };
 }
@@ -78,7 +78,7 @@ function renderMarkers() {
     const count = o.owner ? stationedTotal(o) : o.pigeons;
     const html = `<span class="hit"></span><span class="count" style="background:${color}">${count}</span>`;
     seen.add('o' + id);
-    placeModel('o' + id, 'banner', { team: o.team || 'pigeon', color, res: o.res, kind: o.kind, size: 1.25 }, [o.lat, o.lng]);
+    placeModel('o' + id, 'banner', { team: o.team || 'pigeon', color, res: o.res, kind: o.kind, look: o.look, size: 1.25 }, [o.lat, o.lng]);
     let m = markers.get('o' + id);
     if (!m) { m = map.marker([o.lat, o.lng], { className: 'pin', onClick: () => openOutpost(id) }); markers.set('o' + id, m); }
     if (m._sig !== html) { m.setHtml(html); m._sig = html; }
@@ -112,10 +112,15 @@ function renderFlights() {
     const t = Math.min(1, Math.max(0, (now() - f.depart) / (f.arrive - f.depart)));
     const ll = [f.from.lat + (f.toPos.lat - f.from.lat) * t, f.from.lng + (f.toPos.lng - f.from.lng) * t];
     let m = flightMarkers.get(f.id);
-    if (!m) { m = map.marker(ll, { className: 'pin flying', anchor: 'center', html: `${birdSvg(color, 30)}<span class="count" style="background:${color}">${f.count}</span>` }); flightMarkers.set(f.id, m); }
+    if (!m) {
+      m = map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count" style="background:${color}">${f.count}</span>` });
+      m.model = map.world.add('birds', { team: p.team, color, count: f.count, size: 1.7 }, [f.from.lat, f.from.lng]);
+      m.model.fly([f.from.lat, f.from.lng], [f.toPos.lat, f.toPos.lng], f.depart, f.arrive);
+      flightMarkers.set(f.id, m);
+    }
     m.setLatLng(ll);
   }
-  for (const [id, m] of flightMarkers) if (!ids.has(id)) { m.remove(); flightMarkers.delete(id); }
+  for (const [id, m] of flightMarkers) if (!ids.has(id)) { m.remove(); m.model?.remove(); flightMarkers.delete(id); }
 }
 
 // You: a 3D person who walks smoothly to each new GPS fix and turns to face the way they're going.
@@ -746,7 +751,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 17;
+const APP_VERSION = 18;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
