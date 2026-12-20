@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=23';
+import { World3D, REF_ZOOM } from './models.js?v=24';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 const C = {
@@ -25,8 +25,8 @@ const STYLE = {
     { id: 'landuse', type: 'fill', source: 'omt', 'source-layer': 'landuse',
       paint: { 'fill-color': ['match', ['get', 'class'], 'residential', '#a9df90', 'cemetery', '#86c977', 'pitch', '#7ccf6e', 'school', '#b2e397', '#a6dc8e'], 'fill-opacity': 0.55 } },
     { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-pattern': 'lawn' } },
-    { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': C.water, 'fill-outline-color': C.waterEdge } },
-    { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway', paint: { 'line-color': C.water, 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1, 18, 8] } },
+    { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-pattern': 'water-anim', 'fill-outline-color': C.waterEdge } },
+    { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway', paint: { 'line-pattern': 'water-anim', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1, 18, 8] } },
     { id: 'road-edge', type: 'line', source: 'omt', 'source-layer': 'transportation',
       filter: ['all', ['==', ['geometry-type'], 'LineString'], ['!', ['in', ['get', 'class'], ['literal', ['rail', 'transit', 'path', 'ferry']]]]],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -77,6 +77,39 @@ function circle(lat, lng, metres, steps = 48) {
 
 // Little textures, drawn once: grass with tufts and flowers, a darker forest floor, a lawn, and a wall with windows.
 function rand(seed) { let x = seed; return () => ((x = (x * 16807) % 2147483647) / 2147483647); }
+// Moving water: little wave marks that drift and sparkle. 24 frames, swapped a few times a second.
+const WATER_FRAMES = 24;
+function waterFrame(f) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), r = rand(4242), ph = (f / WATER_FRAMES) * Math.PI * 2;
+  g.fillStyle = '#63c3ef'; g.fillRect(0, 0, 64, 64);
+  // soft darker bands that roll slowly
+  for (let y = 0; y < 64; y += 16) {
+    g.fillStyle = 'rgba(40,140,200,0.12)';
+    g.beginPath();
+    for (let x = 0; x <= 64; x += 4) g.lineTo(x, y + 6 + Math.sin((x / 64) * Math.PI * 2 + ph) * 2.5);
+    for (let x = 64; x >= 0; x -= 4) g.lineTo(x, y + 11 + Math.sin((x / 64) * Math.PI * 2 + ph) * 2.5);
+    g.fill();
+  }
+  // white wave marks: each fades in and out at its own time and drifts sideways, wrapping round the tile
+  g.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const x0 = r() * 64, y0 = r() * 64, off = r() * Math.PI * 2, len = 6 + r() * 6;
+    const a = Math.max(0, Math.sin(ph + off));
+    if (a < 0.05) continue;
+    const dx = Math.sin(ph + off) * 3;
+    g.strokeStyle = `rgba(255,255,255,${(0.75 * a).toFixed(2)})`; g.lineWidth = 1.6;
+    for (const wx of [-64, 0, 64]) for (const wy of [-64, 0, 64]) {
+      const x = x0 + dx + wx, y = y0 + wy;
+      if (x < -16 || x > 80 || y < -8 || y > 72) continue;
+      g.beginPath(); g.moveTo(x, y);
+      g.quadraticCurveTo(x + len / 4, y - 2.2, x + len / 2, y); g.quadraticCurveTo(x + (3 * len) / 4, y + 2.2, x + len, y);
+      g.stroke();
+    }
+  }
+  return g.getImageData(0, 0, 64, 64);
+}
+
 function pattern(name) {
   const size = name === 'wall' ? 32 : 64;
   const c = document.createElement('canvas'); c.width = c.height = size;
@@ -118,6 +151,15 @@ export class GameMap {
       if (['grass', 'lawn', 'forest', 'wall'].includes(e.id) && !this.map.hasImage(e.id)) this.map.addImage(e.id, pattern(e.id));
     });
     this.ready = new Promise((r) => this.map.once('load', r));
+    // Animate the water by swapping its pattern a few times a second.
+    const frames = Array.from({ length: WATER_FRAMES }, (_, i) => waterFrame(i));
+    this.map.on('styleimagemissing', (e) => { if (e.id === 'water-anim' && !this.map.hasImage(e.id)) this.map.addImage(e.id, frames[0]); });
+    let wf = 0;
+    setInterval(() => {
+      if (document.hidden || !this.map.hasImage('water-anim')) return;
+      wf = (wf + 1) % WATER_FRAMES;
+      this.map.updateImage('water-anim', frames[wf]);
+    }, 140);
     this.world = new World3D(this.map);
     // Tap areas and badges follow the models' size; numbers and names hide when zoomed far out.
     const fit = () => {
