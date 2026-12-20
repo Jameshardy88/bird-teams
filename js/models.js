@@ -1,8 +1,8 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=26';
-import { buildHouses } from './houses.js?v=26';
+import { EMBLEM } from './art.js?v=27';
+import { buildHouses } from './houses.js?v=27';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -388,7 +388,7 @@ function flockModel({ team, color, count }) {
 
 // Outpost upgrades shown beside the outpost.
 function scarecrow(parent) {
-  const o = new THREE.Group(); o.position.set(-22, 0, 16); o.rotation.y = 0.5; parent.add(o);
+  const o = new THREE.Group(); o.position.set(-32, 0, 22); o.rotation.y = 0.5; parent.add(o);
   const wood = mat('#7a4f2b'), straw = mat('#e8c25a'), shirt = mat('#c0392b'), patch = mat('#3b6fb0'), hat = mat('#6b4a2b');
   part(g.cyl6, wood, [1, 34, 1], [0, 17, 0], o);
   part(g.box, wood, [22, 1.2, 1.2], [0, 25, 0], o);
@@ -403,9 +403,43 @@ function scarecrow(parent) {
   return o;
 }
 
+// A stone lookout tower in team colours, behind the outpost.
+function defenceTower(parent, color) {
+  const o = new THREE.Group(); o.position.set(-34, 0, -22); parent.add(o);
+  const stone = mat('#d9cfbd'), dark = mat('#b3a78f'), team = mat(color);
+  shadow(o, 12);
+  part(g.cyl6, dark, [10, 4, 10], [0, 2, 0], o);
+  part(g.cyl6, stone, [8, 34, 8], [0, 19, 0], o);
+  part(g.cyl6, dark, [9.6, 3, 9.6], [0, 37, 0], o);
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; part(g.box, stone, [3, 3.5, 3], [Math.cos(a) * 8, 40, Math.sin(a) * 8], o); }
+  part(g.cone, team, [9, 12, 9], [0, 47, 0], o);
+  part(g.box, mat('#3a2a1a'), [2.6, 6, 0.6], [0, 25, 7.8], o);
+  part(g.box, mat('#6b4423'), [4.5, 8, 0.6], [0, 4, 8.4], o);
+  part(g.cyl, mat('#e0a43a'), [0.5, 6, 0.5], [0, 56, 0], o);
+  return o;
+}
+// A wooden hut with crates and a barrow: the mine pays more.
+function gatherersHut(parent, res) {
+  const o = new THREE.Group(); o.position.set(36, 0, -20); o.rotation.y = -0.4; o.scale.setScalar(1.3); parent.add(o);
+  const wood = mat('#9a6a3a'), dark = mat('#6b4423'), roofM = mat('#7a5232');
+  shadow(o, 16);
+  part(g.box, wood, [16, 11, 12], [0, 5.5, 0], o);
+  part(prism, roofM, [19, 7, 15], [0, 11, 0], o);
+  part(g.box, dark, [4, 7, 0.6], [0, 3.5, 6.1], o);
+  part(g.box, mat('#4b6a8a'), [3.5, 3.5, 0.6], [5, 6.5, 6.1], o);
+  const goods = { wood: '#b07a42', grain: '#e6c25a', stone: '#a3aebb', diamonds: '#c9f3ff' }[res] || '#b07a42';
+  for (const [x, z, y] of [[-12, 4, 2.5], [-12, -2, 2.5], [-12, 1, 7.5]]) { part(g.box, mat('#8a5a2b'), [5, 5, 5], [x, y, z], o); part(g.box, mat(goods), [4, 0.8, 4], [x, y + 2.6, z], o); }
+  part(g.box, dark, [5, 2.5, 8], [12, 3, 4], o);
+  part(g.ball, mat(goods), [2.5, 1.5, 3.5], [12, 4.6, 4], o);
+  part(g.cyl, mat('#3b3b3b'), [1.5, 1, 1.5], [12, 1.5, 9], o).rotation.x = Math.PI / 2;
+  return o;
+}
+
 export function bannerModel(opts) {
   const m = bannerModelBase(opts);
   if (opts.scarecrow) m.extra = scarecrow(m.group);
+  if (opts.tower) defenceTower(m.group, opts.color);
+  if (opts.hut) gatherersHut(m.group, opts.res);
   return m;
 }
 function bannerModelBase(opts) {
