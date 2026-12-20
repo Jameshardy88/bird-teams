@@ -52,7 +52,10 @@ To play in the same world as friends, the game needs a small online database. Fi
 - `js/rules.js`: all the game numbers (costs, travel times, fight maths). Change balance here.
 - `js/app.js`: the game itself.
 - `js/places.js`: finds outposts from OpenStreetMap.
+- `js/gamemap.js`: the tilted game map (MapLibre with OpenFreeMap tiles).
+- `js/art.js`: the drawings: team banners, castles, your walker, icons.
+- `vendor/`: a copy of MapLibre GL 4.7.1 (BSD licence, see `vendor/LICENSE.txt`).
 - `js/store.js`: saving, solo or shared.
 - `config.js`: the Firebase settings for a shared world.
 
-Map data and tiles © OpenStreetMap contributors.
+Map tiles © OpenFreeMap, © OpenMapTiles. Map data © OpenStreetMap contributors.

@@ -3,10 +3,12 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=8';
-import { makeStore } from './store.js?v=8';
-import { placesAround } from './places.js?v=8';
-import { photoFor } from './photos.js?v=8';
+} from './rules.js?v=9';
+import { makeStore } from './store.js?v=9';
+import { placesAround } from './places.js?v=9';
+import { photoFor } from './photos.js?v=9';
+import { GameMap } from './gamemap.js?v=9';
+import { bannerPin, castleSvg, personSvg, faceSvg, birdSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=9';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -37,37 +39,13 @@ function loadSettings() {
 function saveSettings() { try { localStorage.setItem('bt-settings', JSON.stringify(S.settings)); } catch { /* */ } }
 
 // ---------- map ----------
-const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([51.505, -0.09], 16);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19,
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-}).addTo(map);
-const layers = { places: L.layerGroup().addTo(map), nests: L.layerGroup().addTo(map), flights: L.layerGroup().addTo(map) };
+const map = new GameMap('map');
 const markers = new Map();
-let meMarker = null, rangeCircle = null, followMe = true;
+let meMarker = null, followMe = true, walkAnim = null, walkStop = null;
 map.on('dragstart', () => { followMe = false; });
 map.on('click', (e) => {
   if (S.settings.testWalk) setPos({ lat: e.latlng.lat, lng: e.latlng.lng, acc: 5 });
 });
-
-function birdSvg(color, size = 44) {
-  return `<svg width="${size}" height="${size}" viewBox="0 0 60 60" aria-hidden="true"><ellipse cx="30" cy="55" rx="13" ry="3.5" fill="rgba(0,0,0,.25)"/><ellipse cx="30" cy="34" rx="17" ry="15" fill="${color}"/><ellipse cx="30" cy="38" rx="10" ry="9" fill="#fff" opacity=".85"/><circle cx="30" cy="19" r="11" fill="${color}"/><circle cx="34" cy="17" r="3" fill="#fff"/><circle cx="35" cy="17" r="1.5" fill="#111"/><path d="M40 19 L48 21 L40 24 Z" fill="#f59e0b"/></svg>`;
-}
-function pinSvg(color, inner) {
-  return `<svg width="46" height="62" viewBox="0 0 56 76" aria-hidden="true"><ellipse cx="28" cy="72" rx="14" ry="4" fill="rgba(0,0,0,.22)"/><rect x="23" y="36" width="10" height="36" rx="3" fill="${color}" opacity=".55"/><circle cx="28" cy="25" r="22" fill="${color}" stroke="#fff" stroke-width="4"/>${inner}</svg>`;
-}
-const ICON_INNER = {
-  pigeon: '<circle cx="28" cy="25" r="12" fill="#cbd5e1"/><circle cx="24" cy="22" r="2.5" fill="#111"/><path d="M31 25 L38 27 L31 29 Z" fill="#f59e0b"/>',
-  wood: '<rect x="16" y="18" width="24" height="6" rx="3" fill="#e9b27a"/><rect x="16" y="27" width="24" height="6" rx="3" fill="#c98a4a"/>',
-  grain: '<path d="M28 12 L28 38 M28 18 L22 14 M28 18 L34 14 M28 25 L22 21 M28 25 L34 21 M28 32 L22 28 M28 32 L34 28" stroke="#fde68a" stroke-width="3.2" stroke-linecap="round"/>',
-  stone: '<path d="M15 33 L19 20 L29 15 L39 20 L42 32 L33 38 L20 38 Z" fill="#cbd5e1"/><path d="M19 20 L29 26 L39 20 M29 26 L33 38" stroke="#94a3b8" stroke-width="2" fill="none"/>',
-  diamonds: '<path d="M18 20 L23 13 L33 13 L38 20 L28 38 Z" fill="#67e8f9"/><path d="M18 20 L38 20 M23 13 L28 20 L33 13 M28 20 L28 38" stroke="#0e7490" stroke-width="1.6" fill="none"/>',
-  defence: '<path d="M28 12 L38 16 L38 25 Q38 33 28 37 Q18 33 18 25 L18 16 Z" fill="#fff"/>',
-  unset: '<circle cx="28" cy="25" r="6" fill="#fff"/>',
-};
-function nestSvg(color, mine, main) {
-  return `<svg width="62" height="54" viewBox="0 0 64 56" aria-hidden="true"><ellipse cx="32" cy="50" rx="26" ry="5" fill="rgba(0,0,0,.22)"/><path d="M6 28 Q32 56 58 28 Z" fill="#8b5a2b"/><path d="M6 28 Q32 40 58 28" stroke="#5e3a17" stroke-width="3" fill="none"/><path d="M10 32 L54 36 M12 38 L50 30" stroke="#b07a42" stroke-width="2"/><circle cx="24" cy="24" r="7" fill="#f1f5f9"/><circle cx="38" cy="22" r="7" fill="#f1f5f9"/><path d="M30 2 L30 22" stroke="#334155" stroke-width="2"/><path d="M30 2 L46 7 L30 12 Z" fill="${color}"/>${main ? '<circle cx="50" cy="44" r="6" fill="#facc15" stroke="#fff" stroke-width="2"/>' : ''}${mine ? '' : ''}</svg>`;
-}
 
 function outpostView(id) {
   const place = S.places[id];
@@ -88,70 +66,82 @@ function renderMarkers() {
     const o = outpostView(id);
     if (!o) continue;
     const color = o.team ? TEAMS[o.team]?.color || PIGEON_COLOR : PIGEON_COLOR;
-    const inner = !o.owner ? ICON_INNER.pigeon : o.kind === 'mine' ? ICON_INNER[o.res] : o.kind === 'defence' ? ICON_INNER.defence : ICON_INNER.unset;
     const count = o.owner ? stationedTotal(o) : o.pigeons;
-    const sig = color + inner + count;
+    const html = bannerPin({ team: o.team || 'pigeon', color, res: o.res, count, kind: o.kind });
     seen.add('o' + id);
     let m = markers.get('o' + id);
-    if (!m) {
-      m = L.marker([o.lat, o.lng]).addTo(layers.places);
-      m.on('click', () => openOutpost(id));
-      markers.set('o' + id, m);
-    }
-    if (m._sig !== sig) {
-      m.setIcon(L.divIcon({ className: 'pin', iconSize: [46, 62], iconAnchor: [23, 60], html: `${pinSvg(color, inner)}<span class="count" style="background:${color}">${count}</span>` }));
-      m._sig = sig;
-    }
+    if (!m) { m = map.marker([o.lat, o.lng], { className: 'pin', onClick: () => openOutpost(id) }); markers.set('o' + id, m); }
+    if (m._sig !== html) { m.setHtml(html); m._sig = html; }
   }
   for (const p of Object.values(S.players)) {
     for (const n of p.nests || []) {
       const key = 'n' + p.id + n.id;
       seen.add(key);
       const color = TEAMS[p.team]?.color || '#333';
-      const sig = color + n.main + (p.id === S.meId) + p.name;
+      const html = `${castleSvg({ team: p.team, color, main: n.main })}<span class="tag" style="background:${color}">${p.id === S.meId ? 'My nest' : esc(p.name)}</span>`;
       let m = markers.get(key);
-      if (!m) {
-        m = L.marker([n.lat, n.lng]).addTo(layers.nests);
-        m.on('click', () => (p.id === S.meId ? openNest() : openEnemyNest(p.id, n.id)));
-        markers.set(key, m);
-      }
+      if (!m) { m = map.marker([n.lat, n.lng], { className: 'pin nest', onClick: () => (p.id === S.meId ? openNest() : openEnemyNest(p.id, n.id)) }); markers.set(key, m); }
       m.setLatLng([n.lat, n.lng]);
-      if (m._sig !== sig) {
-        m.setIcon(L.divIcon({ className: 'pin', iconSize: [62, 54], iconAnchor: [31, 50], html: `${nestSvg(color, p.id === S.meId, n.main)}<span class="tag" style="background:${color}">${p.id === S.meId ? 'My nest' : esc(p.name)}</span>` }));
-        m._sig = sig;
-      }
+      if (m._sig !== html) { m.setHtml(html); m._sig = html; }
     }
   }
   for (const [k, m] of markers) if (!seen.has(k)) { m.remove(); markers.delete(k); }
 }
 
+const flightMarkers = new Map();
 function renderFlights() {
-  layers.flights.clearLayers();
   const p = me();
-  if (!p) return;
-  for (const f of p.flights || []) {
+  const flights = p?.flights || [];
+  const color = p ? TEAMS[p.team].color : '#2563eb';
+  map.setFlights(flights.map((f) => ({ from: f.from, to: f.toPos, color })));
+  const ids = new Set();
+  for (const f of flights) {
+    ids.add(f.id);
     const t = Math.min(1, Math.max(0, (now() - f.depart) / (f.arrive - f.depart)));
-    const lat = f.from.lat + (f.toPos.lat - f.from.lat) * t, lng = f.from.lng + (f.toPos.lng - f.from.lng) * t;
-    L.polyline([[f.from.lat, f.from.lng], [f.toPos.lat, f.toPos.lng]], { color: TEAMS[p.team].color, weight: 3, dashArray: '2 8', lineCap: 'round', interactive: false }).addTo(layers.flights);
-    L.marker([lat, lng], { interactive: false, icon: L.divIcon({ className: 'pin', iconSize: [30, 30], iconAnchor: [15, 15], html: `${birdSvg(TEAMS[p.team].color, 30)}<span class="count" style="background:${TEAMS[p.team].color}">${f.count}</span>` }) }).addTo(layers.flights);
+    const ll = [f.from.lat + (f.toPos.lat - f.from.lat) * t, f.from.lng + (f.toPos.lng - f.from.lng) * t];
+    let m = flightMarkers.get(f.id);
+    if (!m) { m = map.marker(ll, { className: 'pin flying', anchor: 'center', html: `${birdSvg(color, 30)}<span class="count" style="background:${color}">${f.count}</span>` }); flightMarkers.set(f.id, m); }
+    m.setLatLng(ll);
   }
+  for (const [id, m] of flightMarkers) if (!ids.has(id)) { m.remove(); flightMarkers.delete(id); }
 }
 
+// You: a person who walks smoothly to each new GPS fix and faces the way they're going.
 function setPos(pos) {
+  const prev = S.pos;
   S.pos = pos;
   const ll = [pos.lat, pos.lng];
   const color = me() ? TEAMS[me().team].color : '#2563eb';
   if (!meMarker) {
-    meMarker = L.marker(ll, { interactive: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'pin me', iconSize: [52, 52], iconAnchor: [26, 48], html: birdSvg(color, 52) }) }).addTo(map);
-    rangeCircle = L.circle(ll, { radius: RANGE.outpostAttack, color, weight: 2, opacity: 0.5, fillOpacity: 0.08, interactive: false }).addTo(map);
+    meMarker = map.marker(ll, { className: 'me', html: personSvg(color) });
+    meMarker._color = color;
     map.setView(ll, 17);
   } else {
-    meMarker.setLatLng(ll); rangeCircle.setLatLng(ll);
-    if (followMe) map.panTo(ll, { animate: true });
+    if (meMarker._color !== color) { meMarker.setHtml(personSvg(color)); meMarker._color = color; }
+    walkTo(prev, pos);
+    if (followMe) map.panTo(ll);
   }
+  map.setRange(pos.lat, pos.lng, RANGE.outpostAttack, color);
   if (!S.placesCentre || distance(S.placesCentre, pos) > 1000) loadPlaces(pos);
   $('#gps').textContent = S.settings.testWalk ? 'Test walk: tap the map to move' : `GPS ±${Math.round(pos.acc || 0)} m`;
   if (S.sheet) refreshSheet();
+}
+function walkTo(from, to) {
+  if (!from || distance(from, to) < 1.5) { meMarker.setLatLng([to.lat, to.lng]); return; }
+  const el = meMarker.el;
+  const a = map.map.project([from.lng, from.lat]), b = map.map.project([to.lng, to.lat]);
+  el.classList.toggle('left', b.x < a.x - 2);
+  el.classList.toggle('toward', b.y > a.y + 4 && Math.abs(b.y - a.y) > Math.abs(b.x - a.x));
+  el.classList.add('walking');
+  cancelAnimationFrame(walkAnim); clearTimeout(walkStop);
+  const ms = Math.min(2500, Math.max(600, distance(from, to) * 60)), start = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - start) / ms);
+    meMarker.setLatLng([from.lat + (to.lat - from.lat) * k, from.lng + (to.lng - from.lng) * k]);
+    if (k < 1) walkAnim = requestAnimationFrame(step);
+    else walkStop = setTimeout(() => el.classList.remove('walking'), 300);
+  };
+  walkAnim = requestAnimationFrame(step);
 }
 
 async function loadPlaces(pos) {
@@ -263,10 +253,11 @@ async function landFlight(f) {
     return o;
   });
   if (!outcome) return;
+  if (outcome.type === 'stationed') gainXp(5);
   if (outcome.type === 'stationed') log(`${f.count} birds stationed at ${place.name}.`);
   else if (outcome.type === 'lost-it') { returnHome(f.count, f.toPos); log(`${place.name} changed hands before your birds arrived. They're flying home.`); }
   else if (outcome.type === 'won') {
-    p.res.gold += outcome.gold;
+    p.res.gold += outcome.gold; gainXp(50);
     log(`You took ${place.name}! ${outcome.survivors} bird${outcome.survivors === 1 ? '' : 's'} hold it. +${outcome.gold} gold. Choose mine or defence post.`);
     for (const [pid, n] of outcome.goneHome) {
       if (n > 0 && pid !== p.id) {
@@ -276,6 +267,7 @@ async function landFlight(f) {
     openOutpost(id);
   } else {
     returnHome(outcome.home, f.toPos);
+    gainXp(10);
     log(`Attack on ${place.name} failed. Lost ${outcome.lost}; ${outcome.home} flying home.`);
   }
 }
@@ -328,9 +320,11 @@ async function landRaid(f) {
   if (outcome.type === 'won') {
     for (const k of RESOURCES) p.res[k] = (p.res[k] || 0) + outcome.loot[k];
     returnHome(outcome.survivors, f.toPos);
+    gainXp(80);
     log(`Raid on ${outcome.name} won: ${lootText(outcome.loot)}.${outcome.destroyed ? ' Their nest is destroyed.' : ''}`);
   } else {
     returnHome(outcome.home, f.toPos);
+    gainXp(15);
     log(`Raid on ${outcome.name} failed. Lost ${outcome.lost}.`);
   }
 }
@@ -403,22 +397,31 @@ async function pigeonCheck(o, t) {
 }
 
 // ---------- HUD ----------
-const RES_ICON = {
-  wood: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="6" rx="3" fill="#c98a4a"/><circle cx="19" cy="8" r="2.2" fill="#f0c99a"/><rect x="2" y="13" width="20" height="6" rx="3" fill="#a0612b"/><circle cx="19" cy="16" r="2.2" fill="#e9b27a"/></svg>',
-  grain: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L12 22 M12 7 L8 4.5 M12 7 L16 4.5 M12 11.5 L8 9 M12 11.5 L16 9 M12 16 L8 13.5 M12 16 L16 13.5" stroke="#c9961a" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>',
-  stone: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 L5 9 L11 5 L18 7 L21 15 L16 20 L7 20 Z" fill="#a8b3c2"/><path d="M5 9 L11 12 L18 7 M11 12 L12 20 M11 12 L21 15" stroke="#64748b" stroke-width="1.4" fill="none"/></svg>',
-  diamonds: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 L7 3 L17 3 L21 9 L12 22 Z" fill="#67e8f9"/><path d="M3 9 L21 9 M7 3 L10 9 L12 3 L14 9 L17 3 M10 9 L12 22 L14 9" stroke="#0e7490" stroke-width="1.3" fill="none" stroke-linejoin="round"/></svg>',
-  gold: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#f5c400" stroke="#b98f00" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#b98f00" stroke-width="1.6"/><path d="M8 7 L10 9" stroke="#fff6c2" stroke-width="1.6" stroke-linecap="round"/></svg>',
-};
+// XP: earned from fights, upgrades and building. Level L needs 50 * (L-1)^2 XP.
+function levelOf(xp) { return Math.floor(Math.sqrt((xp || 0) / 50)) + 1; }
+function gainXp(n) {
+  const p = me(); if (!p) return;
+  const before = levelOf(p.xp);
+  p.xp = (p.xp || 0) + n;
+  const after = levelOf(p.xp);
+  if (after > before) toast(`Level up! You're now level ${after}.`);
+}
 function renderHud() {
   const p = me();
   if (!p) return;
-  const fmt = (n) => Math.floor(n).toLocaleString();
-  $('#who').innerHTML = `<span class="lvl" style="background:${TEAMS[p.team].color}">${p.nestLevel}</span><span><b>${esc(p.name)}</b><small style="color:${TEAMS[p.team].color}">${TEAMS[p.team].name} team</small></span>`;
-  $('#res').innerHTML = RESOURCES.map((k) => `<span aria-label="${RES_NAME[k]} ${fmt(p.res[k] || 0)}">${RES_ICON[k]}${fmt(p.res[k] || 0)}</span>`).join('');
-  $('#birdsBtn').innerHTML = `<b>${p.birdsHome}</b><small>home of ${birdsTotal(p)}</small>`;
-  $('#birdsBtn').style.background = TEAMS[p.team].color;
+  const fmt = (n) => { n = Math.floor(n); return n >= 10000 ? `${(n / 1000).toFixed(n >= 100000 ? 0 : 1)}k` : n.toLocaleString(); };
+  const color = TEAMS[p.team].color;
+  const L = levelOf(p.xp), lo = 50 * (L - 1) ** 2, hi = 50 * L ** 2;
+  const pct = Math.round(((p.xp || 0) - lo) / (hi - lo) * 100);
+  const html = `<span class="face" style="border-color:${color}">${faceSvg(color, 50)}<i style="background:${color}">${emblemSvg(p.team, 18)}</i></span>
+    <span class="who-txt"><b>${esc(p.name)}</b><span class="lv">Lvl. ${L}</span><span class="xp" role="img" aria-label="${pct}% of the way to level ${L + 1}"><i style="width:${pct}%"></i></span></span>`;
+  if ($('#who')._html !== html) { $('#who').innerHTML = html; $('#who')._html = html; }
+  $('#res').innerHTML = RESOURCES.map((k) => `<span class="pill p-${k}" aria-label="${RES_NAME[k]} ${fmt(p.res[k] || 0)}">${resIcon(k, 20)}<b>${fmt(p.res[k] || 0)}</b></span>`).join('');
+  $('#birdsBadge').textContent = p.birdsHome;
   $('#mode').textContent = (S.store.shared ? 'Shared world' : 'Solo') + (S.settings.fast ? ' · fast time' : '');
+}
+function setTab(name) {
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
 }
 
 let toastTimer;
@@ -429,14 +432,15 @@ function toast(text) {
 }
 
 // ---------- sheets ----------
-function openSheet(kind, data = {}) { S.sheet = { kind, ...data, count: data.count ?? null }; refreshSheet(); $('#sheet').hidden = false; }
-function closeSheet() { S.sheet = null; $('#sheet').hidden = true; }
+const TAB_FOR = { nest: 'nest', birds: 'birds', journal: 'journal', teams: 'teams' };
+function openSheet(kind, data = {}) { S.sheet = { kind, ...data, count: data.count ?? null }; refreshSheet(); $('#sheet').hidden = false; setTab(TAB_FOR[kind] || 'map'); }
+function closeSheet() { S.sheet = null; $('#sheet').hidden = true; setTab('map'); }
 $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
 
 function refreshSheet(fromTick = false) {
   const s = S.sheet; if (!s) return;
-  if (fromTick && s.kind !== 'birds' && s.kind !== 'outpost') return; // avoid redrawing forms every second
-  const html = { outpost: outpostSheet, nest: nestSheet, enemyNest: enemyNestSheet, birds: birdsSheet, settings: settingsSheet }[s.kind]();
+  if (fromTick && !['birds', 'outpost', 'journal'].includes(s.kind)) return; // avoid redrawing forms every second
+  const html = { outpost: outpostSheet, nest: nestSheet, enemyNest: enemyNestSheet, birds: birdsSheet, settings: settingsSheet, journal: journalSheet, teams: teamsSheet }[s.kind]();
   const body = $('#sheetBody');
   if (body._html === html) return;
   body._html = html; body.innerHTML = html;
@@ -572,14 +576,37 @@ function birdsSheet() {
   const posts = Object.values(S.outposts).filter((o) => o.birds?.[p.id] > 0).map((o) => `<li><button class="link" data-act="goto-${esc(o.id)}">${esc(o.name)}</button> · ${o.birds[p.id]} · ${o.kind || 'unchosen'}</li>`).join('') || '<li>None</li>';
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Your birds</h2><p>${p.birdsHome} at home · ${total} in all · cap ${cap}</p></div>
   <button class="go" data-act="raise" ${total < cap && canAfford(p.res, COST.bird) ? '' : 'disabled'}>Raise a bird · ${costText(COST.bird)}</button>
-  <h3>In the air</h3><ul>${flights}</ul><h3>Stationed</h3><ul>${posts}</ul>
-  <h3>News</h3><ul class="log">${(p.log || []).slice(0, 12).map((l) => `<li>${esc(l.text)}</li>`).join('') || '<li>Nothing yet</li>'}</ul>`;
+  <h3>In the air</h3><ul>${flights}</ul><h3>Stationed</h3><ul>${posts}</ul>`;
+}
+
+function ago(t) {
+  const m = Math.floor((now() - t) / 60000);
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} d ago`;
+}
+function journalSheet() {
+  const p = me();
+  const items = (p.log || []).map((l) => `<li><span>${esc(l.text)}</span><small>${ago(l.at)}</small></li>`).join('') || '<li><span>Nothing yet. Go and claim an outpost!</span></li>';
+  return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Journal</h2><p>What's happened lately</p></div><ul class="journal">${items}</ul>`;
+}
+function teamsSheet() {
+  const p = me();
+  const rows = Object.entries(TEAMS).map(([k, t]) => {
+    const players = Object.values(S.players).filter((x) => x.team === k);
+    const held = Object.values(S.outposts).filter((o) => o.team === k && o.owner).length;
+    const mine = k === p.team;
+    return `<div class="team-row${mine ? ' mine' : ''}" style="--c:${t.color}">${emblemSvg(k, 44)}<div><b>${t.name}${mine ? ' · your team' : ''}</b>
+      <small>${players.length} player${players.length === 1 ? '' : 's'} · ${held} outpost${held === 1 ? '' : 's'}</small>
+      <small>${players.slice(0, 6).map((x) => esc(x.name)).join(', ')}</small></div></div>`;
+  }).join('');
+  const pig = allOutpostIds().size - Object.values(S.outposts).filter((o) => o.owner).length;
+  return `<div class="head"><h2>Teams</h2><p>${S.store.shared ? 'Everyone in the shared world' : 'Solo for now: only you are here'}</p></div>${rows}
+  <div class="team-row" style="--c:${PIGEON_COLOR}">${emblemSvg('pigeon', 44)}<div><b>Pigeons</b><small>Holding ${pig} places near you</small></div></div>`;
 }
 
 function settingsSheet() {
   const s = S.settings;
   return `<div class="head"><h2>Settings</h2><p>${S.store.shared ? 'Shared world: everyone playing sees the same map.' : 'Solo: progress is kept on this phone only.'}</p></div>
-  <label class="toggle"><input type="checkbox" id="setWalk" ${s.testWalk ? 'checked' : ''}><span><b>Test walk</b><small>Ignore GPS. Tap the map to move your bird.</small></span></label>
+  <label class="toggle"><input type="checkbox" id="setWalk" ${s.testWalk ? 'checked' : ''}><span><b>Test walk</b><small>Ignore GPS. Tap the map to walk there.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setFast" ${s.fast ? 'checked' : ''}><span><b>Fast time</b><small>Everything runs 60 times faster, for testing.</small></span></label>
   <button class="ghost" data-act="recentre">Centre map on me</button>
   <button class="ghost danger" data-act="reset">Start over</button>`;
@@ -626,13 +653,13 @@ $('#sheetBody').addEventListener('click', async (e) => {
     if (n) { returnHome(n, { lat: o.lat, lng: o.lng }); log(`${n} birds leaving ${o.name}.`); savePlayer(true); }
     return closeSheet();
   }
-  if (act === 'raise') { pay(p.res, COST.bird); p.birdsHome++; savePlayer(true); renderHud(); return refreshSheet(); }
-  if (act === 'up-nest') { pay(p.res, nestUpgradeCost(p.nestLevel)); p.nestLevel++; log(`Nest upgraded to level ${p.nestLevel}.`); savePlayer(true); renderHud(); return refreshSheet(); }
-  if (act.startsWith('up-')) { const k = act.slice(3); pay(p.res, upgradeCost(p.buildings[k])); p.buildings[k]++; log(`${BUILDINGS[k].name} is now level ${p.buildings[k]}.`); savePlayer(true); renderHud(); return refreshSheet(); }
-  if (act === 'build-nest') { pay(p.res, COST.extraNest); p.nests.push({ id: uid(), lat: S.pos.lat, lng: S.pos.lng, main: false }); log('New nest built.'); savePlayer(true); renderMarkers(); return refreshSheet(); }
+  if (act === 'raise') { pay(p.res, COST.bird); p.birdsHome++; gainXp(5); savePlayer(true); renderHud(); return refreshSheet(); }
+  if (act === 'up-nest') { pay(p.res, nestUpgradeCost(p.nestLevel)); p.nestLevel++; gainXp(40 * p.nestLevel); log(`Nest upgraded to level ${p.nestLevel}.`); savePlayer(true); renderHud(); return refreshSheet(); }
+  if (act.startsWith('up-')) { const k = act.slice(3); pay(p.res, upgradeCost(p.buildings[k])); p.buildings[k]++; gainXp(20 * p.buildings[k]); log(`${BUILDINGS[k].name} is now level ${p.buildings[k]}.`); savePlayer(true); renderHud(); return refreshSheet(); }
+  if (act === 'build-nest') { pay(p.res, COST.extraNest); p.nests.push({ id: uid(), lat: S.pos.lat, lng: S.pos.lng, main: false }); gainXp(60); log('New nest built.'); savePlayer(true); renderMarkers(); return refreshSheet(); }
   if (act.startsWith('main-')) { const id = act.slice(5); p.nests.forEach((n) => (n.main = n.id === id)); savePlayer(true); renderMarkers(); return refreshSheet(); }
-  if (act.startsWith('goto-')) { const o = outpostView(act.slice(5)); if (o) { followMe = false; map.setView([o.lat, o.lng], 17); openOutpost(o.id); } return; }
-  if (act === 'recentre') { followMe = true; if (S.pos) map.setView([S.pos.lat, S.pos.lng], 17); return closeSheet(); }
+  if (act.startsWith('goto-')) { const o = outpostView(act.slice(5)); if (o) { followMe = false; map.setView([o.lat, o.lng]); openOutpost(o.id); } return; }
+  if (act === 'recentre') { followMe = true; if (S.pos) map.setView([S.pos.lat, S.pos.lng]); return closeSheet(); }
   if (act === 'reset') {
     if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Tap again to delete your progress'; return; }
     for (const o of Object.values(S.outposts)) if (o.birds?.[p.id]) await S.store.txOutpost(o.id, (cur) => { if (!cur) return undefined; const b = { ...cur.birds }; delete b[p.id]; return cur.owner === p.id ? { ...cur, owner: null, team: null, kind: null, birds: {}, pigeons: 2 } : { ...cur, birds: b }; });
@@ -644,17 +671,23 @@ $('#sheetBody').addEventListener('click', async (e) => {
 });
 
 // ---------- buttons ----------
-$('#birdsBtn').onclick = () => openSheet('birds');
-$('#nestBtn').onclick = () => openNest();
+$('#tabs').onclick = (e) => {
+  const b = e.target.closest('button[data-tab]'); if (!b) return;
+  const t = b.dataset.tab;
+  if (t === 'map') { closeSheet(); followMe = true; if (S.pos) map.panTo([S.pos.lat, S.pos.lng]); }
+  else if (t === 'nest') openNest();
+  else openSheet(t);
+};
 $('#setBtn').onclick = () => openSheet('settings');
-$('#centreBtn').onclick = () => { followMe = true; if (S.pos) map.setView([S.pos.lat, S.pos.lng], 17); };
+document.querySelectorAll('.tabs .ic').forEach((el) => { el.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON[el.dataset.ic]}</svg>`; });
+$('#centreBtn').onclick = () => { followMe = true; if (S.pos) map.panTo([S.pos.lat, S.pos.lng]); };
 $('#closeSheet').onclick = closeSheet;
 
 // ---------- start ----------
 function showOnboarding() {
   const el = $('#onboard'); el.hidden = false;
   let team = null;
-  el.querySelector('.teams').innerHTML = Object.entries(TEAMS).map(([k, t]) => `<button type="button" data-team="${k}" style="--c:${t.color}">${birdSvg(t.color, 40)}<span>${t.name}</span></button>`).join('');
+  el.querySelector('.teams').innerHTML = Object.entries(TEAMS).map(([k, t]) => `<button type="button" data-team="${k}" style="--c:${t.color}">${emblemSvg(k, 44)}<span>${t.name}</span></button>`).join('');
   el.querySelector('.teams').onclick = (e) => {
     const b = e.target.closest('button[data-team]'); if (!b) return;
     team = b.dataset.team;
@@ -683,7 +716,7 @@ function showOnboarding() {
     try { localStorage.setItem('bt-me', id); } catch { /* */ }
     await S.store.savePlayer(p);
     el.hidden = true;
-    if (meMarker) { meMarker.remove(); rangeCircle.remove(); meMarker = null; setPos(S.pos); }
+    if (meMarker) { meMarker.remove(); meMarker = null; setPos(S.pos); }
     renderHud(); renderMarkers();
     toast(`Welcome to the ${TEAMS[team].name} team!`);
   };

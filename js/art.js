@@ -1,0 +1,101 @@
+// Drawings used on the map and in the menus. All plain SVG so they're easy to swap for real art later.
+
+// Team emblems, drawn in a 40 x 40 box.
+export const EMBLEM = {
+  owl: '<ellipse cx="20" cy="23" rx="11" ry="12" fill="#8a6a4a"/><path d="M10 14 L13 7 L17 13 M30 14 L27 7 L23 13" fill="#8a6a4a"/><ellipse cx="20" cy="27" rx="7" ry="7" fill="#d9c3a0"/><circle cx="15.5" cy="18" r="4.6" fill="#fff"/><circle cx="24.5" cy="18" r="4.6" fill="#fff"/><circle cx="15.5" cy="18" r="2.2" fill="#1f2937"/><circle cx="24.5" cy="18" r="2.2" fill="#1f2937"/><path d="M18.5 21 L20 24.5 L21.5 21 Z" fill="#f59e0b"/>',
+  eagle: '<path d="M8 33 Q10 20 18 16 L30 15 Q34 20 30 33 Z" fill="#6b4423"/><path d="M14 20 Q16 8 26 9 Q33 10 32 17 Q29 22 22 22 Q17 22 14 20 Z" fill="#fff"/><path d="M28 12 Q37 12 36 18 Q35 21 32 19 Q33 16 29 16 Z" fill="#f5b700"/><circle cx="26" cy="13.5" r="1.6" fill="#1f2937"/>',
+  flamingo: '<path d="M22 34 Q14 30 15 24 Q16 18 22 20 Q29 22 27 28 Q25 33 22 34 Z" fill="#f472b6"/><path d="M19 21 Q15 14 18 9 Q21 5 25 7" stroke="#f472b6" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="25" cy="8" r="3.2" fill="#f472b6"/><path d="M27 8 L31 10 L28.5 12 Z" fill="#1f2937"/><circle cx="25.5" cy="7.3" r="0.9" fill="#1f2937"/>',
+  robin: '<ellipse cx="19" cy="23" rx="12" ry="10" fill="#7c4a26"/><ellipse cx="22" cy="25" rx="7.5" ry="7" fill="#e2452f"/><circle cx="27" cy="15" r="6.5" fill="#7c4a26"/><circle cx="28" cy="17" r="4" fill="#e2452f"/><circle cx="28.5" cy="13.5" r="1.4" fill="#1f2937"/><path d="M33 14.5 L37 15.5 L33 17 Z" fill="#f59e0b"/><path d="M8 22 L3 18 L6 26 Z" fill="#5a3418"/>',
+  pigeon: '<ellipse cx="19" cy="24" rx="12" ry="9" fill="#94a3b8"/><circle cx="27" cy="15" r="6" fill="#64748b"/><path d="M22 19 Q27 22 31 18" stroke="#34d399" stroke-width="2" fill="none"/><circle cx="28.5" cy="14" r="1.4" fill="#f97316"/><path d="M32.5 15 L36 16 L32.5 17.5 Z" fill="#f59e0b"/><path d="M8 24 L3 20 L5 28 Z" fill="#64748b"/>',
+};
+export function emblemSvg(key, size = 40) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" aria-hidden="true">${EMBLEM[key] || EMBLEM.pigeon}</svg>`;
+}
+
+// Resource symbols (24 x 24).
+export const RES_ICON = {
+  wood: '<rect x="2" y="5" width="20" height="6" rx="3" fill="#c98a4a"/><circle cx="19" cy="8" r="2.2" fill="#f0c99a"/><rect x="2" y="13" width="20" height="6" rx="3" fill="#a0612b"/><circle cx="19" cy="16" r="2.2" fill="#e9b27a"/>',
+  grain: '<path d="M12 3 L12 22 M12 7 L8 4.5 M12 7 L16 4.5 M12 11.5 L8 9 M12 11.5 L16 9 M12 16 L8 13.5 M12 16 L16 13.5" stroke="#d6a21e" stroke-width="2.4" stroke-linecap="round" fill="none"/>',
+  stone: '<path d="M3 17 L5 9 L11 5 L18 7 L21 15 L16 20 L7 20 Z" fill="#b6c0cc"/><path d="M5 9 L11 12 L18 7 M11 12 L12 20 M11 12 L21 15" stroke="#64748b" stroke-width="1.4" fill="none"/>',
+  gold: '<circle cx="12" cy="12" r="9.5" fill="#f5c400" stroke="#b98f00" stroke-width="2"/><path d="M12 7 L13.5 10.5 L17 11 L14.4 13.4 L15 17 L12 15.2 L9 17 L9.6 13.4 L7 11 L10.5 10.5 Z" fill="#fff3b0"/>',
+  diamonds: '<path d="M3 9 L7 3 L17 3 L21 9 L12 22 Z" fill="#c084fc"/><path d="M3 9 L21 9 M7 3 L10 9 L12 3 L14 9 L17 3 M10 9 L12 22 L14 9" stroke="#7e22ce" stroke-width="1.3" fill="none" stroke-linejoin="round"/>',
+};
+export function resIcon(k, size = 22) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${RES_ICON[k] || ''}</svg>`;
+}
+
+// A team banner on a pole over a little stone base: outposts.
+export function bannerPin({ team, color, res, count, kind }) {
+  const cloth = color;
+  const badge = kind === 'defence'
+    ? '<path d="M0 -6 L6 -3.5 L6 1 Q6 5 0 7.5 Q-6 5 -6 1 L-6 -3.5 Z" fill="#1e3a8a" stroke="#fff" stroke-width="1"/>'
+    : `<g transform="translate(-9 -9) scale(0.75)">${RES_ICON[res] || ''}</g>`;
+  return `<svg width="58" height="80" viewBox="0 0 58 80" aria-hidden="true">
+  <ellipse cx="29" cy="74" rx="22" ry="5.5" fill="rgba(0,0,0,.22)"/>
+  <path d="M10 72 L13 62 L45 62 L48 72 Z" fill="#a8a29e"/><path d="M13 62 L16 56 L42 56 L45 62 Z" fill="#d6d3d1"/>
+  <path d="M15 66 L21 66 M26 66 L33 66 M38 66 L44 66" stroke="#78716c" stroke-width="1.5"/>
+  <rect x="27.5" y="4" width="3" height="54" rx="1.5" fill="#7a4a22"/>
+  <rect x="9" y="7" width="40" height="3.5" rx="1.75" fill="#7a4a22"/><circle cx="29" cy="4" r="3" fill="#f5c400"/>
+  <path d="M11 10.5 L47 10.5 L47 48 L29 41 L11 48 Z" fill="${cloth}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+  <g transform="translate(13 11) scale(0.8)">${EMBLEM[team] || EMBLEM.pigeon}</g>
+  <g transform="translate(46 58)"><circle r="10" fill="#fff" stroke="${cloth}" stroke-width="2"/>${badge}</g>
+  </svg><span class="count" style="background:${cloth}">${count}</span>`;
+}
+
+// A little castle flying the team flag: nests.
+export function castleSvg({ team, color, main }) {
+  return `<svg width="74" height="78" viewBox="0 0 74 78" aria-hidden="true">
+  <ellipse cx="37" cy="72" rx="32" ry="6" fill="rgba(0,0,0,.22)"/>
+  <rect x="8" y="40" width="58" height="30" fill="#c9c2b8"/><path d="M8 40 h6 v-5 h6 v5 h6 v-5 h6 v5 h6 v-5 h6 v5 h6 v-5 h6 v5 h4" fill="#c9c2b8"/>
+  <rect x="23" y="20" width="28" height="50" fill="#e2ddd5"/><path d="M23 20 h5 v-5 h5 v5 h5 v-5 h5 v5 h5 v-5 h3 v5" fill="#e2ddd5"/>
+  <path d="M30 70 L30 58 Q37 50 44 58 L44 70 Z" fill="#7a4a22"/>
+  <rect x="34" y="30" width="6" height="9" rx="3" fill="#475569"/>
+  <path d="M4 42 L14 28 L24 42 Z M50 42 L60 28 L70 42 Z" fill="${color}"/>
+  <rect x="8" y="42" width="12" height="28" fill="#d6d0c6"/><rect x="54" y="42" width="12" height="28" fill="#d6d0c6"/>
+  <path d="M37 15 L37 0" stroke="#475569" stroke-width="2"/><path d="M37 1 L58 4 L54 9 L58 14 L37 12 Z" fill="${color}" stroke="#fff" stroke-width="1"/>
+  <g transform="translate(40 2) scale(0.24)">${EMBLEM[team] || ''}</g>
+  ${main ? '<circle cx="62" cy="60" r="7" fill="#f5c400" stroke="#fff" stroke-width="2"/><path d="M62 56 L63.2 58.6 L66 59 L64 61 L64.5 63.8 L62 62.5 L59.5 63.8 L60 61 L58 59 L60.8 58.6 Z" fill="#fff"/>' : ''}
+  </svg>`;
+}
+
+// You, seen from behind, in your team's hoodie. Legs swing while walking.
+export function personSvg(color) {
+  return `<svg class="person" width="46" height="70" viewBox="0 0 46 70" aria-hidden="true">
+  <ellipse cx="23" cy="66" rx="13" ry="3.5" fill="rgba(0,0,0,.28)"/>
+  <g class="leg l"><rect x="15" y="44" width="6" height="18" rx="3" fill="#f2c29b"/><rect x="13.5" y="58" width="9" height="6" rx="3" fill="#1f2937"/></g>
+  <g class="leg r"><rect x="25" y="44" width="6" height="18" rx="3" fill="#f2c29b"/><rect x="23.5" y="58" width="9" height="6" rx="3" fill="#1f2937"/></g>
+  <rect x="13" y="38" width="20" height="11" rx="3" fill="#1e3a5f"/>
+  <path d="M10 24 Q10 18 16 17 L30 17 Q36 18 36 24 L36 41 Q23 44 10 41 Z" fill="${color}"/>
+  <rect x="6" y="22" width="6" height="16" rx="3" fill="${color}" class="arm l"/><rect x="34" y="22" width="6" height="16" rx="3" fill="${color}" class="arm r"/>
+  <rect x="15" y="21" width="16" height="16" rx="4" fill="#e5e7eb" stroke="#94a3b8" stroke-width="1"/>
+  <path d="M19 26 Q23 22 27 26 Q23 33 19 26 Z" fill="${color}" opacity=".85"/>
+  <circle cx="23" cy="11" r="9" fill="#7a4a22"/><path d="M14 10 Q16 1 23 2 Q31 1 32 10 Q28 6 23 7 Q18 6 14 10 Z" fill="#5a3418"/>
+  <circle cx="14.5" cy="12" r="2" fill="#f2c29b"/><circle cx="31.5" cy="12" r="2" fill="#f2c29b"/>
+  </svg>`;
+}
+
+// Face for the profile badge.
+export function faceSvg(color, size = 46) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 46 46" aria-hidden="true">
+  <circle cx="23" cy="23" r="23" fill="#9fd3f5"/>
+  <path d="M6 46 Q8 33 23 32 Q38 33 40 46 Z" fill="${color}"/>
+  <circle cx="23" cy="20" r="10" fill="#f2c29b"/>
+  <path d="M12 18 Q12 7 23 7 Q35 7 34 19 Q31 12 23 13 Q17 12 12 18 Z" fill="#7a4a22"/>
+  <circle cx="19" cy="21" r="1.4" fill="#1f2937"/><circle cx="27" cy="21" r="1.4" fill="#1f2937"/>
+  <path d="M19.5 25.5 Q23 28 26.5 25.5" stroke="#9a3412" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
+// A small flying bird for birds in the air.
+export function birdSvg(color, size = 30) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 60 60" aria-hidden="true"><ellipse cx="30" cy="34" rx="17" ry="15" fill="${color}"/><ellipse cx="30" cy="38" rx="10" ry="9" fill="#fff" opacity=".85"/><circle cx="30" cy="19" r="11" fill="${color}"/><circle cx="34" cy="17" r="3" fill="#fff"/><circle cx="35" cy="17" r="1.5" fill="#111"/><path d="M40 19 L48 21 L40 24 Z" fill="#f59e0b"/></svg>`;
+}
+
+// Tab bar icons (24 x 24, gold).
+export const TAB_ICON = {
+  map: '<path d="M12 22 Q5 14 5 9.5 A7 7 0 0 1 19 9.5 Q19 14 12 22 Z" fill="#f5c400"/><circle cx="12" cy="9.5" r="3" fill="#1e3a8a"/>',
+  nest: '<path d="M3 21 L3 10 L6 10 L6 7 L9 7 L9 10 L15 10 L15 7 L18 7 L18 10 L21 10 L21 21 Z" fill="#f5c400"/><path d="M10 21 L10 16 Q12 13.5 14 16 L14 21 Z" fill="#92400e"/>',
+  birds: '<ellipse cx="11" cy="14" rx="7" ry="6" fill="#f5c400"/><circle cx="16" cy="8.5" r="4.5" fill="#f5c400"/><path d="M20 8 L23 9 L20 10.5 Z" fill="#f97316"/><circle cx="17" cy="7.5" r="1" fill="#1e3a8a"/>',
+  journal: '<path d="M2 5 Q7 3 12 6 Q17 3 22 5 L22 20 Q17 18 12 20.5 Q7 18 2 20 Z" fill="#f5c400"/><path d="M12 6 L12 20.5" stroke="#92400e" stroke-width="1.5"/>',
+  teams: '<path d="M6 3 L18 3 L18 9 Q18 15 12 15 Q6 15 6 9 Z" fill="#f5c400"/><path d="M6 5 L3 5 Q3 10 7 11 M18 5 L21 5 Q21 10 17 11" stroke="#f5c400" stroke-width="1.8" fill="none"/><rect x="10.5" y="15" width="3" height="4" fill="#f5c400"/><rect x="7" y="19" width="10" height="2.5" rx="1" fill="#f5c400"/>',
+};
