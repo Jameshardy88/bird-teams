@@ -3,13 +3,13 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=31';
-import { makeStore } from './store.js?v=31';
-import { placesAround } from './places.js?v=31';
-import { Sky, PREVIEWS } from './sky.js?v=31';
-import { photoFor } from './photos.js?v=31';
-import { GameMap } from './gamemap.js?v=31';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=31';
+} from './rules.js?v=32';
+import { makeStore } from './store.js?v=32';
+import { placesAround } from './places.js?v=32';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=32';
+import { photoFor } from './photos.js?v=32';
+import { GameMap } from './gamemap.js?v=32';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=32';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -47,7 +47,7 @@ const sky = new Sky(map, (w) => {
   el.textContent = `${w.icon}${w.temp != null ? ' ' + Math.round(w.temp) + '°C' : ''}`;
   el.hidden = false;
 });
-sky.setPreview(S.settings.sky || 'real');
+sky.setPreview(S.settings.skyTime || 'real', S.settings.skyWeather || 'real');
 const markers = new Map();
 let meMarker = null, followMe = true, walkAnim = null, walkStop = null;
 map.on('dragstart', () => { followMe = false; });
@@ -773,8 +773,10 @@ function settingsSheet() {
   <label class="toggle"><input type="checkbox" id="setFast" ${s.fast ? 'checked' : ''}><span><b>Fast time</b><small>Everything runs 60 times faster, for testing.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setRich" ${s.rich ? 'checked' : ''}><span><b>Rich mode</b><small>Mines pay 100 times as much, for testing.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setUnlimited" ${s.unlimited ? 'checked' : ''}><span><b>Unlimited resources</b><small>Build and upgrade for free, for testing.</small></span></label>
-  <label class="toggle pick"><span><b>Weather and time of day</b><small>Shows the real sky where you are. Pick another to preview it.</small></span>
-    <select id="setSky">${Object.entries(PREVIEWS).map(([k, v]) => `<option value="${k}" ${(s.sky || 'real') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+  <label class="toggle pick"><span><b>Time of day</b><small>Follows the real sun where you are. Pick another to preview it.</small></span>
+    <select id="setSkyTime">${Object.entries(TIME_PREVIEWS).map(([k, v]) => `<option value="${k}" ${(s.skyTime || 'real') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+  <label class="toggle pick"><span><b>Weather</b><small>Shows the real weather where you are. Pick another to preview it.</small></span>
+    <select id="setSkyWeather">${Object.entries(WEATHER_PREVIEWS).map(([k, v]) => `<option value="${k}" ${(s.skyWeather || 'real') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
   <button class="ghost" data-act="recentre">Centre map on me</button>
   <button class="ghost danger" data-act="reset">Start over</button>`;
 }
@@ -783,7 +785,10 @@ function settingsSheet() {
 $('#sheetBody').addEventListener('change', (e) => {
   if (e.target.id === 'setWalk') { S.settings.testWalk = e.target.checked; saveSettings(); startGps(); renderHud(); }
   if (e.target.id === 'setFast') { S.settings.fast = e.target.checked; saveSettings(); renderHud(); }
-  if (e.target.id === 'setSky') { S.settings.sky = e.target.value; saveSettings(); sky.setPreview(S.settings.sky); return; }
+  if (e.target.id === 'setSkyTime' || e.target.id === 'setSkyWeather') {
+    S.settings[e.target.id === 'setSkyTime' ? 'skyTime' : 'skyWeather'] = e.target.value; saveSettings();
+    sky.setPreview(S.settings.skyTime || 'real', S.settings.skyWeather || 'real'); return;
+  }
   if (e.target.id === 'setUnlimited') { S.settings.unlimited = e.target.checked; saveSettings(); renderHud(); refreshSheet(); }
   if (e.target.id === 'setRich') { S.settings.rich = e.target.checked; saveSettings(); renderHud(); }
 });
@@ -908,7 +913,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 31;
+const APP_VERSION = 32;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

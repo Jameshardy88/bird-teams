@@ -28,10 +28,9 @@ const ICON = { clear: '☀️', cloudy: '☁️', rain: '🌧️', snow: '❄️
 const NIGHT_ICON = { clear: '🌙' };
 
 // Previews for the Settings menu, so you can see each look without waiting for it.
-export const PREVIEWS = {
-  real: 'Real (where you are)', day: 'Sunny day', sunset: 'Sunset', night: 'Night',
-  cloudy: 'Cloudy', rain: 'Rain', storm: 'Storm', snow: 'Snow', fog: 'Fog',
-};
+// Time of day and weather are picked separately, so you can see rain at night and so on.
+export const TIME_PREVIEWS = { real: 'Real (where you are)', day: 'Day', sunset: 'Sunset', night: 'Night' };
+export const WEATHER_PREVIEWS = { real: 'Real (where you are)', clear: 'Clear', cloudy: 'Cloudy', rain: 'Rain', storm: 'Storm', snow: 'Snow', fog: 'Fog' };
 
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -40,7 +39,9 @@ const css = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).
 export class Sky {
   constructor(gameMap, onChange) {
     this.gm = gameMap; this.onChange = onChange;
-    this.pos = null; this.wx = null; this.fetchedAt = 0; this.fetchedPos = null; this.preview = 'real';
+    this.pos = null; this.wx = null; this.fetchedAt = 0; this.fetchedPos = null; this.time = 'real'; this.weather = 'real';
+    this.clouds = Array.from({ length: 7 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: 0.35 + Math.random() * 0.4, p: i }));
+    this.wisps = Array.from({ length: 5 }, (_, i) => ({ x: Math.random(), y: 0.15 + i * 0.17, w: 0.6 + Math.random() * 0.5, s: 0.4 + Math.random() * 0.6 }));
     // falling rain or snow, drawn over the map but under the buttons
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'weather-fx';
@@ -57,47 +58,57 @@ export class Sky {
     if (moved || Date.now() - this.fetchedAt > 15 * 60e3) this.fetchWeather();
     else if (!this.applied) this.update();
   }
-  setPreview(p) { this.preview = PREVIEWS[p] ? p : 'real'; this.update(); }
+  setPreview(time, weather) {
+    this.time = TIME_PREVIEWS[time] ? time : 'real'; this.weather = WEATHER_PREVIEWS[weather] ? weather : 'real'; this.update();
+  }
   async fetchWeather() {
     if (!this.pos || this.fetching) return;
     this.fetching = true;
     const { lat, lng } = this.pos;
     try {
-      const url = `${WEATHER_URL}?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}&current=temperature_2m,weather_code,cloud_cover,wind_speed_10m,precipitation`;
+      const url = `${WEATHER_URL}?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}&current=temperature_2m,weather_code,cloud_cover,wind_speed_10m,precipitation,snow_depth`;
       const res = await fetch(url);
       if (res.ok) {
         const c = (await res.json()).current || {};
-        this.wx = { kind: kindOf(c.weather_code ?? 0), temp: c.temperature_2m, cloud: (c.cloud_cover ?? 0) / 100, wind: c.wind_speed_10m ?? 8, rain: c.precipitation ?? 0 };
+        this.wx = { kind: kindOf(c.weather_code ?? 0), temp: c.temperature_2m, cloud: (c.cloud_cover ?? 0) / 100, wind: c.wind_speed_10m ?? 8, rain: c.precipitation ?? 0, snowDepth: c.snow_depth ?? 0 };
+        // remember when it last rained, so the ground stays wet for a while after
+        if (this.wx.kind === 'rain' || this.wx.kind === 'storm' || (this.wx.rain > 0 && this.wx.kind !== 'snow')) try { localStorage.setItem('bt-lastrain', String(Date.now())); } catch { /* */ }
         this.fetchedAt = Date.now(); this.fetchedPos = { lat, lng };
       }
     } catch { /* no weather: keep the last one, or plain skies */ } finally { this.fetching = false; }
     this.update();
   }
-  // Work out the look for now: sun height plus weather (or the chosen preview).
+  // Work out the look for now: sun height plus weather (each real, or a chosen preview).
   current() {
-    const p = this.preview, now = new Date();
+    const now = new Date();
     let elev = this.pos ? sunElevation(now, this.pos.lat, this.pos.lng) : 40;
-    let wx = this.wx || { kind: 'clear', cloud: 0.1, wind: 8, rain: 0 };
-    if (p !== 'real') {
-      elev = p === 'night' ? -20 : p === 'sunset' ? 2 : 40;
-      wx = { clear: 'clear', day: 'clear', sunset: 'clear', night: 'clear' }[p]
-        ? { kind: 'clear', cloud: 0.1, wind: 8, rain: 0, temp: this.wx?.temp }
-        : { kind: p, cloud: p === 'cloudy' ? 0.9 : 1, wind: p === 'storm' ? 45 : 14, rain: p === 'rain' ? 2.5 : p === 'storm' ? 8 : p === 'snow' ? 1.5 : 0, temp: this.wx?.temp };
+    if (this.time !== 'real') elev = this.time === 'night' ? -20 : this.time === 'sunset' ? 2 : 40;
+    let wx = this.wx || { kind: 'clear', cloud: 0.1, wind: 8, rain: 0, snowDepth: 0 };
+    let wet = 0, snow = 0;
+    if (this.weather === 'real') {
+      const since = (Date.now() - Number(localStorage.getItem('bt-lastrain') || 0)) / 36e5;
+      wet = wx.kind === 'rain' || wx.kind === 'storm' ? 1 : Math.max(0, 1 - since / 3); // dries over 3 hours
+      snow = wx.kind === 'snow' ? 1 : Math.min(1, (wx.snowDepth || 0) / 0.02);          // 2 cm or more covers the ground
+    } else {
+      const k = this.weather;
+      wx = { kind: k, cloud: k === 'clear' ? 0.1 : k === 'cloudy' ? 0.9 : 1, wind: k === 'storm' ? 45 : 14, rain: k === 'rain' ? 2.5 : k === 'storm' ? 8 : k === 'snow' ? 1.5 : 0, temp: this.wx?.temp };
+      wet = k === 'rain' || k === 'storm' ? 1 : 0; snow = k === 'snow' ? 1 : 0;
     }
-    return { elev, wx };
+    if (snow > 0.5) wet = 0;
+    return { elev, wx, wet, snow };
   }
   update() {
     const map = this.gm.map;
     if (!map.getLayer || !map.getLayer('tint')) { setTimeout(() => this.update(), 500); return; }
-    const { elev, wx } = this.current();
+    const { elev, wx, wet, snow } = this.current();
     const night = Math.max(0, Math.min(1, (6 - elev) / 12));      // 0 in daylight, 1 once properly dark
     const golden = Math.max(0, 1 - Math.abs(elev - 2) / 8);         // strongest just around sunset and sunrise
     // one tint over the map, built up layer by layer
     let col = [0, 0, 0], a = 0;
     const over = (c, op) => { const na = op + a * (1 - op); if (na <= 0) return; col = col.map((v, i) => (c[i] * op + v * a * (1 - op)) / na); a = na; };
-    const grey = wx.kind === 'clear' ? wx.cloud * 0.08 : wx.kind === 'cloudy' ? 0.1 + wx.cloud * 0.1 : wx.kind === 'fog' ? 0 : 0.24;
-    if (grey > 0) over(hex('#6f7a88'), grey);
-    if (wx.kind === 'fog') over(hex('#e4e9ec'), 0.38);
+    const grey = wx.kind === 'clear' ? wx.cloud * 0.1 : wx.kind === 'cloudy' ? 0.2 + wx.cloud * 0.14 : wx.kind === 'fog' ? 0.08 : 0.3;
+    if (grey > 0) over(hex('#5f6b7a'), grey);
+    if (wx.kind === 'fog') over(hex('#e4e9ec'), 0.3);
     if (golden > 0) over(hex('#ff8a3d'), golden * 0.16 * (1 - night * 0.5));
     if (night > 0) over(mix(hex('#4b3f8f'), hex('#0d1640'), night), 0.15 + night * 0.55);
     map.setPaintProperty('tint', 'background-color', css(col));
@@ -110,7 +121,10 @@ export class Sky {
     // 3D models: dimmer at night, warmer at sunset, lamps glowing in the dark
     this.gm.world.setLighting({ light: (1 - night * 0.7) * (1 - grey * 0.6), warm: golden * (1 - night), night, wind: 0.6 + Math.min(2.2, (wx.wind || 0) / 18) });
     // rain, snow and lightning
-    this.fx = { kind: wx.kind, amount: wx.kind === 'rain' || wx.kind === 'storm' ? Math.min(1, 0.25 + wx.rain / 6) : wx.kind === 'snow' ? Math.min(1, 0.3 + wx.rain / 3) : 0, wind: wx.wind || 0 };
+    this.gm.setGround?.({ wet, snow, night });
+    this.gm.world.setWeather?.({ wet, snow, raining: wx.kind === 'rain' || wx.kind === 'storm' });
+    const clouds = wx.kind === 'cloudy' ? 1 : wx.kind === 'rain' || wx.kind === 'storm' || wx.kind === 'snow' ? 0.6 : wx.kind === 'clear' ? Math.max(0, wx.cloud - 0.3) : 0;
+    this.fx = { night, clouds: clouds * (1 - night * 0.8), fog: wx.kind === 'fog' ? 1 : 0, kind: wx.kind, amount: wx.kind === 'rain' || wx.kind === 'storm' ? Math.min(1, 0.25 + wx.rain / 6) : wx.kind === 'snow' ? Math.min(1, 0.3 + wx.rain / 3) : 0, wind: wx.wind || 0 };
     this.applied = true;
     const isNight = night > 0.6;
     this.onChange?.({ icon: (isNight && NIGHT_ICON[wx.kind]) || ICON[wx.kind], temp: wx.temp, kind: wx.kind, night: isNight });
@@ -119,12 +133,37 @@ export class Sky {
     requestAnimationFrame((tt) => this.draw(tt));
     const fx = this.fx, c = this.canvas, g = c.getContext('2d');
     const want = fx && !document.hidden ? Math.round(fx.amount * (fx.kind === 'snow' ? 160 : 320)) : 0;
-    if (!want && !this.drops.length && this.flash <= 0) { if (this.drawn) { g.clearRect(0, 0, c.width, c.height); this.drawn = false; } return; }
+    const still = !fx || document.hidden || (!fx.clouds && !fx.fog);
+    if (!want && !this.drops.length && this.flash <= 0 && still) { if (this.drawn) { g.clearRect(0, 0, c.width, c.height); this.drawn = false; } return; }
     this.drawn = true;
     const W = c.width, H = c.height, k = devicePixelRatio, snow = fx?.kind === 'snow';
+    g.clearRect(0, 0, W, H);
+    // cloud shadows drifting across the ground
+    if (fx?.clouds > 0) {
+      const drift = t / 1000 * (0.004 + Math.min(0.02, (fx.wind || 0) / 2500));
+      for (const cl of this.clouds) {
+        const x = ((cl.x + drift * (0.8 + cl.r)) % 1.6 - 0.3) * W, y = (cl.y * 1.2 - 0.1) * H, r = cl.r * Math.max(W, H) * 0.6;
+        const gr = g.createRadialGradient(x, y, r * 0.1, x, y, r);
+        gr.addColorStop(0, `rgba(30,40,60,${(0.2 * fx.clouds).toFixed(3)})`); gr.addColorStop(1, 'rgba(30,40,60,0)');
+        g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+    }
+    // fog: thick in the distance (top of the screen), thinner close up, with wisps drifting through
+    if (fx?.fog > 0) {
+      const col = fx.night > 0.5 ? '120,130,150' : '232,237,240';
+      const lg = g.createLinearGradient(0, 0, 0, H);
+      lg.addColorStop(0, `rgba(${col},0.92)`); lg.addColorStop(0.45, `rgba(${col},0.62)`); lg.addColorStop(1, `rgba(${col},0.38)`);
+      g.fillStyle = lg; g.fillRect(0, 0, W, H);
+      for (const w of this.wisps) {
+        const x = (((w.x + t / 60000 * w.s) % 1.6) - 0.3) * W, y = w.y * H, rx = w.w * W * 0.5, ry = H * 0.07;
+        g.save(); g.translate(x, y); g.scale(1, ry / rx);
+        const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+        gr.addColorStop(0, `rgba(${col},0.35)`); gr.addColorStop(1, `rgba(${col},0)`);
+        g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill(); g.restore();
+      }
+    }
     while (this.drops.length < want) this.drops.push({ x: Math.random() * W, y: Math.random() * H, s: 0.6 + Math.random() * 0.8, p: Math.random() * 6 });
     if (this.drops.length > want) this.drops.length = want;
-    g.clearRect(0, 0, W, H);
     const slant = Math.min(0.5, (fx?.wind || 0) / 60);
     if (snow) {
       g.fillStyle = 'rgba(255,255,255,0.9)';
@@ -134,7 +173,7 @@ export class Sky {
         if (d.x > W) d.x -= W;
         g.beginPath(); g.arc(d.x, d.y, 1.8 * d.s * k, 0, Math.PI * 2); g.fill();
       }
-    } else {
+    } else if (this.drops.length) {
       g.strokeStyle = 'rgba(210,228,245,0.55)'; g.lineWidth = 1.2 * k; g.beginPath();
       for (const d of this.drops) {
         d.y += 14 * d.s * k; d.x += 14 * d.s * k * slant;

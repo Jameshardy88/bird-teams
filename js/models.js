@@ -1,8 +1,8 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=31';
-import { buildHouses } from './houses.js?v=31';
+import { EMBLEM } from './art.js?v=32';
+import { buildHouses } from './houses.js?v=32';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -574,6 +574,10 @@ const PROP = {
   rock: new THREE.DodecahedronGeometry(1, 0),
 };
 const LAMP_MAT = new THREE.MeshLambertMaterial({ color: '#fff3c4', emissive: '#ffd36b', emissiveIntensity: 0.55 });
+const PUDDLE_MAT = new THREE.MeshLambertMaterial({ color: '#9fc0de', emissive: '#bcd6ee', emissiveIntensity: 0.55, transparent: true, opacity: 0, depthWrite: false });
+const RIPPLE_MAT = new THREE.MeshBasicMaterial({ color: '#dfeaf4', transparent: true, opacity: 0, depthWrite: false });
+const PUDDLE = { disc: new THREE.CircleGeometry(1, 18).rotateX(-Math.PI / 2), ring: new THREE.RingGeometry(0.82, 1, 20).rotateX(-Math.PI / 2) };
+const SNOW = new THREE.Color('#f2f6fa');
 const CRIT = { ball: new THREE.SphereGeometry(1, 10, 7), box: new THREE.BoxGeometry(1, 1, 1) };
 function hash1(n) { let h = Math.imul(n ^ 0x5bd1e995, 2654435761); h ^= h >>> 15; return (h >>> 0) / 4294967296; }
 const BLOOMS = ['#f9a8d4', '#fde047', '#ffffff', '#f87171', '#c4b5fd', '#fb923c'].map((c) => new THREE.Color(c));
@@ -612,7 +616,7 @@ export class World3D {
         self.windT += (t - self.lastT) * self.wind; self.lastT = t;
         WIND.value = self.windT;
         for (const it of self.items) it.frame(px, t);
-        self.swayFoliage(self.windT); self.moveCritters(t);
+        self.swayFoliage(self.windT); self.moveCritters(t); self.ripplePuddles(t);
         self.renderer.resetState();
         self.renderer.render(self.scene, self.camera);
         self.map.triggerRepaint();
@@ -628,11 +632,36 @@ export class World3D {
     const local = list.map((b) => ({ ...b, ring: b.ring.map(([lng, lat]) => this.local(lat, lng)) }));
     this.houses = buildHouses(local);
     for (const m of this.houses) this.scene.add(m);
+    const roof = this.houses[1]?.geometry.getAttribute('color');
+    if (roof) this.roofBase = roof.array.slice();
+    this.applySnow();
+  }
+  // Rain: puddles show, with little ripples while it's still raining. Snow: white roofs and trees.
+  setWeather({ wet, snow, raining }) {
+    this.wet = wet; this.raining = raining;
+    PUDDLE_MAT.opacity = 0.9 * wet; RIPPLE_MAT.opacity = raining ? 0.55 : 0;
+    if (this.puddleMeshes) for (const m of this.puddleMeshes) m.visible = wet > 0.02;
+    if (Math.abs((this.snow ?? -1) - snow) > 0.01) { this.snow = snow; this.applySnow(); }
+  }
+  applySnow() {
+    const k = this.snow || 0;
+    const roof = this.houses?.[1]?.geometry.getAttribute('color');
+    if (roof && this.roofBase) {
+      const a = roof.array, b = this.roofBase;
+      for (let i = 0; i < a.length; i += 3) { a[i] = b[i] + (SNOW.r - b[i]) * k * 0.9; a[i + 1] = b[i + 1] + (SNOW.g - b[i + 1]) * k * 0.9; a[i + 2] = b[i + 2] + (SNOW.b - b[i + 2]) * k * 0.9; }
+      roof.needsUpdate = true;
+    }
+    const s = this.sway;
+    if (s?.base) {
+      const c = new THREE.Color();
+      s.base.forEach((col, i) => s.crowns.setColorAt(i, c.copy(col).lerp(SNOW, k * 0.65)));
+      s.crowns.instanceColor.needsUpdate = true;
+    }
   }
   setFoliage(pts) {
     for (const m of this.foliage || []) { this.scene.remove(m); m.dispose?.(); }
     this.foliage = [];
-    this.sway = null;
+    this.sway = null; this.puddles = null; this.puddleMeshes = [];
     if (!pts.length) return;
     this.setProps(pts);
     const trees = pts.filter((p) => p.kind === 'tree'), bushes = pts.filter((p) => p.kind === 'bush');
@@ -654,7 +683,10 @@ export class World3D {
       crowns.setColorAt(i, LEAVES[(Math.floor(p.r * 571) + 2) % LEAVES.length]);
     });
     crowns.instanceColor.needsUpdate = true;
-    this.sway = { crowns, sway };
+    const base = [];
+    for (let i = 0; i < trees.length + bushes.length; i++) { const c = new THREE.Color(); crowns.getColorAt(i, c); base.push(c); }
+    this.sway = { crowns, sway, base };
+    this.applySnow();
   }
   // Daylight, sunset warmth, night-time lamps and wind strength (from sky.js).
   setLighting({ light, warm, night, wind }) {
@@ -713,6 +745,19 @@ export class World3D {
   }
   // Small scenery that doesn't move: street lamps, flower patches and rocks.
   setProps(pts) {
+    const puddles = pts.filter((p) => p.kind === 'puddle');
+    this.puddleMeshes = [];
+    if (puddles.length) {
+      const discs = new THREE.InstancedMesh(PUDDLE.disc, PUDDLE_MAT, puddles.length), rings = new THREE.InstancedMesh(PUDDLE.ring, RIPPLE_MAT, puddles.length);
+      const M0 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v0 = new THREE.Vector3(), s0 = new THREE.Vector3();
+      const list = puddles.map((p, i) => {
+        const [x, z] = this.local(p.lat, p.lng), w = 2.6 + p.r * 2.6, d = w * (0.55 + p.r * 0.3);
+        M0.compose(v0.set(x, 0.06, z), q0.setFromAxisAngle(up, p.r * 6.28), s0.set(w, 1, d)); discs.setMatrixAt(i, M0);
+        return { x, z, w: Math.min(w, d), ph: p.r * 7 };
+      });
+      for (const m of [discs, rings]) { m.frustumCulled = false; m.renderOrder = 1; m.visible = (this.wet || 0) > 0.02; this.scene.add(m); this.foliage.push(m); this.puddleMeshes.push(m); }
+      this.puddles = { rings, list };
+    } else this.puddles = null;
     const lamps = pts.filter((p) => p.kind === 'lamp'), flowers = pts.filter((p) => p.kind === 'flower'), rocks = pts.filter((p) => p.kind === 'rock');
     const mk = (geom, mat, n) => { const m = new THREE.InstancedMesh(geom, mat, Math.max(1, n)); m.count = n; m.frustumCulled = false; this.scene.add(m); this.foliage.push(m); return m; };
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), e = new THREE.Euler();
@@ -739,6 +784,16 @@ export class World3D {
       const [x, z] = this.local(p.lat, p.lng), s = 0.8 + p.r * 1.4;
       M.compose(v.set(x, s * 0.35, z), q.setFromEuler(e.set(p.r * 3, p.r * 7, p.r * 5)), sc.set(s * 1.3, s * 0.8, s)); stones.setMatrixAt(i, M);
     });
+  }
+  ripplePuddles(t) {
+    const p = this.puddles; if (!p || !this.raining || !(this.wet > 0.02)) return;
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    p.list.forEach((k, i) => {
+      const f = (t * 0.9 + k.ph) % 1, r = k.w * (0.15 + f * 0.6);
+      M.compose(v.set(k.x + Math.sin(k.ph * 3) * k.w * 0.2, 0.08, k.z + Math.cos(k.ph * 5) * k.w * 0.15), q, sc.set(r, 1, r));
+      p.rings.setMatrixAt(i, M);
+    });
+    p.rings.instanceMatrix.needsUpdate = true;
   }
   swayFoliage(t) {
     const s = this.sway; if (!s) return;

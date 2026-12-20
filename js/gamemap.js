@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=31';
+import { World3D, REF_ZOOM } from './models.js?v=32';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 const C = {
@@ -25,6 +25,8 @@ const STYLE = {
     { id: 'landuse', type: 'fill', source: 'omt', 'source-layer': 'landuse',
       paint: { 'fill-color': ['match', ['get', 'class'], 'residential', '#a9df90', 'cemetery', '#86c977', 'pitch', '#7ccf6e', 'school', '#b2e397', '#a6dc8e'], 'fill-opacity': 0.55 } },
     { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-pattern': 'lawn' } },
+    // Snow lying on the grass and parks (set by sky.js).
+    { id: 'snow', type: 'background', paint: { 'background-color': '#f3f6f9', 'background-opacity': 0 } },
     { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-pattern': 'water-anim', 'fill-outline-color': C.waterEdge } },
     { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway', paint: { 'line-pattern': 'water-anim', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1, 18, 8] } },
     { id: 'road-edge', type: 'line', source: 'omt', 'source-layer': 'transportation',
@@ -187,6 +189,22 @@ export class GameMap {
     clearTimeout(this.clearT);
     this.clearT = setTimeout(() => this.ready.then(() => this.scatter()), 150);
   }
+  // Wet roads after rain, snow over the ground (from sky.js).
+  setGround({ wet, snow }) {
+    const key = wet.toFixed(2) + ':' + snow.toFixed(2);
+    if (key === this.groundKey) return;
+    const m = this.map;
+    if (!m.getLayer || !m.getLayer('snow')) { setTimeout(() => this.setGround({ wet, snow }), 500); return; }
+    this.groundKey = key;
+    const mix = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+    m.setPaintProperty('snow', 'background-opacity', snow * 0.93);
+    m.setPaintProperty('road', 'line-color', mix(mix(C.road, '#8f8a80', wet * 0.55), '#e9edf1', snow * 0.75));
+    m.setPaintProperty('road-edge', 'line-color', mix(mix(C.roadEdge, '#6f6a60', wet * 0.5), '#c9d2da', snow * 0.7));
+    m.setPaintProperty('path', 'line-color', mix(mix(C.path, '#9a8f78', wet * 0.5), '#ffffff', snow * 0.8));
+    if (snow > 0.5) m.setPaintProperty('roofs', 'fill-extrusion-color', '#f1f4f7');
+    else m.setPaintProperty('roofs', 'fill-extrusion-color', ['match', ['%', ['floor', ['/', ['to-number', ['id'], 0], 10]], 6],
+      0, '#c0684c', 1, '#6f7f91', 2, '#9a6a45', 3, '#7f8f5a', 4, '#b5835a', '#5f6b78']);
+  }
   scatter() {
     const z = this.map.getZoom();
     if (z < 14.5) { this.world.setFoliage([]); this.world.setBuildings([]); this.world.setCritters([], []); return; }
@@ -272,6 +290,10 @@ export class GameMap {
               for (let j = 0; j < n; j++) pigeons.push({ lat: plat + ((hash2(gx + j, gy * 5) - 0.5) * 5) / 111320, lng: plng + ((hash2(gx * 9, gy + j) - 0.5) * 5) / KX, r: hash2(gx * 11 + j, gy) });
             }
           }
+          if (garden && hash2(gx * 31, gy * 17) < 0.08) {
+            const plng = (gx + hash2(gy * 3, gx)) * dLng, plat = (gy + hash2(gx, gy * 3)) * dLat;
+            if (inPoly(plng, plat, poly) && !blocked(plng, plat, 3)) out.push({ lat: plat, lng: plng, kind: 'puddle', r: hash2(gx * 7, gy * 7) });
+          }
           if (h > dens && !flower && !rock) continue;
           const lng = (gx + hash2(gy, gx * 3)) * dLng, lat = (gy + hash2(gx * 7, gy)) * dLat;
           if (!inPoly(lng, lat, poly) || blocked(lng, lat, 4)) continue;
@@ -306,6 +328,21 @@ export class GameMap {
         // keep off other roads, buildings, water and our models
         if (onBuilding(lng, lat) || onWater(lng, lat) || inClearing(lng, lat, 2) || (grid.get(cellKey(Math.floor(px / CELL), Math.floor(py / CELL))) || []).some((o) => o !== s && segDist(px, py, o) < o.w + 0.8)) continue;
         seenL.add(k); out.push({ lat, lng, kind: 'lamp', r: 0 }); lampN++;
+      }
+    }
+    // Puddles on roads and paths (only shown when it's wet).
+    let pudN = 0;
+    for (const s of lines) {
+      if (s.cls === 'rail' || s.cls === 'transit' || pudN > 600) continue;
+      const L = Math.hypot(s.bx - s.ax, s.by - s.ay); if (L < 6) continue;
+      const ux = (s.bx - s.ax) / L, uy = (s.by - s.ay) / L;
+      for (let d = 7; d < L; d += 14) {
+        const hk = hash2(Math.round(s.ax + ux * d), Math.round(s.ay + uy * d));
+        if (hk > 0.45) continue;
+        const off = (hk / 0.45 - 0.5) * s.w * 1.2;
+        const px = s.ax + ux * d - uy * off, py = s.ay + uy * d + ux * off, lng = px / KX, lat = py / KY;
+        if (lng < bw || lng > be || lat < bs || lat > bn || onBuilding(lng, lat) || onWater(lng, lat) || inClearing(lng, lat, 2)) continue;
+        out.push({ lat, lng, kind: 'puddle', r: hash2(Math.round(px), Math.round(py) * 3) }); pudN++;
       }
     }
     this.world.setFoliage(out);
