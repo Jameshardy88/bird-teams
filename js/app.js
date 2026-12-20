@@ -37,9 +37,9 @@ function saveSettings() { try { localStorage.setItem('bt-settings', JSON.stringi
 
 // ---------- map ----------
 const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([51.505, -0.09], 16);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-  maxZoom: 19, subdomains: 'abcd',
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
 }).addTo(map);
 const layers = { places: L.layerGroup().addTo(map), nests: L.layerGroup().addTo(map), flights: L.layerGroup().addTo(map) };
 const markers = new Map();
@@ -467,7 +467,14 @@ function outpostSheet() {
         : `<button class="go" disabled>Walk closer to attack (${Math.round(here)} m away)</button>`;
     }
   } else actions += '<p class="note">No birds at home right now.</p>';
-  if (mineHere > 0) actions += `<button class="ghost" data-act="recall">Call my ${mineHere} birds home</button>`;
+  if (mineHere > 0) {
+    const s = S.sheet;
+    if (s.recall == null || s.recall > mineHere) s.recall = mineHere;
+    const all = s.recall === mineHere;
+    const leaveNote = all && o.owner === p.id && stationedTotal(o) === mineHere ? 'Calling them all home gives this outpost back to the pigeons.' : `${mineHere - s.recall} of yours will stay here.`;
+    actions += `<h3>Call birds home</h3><div class="picker"><button data-act="rless" aria-label="Fewer birds">−</button><b>${s.recall}</b><button data-act="rmore" aria-label="More birds">+</button><small>of ${mineHere} here</small></div>
+    <p class="note">${leaveNote}</p><button class="ghost" data-act="recall">Call ${s.recall} bird${s.recall === 1 ? '' : 's'} home</button>`;
+  }
   return `<div class="head" style="--c:${color}"><h2>${esc(o.name)}</h2><p>${held}</p></div>
   <div class="stats"><div><b>${o.owner ? stationedTotal(o) : o.pigeons}</b><small>${o.owner ? 'birds here' : 'pigeons here'}</small></div><div><b>${here === Infinity ? '?' : here < 1000 ? Math.round(here) + ' m' : (here / MILE).toFixed(1) + ' mi'}</b><small>from you</small></div><div><b>${mins(flight)}</b><small>flight from nest</small></div></div>
   <p class="note">${kindText}. ${o.owner ? 'Stationed: ' + stationed + '.' : ''}</p>${actions}`;
@@ -558,12 +565,17 @@ $('#sheetBody').addEventListener('click', async (e) => {
     await S.store.txOutpost(s.id, (cur) => (cur && cur.owner === p.id && !cur.kind ? { ...cur, kind: act === 'kind-mine' ? 'mine' : 'defence' } : undefined));
     return refreshSheet();
   }
+  if (act === 'rless') { s.recall = Math.max(1, s.recall - 1); return refreshSheet(); }
+  if (act === 'rmore') { s.recall = s.recall + 1; return refreshSheet(); }
   if (act === 'recall') {
-    let n = 0; const o = outpostView(s.id);
+    let n = 0; const o = outpostView(s.id); const want = s.recall;
     await S.store.txOutpost(s.id, (cur) => {
       if (!cur) return undefined;
-      n = cur.birds?.[p.id] || 0; if (!n) return undefined;
-      const birds = { ...cur.birds }; delete birds[p.id];
+      const have = cur.birds?.[p.id] || 0;
+      n = Math.min(have, want || have); if (!n) return undefined;
+      const birds = { ...cur.birds };
+      if (have - n > 0) { birds[p.id] = have - n; return { ...cur, birds }; }
+      delete birds[p.id];
       if (cur.owner === p.id && Object.values(birds).every((x) => !x)) return { ...cur, owner: null, team: null, kind: null, birds: {}, pigeons: 1 };
       return { ...cur, birds };
     });

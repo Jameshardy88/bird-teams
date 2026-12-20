@@ -55,4 +55,4 @@ To play in the same world as friends, the game needs a small online database. Fi
 - `js/store.js`: saving, solo or shared.
 - `config.js`: the Firebase settings for a shared world.
 
-Map data © OpenStreetMap contributors. Map tiles © CARTO.
+Map data and tiles © OpenStreetMap contributors.
