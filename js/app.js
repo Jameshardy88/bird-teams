@@ -3,14 +3,14 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=39';
-import { makeStore } from './store.js?v=39';
-import { placesAround } from './places.js?v=39';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=39';
-import { photoFor } from './photos.js?v=39';
-import { GameMap } from './gamemap.js?v=39';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=39';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=39';
+} from './rules.js?v=40';
+import { makeStore } from './store.js?v=40';
+import { placesAround } from './places.js?v=40';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=40';
+import { photoFor } from './photos.js?v=40';
+import { GameMap } from './gamemap.js?v=40';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=40';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=40';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -104,7 +104,7 @@ function renderMarkers() {
       clear.push({ lat: n.lat, lng: n.lng, r: CLEAR_R.castle });
       const color = TEAMS[p.team]?.color || '#333';
       placeModel(key, 'castle', { team: p.team, color, main: !!n.main, size: 1.4 }, [n.lat, n.lng]);
-      const html = `<span class="hit wide"></span><span class="tag" style="background:${color}">${p.id === S.meId ? 'My nest' : esc(p.name)}</span>`;
+      const html = `<span class="hit wide"></span><span class="tag" style="background:${color}">${p.id === S.meId ? esc(nestName(n, p.nests.indexOf(n))) : esc(p.name)}</span>`;
       let m = markers.get(key);
       if (!m) { m = map.marker([n.lat, n.lng], { className: 'pin nest', onClick: () => (p.id === S.meId ? openNest() : openEnemyNest(p.id, n.id)) }); markers.set(key, m); }
       m.setLatLng([n.lat, n.lng]);
@@ -778,6 +778,8 @@ function badgeBlock(p, o) {
   return `<div class="badge-box">${badgeSvg(b.i, 40)}<span><b>${title}</b><small>${sub}.${perk}</small><span class="bar"><i style="width:${Math.round(b.pct * 100)}%;background:${(b.next || b.tier).colour}"></i></span>
     <small>Earn points by attacking here, taking it, sending birds and fighting off pigeons, and for every hour your birds hold it.</small></span></div>`;
 }
+// A nest's name: the one you gave it, or a plain default.
+function nestName(n, i) { return n.name || (n.main ? 'Home nest' : `Nest ${i + 1}`); }
 function nestButton(p, cost) {
   const need = levelForNest(p.nestLevel + 1), have = levelOf(p.xp);
   if (have < need) return `<button class="go" disabled>Nest level ${p.nestLevel + 1} unlocks at player level ${need}</button><p class="note">You're level ${have}. Earn XP by taking outposts, raiding and upgrading.</p>`;
@@ -791,7 +793,6 @@ function nestSheet() {
     const capped = lvl >= p.nestLevel;
     return `<div class="bld"><span class="lv">${lvl}</span><span class="txt"><b>${b.name}</b><small>${b.does}${k === 'storehouse' ? ` Now ${Math.round(protectedShare(p) * 100)}%.` : ''}</small></span><button data-act="up-${k}" ${capped || !afford(p.res, c) ? 'disabled' : ''}>${capped ? 'Nest lvl' : 'Upgrade'}<small>${capped ? 'needed' : costText(c)}</small></button></div>`;
   }).join('');
-  const first = p.nests.find((n) => n.main) || p.nests[0];
   const d = S.pos ? distance(S.pos, p.nests[0]) : 0;
   const canBuild = S.pos && d >= RANGE.extraNestMin && p.nests.every((n) => distance(n, S.pos) >= 200);
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Your nests</h2><p>Level ${p.nestLevel} · bird cap ${birdCap(p)} · main nest can be raided, never captured</p></div>
@@ -799,8 +800,9 @@ function nestSheet() {
   <h3>Buildings</h3>${rows}
   <h3>Extra nests</h3><p class="note">You have ${p.nests.length}. New ones must be at least 3 miles from your first nest (you're ${(d / MILE).toFixed(1)} mi away). Cost: ${costText(COST.extraNest)}.</p>
   <button class="go" data-act="build-nest" ${canBuild && afford(p.res, COST.extraNest) ? '' : 'disabled'}>Build a nest here</button>
-  ${p.nests.length > 1 ? `<h3>Main nest</h3><div class="row">${p.nests.map((n, i) => `<button class="ghost" data-act="main-${n.id}" ${n.main ? 'disabled' : ''}>Nest ${i + 1}${n.main ? ' (main)' : ''}</button>`).join('')}</div>` : ''}
-  <p class="note">Main nest: ${first.lat.toFixed(4)}, ${first.lng.toFixed(4)}</p>`;
+  <h3>Name your nest${p.nests.length > 1 ? 's' : ''}</h3><p class="note">Other players see these names too.</p>
+  ${p.nests.map((n, i) => `<div class="nest-row"><input class="nest-name" data-nest="${n.id}" maxlength="24" value="${esc(nestName(n, i))}" aria-label="Name for nest ${i + 1}">
+    ${p.nests.length > 1 ? (n.main ? '<span class="chip-main">Main</span>' : `<button class="mini" data-act="main-${n.id}">Make main</button>`) : ''}</div>`).join('')}`;
 }
 
 function enemyNestSheet() {
@@ -816,7 +818,7 @@ function enemyNestSheet() {
   else actions = `<h3>Raid</h3>${countPicker(p.birdsHome)}` + (here <= RANGE.nestRaid
     ? `<button class="go danger" data-act="raid">Raid with ${S.sheet.count} · ${mins(flight)} flight</button>`
     : `<button class="go" disabled>Get within a quarter mile to raid (${(here / MILE).toFixed(2)} mi away)</button>`);
-  return `<div class="head" style="--c:${TEAMS[t.team].color}"><h2>${esc(t.name)}'s ${n.main ? 'main ' : ''}nest</h2><p>${TEAMS[t.team].name} team · level ${t.nestLevel}</p></div>
+  return `<div class="head" style="--c:${TEAMS[t.team].color}"><h2>${esc(nestName(n, t.nests.indexOf(n)))}</h2><p>${esc(t.name)}'s ${n.main ? 'main ' : ''}nest · ${TEAMS[t.team].name} team · level ${t.nestLevel}</p></div>
   <p class="note">${n.main ? 'A main nest can be raided but never captured.' : 'An extra nest. A crushing raid destroys it.'} Their Storehouse keeps some of their resources safe.</p>${actions}`;
 }
 
@@ -959,6 +961,13 @@ function settingsSheet() {
 
 // sheet buttons
 $('#sheetBody').addEventListener('change', (e) => {
+  if (e.target.classList.contains('nest-name')) {
+    const p = me(), n = p.nests.find((x) => x.id === e.target.dataset.nest); if (!n) return;
+    const name = e.target.value.replace(/\s+/g, ' ').trim().slice(0, 24);
+    n.name = name || undefined; savePlayer(true); renderMarkers();
+    toast(name ? `Nest renamed to ${name}.` : 'Nest name reset.');
+    return;
+  }
   if (e.target.id === 'setWalk') { S.settings.testWalk = e.target.checked; saveSettings(); startGps(); renderHud(); }
   if (e.target.id === 'setFast') { S.settings.fast = e.target.checked; saveSettings(); renderHud(); }
   if (e.target.id === 'setSkyTime' || e.target.id === 'setSkyWeather') {
@@ -1095,7 +1104,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 39;
+const APP_VERSION = 40;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

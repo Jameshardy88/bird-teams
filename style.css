@@ -259,3 +259,9 @@ figure.photo { margin-top: -22px; }
 .mk.feather > span > svg { animation: bob 2.4s ease-in-out infinite; }
 .mk.forage > .bub > svg { animation: bob 3s ease-in-out infinite; }
 .far .mk.feather, .far .mk.forage { display: none; }
+
+/* Naming nests */
+.nest-row { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+.nest-row .nest-name { flex: 1; min-width: 0; font: 800 15px Nunito, sans-serif; padding: 10px 12px; border-radius: 12px; border: 2px solid #d6c4a3; background: #fff; color: inherit; }
+.nest-row .nest-name:focus { outline: none; border-color: #e0a93a; }
+.chip-main { font: 900 12px Nunito, sans-serif; background: #5a9e3a; color: #fff; padding: 4px 10px; border-radius: 999px; }
