@@ -20,7 +20,7 @@ function labelOf(tags) {
 }
 
 async function fetchReal(lat, lng) {
-  const key = `bt-osm-${lat.toFixed(2)},${lng.toFixed(2)}`;
+  const key = `bt-osm2-${lat.toFixed(2)},${lng.toFixed(2)}`;
   try {
     const cached = JSON.parse(localStorage.getItem(key));
     if (cached && Date.now() - cached.at < 7 * 864e5) return cached.list;
@@ -41,7 +41,11 @@ async function fetchReal(lat, lng) {
     const p = e.type === 'node' ? { lat: e.lat, lng: e.lon } : e.center && { lat: e.center.lat, lng: e.center.lon };
     if (!p) continue;
     const tags = e.tags || {};
-    list.push({ id: `osm-${e.type[0]}${e.id}`, lat: p.lat, lng: p.lng, name: labelOf(tags), res: kindOf(tags) });
+    const photo = {};
+    if (tags.wikimedia_commons) photo.commons = tags.wikimedia_commons;
+    if (tags.wikidata) photo.wikidata = tags.wikidata;
+    if (tags.image) photo.image = tags.image;
+    list.push({ id: `osm-${e.type[0]}${e.id}`, lat: p.lat, lng: p.lng, name: labelOf(tags), res: kindOf(tags), photo });
   }
   // keep spots at least 60 m apart so markers don't pile up
   const kept = [];

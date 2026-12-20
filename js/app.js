@@ -5,7 +5,8 @@ import {
   costText, seeded, hash,
 } from './rules.js';
 import { makeStore } from './store.js';
-import { placesAround } from './places.js';
+import { placesAround } from './places.js?v=4';
+import { photoFor } from './photos.js?v=4';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -426,7 +427,31 @@ function refreshSheet(fromTick = false) {
   if (body._html === html) return;
   body._html = html; body.innerHTML = html;
 }
-const openOutpost = (id) => openSheet('outpost', { id });
+const photos = {}; // id -> undefined (not asked), 'loading', null (none) or a photo
+function loadPhoto(id) {
+  if (photos[id] !== undefined) return;
+  const place = S.places[id] || outpostView(id);
+  if (!place || id.startsWith('grid-')) { photos[id] = null; return; }
+  photos[id] = 'loading';
+  photoFor(place).then((ph) => { photos[id] = ph; }, () => { photos[id] = null; }).finally(() => {
+    if (S.sheet?.kind === 'outpost' && S.sheet.id === id) refreshSheet();
+  });
+}
+const openOutpost = (id) => { loadPhoto(id); openSheet('outpost', { id }); };
+
+function photoBlock(o) {
+  const ph = photos[o.id];
+  if (ph === 'loading') return '<div class="photo loading" aria-hidden="true"></div>';
+  if (ph && typeof ph === 'object') {
+    const credit = `${ph.nearby ? 'Photo taken nearby' : 'Photo'}: ${esc(ph.author)}, ${esc(ph.licence)}`;
+    return `<figure class="photo"><img src="${esc(ph.url)}" alt="Photo of ${esc(o.name)}" loading="lazy" referrerpolicy="no-referrer"><figcaption>${ph.link ? `<a href="${esc(ph.link)}" target="_blank" rel="noopener">${credit}</a>` : credit}</figcaption></figure>`;
+  }
+  const color = o.team ? TEAMS[o.team]?.color || PIGEON_COLOR : PIGEON_COLOR;
+  const art = o.res === 'wood'
+    ? '<path d="M160 150 L160 105" stroke="#7a4a22" stroke-width="14" stroke-linecap="round"/><circle cx="140" cy="80" r="32" fill="#4caf50"/><circle cx="182" cy="78" r="34" fill="#43a047"/><circle cx="160" cy="55" r="30" fill="#66bb6a"/>'
+    : '<g stroke="#e3b23c" stroke-width="6" stroke-linecap="round" fill="none"><path d="M160 150 L160 50"/><path d="M160 70 L142 58 M160 70 L178 58 M160 92 L142 80 M160 92 L178 80 M160 114 L142 102 M160 114 L178 102"/></g>';
+  return `<div class="photo drawn" style="--c:${color}"><svg viewBox="0 0 320 160" aria-hidden="true"><ellipse cx="160" cy="160" rx="200" ry="40" fill="#8fd88a"/>${art}</svg></div>`;
+}
 const openNest = () => openSheet('nest');
 const openEnemyNest = (owner, nestId) => openSheet('enemyNest', { owner, nestId });
 
@@ -475,7 +500,7 @@ function outpostSheet() {
     actions += `<h3>Call birds home</h3><div class="picker"><button data-act="rless" aria-label="Fewer birds">−</button><b>${s.recall}</b><button data-act="rmore" aria-label="More birds">+</button><small>of ${mineHere} here</small></div>
     <p class="note">${leaveNote}</p><button class="ghost" data-act="recall">Call ${s.recall} bird${s.recall === 1 ? '' : 's'} home</button>`;
   }
-  return `<div class="head" style="--c:${color}"><h2>${esc(o.name)}</h2><p>${held}</p></div>
+  return `${photoBlock(o)}<div class="head" style="--c:${color}"><h2>${esc(o.name)}</h2><p>${held}</p></div>
   <div class="stats"><div><b>${o.owner ? stationedTotal(o) : o.pigeons}</b><small>${o.owner ? 'birds here' : 'pigeons here'}</small></div><div><b>${here === Infinity ? '?' : here < 1000 ? Math.round(here) + ' m' : (here / MILE).toFixed(1) + ' mi'}</b><small>from you</small></div><div><b>${mins(flight)}</b><small>flight from nest</small></div></div>
   <p class="note">${kindText}. ${o.owner ? 'Stationed: ' + stationed + '.' : ''}</p>${actions}`;
 }
