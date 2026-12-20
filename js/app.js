@@ -3,12 +3,12 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=10';
-import { makeStore } from './store.js?v=10';
-import { placesAround } from './places.js?v=10';
-import { photoFor } from './photos.js?v=10';
-import { GameMap } from './gamemap.js?v=10';
-import { faceSvg, birdSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=10';
+} from './rules.js?v=11';
+import { makeStore } from './store.js?v=11';
+import { placesAround } from './places.js?v=11';
+import { photoFor } from './photos.js?v=11';
+import { GameMap } from './gamemap.js?v=11';
+import { faceSvg, birdSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=11';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -731,6 +731,18 @@ function showOnboarding() {
     toast(`Welcome to the ${TEAMS[team].name} team!`);
   };
 }
+
+// If a newer version has been published, load it (phones otherwise keep an old copy for a while).
+const APP_VERSION = 11;
+async function checkForUpdate() {
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    const { v } = await r.json();
+    if (v > APP_VERSION && new URLSearchParams(location.search).get('v') !== String(v)) location.replace(location.pathname + '?v=' + v);
+  } catch { /* offline: carry on */ }
+}
+checkForUpdate();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); });
 
 async function main() {
   try { S.meId = localStorage.getItem('bt-me'); } catch { /* */ }
