@@ -1,7 +1,7 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=12';
+import { EMBLEM } from './art.js?v=13';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -42,28 +42,46 @@ function shadow(parent, r) {
   return m;
 }
 
-// Team flag textures: a swallowtail banner in the team colour with its bird on it.
-const flagTex = new Map();
-function flagTexture(team, color) {
+// Team banners like the concept art: team-colour cloth, gold trim, the team's bird in a cream circle,
+// a swallowtail end. The cloth ripples in the wind (done in the shader, so it's cheap).
+const WIND = { value: 0 };
+const flagGeom = new THREE.PlaneGeometry(1, 1, 10, 14);
+const flagMats = new Map();
+function shade(hex, f) {
+  const c = new THREE.Color(hex); c.multiplyScalar(f); return '#' + c.getHexString();
+}
+function flagMaterial(team, color) {
   const key = team + color;
-  if (flagTex.has(key)) return flagTex.get(key);
-  const c = document.createElement('canvas'); c.width = 128; c.height = 144;
+  if (flagMats.has(key)) return flagMats.get(key);
+  const c = document.createElement('canvas'); c.width = 160; c.height = 224;
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="144" viewBox="0 0 128 144">
-    <path d="M6 4 L122 4 L122 140 L64 112 L6 140 Z" fill="${color}" stroke="#fff8e7" stroke-width="7" stroke-linejoin="round"/>
-    <circle cx="64" cy="58" r="34" fill="rgba(255,248,231,.9)"/>
-    <g transform="translate(34 28) scale(1.5)">${EMBLEM[team] || EMBLEM.pigeon}</g></svg>`;
+  const dark = shade(color, 0.72);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="224" viewBox="0 0 160 224">
+    <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="${dark}"/><stop offset=".45" stop-color="${color}"/><stop offset="1" stop-color="${dark}"/></linearGradient></defs>
+    <path d="M8 6 L152 6 L152 216 L80 176 L8 216 Z" fill="url(#g)" stroke="#e0a43a" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M22 20 L138 20 L138 190 L80 158 L22 190 Z" fill="none" stroke="#f6d27a" stroke-width="3" opacity=".8"/>
+    <circle cx="80" cy="84" r="44" fill="#fbf1dc" stroke="#e0a43a" stroke-width="5"/>
+    <g transform="translate(44 48) scale(1.8)">${EMBLEM[team] || EMBLEM.pigeon}</g></svg>`;
   const img = new Image();
   img.onload = () => { c.getContext('2d').drawImage(img, 0, 0); tex.needsUpdate = true; };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  const m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, alphaTest: 0.5, transparent: false });
-  flagTex.set(key, m);
+  const m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, alphaTest: 0.5 });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uWind = WIND;
+    sh.vertexShader = 'uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      float hang = 1.0 - uv.y;                       // 0 at the bar it hangs from, 1 at the tail
+      float seed = modelMatrix[3].x * 0.37 + modelMatrix[3].z * 0.23;
+      float wave = sin(uWind * 2.6 + uv.y * 5.5 + seed) + 0.5 * sin(uWind * 4.1 + uv.x * 4.0 + uv.y * 3.0 + seed);
+      transformed.z += wave * 0.07 * hang;
+      transformed.x += sin(uWind * 1.7 + seed) * 0.05 * hang * hang;`);
+  };
+  flagMats.set(key, m);
   return m;
 }
 function flag(parent, team, color, w, h, [x, y, z]) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), flagTexture(team, color));
-  m.scale.set(w, h, 1); m.position.set(x, y, z);
+  const m = new THREE.Mesh(flagGeom, flagMaterial(team, color));
+  m.scale.set(w, h, w); m.position.set(x, y, z);
   parent.add(m);
   return m;
 }
@@ -91,7 +109,7 @@ function token(res, kind) {
   return t;
 }
 
-function bannerModel({ team, color, res, kind }) {
+export function bannerModel({ team, color, res, kind }) {
   const o = new THREE.Group();
   shadow(o, 26);
   part(g.cyl, mat('#9c958c'), [22, 8, 22], [0, 4, 0], o);
@@ -99,13 +117,14 @@ function bannerModel({ team, color, res, kind }) {
   part(g.cyl, mat('#6b4423'), [1.6, 72, 1.6], [0, 50, 0], o);
   part(g.box, mat('#6b4423'), [38, 3, 3], [0, 84, 0], o);
   part(g.ball, mat('#e0a43a'), [3.4, 3.4, 3.4], [0, 89, 0], o);
-  const f = flag(o, team, color, 34, 38, [0, 63.5, 1.6]);
+  flag(o, team, color, 32, 45, [0, 60, 4.2]);
+  const f = null;
   const t = token(res, kind);
   if (t) { t.position.set(0, 106, 0); o.add(t); }
   return { group: o, spin: t, sway: f };
 }
 
-function castleModel({ team, color, main }) {
+export function castleModel({ team, color, main }) {
   const o = new THREE.Group();
   shadow(o, 36);
   part(g.cyl, mat('#8fb35a'), [32, 2, 32], [0, 1, 0], o);
@@ -119,8 +138,11 @@ function castleModel({ team, color, main }) {
   }
   part(g.box, mat('#6b4423'), [11, 16, 1.5], [0, 10, 16.4], o);
   part(g.box, mat('#4a3424'), [5, 7, 1.5], [0, 28, 16.4], o);
-  part(g.cyl, mat('#4a3424'), [0.9, 32, 0.9], [0, 52, 0], o);
-  const f = flag(o, team, color, 20, 22, [10.5, 56, 0]);
+  part(g.cyl, mat('#4a3424'), [0.9, 34, 0.9], [0, 52, 0], o);
+  part(g.box, mat('#6b4423'), [16, 1.6, 1.6], [0, 67, 0], o);
+  part(g.ball, mat('#e0a43a'), [2, 2, 2], [0, 69, 0], o);
+  flag(o, team, color, 15, 21, [0, 56, 2.6]);
+  const f = null;
   let spin = null;
   if (main) {
     spin = part(star, mat('#f5c400', { emissive: '#8a6200', emissiveIntensity: 0.4 }), [9, 9, 9], [0, 82, 0], o);
@@ -128,32 +150,78 @@ function castleModel({ team, color, main }) {
   return { group: o, spin, sway: f };
 }
 
-function personModel(color) {
+// You: a rounded, cartoon-style walker (cap, hoodie in team colour, jeans, trainers, backpack).
+const smooth = new Map();
+function soft(color) {
+  if (!smooth.has(color)) smooth.set(color, new THREE.MeshLambertMaterial({ color }));
+  return smooth.get(color);
+}
+const cap = (r, len) => new THREE.CapsuleGeometry(r, len, 6, 14);
+const pg = {
+  thigh: cap(3.2, 6.6).translate(0, -4.6, 0), shin: cap(2.7, 6.6).translate(0, -4.6, 0),
+  upperArm: cap(2.2, 7).translate(0, -4.5, 0), foreArm: cap(1.9, 6).translate(0, -4, 0),
+  torso: cap(6.6, 9), hips: new THREE.SphereGeometry(1, 20, 14), head: new THREE.SphereGeometry(1, 28, 20),
+  hair: new THREE.SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.62),
+  capTop: new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),
+  brim: new THREE.CylinderGeometry(1, 1, 1, 24, 1, false, -Math.PI / 2, Math.PI),
+  ball: new THREE.SphereGeometry(1, 14, 10), shoe: cap(2.6, 4).rotateX(Math.PI / 2),
+  pack: cap(5.2, 5), neck: new THREE.CylinderGeometry(1, 1, 1, 14),
+};
+function bit(geom, m, scale, pos, parent) {
+  const x = new THREE.Mesh(geom, m);
+  if (Array.isArray(scale)) x.scale.set(...scale); else x.scale.setScalar(scale);
+  x.position.set(...pos); parent.add(x); return x;
+}
+export function personModel(color) {
   const o = new THREE.Group();
-  shadow(o, 13);
-  const skin = mat('#f2c29b'), jeans = mat('#3b4a5e'), shoe = mat('#2b211a'), top = mat(color);
-  const legs = [];
-  for (const x of [-4, 4]) {
-    const hip = new THREE.Group(); hip.position.set(x, 24, 0); o.add(hip);
-    part(g.box, jeans, [6, 20, 6], [0, -10, 0], hip);
-    part(g.box, shoe, [6.5, 4, 9], [0, -21, 1.2], hip);
-    legs.push(hip);
+  shadow(o, 12);
+  const body = new THREE.Group(); o.add(body);
+  const skin = soft('#f1c19a'), jeans = soft('#3d5a80'), shoeM = soft('#f4efe6'), sole = soft('#5b4636');
+  const top = soft(color), trim = soft(shade(color, 0.75)), hairM = soft('#5a3418'), eye = soft('#2b211a'), white = soft('#ffffff');
+  const legs = [], knees = [], arms = [], elbows = [];
+  for (const x of [-3.6, 3.6]) {
+    const hip = new THREE.Group(); hip.position.set(x, 24, 0); body.add(hip);
+    bit(pg.thigh, jeans, 1, [0, 0, 0], hip);
+    const knee = new THREE.Group(); knee.position.set(0, -10, 0); hip.add(knee);
+    bit(pg.shin, jeans, 1, [0, 0, 0], knee);
+    bit(pg.shoe, shoeM, [1.15, 1, 1], [0, -11, 1.6], knee);
+    bit(pg.shoe, sole, [1.2, 0.45, 1.05], [0, -12.6, 1.6], knee);
+    legs.push(hip); knees.push(knee);
   }
-  part(g.box, top, [18, 22, 11], [0, 35, 0], o);
-  part(g.box, mat('#8a5a2b'), [13, 15, 5], [0, 36, -7.5], o); // backpack
-  part(g.box, mat('#6b4423'), [13, 2, 5.5], [0, 40, -7.6], o);
-  const arms = [];
-  for (const x of [-11.5, 11.5]) {
-    const sh = new THREE.Group(); sh.position.set(x, 44, 0); o.add(sh);
-    part(g.box, top, [5, 18, 5], [0, -8, 0], sh);
-    part(g.box, skin, [4.5, 4, 4.5], [0, -18.5, 0], sh);
-    arms.push(sh);
+  bit(pg.hips, jeans, [8.2, 5, 5.6], [0, 25, 0], body);
+  const chest = new THREE.Group(); chest.position.set(0, 27, 0); body.add(chest);
+  bit(pg.torso, top, [1, 1, 0.78], [0, 7.5, 0], chest);
+  bit(pg.hips, trim, [6.9, 1.6, 5.4], [0, 1.4, 0], chest);              // hoodie hem
+  bit(pg.hips, trim, [4.5, 2.6, 1.2], [0, 5, 4.7], chest);              // front pocket
+  bit(pg.hips, top, [5.2, 3, 3.2], [0, 15.5, -3.6], chest);             // hood
+  bit(pg.pack, soft('#8a5a2b'), [1, 1, 0.55], [0, 8.5, -6.4], chest);   // backpack
+  bit(pg.hips, soft('#6b4423'), [4.6, 1.2, 1.4], [0, 5.5, -9], chest);
+  for (const x of [-3.2, 3.2]) bit(pg.neck, soft('#6b4423'), [0.7, 11, 0.7], [x, 9, 5.3], chest); // straps
+  for (const x of [-8.4, 8.4]) {
+    const sh = new THREE.Group(); sh.position.set(x, 14.5, 0); chest.add(sh);
+    sh.rotation.z = x < 0 ? -0.12 : 0.12;
+    bit(pg.upperArm, top, 1, [0, 0, 0], sh);
+    const el = new THREE.Group(); el.position.set(0, -9.5, 0); sh.add(el);
+    bit(pg.foreArm, top, 1, [0, 0, 0], el);
+    bit(pg.ball, skin, 2.2, [0, -9, 0.3], el);
+    arms.push(sh); elbows.push(el);
   }
-  part(g.ball, skin, [8.5, 9, 8.5], [0, 55, 0], o);
-  part(g.ball, mat('#5a3418'), [9, 7, 9.2], [0, 58.5, -1.5], o); // hair
-  part(g.box, mat('#2b211a'), [1.6, 1.6, 1], [-3, 55.5, 8.1], o); // eyes
-  part(g.box, mat('#2b211a'), [1.6, 1.6, 1], [3, 55.5, 8.1], o);
-  return { group: o, legs, arms };
+  const head = new THREE.Group(); head.position.set(0, 46.5, 0); head.scale.setScalar(1.22); body.add(head);
+  bit(pg.neck, skin, [2.3, 4, 2.3], [0, -4.5, 0], head);
+  bit(pg.head, skin, [7.4, 7.9, 7.2], [0, 1.5, 0], head);
+  bit(pg.hair, hairM, [7.7, 8.2, 7.6], [0, 1.6, -0.5], head).rotation.x = -0.35;
+  for (const x of [-7.2, 7.2]) bit(pg.ball, skin, [1.3, 2, 1.1], [x, 1, -0.5], head);
+  for (const x of [-2.7, 2.7]) {
+    bit(pg.ball, eye, [1.15, 1.5, 0.8], [x, 1.8, 6.6], head);
+    bit(pg.ball, white, 0.38, [x + 0.35, 2.3, 7.3], head);
+    bit(pg.ball, hairM, [1.6, 0.4, 0.5], [x, 4.2, 6.6], head);
+  }
+  bit(pg.ball, soft('#d98c6a'), [1.6, 0.5, 0.6], [0, -2.6, 6.8], head); // smile
+  bit(pg.capTop, white, [7.9, 6.2, 7.8], [0, 4.5, -0.3], head);
+  bit(pg.capTop, top, [8, 3, 7.9], [0, 4.4, -0.3], head);
+  bit(pg.brim, top, [7, 0.7, 7.5], [0, 4.6, 2.6], head).rotation.x = 0.12;
+  bit(pg.ball, soft('#e0a43a'), 1, [0, 10.6, -0.3], head);
+  return { group: o, body, chest, head, legs, knees, arms, elbows };
 }
 
 export class World3D {
@@ -184,6 +252,7 @@ export class World3D {
         // Models keep roughly the same size on screen at any zoom, like in other map games.
         const px = 1 / (512 * 2 ** self.map.getZoom() * s);
         const t = self.clock.getElapsedTime();
+        WIND.value = t;
         for (const it of self.items) it.frame(px, t);
         self.renderer.resetState();
         self.renderer.render(self.scene, self.camera);
@@ -200,7 +269,7 @@ export class World3D {
     const self = this;
     const model = kind === 'person' ? personModel(opts.color) : kind === 'castle' ? castleModel(opts) : bannerModel(opts);
     const root = new THREE.Group(); root.add(model.group); this.scene.add(root);
-    let heading = 0, target = 0, walking = false, phase = Math.random() * 6;
+    let heading = 0, target = 0, walking = false, walkAmt = 0, phase = Math.random() * 6;
     const size = opts.size || 1;
     const it = {
       setLatLng([la, ln]) { const [x, z] = self.local(la, ln); root.position.set(x, 0, z); },
@@ -218,10 +287,19 @@ export class World3D {
         if (model.legs) {
           let d = target - heading; d = Math.atan2(Math.sin(d), Math.cos(d));
           heading += d * 0.15; model.group.rotation.y = heading;
-          const a = walking ? Math.sin(t * 9) * 0.6 : 0;
-          model.legs[0].rotation.x = a; model.legs[1].rotation.x = -a;
-          model.arms[0].rotation.x = -a * 0.8; model.arms[1].rotation.x = a * 0.8;
-          model.group.position.y = walking ? Math.abs(Math.sin(t * 9)) * 1.5 : 0;
+          walkAmt += ((walking ? 1 : 0) - walkAmt) * 0.12;
+          const ph = t * 8.5, k = walkAmt;
+          for (let i = 0; i < 2; i++) {
+            const s = i ? -1 : 1, sw = Math.sin(ph) * s;
+            model.legs[i].rotation.x = -sw * 0.55 * k;
+            model.knees[i].rotation.x = Math.max(0, Math.sin(ph + (i ? Math.PI : 0) + 1.2)) * 0.9 * k;
+            model.arms[i].rotation.x = sw * 0.6 * k;
+            model.elbows[i].rotation.x = -0.25 - 0.35 * k;
+          }
+          model.body.position.y = Math.abs(Math.cos(ph)) * 1.4 * k;
+          model.chest.rotation.y = Math.sin(ph) * 0.08 * k;
+          model.chest.scale.y = 1 + Math.sin(t * 2.2) * 0.012 * (1 - k);
+          model.head.rotation.y = Math.sin(t * 0.6 + phase) * 0.25 * (1 - k);
         }
       },
     };

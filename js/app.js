@@ -3,12 +3,12 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=12';
-import { makeStore } from './store.js?v=12';
-import { placesAround } from './places.js?v=12';
-import { photoFor } from './photos.js?v=12';
-import { GameMap } from './gamemap.js?v=12';
-import { faceSvg, birdSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=12';
+} from './rules.js?v=13';
+import { makeStore } from './store.js?v=13';
+import { placesAround } from './places.js?v=13';
+import { photoFor } from './photos.js?v=13';
+import { GameMap } from './gamemap.js?v=13';
+import { faceSvg, birdSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=13';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -126,7 +126,7 @@ function setPos(pos) {
   const color = me() ? TEAMS[me().team].color : '#7a5232';
   if (meMarker && meMarker._color !== color) { meMarker.remove(); meMarker = null; }
   if (!meMarker) {
-    meMarker = map.world.add('person', { color, size: 1.6 }, ll);
+    meMarker = map.world.add('person', { color, size: 2.2 }, ll);
     meMarker._color = color;
     if (!prev) map.setView(ll, 17);
   } else {
@@ -246,7 +246,7 @@ async function landFlight(f) {
     const defenders = o.owner ? Object.entries(o.birds) : [['pigeons', o.pigeons || 0]];
     const defCount = defenders.reduce((a, [, n]) => a + n, 0);
     const postBonus = o.kind === 'defence' ? 1.5 : 1;
-    const defence = defenders.reduce((a, [pid, n]) => a + n * (pid === 'pigeons' ? 1 : birdStrength(S.players[pid]) * postBonus), 0);
+    const defence = defenders.reduce((a, [pid, n]) => a + n * (pid === 'pigeons' ? PIGEON.strength : birdStrength(S.players[pid]) * postBonus), 0);
     const attack = f.count * birdStrength(p);
     const r = fight(attack, defence);
     if (r.attackerWins) {
@@ -391,13 +391,13 @@ async function pigeonCheck(o, t) {
       const pigeons = PIGEON.attackMin + Math.floor(rnd() * (PIGEON.attackMax - PIGEON.attackMin + 1));
       const bonus = cur.kind === 'defence' ? 1.5 : 1;
       const defence = Object.entries(cur.birds || {}).reduce((a, [pid, n]) => a + n * birdStrength(S.players[pid]) * bonus, 0);
-      const r = fight(pigeons, defence);
+      const r = fight(pigeons * PIGEON.strength, defence);
       if (r.attackerWins) {
         const back = cur.birds?.[p.id] ? cur.birds[p.id] - lose(cur.birds[p.id], r.loserLossShare) : 0;
         outcome = { type: 'lost', back, pigeons };
         return { ...cur, owner: null, team: null, kind: null, birds: {}, pigeons: Math.max(1, pigeons - lose(pigeons, r.winnerLossShare)) };
       }
-      for (const pid of Object.keys(cur.birds || {})) cur.birds[pid] = Math.max(1, cur.birds[pid] - lose(cur.birds[pid], r.loserLossShare * 0.5));
+      for (const pid of Object.keys(cur.birds || {})) cur.birds[pid] = Math.max(1, cur.birds[pid] - lose(cur.birds[pid], r.winnerLossShare));
       outcome = { type: 'held', pigeons };
       return cur;
     });
@@ -535,7 +535,7 @@ function outpostSheet() {
     <p class="note">${leaveNote}</p><button class="ghost" data-act="recall">Call ${s.recall} bird${s.recall === 1 ? '' : 's'} home</button>`;
   }
   return `${photoBlock(o)}<div class="head" style="--c:${color}"><h2>${esc(o.name)}</h2><p>${held}</p></div>
-  <div class="stats"><div><b>${o.owner ? stationedTotal(o) : o.pigeons}</b><small>${o.owner ? 'birds here' : 'pigeons here'}</small></div><div><b>${here === Infinity ? '?' : here < 1000 ? Math.round(here) + ' m' : (here / MILE).toFixed(1) + ' mi'}</b><small>from you</small></div><div><b>${mins(flight)}</b><small>flight from nest</small></div></div>
+  <div class="stats"><div><b>${o.owner ? stationedTotal(o) : o.pigeons}</b><small>${o.owner ? 'birds here' : 'pigeons (half strength)'}</small></div><div><b>${here === Infinity ? '?' : here < 1000 ? Math.round(here) + ' m' : (here / MILE).toFixed(1) + ' mi'}</b><small>from you</small></div><div><b>${mins(flight)}</b><small>flight from nest</small></div></div>
   <p class="note">${kindText}. ${o.owner ? 'Stationed: ' + stationed + '.' : ''}</p>${actions}`;
 }
 
@@ -736,7 +736,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 12;
+const APP_VERSION = 13;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

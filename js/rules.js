@@ -105,6 +105,7 @@ export const PIGEON = {
   checkEveryHours: 12,  // pigeons may try to retake an outpost this often
   graceHours: 24,       // topped up within this long: pigeons leave it alone
   attackMin: 2, attackMax: 6,
+  strength: 0.5,        // a pigeon fights at half the strength of a team bird
 };
 export const TRICKLE = { floor: 3, everyHours: 24 };
 
