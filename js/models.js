@@ -1,8 +1,8 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=42';
-import { buildHouses } from './houses.js?v=42';
+import { EMBLEM } from './art.js?v=43';
+import { buildHouses } from './houses.js?v=43';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -581,7 +581,7 @@ const SNOW = new THREE.Color('#f2f6fa');
 const CRIT = { ball: new THREE.SphereGeometry(1, 10, 7), box: new THREE.BoxGeometry(1, 1, 1) };
 function hash1(n) { let h = Math.imul(n ^ 0x5bd1e995, 2654435761); h ^= h >>> 15; return (h >>> 0) / 4294967296; }
 const BLOOMS = ['#f9a8d4', '#fde047', '#ffffff', '#f87171', '#c4b5fd', '#fb923c'].map((c) => new THREE.Color(c));
-const LEAVES = ['#4f9a3f', '#5fae4a', '#6dbb55', '#3f8a3a', '#7cc35e'].map((c) => new THREE.Color(c));
+const LEAVES = ['#7f9a55', '#8aa65e', '#6e8c4c', '#97ad68', '#5f7e45'].map((c) => new THREE.Color(c));
 
 export class World3D {
   constructor(map) {
@@ -589,8 +589,8 @@ export class World3D {
     this.items = new Set();
     this.origin = null;
     this.scene = new THREE.Scene();
-    this.hemi = new THREE.HemisphereLight(0xfff6e0, 0x6f8f4a, 1.9); this.scene.add(this.hemi);
-    const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-0.6, 1, 0.8); this.scene.add(sun); this.sun = sun;
+    this.hemi = new THREE.HemisphereLight(0xfff3dc, 0x8a8a5a, 1.75); this.scene.add(this.hemi);
+    const sun = new THREE.DirectionalLight(0xfff4e0, 1.9); sun.position.set(-0.7, 0.9, 0.6); this.scene.add(sun); this.sun = sun;
     this.wind = 1; this.windT = 0; this.lastT = 0;
     this.camera = new THREE.Camera();
     this.clock = new THREE.Clock();
@@ -690,9 +690,9 @@ export class World3D {
   }
   // Daylight, sunset warmth, night-time lamps and wind strength (from sky.js).
   setLighting({ light, warm, night, wind }) {
-    this.hemi.intensity = 1.9 * light; this.sun.intensity = 1.6 * light * (1 - night * 0.5);
-    this.hemi.color.set('#fff6e0').lerp(new THREE.Color('#ffc890'), warm * 0.6).lerp(new THREE.Color('#9fb0ff'), night * 0.6);
-    this.sun.color.set('#ffffff').lerp(new THREE.Color('#ffb36b'), warm * 0.7);
+    this.hemi.intensity = 1.75 * light; this.sun.intensity = 1.9 * light * (1 - night * 0.5);
+    this.hemi.color.set('#fff3dc').lerp(new THREE.Color('#ffc890'), warm * 0.6).lerp(new THREE.Color('#9fb0ff'), night * 0.6);
+    this.sun.color.set('#fff4e0').lerp(new THREE.Color('#ffb36b'), warm * 0.7);
     LAMP_MAT.emissiveIntensity = 0.55 + night * 2.2;
     this.wind = wind; WIND_AMP.value = Math.min(2.2, 0.6 + wind * 0.4);
   }

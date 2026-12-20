@@ -2,8 +2,11 @@
 // Input: outlines in local metres ([x, z] points, outer ring only) with a wall height and a seed.
 import * as THREE from '../vendor/three.module.min.js';
 
-const WALLS = ['#f3e9d4', '#efe3c8', '#e8d6b4', '#f6efe2', '#d99a76', '#c98463', '#e6cfa6'].map((c) => new THREE.Color(c));
-const ROOFS = ['#c0684c', '#b35a40', '#6f7f91', '#5f6b78', '#8a5a3a', '#a4643f', '#7d8a95'].map((c) => new THREE.Color(c));
+// Cream and plaster walls, the odd brick one; mostly terracotta roofs with a few slate ones.
+const WALLS = ['#f3e8d2', '#eee0c4', '#e7d6b5', '#f6eee0', '#c96f4a', '#e2cfa8', '#efe4cc'].map((c) => new THREE.Color(c));
+const ROOFS = ['#a4472e', '#9b5333', '#8e3f2a', '#b0583a', '#714638', '#a4472e', '#6d7378', '#9b5333'].map((c) => new THREE.Color(c));
+const FLAT = ['#cbbd9f', '#b9ae98', '#a9a294', '#c2b190'].map((c) => new THREE.Color(c));
+const BRICK = new THREE.Color('#8a4a35'), CAP = new THREE.Color('#5b3426');
 
 // A repeating window pattern, one window per 3.2 m by 3 m of wall. Wall colour tints it.
 let wallTex = null;
@@ -110,9 +113,20 @@ export function buildHouses(list) {
         tri(rp, rc, p1, p2, q2, roof); tri(rp, rc, p1, q2, q1, roof);
       }
     }
+    // a chimney on most pitched roofs
+    if (q && rise > 1 && (b.seed % 5) !== 0) {
+      const cx = q.reduce((t, p) => t + p[0], 0) / q.length, cz = q.reduce((t, p) => t + p[1], 0) / q.length;
+      const px = cx + (q[0][0] - cx) * 0.55, pz = cz + (q[0][1] - cz) * 0.55, w = 0.45, y0 = H + rise * 0.3, y1 = top + 1.1;
+      const c = [[px - w, pz - w], [px + w, pz - w], [px + w, pz + w], [px - w, pz + w]];
+      for (let i = 0; i < 4; i++) {
+        const [x1, z1] = c[i], [x2, z2] = c[(i + 1) % 4];
+        tri(rp, rc, [x1, y0, z1], [x2, y0, z2], [x2, y1, z2], BRICK); tri(rp, rc, [x1, y0, z1], [x2, y1, z2], [x1, y1, z1], BRICK);
+      }
+      tri(rp, rc, [c[0][0], y1, c[0][1]], [c[1][0], y1, c[1][1]], [c[2][0], y1, c[2][1]], CAP); tri(rp, rc, [c[0][0], y1, c[0][1]], [c[2][0], y1, c[2][1]], [c[3][0], y1, c[3][1]], CAP);
+    }
     const flat = q || r, fy = q ? top : H;
     if (Math.abs(area(flat)) > 0.5) {
-      const shade = q ? roof : roof.clone().multiplyScalar(0.85);
+      const shade = q ? roof : FLAT[b.seed % FLAT.length]; // big flat roofs are pale stone or lead, not tiles
       for (const [a, bb, c] of THREE.ShapeUtils.triangulateShape(flat.map(([x, z]) => new THREE.Vector2(x, z)), [])) {
         tri(rp, rc, [flat[a][0], fy, flat[a][1]], [flat[bb][0], fy, flat[bb][1]], [flat[c][0], fy, flat[c][1]], shade);
       }
