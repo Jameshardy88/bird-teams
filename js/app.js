@@ -3,12 +3,12 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=11';
-import { makeStore } from './store.js?v=11';
-import { placesAround } from './places.js?v=11';
-import { photoFor } from './photos.js?v=11';
-import { GameMap } from './gamemap.js?v=11';
-import { faceSvg, birdSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=11';
+} from './rules.js?v=12';
+import { makeStore } from './store.js?v=12';
+import { placesAround } from './places.js?v=12';
+import { photoFor } from './photos.js?v=12';
+import { GameMap } from './gamemap.js?v=12';
+import { faceSvg, birdSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=12';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -190,9 +190,9 @@ function startGps() {
 let saveTimer = null;
 function savePlayer(now_ = false) {
   const p = me(); if (!p) return;
-  clearTimeout(saveTimer);
-  const go = () => S.store.savePlayer(p).catch((e) => toast('Save failed: ' + e.message));
-  if (now_) go(); else saveTimer = setTimeout(go, 4000);
+  // Save at most every 4 seconds (the game ticks every second, so waiting for a pause would never save).
+  const go = () => { clearTimeout(saveTimer); saveTimer = null; S.store.savePlayer(me()).catch((e) => toast('Save failed: ' + e.message)); };
+  if (now_) go(); else if (!saveTimer) saveTimer = setTimeout(go, 4000);
 }
 function log(text) {
   const p = me(); if (!p) return;
@@ -339,17 +339,18 @@ async function landRaid(f) {
 }
 
 // ---------- the clock ----------
-let lastTick = now();
+const rich = () => (S.settings.rich ? 100 : 1);
 async function tick() {
   const p = me();
   if (!p) return;
-  const t = now(), dt = t - lastTick; lastTick = t;
+  // Mines keep paying while the game is closed: pay for all the time since we last paid.
+  const t = now(), dt = Math.max(0, t - (p.paidAt || t)); p.paidAt = t;
   for (const k of RESOURCES) if (p.res[k] == null) p.res[k] = k === 'stone' ? START.stone : 0; // players from before stone and diamonds
   // mines: everyone stationed gets their own full share
   for (const o of Object.values(S.outposts)) {
     if (o.kind === 'mine' && o.birds?.[p.id] > 0) {
       const rate = mineRatePerHour(nearestNest(p, o).metres, o.res);
-      p.res[o.res] = (p.res[o.res] || 0) + (rate * dt * speed()) / HOUR;
+      p.res[o.res] = (p.res[o.res] || 0) + (rate * rich() * dt * speed()) / HOUR;
     }
   }
   // free trickle of birds for players who are nearly wiped out
@@ -427,7 +428,7 @@ function renderHud() {
   if ($('#who')._html !== html) { $('#who').innerHTML = html; $('#who')._html = html; }
   $('#res').innerHTML = RESOURCES.map((k) => `<span class="pill p-${k}" aria-label="${RES_NAME[k]} ${fmt(p.res[k] || 0)}">${resIcon(k, 20)}<b>${fmt(p.res[k] || 0)}</b></span>`).join('');
   $('#birdsBadge').textContent = p.birdsHome;
-  $('#mode').textContent = (S.store.shared ? 'Shared world' : 'Solo') + (S.settings.fast ? ' · fast time' : '');
+  $('#mode').textContent = (S.store.shared ? 'Shared world' : 'Solo') + (S.settings.fast ? ' · fast time' : '') + (S.settings.rich ? ' · rich' : '');
 }
 function setTab(name) {
   document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
@@ -511,9 +512,9 @@ function outpostSheet() {
   const stationed = o.owner ? Object.entries(o.birds).filter(([, n]) => n > 0).map(([pid, n]) => `${esc(S.players[pid]?.name || 'someone')} ${n}`).join(', ') : `${o.pigeons} pigeons`;
   let actions = '';
   if (o.owner === p.id && !o.kind) {
-    actions += `<p class="note">Choose what it becomes. This is locked until another team captures it.</p><div class="row"><button class="big" data-act="kind-mine">${RES_NAME[o.res] || 'Grain'} mine<small>${rateText(mineRatePerHour(fromNest.metres, o.res))}/hour for you here</small></button><button class="big" data-act="kind-defence">Defence post<small>Stronger defenders, protects nests within a mile</small></button></div>`;
+    actions += `<p class="note">Choose what it becomes. This is locked until another team captures it.</p><div class="row"><button class="big" data-act="kind-mine">${RES_NAME[o.res] || 'Grain'} mine<small>${rateText(mineRatePerHour(fromNest.metres, o.res) * rich())}/hour for you here</small></button><button class="big" data-act="kind-defence">Defence post<small>Stronger defenders, protects nests within a mile</small></button></div>`;
   }
-  if (o.kind === 'mine' && mineHere > 0) actions += `<p class="note">You earn about ${rateText(mineRatePerHour(fromNest.metres, o.res))} ${o.res} an hour here.</p>`;
+  if (o.kind === 'mine' && mineHere > 0) actions += `<p class="note">You earn about ${rateText(mineRatePerHour(fromNest.metres, o.res) * rich())} ${o.res} an hour here.</p>`;
   if (p.birdsHome > 0) {
     if (friendly) {
       actions += `<h3>Station birds</h3>${countPicker(p.birdsHome)}<button class="go" data-act="station">Send ${S.sheet.count} to station · ${mins(flight)}</button>`;
@@ -618,6 +619,7 @@ function settingsSheet() {
   return `<div class="head"><h2>Settings</h2><p>${S.store.shared ? 'Shared world: everyone playing sees the same map.' : 'Solo: progress is kept on this phone only.'}</p></div>
   <label class="toggle"><input type="checkbox" id="setWalk" ${s.testWalk ? 'checked' : ''}><span><b>Test walk</b><small>Ignore GPS. Tap the map to walk there.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setFast" ${s.fast ? 'checked' : ''}><span><b>Fast time</b><small>Everything runs 60 times faster, for testing.</small></span></label>
+  <label class="toggle"><input type="checkbox" id="setRich" ${s.rich ? 'checked' : ''}><span><b>Rich mode</b><small>Mines pay 100 times as much, for testing.</small></span></label>
   <button class="ghost" data-act="recentre">Centre map on me</button>
   <button class="ghost danger" data-act="reset">Start over</button>`;
 }
@@ -626,6 +628,7 @@ function settingsSheet() {
 $('#sheetBody').addEventListener('change', (e) => {
   if (e.target.id === 'setWalk') { S.settings.testWalk = e.target.checked; saveSettings(); startGps(); renderHud(); }
   if (e.target.id === 'setFast') { S.settings.fast = e.target.checked; saveSettings(); renderHud(); }
+  if (e.target.id === 'setRich') { S.settings.rich = e.target.checked; saveSettings(); renderHud(); }
 });
 $('#sheetBody').addEventListener('click', async (e) => {
   const btn = e.target.closest('button[data-act]'); if (!btn || btn.disabled) return;
@@ -733,7 +736,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 11;
+const APP_VERSION = 12;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -742,7 +745,8 @@ async function checkForUpdate() {
   } catch { /* offline: carry on */ }
 }
 checkForUpdate();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) savePlayer(true); else checkForUpdate(); });
+window.addEventListener('pagehide', () => savePlayer(true));
 
 async function main() {
   try { S.meId = localStorage.getItem('bt-me'); } catch { /* */ }

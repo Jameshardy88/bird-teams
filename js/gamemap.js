@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D } from './models.js?v=11';
+import { World3D } from './models.js?v=12';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 const C = {
