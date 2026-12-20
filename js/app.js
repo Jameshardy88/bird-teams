@@ -1,14 +1,14 @@
 import {
   TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE,
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
-  mineRatePerHour, rateText, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
+  mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=13';
-import { makeStore } from './store.js?v=13';
-import { placesAround } from './places.js?v=13';
-import { photoFor } from './photos.js?v=13';
-import { GameMap } from './gamemap.js?v=13';
-import { faceSvg, birdSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=13';
+} from './rules.js?v=14';
+import { makeStore } from './store.js?v=14';
+import { placesAround } from './places.js?v=14';
+import { photoFor } from './photos.js?v=14';
+import { GameMap } from './gamemap.js?v=14';
+import { faceSvg, birdSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=14';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -539,6 +539,11 @@ function outpostSheet() {
   <p class="note">${kindText}. ${o.owner ? 'Stationed: ' + stationed + '.' : ''}</p>${actions}`;
 }
 
+function nestButton(p, cost) {
+  const need = levelForNest(p.nestLevel + 1), have = levelOf(p.xp);
+  if (have < need) return `<button class="go" disabled>Nest level ${p.nestLevel + 1} unlocks at player level ${need}</button><p class="note">You're level ${have}. Earn XP by taking outposts, raiding and upgrading.</p>`;
+  return `<button class="go" data-act="up-nest" ${canAfford(p.res, cost) ? '' : 'disabled'}>Upgrade nest to level ${p.nestLevel + 1} · ${costText(cost)}</button>`;
+}
 function nestSheet() {
   const p = me();
   const cost = nestUpgradeCost(p.nestLevel);
@@ -551,7 +556,7 @@ function nestSheet() {
   const d = S.pos ? distance(S.pos, p.nests[0]) : 0;
   const canBuild = S.pos && d >= RANGE.extraNestMin && p.nests.every((n) => distance(n, S.pos) >= 200);
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Your nests</h2><p>Level ${p.nestLevel} · bird cap ${birdCap(p)} · main nest can be raided, never captured</p></div>
-  <button class="go" data-act="up-nest" ${canAfford(p.res, cost) ? '' : 'disabled'}>Upgrade nest to level ${p.nestLevel + 1} · ${costText(cost)}</button>
+  ${nestButton(p, cost)}
   <h3>Buildings</h3>${rows}
   <h3>Extra nests</h3><p class="note">You have ${p.nests.length}. New ones must be at least 3 miles from your first nest (you're ${(d / MILE).toFixed(1)} mi away). Cost: ${costText(COST.extraNest)}.</p>
   <button class="go" data-act="build-nest" ${canBuild && canAfford(p.res, COST.extraNest) ? '' : 'disabled'}>Build a nest here</button>
@@ -667,7 +672,7 @@ $('#sheetBody').addEventListener('click', async (e) => {
     return closeSheet();
   }
   if (act === 'raise') { pay(p.res, COST.bird); p.birdsHome++; gainXp(5); savePlayer(true); renderHud(); return refreshSheet(); }
-  if (act === 'up-nest') { pay(p.res, nestUpgradeCost(p.nestLevel)); p.nestLevel++; gainXp(40 * p.nestLevel); log(`Nest upgraded to level ${p.nestLevel}.`); savePlayer(true); renderHud(); return refreshSheet(); }
+  if (act === 'up-nest') { if (levelOf(p.xp) < levelForNest(p.nestLevel + 1)) return; pay(p.res, nestUpgradeCost(p.nestLevel)); p.nestLevel++; gainXp(40 * p.nestLevel); log(`Nest upgraded to level ${p.nestLevel}.`); savePlayer(true); renderHud(); return refreshSheet(); }
   if (act.startsWith('up-')) { const k = act.slice(3); pay(p.res, upgradeCost(p.buildings[k])); p.buildings[k]++; gainXp(20 * p.buildings[k]); log(`${BUILDINGS[k].name} is now level ${p.buildings[k]}.`); savePlayer(true); renderHud(); return refreshSheet(); }
   if (act === 'build-nest') { pay(p.res, COST.extraNest); p.nests.push({ id: uid(), lat: S.pos.lat, lng: S.pos.lng, main: false }); gainXp(60); log('New nest built.'); savePlayer(true); renderMarkers(); return refreshSheet(); }
   if (act.startsWith('main-')) { const id = act.slice(5); p.nests.forEach((n) => (n.main = n.id === id)); savePlayer(true); renderMarkers(); return refreshSheet(); }
@@ -736,7 +741,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 13;
+const APP_VERSION = 14;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
