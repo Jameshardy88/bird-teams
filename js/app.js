@@ -3,12 +3,12 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=15';
-import { makeStore } from './store.js?v=15';
-import { placesAround } from './places.js?v=15';
-import { photoFor } from './photos.js?v=15';
-import { GameMap } from './gamemap.js?v=15';
-import { faceSvg, birdSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=15';
+} from './rules.js?v=16';
+import { makeStore } from './store.js?v=16';
+import { placesAround } from './places.js?v=16';
+import { photoFor } from './photos.js?v=16';
+import { GameMap } from './gamemap.js?v=16';
+import { faceSvg, birdSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=16';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -340,6 +340,9 @@ async function landRaid(f) {
 
 // ---------- the clock ----------
 const rich = () => (S.settings.rich ? 100 : 1);
+// Unlimited resources cheat: everything is affordable and nothing is taken.
+const afford = (res, cost) => S.settings.unlimited || canAfford(res, cost);
+const spend = (res, cost) => { if (!S.settings.unlimited) pay(res, cost); };
 async function tick() {
   const p = me();
   if (!p) return;
@@ -426,9 +429,9 @@ function renderHud() {
   const html = `<span class="face" style="border-color:${color}">${faceSvg(color, 50)}<i style="background:${color}">${emblemSvg(p.team, 18)}</i></span>
     <span class="who-txt"><b>${esc(p.name)}</b><span class="lv">Lvl. ${L}</span><span class="xp" role="img" aria-label="${pct}% of the way to level ${L + 1}"><i style="width:${pct}%"></i></span></span>`;
   if ($('#who')._html !== html) { $('#who').innerHTML = html; $('#who')._html = html; }
-  $('#res').innerHTML = RESOURCES.map((k) => `<span class="pill p-${k}" aria-label="${RES_NAME[k]} ${fmt(p.res[k] || 0)}">${resIcon(k, 20)}<b>${fmt(p.res[k] || 0)}</b></span>`).join('');
+  $('#res').innerHTML = RESOURCES.map((k) => `<span class="pill p-${k}" aria-label="${RES_NAME[k]} ${fmt(p.res[k] || 0)}">${resIcon(k, 20)}<b>${S.settings.unlimited ? '∞' : fmt(p.res[k] || 0)}</b></span>`).join('');
   $('#birdsBadge').textContent = p.birdsHome;
-  $('#mode').textContent = (S.store.shared ? 'Shared world' : 'Solo') + (S.settings.fast ? ' · fast time' : '') + (S.settings.rich ? ' · rich' : '');
+  $('#mode').textContent = (S.store.shared ? 'Shared world' : 'Solo') + (S.settings.fast ? ' · fast time' : '') + (S.settings.rich ? ' · rich' : '') + (S.settings.unlimited ? ' · unlimited' : '');
 }
 function setTab(name) {
   document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
@@ -542,7 +545,7 @@ function outpostSheet() {
 function nestButton(p, cost) {
   const need = levelForNest(p.nestLevel + 1), have = levelOf(p.xp);
   if (have < need) return `<button class="go" disabled>Nest level ${p.nestLevel + 1} unlocks at player level ${need}</button><p class="note">You're level ${have}. Earn XP by taking outposts, raiding and upgrading.</p>`;
-  return `<button class="go" data-act="up-nest" ${canAfford(p.res, cost) ? '' : 'disabled'}>Upgrade nest to level ${p.nestLevel + 1} · ${costText(cost)}</button>`;
+  return `<button class="go" data-act="up-nest" ${afford(p.res, cost) ? '' : 'disabled'}>Upgrade nest to level ${p.nestLevel + 1} · ${costText(cost)}</button>`;
 }
 function nestSheet() {
   const p = me();
@@ -550,7 +553,7 @@ function nestSheet() {
   const rows = Object.entries(BUILDINGS).map(([k, b]) => {
     const lvl = p.buildings[k]; const c = upgradeCost(lvl);
     const capped = lvl >= p.nestLevel;
-    return `<div class="bld"><span class="lv">${lvl}</span><span class="txt"><b>${b.name}</b><small>${b.does}${k === 'storehouse' ? ` Now ${Math.round(protectedShare(p) * 100)}%.` : ''}</small></span><button data-act="up-${k}" ${capped || !canAfford(p.res, c) ? 'disabled' : ''}>${capped ? 'Nest lvl' : 'Upgrade'}<small>${capped ? 'needed' : costText(c)}</small></button></div>`;
+    return `<div class="bld"><span class="lv">${lvl}</span><span class="txt"><b>${b.name}</b><small>${b.does}${k === 'storehouse' ? ` Now ${Math.round(protectedShare(p) * 100)}%.` : ''}</small></span><button data-act="up-${k}" ${capped || !afford(p.res, c) ? 'disabled' : ''}>${capped ? 'Nest lvl' : 'Upgrade'}<small>${capped ? 'needed' : costText(c)}</small></button></div>`;
   }).join('');
   const first = p.nests.find((n) => n.main) || p.nests[0];
   const d = S.pos ? distance(S.pos, p.nests[0]) : 0;
@@ -559,7 +562,7 @@ function nestSheet() {
   ${nestButton(p, cost)}
   <h3>Buildings</h3>${rows}
   <h3>Extra nests</h3><p class="note">You have ${p.nests.length}. New ones must be at least 3 miles from your first nest (you're ${(d / MILE).toFixed(1)} mi away). Cost: ${costText(COST.extraNest)}.</p>
-  <button class="go" data-act="build-nest" ${canBuild && canAfford(p.res, COST.extraNest) ? '' : 'disabled'}>Build a nest here</button>
+  <button class="go" data-act="build-nest" ${canBuild && afford(p.res, COST.extraNest) ? '' : 'disabled'}>Build a nest here</button>
   ${p.nests.length > 1 ? `<h3>Main nest</h3><div class="row">${p.nests.map((n, i) => `<button class="ghost" data-act="main-${n.id}" ${n.main ? 'disabled' : ''}>Nest ${i + 1}${n.main ? ' (main)' : ''}</button>`).join('')}</div>` : ''}
   <p class="note">Main nest: ${first.lat.toFixed(4)}, ${first.lng.toFixed(4)}</p>`;
 }
@@ -591,7 +594,7 @@ function birdsSheet() {
   }).join('') || '<li>None</li>';
   const posts = Object.values(S.outposts).filter((o) => o.birds?.[p.id] > 0).map((o) => `<li><button class="link" data-act="goto-${esc(o.id)}">${esc(o.name)}</button> · ${o.birds[p.id]} · ${o.kind || 'unchosen'}</li>`).join('') || '<li>None</li>';
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Your birds</h2><p>${p.birdsHome} at home · ${total} in all · cap ${cap}</p></div>
-  <button class="go" data-act="raise" ${total < cap && canAfford(p.res, COST.bird) ? '' : 'disabled'}>Raise a bird · ${costText(COST.bird)}</button>
+  <button class="go" data-act="raise" ${total < cap && afford(p.res, COST.bird) ? '' : 'disabled'}>Raise a bird · ${costText(COST.bird)}</button>
   <h3>In the air</h3><ul>${flights}</ul><h3>Stationed</h3><ul>${posts}</ul>`;
 }
 
@@ -625,6 +628,7 @@ function settingsSheet() {
   <label class="toggle"><input type="checkbox" id="setWalk" ${s.testWalk ? 'checked' : ''}><span><b>Test walk</b><small>Ignore GPS. Tap the map to walk there.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setFast" ${s.fast ? 'checked' : ''}><span><b>Fast time</b><small>Everything runs 60 times faster, for testing.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setRich" ${s.rich ? 'checked' : ''}><span><b>Rich mode</b><small>Mines pay 100 times as much, for testing.</small></span></label>
+  <label class="toggle"><input type="checkbox" id="setUnlimited" ${s.unlimited ? 'checked' : ''}><span><b>Unlimited resources</b><small>Build and upgrade for free, for testing.</small></span></label>
   <button class="ghost" data-act="recentre">Centre map on me</button>
   <button class="ghost danger" data-act="reset">Start over</button>`;
 }
@@ -633,6 +637,7 @@ function settingsSheet() {
 $('#sheetBody').addEventListener('change', (e) => {
   if (e.target.id === 'setWalk') { S.settings.testWalk = e.target.checked; saveSettings(); startGps(); renderHud(); }
   if (e.target.id === 'setFast') { S.settings.fast = e.target.checked; saveSettings(); renderHud(); }
+  if (e.target.id === 'setUnlimited') { S.settings.unlimited = e.target.checked; saveSettings(); renderHud(); refreshSheet(); }
   if (e.target.id === 'setRich') { S.settings.rich = e.target.checked; saveSettings(); renderHud(); }
 });
 $('#sheetBody').addEventListener('click', async (e) => {
@@ -671,10 +676,10 @@ $('#sheetBody').addEventListener('click', async (e) => {
     if (n) { returnHome(n, { lat: o.lat, lng: o.lng }); log(`${n} birds leaving ${o.name}.`); savePlayer(true); }
     return closeSheet();
   }
-  if (act === 'raise') { pay(p.res, COST.bird); p.birdsHome++; gainXp(5); savePlayer(true); renderHud(); return refreshSheet(); }
-  if (act === 'up-nest') { if (levelOf(p.xp) < levelForNest(p.nestLevel + 1)) return; pay(p.res, nestUpgradeCost(p.nestLevel)); p.nestLevel++; gainXp(40 * p.nestLevel); log(`Nest upgraded to level ${p.nestLevel}.`); savePlayer(true); renderHud(); return refreshSheet(); }
-  if (act.startsWith('up-')) { const k = act.slice(3); pay(p.res, upgradeCost(p.buildings[k])); p.buildings[k]++; gainXp(20 * p.buildings[k]); log(`${BUILDINGS[k].name} is now level ${p.buildings[k]}.`); savePlayer(true); renderHud(); return refreshSheet(); }
-  if (act === 'build-nest') { pay(p.res, COST.extraNest); p.nests.push({ id: uid(), lat: S.pos.lat, lng: S.pos.lng, main: false }); gainXp(60); log('New nest built.'); savePlayer(true); renderMarkers(); return refreshSheet(); }
+  if (act === 'raise') { spend(p.res, COST.bird); p.birdsHome++; gainXp(5); savePlayer(true); renderHud(); return refreshSheet(); }
+  if (act === 'up-nest') { if (levelOf(p.xp) < levelForNest(p.nestLevel + 1)) return; spend(p.res, nestUpgradeCost(p.nestLevel)); p.nestLevel++; gainXp(40 * p.nestLevel); log(`Nest upgraded to level ${p.nestLevel}.`); savePlayer(true); renderHud(); return refreshSheet(); }
+  if (act.startsWith('up-')) { const k = act.slice(3); spend(p.res, upgradeCost(p.buildings[k])); p.buildings[k]++; gainXp(20 * p.buildings[k]); log(`${BUILDINGS[k].name} is now level ${p.buildings[k]}.`); savePlayer(true); renderHud(); return refreshSheet(); }
+  if (act === 'build-nest') { spend(p.res, COST.extraNest); p.nests.push({ id: uid(), lat: S.pos.lat, lng: S.pos.lng, main: false }); gainXp(60); log('New nest built.'); savePlayer(true); renderMarkers(); return refreshSheet(); }
   if (act.startsWith('main-')) { const id = act.slice(5); p.nests.forEach((n) => (n.main = n.id === id)); savePlayer(true); renderMarkers(); return refreshSheet(); }
   if (act.startsWith('goto-')) { const o = outpostView(act.slice(5)); if (o) { followMe = false; map.setView([o.lat, o.lng]); openOutpost(o.id); } return; }
   if (act === 'recentre') { followMe = true; if (S.pos) map.setView([S.pos.lat, S.pos.lng]); return closeSheet(); }
@@ -741,7 +746,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 15;
+const APP_VERSION = 16;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
