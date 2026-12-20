@@ -3,13 +3,13 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=29';
-import { makeStore } from './store.js?v=29';
-import { placesAround } from './places.js?v=29';
-import { Sky, PREVIEWS } from './sky.js?v=29';
-import { photoFor } from './photos.js?v=29';
-import { GameMap } from './gamemap.js?v=29';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=29';
+} from './rules.js?v=30';
+import { makeStore } from './store.js?v=30';
+import { placesAround } from './places.js?v=30';
+import { Sky, PREVIEWS } from './sky.js?v=30';
+import { photoFor } from './photos.js?v=30';
+import { GameMap } from './gamemap.js?v=30';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=30';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -718,7 +718,7 @@ function birdsSheet() {
     const send = st.send > 0 ? Math.min(st.send, p.birdsHome) : Math.min(1, p.birdsHome);
     const btn = send > 0 ? `<button class="mini${st.send > 0 ? ' hot' : ''}" data-act="topup-${esc(o.id)}" data-n="${send}">Send ${send}</button>` : '';
     return `<li class="${st.level}"><span class="oi">${resIcon(o.res, 26)}</span><span class="ot"><button class="link" data-act="goto-${esc(o.id)}">${esc(o.name)}</button><small>${kind}</small><small class="st">${st.text}</small></span>
-      <span class="on"><b>${st.total}</b><small>of ${st.need}${st.onWay ? ` · +${st.onWay} flying` : ''}</small></span>${btn}</li>`;
+      <span class="on"><b>${st.total}</b><small>${st.total === 1 ? 'bird' : 'birds'} · ${st.need} needed${st.onWay ? ` · +${st.onWay} flying` : ''}</small></span>${btn}</li>`;
   }).join('') || '<li class="ok"><span class="ot">None yet. Walk to an outpost and take it from the pigeons.</span></li>';
   const flights = (p.flights || []).map((f) => {
     const left = Math.max(0, f.arrive - now());
@@ -898,7 +898,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 29;
+const APP_VERSION = 30;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
