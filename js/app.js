@@ -3,12 +3,12 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=14';
-import { makeStore } from './store.js?v=14';
-import { placesAround } from './places.js?v=14';
-import { photoFor } from './photos.js?v=14';
-import { GameMap } from './gamemap.js?v=14';
-import { faceSvg, birdSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=14';
+} from './rules.js?v=15';
+import { makeStore } from './store.js?v=15';
+import { placesAround } from './places.js?v=15';
+import { photoFor } from './photos.js?v=15';
+import { GameMap } from './gamemap.js?v=15';
+import { faceSvg, birdSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=15';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -741,7 +741,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 14;
+const APP_VERSION = 15;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

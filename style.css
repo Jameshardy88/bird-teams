@@ -148,3 +148,8 @@ figure.photo { margin-top: -22px; }
 .stats div { background: #f1e6cf; }
 .big { border-color: #eadcc0; }
 .photo .why small { display: block; opacity: .8; font-weight: 700; }
+
+/* Tap areas grow and shrink with the 3D models */
+.pin .hit { width: calc(64px * var(--mk, 1)); height: calc(130px * var(--mk, 1)); }
+.pin .hit.wide { width: calc(80px * var(--mk, 1)); height: calc(100px * var(--mk, 1)); }
+.far .pin .count, .far .pin .tag { display: none; }

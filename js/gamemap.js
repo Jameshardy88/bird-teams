@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D } from './models.js?v=14';
+import { World3D, REF_ZOOM } from './models.js?v=15';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 const C = {
@@ -66,10 +66,18 @@ export class GameMap {
   constructor(el) {
     this.map = new maplibregl.Map({
       container: el, style: STYLE, center: [-0.09, 51.505], zoom: 16.5, pitch: 55, bearing: 0,
-      maxPitch: 70, attributionControl: { compact: true }, dragRotate: true, pitchWithRotate: true,
+      maxPitch: 70, minZoom: 12, maxZoom: 18.5, attributionControl: { compact: true }, dragRotate: true, pitchWithRotate: true,
     });
     this.ready = new Promise((r) => this.map.once('load', r));
     this.world = new World3D(this.map);
+    // Tap areas and badges follow the models' size; numbers and names hide when zoomed far out.
+    const fit = () => {
+      const z = this.map.getZoom(), k = 0.8 * 2 ** (z - REF_ZOOM);
+      const c = this.map.getContainer();
+      c.style.setProperty('--mk', k.toFixed(3));
+      c.classList.toggle('far', z < 15.3);
+    };
+    this.map.on('zoom', fit); fit();
     this.ready.then(() => this.map.addLayer(this.world.layer));
   }
   on(type, cb) {

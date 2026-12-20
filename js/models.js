@@ -1,7 +1,7 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=14';
+import { EMBLEM } from './art.js?v=15';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -224,6 +224,8 @@ export function personModel(color) {
   return { group: o, body, chest, head, legs, knees, arms, elbows };
 }
 
+export const REF_ZOOM = 17;
+
 export class World3D {
   constructor(map) {
     this.map = map;
@@ -249,8 +251,9 @@ export class World3D {
           .multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
         self.camera.projectionMatrix = new THREE.Matrix4().fromArray(matrix).multiply(l);
         self.camera.projectionMatrixInverse.copy(self.camera.projectionMatrix).invert();
-        // Models keep roughly the same size on screen at any zoom, like in other map games.
-        const px = 1 / (512 * 2 ** self.map.getZoom() * s);
+        // Models have a fixed size on the ground, so they shrink when you zoom out and grow when you zoom in.
+        // Sizes are designed in screen pixels at zoom 17, the normal walking view.
+        const px = 0.8 / (512 * 2 ** REF_ZOOM * s);
         const t = self.clock.getElapsedTime();
         WIND.value = t;
         for (const it of self.items) it.frame(px, t);
