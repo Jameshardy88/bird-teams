@@ -3,14 +3,14 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=35';
-import { makeStore } from './store.js?v=35';
-import { placesAround } from './places.js?v=35';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=35';
-import { photoFor } from './photos.js?v=35';
-import { GameMap } from './gamemap.js?v=35';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=35';
-import { FEATHER, feathersNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=35';
+} from './rules.js?v=36';
+import { makeStore } from './store.js?v=36';
+import { placesAround } from './places.js?v=36';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=36';
+import { photoFor } from './photos.js?v=36';
+import { GameMap } from './gamemap.js?v=36';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=36';
+import { FEATHER, feathersNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=36';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -243,7 +243,7 @@ const FEATHER_SVG = (gold) => `<svg width="34" height="40" viewBox="0 0 34 40" a
 function featherList() {
   const p = me(); if (!p || !S.pos) return [];
   const t = now(), taken = p.feathersTaken || {};
-  return feathersNear(S.pos, t, { low: birdsTotal(p) < FEATHER.comebackBelow, speed: speed() }).filter((f) => !taken[f.id]);
+  return feathersNear(S.pos, t, { low: birdsTotal(p) < FEATHER.comebackBelow }).filter((f) => !taken[f.id]);
 }
 function renderFeathers() {
   const list = featherList(), seen = new Set();
@@ -1067,7 +1067,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 35;
+const APP_VERSION = 36;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

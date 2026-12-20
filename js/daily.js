@@ -1,5 +1,5 @@
 // Feathers you find while walking, daily challenges and daily streaks.
-import { hash, seeded } from './rules.js?v=35';
+import { hash, seeded } from './rules.js?v=36';
 
 // ---------- feathers ----------
 // Feathers appear in "spawns" around you, like wild creatures in other walking games.
