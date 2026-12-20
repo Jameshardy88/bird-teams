@@ -3,13 +3,13 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=27';
-import { makeStore } from './store.js?v=27';
-import { placesAround } from './places.js?v=27';
-import { Sky, PREVIEWS } from './sky.js?v=27';
-import { photoFor } from './photos.js?v=27';
-import { GameMap } from './gamemap.js?v=27';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=27';
+} from './rules.js?v=28';
+import { makeStore } from './store.js?v=28';
+import { placesAround } from './places.js?v=28';
+import { Sky, PREVIEWS } from './sky.js?v=28';
+import { photoFor } from './photos.js?v=28';
+import { GameMap } from './gamemap.js?v=28';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=28';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -137,20 +137,28 @@ function renderFlights() {
   for (const [id, m] of flightMarkers) if (!ids.has(id)) { m.remove(); m.model?.remove(); flightMarkers.delete(id); }
 }
 
+// Where to draw you: if you're standing at a nest, step out in front of it so you aren't hidden inside.
+function shownPos(pos) {
+  if (!pos) return pos;
+  for (const p of Object.values(S.players)) for (const n of p.nests || []) {
+    if (distance(n, pos) < 16) return { lat: n.lat - 20 / 110540, lng: n.lng + 16 / (111320 * Math.cos((n.lat * Math.PI) / 180)) };
+  }
+  return pos;
+}
 // You: a 3D person who walks smoothly to each new GPS fix and turns to face the way they're going.
 function setPos(pos) {
   const prev = S.pos;
   S.pos = pos;
   sky.setPosition(pos.lat, pos.lng);
-  const ll = [pos.lat, pos.lng];
+  const ll = [pos.lat, pos.lng], at = shownPos(pos);
   const color = me() ? TEAMS[me().team].color : '#7a5232';
   if (meMarker && meMarker._color !== color) { meMarker.remove(); meMarker = null; }
   if (!meMarker) {
-    meMarker = map.world.add('person', { color, size: 2.2 }, ll);
+    meMarker = map.world.add('person', { color, size: 1.1 }, [at.lat, at.lng]);
     meMarker._color = color;
     if (!prev) map.setView(ll, 17);
   } else {
-    walkTo(prev, pos);
+    walkTo(shownPos(prev), at);
   }
   if (followMe) map.panTo(ll);
   map.setRange(pos.lat, pos.lng, RANGE.outpostAttack, color);
@@ -890,7 +898,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 27;
+const APP_VERSION = 28;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
