@@ -1,5 +1,5 @@
 // Outposts on the map: real places from OpenStreetMap, plus generated spots where real ones are thin.
-import { distance, hash, seeded } from './rules.js?v=18';
+import { distance, hash, seeded } from './rules.js?v=19';
 
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
 const RADIUS = 2500;      // metres around the player to look
@@ -18,6 +18,9 @@ function lookOf(tags) {
   if (tags.amenity === 'place_of_worship') return tags.religion && tags.religion !== 'christian' ? 'dome' : 'church';
   if (tags.tourism === 'artwork' || tags.memorial === 'statue' || tags.memorial === 'bust') return tags.artwork_type && !/statue|sculpture|bust/.test(tags.artwork_type) ? 'monument' : 'statue';
   if (tags.historic) return 'monument';
+  if (tags.leisure === 'playground') return 'playground';
+  if (tags.landuse === 'allotments') return 'allotment';
+  if (tags.leisure === 'park' || tags.leisure === 'garden' || tags.landuse === 'forest' || tags.natural === 'wood') return 'park';
   return 'banner';
 }
 function labelOf(tags) {
@@ -32,7 +35,7 @@ function labelOf(tags) {
 }
 
 async function fetchReal(lat, lng) {
-  const key = `bt-osm5-${lat.toFixed(2)},${lng.toFixed(2)}`;
+  const key = `bt-osm6-${lat.toFixed(2)},${lng.toFixed(2)}`;
   try {
     const cached = JSON.parse(localStorage.getItem(key));
     if (cached && Date.now() - cached.at < 7 * 864e5) return cached.list;
@@ -79,7 +82,7 @@ function generated(lat, lng, real) {
       const p = { lat: (i + 0.15 + 0.7 * rnd()) * GRID, lng: (j + 0.15 + 0.7 * rnd()) * GRID };
       if (distance(p, { lat, lng }) > RADIUS) continue;
       if (real.some((r) => distance(r, p) < 300)) continue;
-      out.push({ id: `grid-${i}-${j}`, ...p, name: 'Wild spot', res: wildRes(rnd()) });
+      out.push({ id: `grid-${i}-${j}`, ...p, name: 'Wild spot', res: wildRes(rnd()), look: 'wild' });
     }
   }
   return out;

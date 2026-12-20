@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=18';
+import { World3D, REF_ZOOM } from './models.js?v=19';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 const C = {
@@ -62,6 +62,14 @@ const STYLE = {
 const EMPTY = { type: 'FeatureCollection', features: [] };
 STYLE.sources.flights = { type: 'geojson', data: EMPTY };
 STYLE.sources.range = { type: 'geojson', data: EMPTY };
+// Map buildings come in merged blocks. When a block touches one of our models the whole block is hidden,
+// and its other buildings are drawn again from here.
+STYLE.sources.bldExtra = { type: 'geojson', data: EMPTY };
+{
+  const i = STYLE.layers.findIndex((l) => l.id === 'roofs');
+  const copy = (l) => { const c = { ...l, id: l.id + '2', source: 'bldExtra' }; delete c['source-layer']; return c; };
+  STYLE.layers.splice(i + 1, 0, copy(STYLE.layers[i - 1]), copy(STYLE.layers[i]));
+}
 
 function circle(lat, lng, metres, steps = 48) {
   const coords = [];
@@ -130,12 +138,50 @@ export class GameMap {
     let last = '';
     this.map.on('idle', () => {
       const c = this.map.getCenter(), key = `${c.lng.toFixed(3)},${c.lat.toFixed(3)},${Math.round(this.map.getZoom())}`;
-      if (key !== last) { last = key; this.scatter(); }
+      if (key !== last) { last = key; this.scatter(); } else this.hideBuildings();
     });
     this.ready.then(() => this.map.addLayer(this.world.layer));
   }
+  // Spots where our own models stand: map buildings and trees there are hidden so they don't clash.
+  setClearings(list) {
+    const key = JSON.stringify(list.map((c) => [c.lat.toFixed(5), c.lng.toFixed(5), c.r]));
+    if (key === this.clearKey) return;
+    this.clearKey = key; this.clearings = list;
+    clearTimeout(this.clearT);
+    this.clearT = setTimeout(() => this.ready.then(() => this.scatter()), 150);
+  }
+  // Hide map buildings that touch a clearing. Blocks are merged shapes, so the touching block is hidden
+  // and its parts that don't touch a clearing are drawn again by the copy layers.
+  hideBuildings() {
+    const cl = this.clearings || [];
+    if (this.hiddenFor !== this.clearKey) {
+      this.hiddenFor = this.clearKey;
+      const byR = new Map();
+      for (const c of cl) { if (!byR.has(c.r)) byR.set(c.r, []); byR.get(c.r).push([c.lng, c.lat]); }
+      const tests = [...byR].map(([r, pts]) => ['>', ['distance', { type: 'MultiPoint', coordinates: pts }], r]);
+      const filter = tests.length ? ['all', ...tests] : null;
+      for (const l of ['buildings', 'roofs']) if (this.map.getLayer(l)) this.map.setFilter(l, filter);
+    }
+    const extra = [], seen = new Set();
+    if (cl.length) for (const f of this.map.querySourceFeatures('omt', { sourceLayer: 'building' })) {
+      const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
+      const near = polys.map((poly) => cl.some((c) => nearPoly(c, poly)));
+      if (!near.some(Boolean)) continue;
+      polys.forEach((poly, i) => {
+        if (near[i]) return;
+        const k = poly[0][0].join(',') + poly[0].length;
+        if (seen.has(k)) return; seen.add(k);
+        extra.push({ type: 'Feature', id: f.id, properties: f.properties, geometry: { type: 'Polygon', coordinates: poly } });
+      });
+    }
+    const key = [...seen].join('|');
+    if (key !== this.extraKey) { this.extraKey = key; this.map.getSource('bldExtra')?.setData({ type: 'FeatureCollection', features: extra }); }
+  }
   scatter() {
+    this.hideBuildings();
     if (this.map.getZoom() < 14.5) { this.world.setFoliage([]); return; }
+    const cl = this.clearings || [];
+    const inClearing = (x, y) => cl.some((c) => metresBetween(c.lng, c.lat, x, y) < c.r + 4);
     const bounds = this.map.getBounds();
     const feats = ['park', 'landcover', 'landuse'].flatMap((l) => this.map.querySourceFeatures('omt', { sourceLayer: l }).map((f) => ({ f, l })));
     const [bw, bs, be, bn] = [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()];
@@ -170,7 +216,7 @@ export class GameMap {
           const h = hash2(gx, gy);
           if (h > dens) continue;
           const lng = (gx + hash2(gy, gx * 3)) * dLng, lat = (gy + hash2(gx * 7, gy)) * dLat;
-          if (!inPoly(lng, lat, poly) || onBuilding(lng, lat)) continue;
+          if (!inPoly(lng, lat, poly) || onBuilding(lng, lat) || inClearing(lng, lat)) continue;
           seen.add(k);
           const big = cls === 'wood' || cls === 'forest' || cls === 'park' ? hash2(gx * 5, gy * 11) > 0.35 : hash2(gx, gy * 13) > 0.6;
           out.push({ lat, lng, kind: big ? 'tree' : 'bush', r: hash2(gx * 13, gy * 5) });
@@ -213,6 +259,24 @@ function hash2(a, b) {
   let h = (a * 374761393 + b * 668265263) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function metresBetween(x1, y1, x2, y2) {
+  const dx = (x2 - x1) * 111320 * Math.cos((y1 * Math.PI) / 180), dy = (y2 - y1) * 110540;
+  return Math.hypot(dx, dy);
+}
+// Is a clearing (lat, lng, radius in metres) inside or touching this building's outline?
+function nearPoly(c, rings) {
+  if (inPoly(c.lng, c.lat, rings)) return true;
+  const kx = 111320 * Math.cos((c.lat * Math.PI) / 180), ky = 110540;
+  const ring = rings[0];
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const ax = (ring[j][0] - c.lng) * kx, ay = (ring[j][1] - c.lat) * ky;
+    const bx = (ring[i][0] - c.lng) * kx, by = (ring[i][1] - c.lat) * ky;
+    const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
+    if (Math.hypot(ax + t * dx, ay + t * dy) < c.r) return true;
+  }
+  return false;
 }
 function inPoly(x, y, rings) {
   let inside = false;

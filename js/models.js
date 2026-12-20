@@ -1,7 +1,7 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=18';
+import { EMBLEM } from './art.js?v=19';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -146,6 +146,71 @@ function landmarkModel({ look, team, color, res, kind }) {
     part(g.box, mat('#6b4423'), [8, 12, 1], [0, 6, 18.4], o);
     flag(o, team, color, 12, 16, [0, 22, 18.6]);
     tokenY = 70;
+  } else if (['playground', 'allotment', 'park', 'wild'].includes(look)) {
+    const ground = (c, r) => { const d = part(g.disc, mat(c), [r, r, 1], [0, 0.5, 0], o); d.rotation.x = -Math.PI / 2; };
+    const wood = mat('#8a5a2b'), leaf = mat('#4f9a3a'), leaf2 = mat('#3f8530');
+    const tree = (x, z, k = 1) => {
+      part(g.cyl6, wood, [2 * k, 18 * k, 2 * k], [x, 9 * k, z], o);
+      part(g.ball, leaf, [11 * k, 10 * k, 11 * k], [x, 24 * k, z], o);
+      part(g.ball, leaf2, [7 * k, 7 * k, 7 * k], [x + 5 * k, 20 * k, z + 3 * k], o);
+    };
+    shadow(o, 30);
+    if (look === 'playground') {
+      ground('#e8c98f', 26);
+      const red = mat('#e2452f'), blue = mat('#3b82c4'), yel = mat('#f5c400'), metal = mat('#9aa5b1');
+      // slide: a tower, a ladder and a chute
+      for (const x of [-16, -8]) for (const z of [-6, 2]) part(g.box, blue, [1.4, 16, 1.4], [x, 8, z], o);
+      part(g.box, yel, [10, 1.5, 10], [-12, 15, -2], o);
+      part(prism, red, [11, 6, 11], [-12, 16, -2], o);
+      const chute = part(g.box, red, [5, 1, 20], [-12, 8, 11], o); chute.rotation.x = 0.75;
+      // swings
+      for (const x of [4, 18]) for (const z of [-4, 4]) { const leg = part(g.cyl, metal, [0.8, 20, 0.8], [x, 9.5, z], o); leg.rotation.z = (x < 10 ? 1 : -1) * 0.12; }
+      part(g.cyl, metal, [0.8, 16, 0.8], [11, 19, 0], o).rotation.z = Math.PI / 2;
+      for (const x of [8, 14]) { part(g.box, metal, [0.3, 12, 0.3], [x, 12.5, 0], o); part(g.box, yel, [4, 0.8, 3], [x, 6.5, 0], o); }
+      // roundabout
+      part(g.cyl, blue, [6, 1.4, 6], [4, 1.2, 16], o); part(g.cyl, metal, [0.6, 6, 0.6], [4, 4, 16], o);
+    } else if (look === 'allotment') {
+      ground('#7a5a3a', 26);
+      for (const [x, z] of [[-11, -10], [-11, 4], [3, -10], [3, 4]]) {
+        part(g.box, wood, [11, 3, 11], [x, 1.5, z], o);
+        part(g.box, mat('#5a3d22'), [9.6, 3.2, 9.6], [x, 1.7, z], o);
+        for (const dx of [-3, 0, 3]) part(g.ball, (x + z) % 2 ? leaf : mat('#7cc142'), [1.8, 2.2, 1.8], [x + dx, 4, z + (dx % 2) * 1.5], o);
+      }
+      // shed
+      part(g.box, mat('#6d8a4a'), [10, 12, 9], [-6, 6, 18], o);
+      part(prism, mat('#5a3d22'), [12, 4, 11], [-6, 12, 18], o);
+      part(g.box, wood, [3.5, 8, 0.6], [-6, 4, 22.7], o);
+      part(g.cyl, mat('#7aa0c8'), [2.6, 6, 2.6], [8, 3, 18], o);
+    } else if (look === 'park') {
+      ground('#8fcf5a', 28);
+      tree(-6, -6, 1.5);
+      // bench
+      part(g.box, wood, [14, 1.2, 4], [8, 5, 14], o); part(g.box, wood, [14, 4, 1], [8, 8, 12.2], o);
+      for (const x of [2.5, 13.5]) part(g.box, mat('#3b3b3b'), [1, 5, 4], [x, 2.5, 14], o);
+      // flowers and a path
+      for (let i = 0; i < 8; i++) part(g.ball, mat(['#f9a8d4', '#fde047', '#ffffff', '#f87171'][i % 4]), [1.4, 1.4, 1.4], [-18 + (i % 4) * 3, 1.5, 12 + Math.floor(i / 4) * 3], o);
+      const path = part(g.box, mat('#e8d6a8'), [6, 0.4, 30], [-2, 0.8, 10], o); path.rotation.y = 0.5;
+    } else {
+      ground('#a8c96a', 24);
+      if (res === 'wood') {
+        for (const [y, z] of [[3, -3], [3, 3], [8.5, 0]]) { const l = part(g.cyl6, wood, [3, 20, 3], [-4, y, z], o); l.rotation.z = Math.PI / 2; part(g.disc, mat('#e2b77a'), [3, 3, 1], [6.05, y, z], o).rotation.y = Math.PI / 2; }
+        tree(12, -10, 0.9);
+      } else if (res === 'grain') {
+        for (const [x, z] of [[-6, -2], [6, 4]]) { part(g.cyl, mat('#e6c25a'), [6, 10, 6], [x, 5, z], o); part(g.cone, mat('#d4a93a'), [6.6, 6, 6.6], [x, 13, z], o); }
+        for (let i = 0; i < 6; i++) part(g.cyl, mat('#e0b84a'), [0.5, 9, 0.5], [-14 + i * 1.5, 4.5, 14], o);
+      } else if (res === 'stone') {
+        for (const [x, z, k] of [[0, 0, 9], [-9, 6, 5], [8, 7, 6], [5, -9, 4]]) part(g.rock, mat(k > 6 ? '#a3aebb' : '#8794a3'), [k, k * 0.8, k], [x, k * 0.6, z], o);
+      } else {
+        part(g.rock, mat('#8794a3'), [10, 6, 10], [0, 3, 0], o);
+        for (const [x, z, h, a] of [[0, 0, 14, 0], [4, 2, 10, 0.4], [-4, 1, 9, -0.4], [1, -4, 8, 0.3]]) {
+          const c = part(g.octa, mat('#c9f3ff', { emissive: '#3aa9d6', emissiveIntensity: 0.35 }), [2.6, h / 2, 2.6], [x, 5 + h / 2, z], o); c.rotation.z = a;
+        }
+      }
+    }
+    part(g.cyl, mat('#6b4423'), [1.1, 50, 1.1], [20, 25, 14], o);
+    part(g.box, mat('#6b4423'), [20, 2, 2], [20, 49, 14], o);
+    flag(o, team, color, 18, 25, [20, 35, 15.6]);
+    tokenY = look === 'park' ? 62 : 52;
   } else {
     shadow(o, 30);
     part(g.box, dark, [30, 6, 30], [0, 3, 0], o);

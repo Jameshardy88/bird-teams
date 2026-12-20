@@ -24,12 +24,12 @@ export const RANGE = {
 };
 
 export const COST = {
-  bird: { grain: 30, wood: 10 },
+  bird: { grain: 20, wood: 15 },
   extraNest: { wood: 300, grain: 200, stone: 150, gold: 20 },
 };
 
 export const BUILDINGS = {
-  roost: { name: 'Roost', does: 'Houses birds. +2 bird cap a level.' },
+  roost: { name: 'Roost', does: 'Houses birds. +3 bird cap a level.' },
   perch: { name: 'Training Perch', does: 'Birds 15% stronger a level.' },
   storehouse: { name: 'Storehouse', does: 'Keeps a share of resources and gold safe from raids.' },
   lookout: { name: 'Lookout Tower', does: 'Spots incoming raids sooner. (Not working yet.)' },
@@ -44,7 +44,8 @@ export function nestUpgradeCost(level) {
 }
 
 export function birdCap(p) {
-  return 10 + 2 * (p.buildings.roost - 1) + 2 * (p.nestLevel - 1);
+  // Start with 10 birds but room for 25, so you can raise more straight away.
+  return 25 + 3 * (p.buildings.roost - 1) + 5 * (p.nestLevel - 1);
 }
 export function birdStrength(p) {
   return 1 + 0.15 * ((p?.buildings?.perch || 1) - 1);

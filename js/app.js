@@ -3,12 +3,12 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=18';
-import { makeStore } from './store.js?v=18';
-import { placesAround } from './places.js?v=18';
-import { photoFor } from './photos.js?v=18';
-import { GameMap } from './gamemap.js?v=18';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=18';
+} from './rules.js?v=19';
+import { makeStore } from './store.js?v=19';
+import { placesAround } from './places.js?v=19';
+import { photoFor } from './photos.js?v=19';
+import { GameMap } from './gamemap.js?v=19';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=19';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -69,8 +69,10 @@ function placeModel(key, kind, opts, ll) {
   if (!m) { m = map.world.add(kind, opts, ll); m.sig = sig; models.set(key, m); }
   m.setLatLng(ll);
 }
+// How much ground each model takes up, in metres: map buildings and trees there are hidden.
+const CLEAR_R = { banner: 9, statue: 11, monument: 10, church: 18, dome: 17, playground: 15, allotment: 14, park: 13, wild: 11, castle: 18 };
 function renderMarkers() {
-  const seen = new Set();
+  const seen = new Set(), clear = [];
   for (const id of allOutpostIds()) {
     const o = outpostView(id);
     if (!o) continue;
@@ -78,6 +80,7 @@ function renderMarkers() {
     const count = o.owner ? stationedTotal(o) : o.pigeons;
     const html = `<span class="hit"></span><span class="count" style="background:${color}">${count}</span>`;
     seen.add('o' + id);
+    clear.push({ lat: o.lat, lng: o.lng, r: CLEAR_R[o.look] || 9 });
     placeModel('o' + id, 'banner', { team: o.team || 'pigeon', color, res: o.res, kind: o.kind, look: o.look, size: 1.25 }, [o.lat, o.lng]);
     let m = markers.get('o' + id);
     if (!m) { m = map.marker([o.lat, o.lng], { className: 'pin', onClick: () => openOutpost(id) }); markers.set('o' + id, m); }
@@ -87,6 +90,7 @@ function renderMarkers() {
     for (const n of p.nests || []) {
       const key = 'n' + p.id + n.id;
       seen.add(key);
+      clear.push({ lat: n.lat, lng: n.lng, r: CLEAR_R.castle });
       const color = TEAMS[p.team]?.color || '#333';
       placeModel(key, 'castle', { team: p.team, color, main: !!n.main, size: 1.4 }, [n.lat, n.lng]);
       const html = `<span class="hit wide"></span><span class="tag" style="background:${color}">${p.id === S.meId ? 'My nest' : esc(p.name)}</span>`;
@@ -98,6 +102,7 @@ function renderMarkers() {
   }
   for (const [k, m] of markers) if (!seen.has(k)) { m.remove(); markers.delete(k); }
   for (const [k, m] of models) if (!seen.has(k)) { m.remove(); models.delete(k); }
+  map.setClearings(clear);
 }
 
 const flightMarkers = new Map();
@@ -751,7 +756,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 18;
+const APP_VERSION = 19;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
