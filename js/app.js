@@ -3,14 +3,14 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=43';
-import { makeStore } from './store.js?v=43';
-import { placesAround } from './places.js?v=43';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=43';
-import { photoFor } from './photos.js?v=43';
-import { GameMap } from './gamemap.js?v=43';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=43';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=43';
+} from './rules.js?v=44';
+import { makeStore } from './store.js?v=44';
+import { placesAround } from './places.js?v=44';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=44';
+import { photoFor } from './photos.js?v=44';
+import { GameMap } from './gamemap.js?v=44';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=44';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=44';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -43,6 +43,8 @@ function saveSettings() { try { localStorage.setItem('bt-settings', JSON.stringi
 
 // ---------- map ----------
 const map = new GameMap('map');
+map.world?.setShadows(S.settings?.shadows !== false);
+if (new URLSearchParams(location.search).has('debug')) window.btMap = map;
 // Time of day and local weather, shown on the map and as a little chip at the top.
 const sky = new Sky(map, (w) => {
   const el = $('#wx'); if (!el) return;
@@ -1014,6 +1016,7 @@ function settingsSheet() {
   <label class="toggle"><input type="checkbox" id="setFast" ${s.fast ? 'checked' : ''}><span><b>Fast time</b><small>Everything runs 60 times faster, for testing.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setRich" ${s.rich ? 'checked' : ''}><span><b>Rich mode</b><small>Mines pay 100 times as much, for testing.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setUnlimited" ${s.unlimited ? 'checked' : ''}><span><b>Unlimited resources</b><small>Build and upgrade for free, for testing.</small></span></label>
+  <label class="toggle"><input type="checkbox" id="setShadows" ${s.shadows !== false ? 'checked' : ''}><span><b>Shadows</b><small>Soft shadows under buildings and trees. Turn off if the game runs slowly.</small></span></label>
   <label class="toggle pick"><span><b>Time of day</b><small>Follows the real sun where you are. Pick another to preview it.</small></span>
     <select id="setSkyTime">${Object.entries(TIME_PREVIEWS).map(([k, v]) => `<option value="${k}" ${(s.skyTime || 'real') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
   <label class="toggle pick"><span><b>Weather</b><small>Shows the real weather where you are. Pick another to preview it.</small></span>
@@ -1034,6 +1037,7 @@ $('#sheetBody').addEventListener('change', (e) => {
     return;
   }
   if (e.target.id === 'setWalk') { S.settings.testWalk = e.target.checked; saveSettings(); startGps(); renderHud(); }
+  if (e.target.id === 'setShadows') { S.settings.shadows = e.target.checked; saveSettings(); map.world.setShadows(S.settings.shadows); }
   if (e.target.id === 'setFast') { S.settings.fast = e.target.checked; saveSettings(); renderHud(); }
   if (e.target.id === 'setSkyTime' || e.target.id === 'setSkyWeather') {
     S.settings[e.target.id === 'setSkyTime' ? 'skyTime' : 'skyWeather'] = e.target.value; saveSettings();
@@ -1191,7 +1195,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 43;
+const APP_VERSION = 44;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

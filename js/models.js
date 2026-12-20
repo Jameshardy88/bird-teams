@@ -1,8 +1,8 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=43';
-import { buildHouses } from './houses.js?v=43';
+import { EMBLEM } from './art.js?v=44';
+import { buildHouses, setHouseNight } from './houses.js?v=44';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -24,9 +24,16 @@ const star = (() => {
 })();
 
 const mats = new Map();
+// Every model colour is softened a little towards a warm, muted storybook palette.
+const WARM = new THREE.Color('#e8d3a8');
+function grade(color) {
+  const c = new THREE.Color(color), hsl = {};
+  c.getHSL(hsl); c.setHSL(hsl.h, hsl.s * 0.72, hsl.l);
+  return c.lerp(WARM, 0.12);
+}
 function mat(color, extra = {}) {
   const key = color + JSON.stringify(extra);
-  if (!mats.has(key)) mats.set(key, new THREE.MeshLambertMaterial({ color, flatShading: true, ...extra }));
+  if (!mats.has(key)) mats.set(key, new THREE.MeshLambertMaterial({ color: grade(color), flatShading: true, ...extra }));
   return mats.get(key);
 }
 const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false });
@@ -462,8 +469,11 @@ function bannerModelBase(opts) {
 export function castleModel({ team, color, main }) {
   const o = new THREE.Group();
   shadow(o, 36);
-  part(g.cyl, mat('#8fb35a'), [32, 2, 32], [0, 1, 0], o);
-  const wall = mat('#e4dccd'), tower = mat('#d3cabb'), roof = mat(color);
+  part(g.cyl, mat('#a6bd78'), [32, 2, 32], [0, 1, 0], o);
+  const wall = mat('#e6d8bd'), tower = mat('#d6c6a8'), roof = mat(color);
+  // stone courses round the walls and a darker plinth
+  part(g.box, mat('#b9a684'), [33, 4, 33], [0, 4, 0], o);
+  for (const y of [14, 24]) part(g.box, mat('#d8c8a8'), [32.6, 0.8, 32.6], [0, y, 0], o);
   part(g.box, wall, [32, 34, 32], [0, 19, 0], o);
   for (const x of [-12, -4, 4, 12]) for (const z of [-16, 16]) part(g.box, wall, [5, 5, 3], [x, 38, z], o);
   for (const z of [-4, 4]) for (const x of [-16, 16]) part(g.box, wall, [3, 5, 5], [x, 38, z], o);
@@ -591,6 +601,13 @@ export class World3D {
     this.scene = new THREE.Scene();
     this.hemi = new THREE.HemisphereLight(0xfff3dc, 0x8a8a5a, 1.75); this.scene.add(this.hemi);
     const sun = new THREE.DirectionalLight(0xfff4e0, 1.9); sun.position.set(-0.7, 0.9, 0.6); this.scene.add(sun); this.sun = sun;
+    // Soft shadows from buildings, trees and models, cast onto an invisible ground sheet that only shows shadow.
+    this.shadows = true; this.light = 1; this.shadowDir = new THREE.Vector3(-0.85, 0.8, 0.6).normalize();
+    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.4; sun.shadow.radius = 3;
+    this.scene.add(sun.target);
+    this.groundMat = new THREE.ShadowMaterial({ color: 0x4a3420, opacity: 0.36, depthWrite: false });
+    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.groundMat);
+    this.ground.receiveShadow = true; this.ground.renderOrder = -2; this.ground.frustumCulled = false; this.scene.add(this.ground);
     this.wind = 1; this.windT = 0; this.lastT = 0;
     this.camera = new THREE.Camera();
     this.clock = new THREE.Clock();
@@ -600,6 +617,7 @@ export class World3D {
       onAdd(m, gl) {
         self.renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
         self.renderer.autoClear = false;
+        self.renderer.shadowMap.enabled = true; self.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       },
       render(gl, arg) {
         if (!self.origin) return;
@@ -617,6 +635,7 @@ export class World3D {
         WIND.value = self.windT;
         for (const it of self.items) it.frame(px, t);
         self.swayFoliage(self.windT); self.moveCritters(t); self.ripplePuddles(t);
+        self.aimShadows();
         self.renderer.resetState();
         self.renderer.render(self.scene, self.camera);
         self.map.triggerRepaint();
@@ -632,7 +651,7 @@ export class World3D {
     const local = list.map((b) => ({ ...b, ring: b.ring.map(([lng, lat]) => this.local(lat, lng)) }));
     this.houses = buildHouses(local);
     for (const m of this.houses) this.scene.add(m);
-    const roof = this.houses[1]?.geometry.getAttribute('color');
+    const roof = this.houses.find((m) => m.userData.roof)?.geometry.getAttribute('color');
     if (roof) this.roofBase = roof.array.slice();
     this.applySnow();
   }
@@ -645,7 +664,7 @@ export class World3D {
   }
   applySnow() {
     const k = this.snow || 0;
-    const roof = this.houses?.[1]?.geometry.getAttribute('color');
+    const roof = (this.houses || []).find((m) => m.userData.roof)?.geometry.getAttribute('color');
     if (roof && this.roofBase) {
       const a = roof.array, b = this.roofBase;
       for (let i = 0; i < a.length; i += 3) { a[i] = b[i] + (SNOW.r - b[i]) * k * 0.9; a[i + 1] = b[i + 1] + (SNOW.g - b[i + 1]) * k * 0.9; a[i + 2] = b[i + 2] + (SNOW.b - b[i + 2]) * k * 0.9; }
@@ -667,7 +686,7 @@ export class World3D {
     const trees = pts.filter((p) => p.kind === 'tree'), bushes = pts.filter((p) => p.kind === 'bush');
     const wood = new THREE.MeshLambertMaterial({ color: '#7a4f2b', flatShading: true });
     const leaf = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true });
-    const mk = (geom, mat, n) => { const m = new THREE.InstancedMesh(geom, mat, n); m.frustumCulled = false; this.scene.add(m); this.foliage.push(m); return m; };
+    const mk = (geom, mat, n) => { const m = new THREE.InstancedMesh(geom, mat, n); m.frustumCulled = false; m.castShadow = true; this.scene.add(m); this.foliage.push(m); return m; };
     const trunks = mk(TREE.trunk, wood, trees.length), crowns = mk(TREE.crown, leaf, trees.length + bushes.length);
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
     const sway = [];
@@ -688,12 +707,32 @@ export class World3D {
     this.sway = { crowns, sway, base };
     this.applySnow();
   }
+  // Keep the shadow area centred on the part of the map you're looking at.
+  aimShadows() {
+    const on = this.shadows && this.light > 0.15;
+    this.sun.castShadow = on; this.ground.visible = on; shadowMat.visible = !on;
+    if (!on || !this.origin) return;
+    const c = this.map.getCenter(), b = this.map.getBounds();
+    const [cx, cz] = this.local(c.lat, c.lng), [ex, ez] = this.local(b.getSouth(), b.getWest());
+    const R = Math.min(450, Math.max(120, Math.hypot(ex - cx, ez - cz)));
+    const key = `${Math.round(cx / 20)},${Math.round(cz / 20)},${Math.round(R / 20)}`;
+    if (key === this.shadowKey) return;
+    this.shadowKey = key;
+    const cam = this.sun.shadow.camera;
+    cam.left = -R; cam.right = R; cam.top = R; cam.bottom = -R; cam.near = 1; cam.far = R * 4 + 200; cam.updateProjectionMatrix();
+    this.sun.target.position.set(cx, 0, cz);
+    this.sun.position.set(cx + this.shadowDir.x * (R + 150), this.shadowDir.y * (R + 150), cz + this.shadowDir.z * (R + 150));
+    this.ground.position.set(cx, 0.04, cz); this.ground.scale.set(R * 2.2, 1, R * 2.2);
+  }
+  setShadows(on) { this.shadows = !!on; this.shadowKey = null; }
   // Daylight, sunset warmth, night-time lamps and wind strength (from sky.js).
   setLighting({ light, warm, night, wind }) {
     this.hemi.intensity = 1.75 * light; this.sun.intensity = 1.9 * light * (1 - night * 0.5);
     this.hemi.color.set('#fff3dc').lerp(new THREE.Color('#ffc890'), warm * 0.6).lerp(new THREE.Color('#9fb0ff'), night * 0.6);
     this.sun.color.set('#fff4e0').lerp(new THREE.Color('#ffb36b'), warm * 0.7);
     LAMP_MAT.emissiveIntensity = 0.55 + night * 2.2;
+    setHouseNight(night);
+    this.light = light * (1 - night * 0.8); this.groundMat.opacity = 0.36 * Math.min(1, this.light);
     this.wind = wind; WIND_AMP.value = Math.min(2.2, 0.6 + wind * 0.4);
   }
   // Ducks paddling on water and pigeons pecking in parks. Each part is one instanced mesh, moved every frame.
@@ -759,7 +798,7 @@ export class World3D {
       this.puddles = { rings, list };
     } else this.puddles = null;
     const lamps = pts.filter((p) => p.kind === 'lamp'), flowers = pts.filter((p) => p.kind === 'flower'), rocks = pts.filter((p) => p.kind === 'rock');
-    const mk = (geom, mat, n) => { const m = new THREE.InstancedMesh(geom, mat, Math.max(1, n)); m.count = n; m.frustumCulled = false; this.scene.add(m); this.foliage.push(m); return m; };
+    const mk = (geom, mat, n) => { const m = new THREE.InstancedMesh(geom, mat, Math.max(1, n)); m.count = n; m.frustumCulled = false; m.castShadow = true; this.scene.add(m); this.foliage.push(m); return m; };
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), e = new THREE.Euler();
     const poles = mk(PROP.pole, new THREE.MeshLambertMaterial({ color: '#3b4048' }), lamps.length);
     const heads = mk(PROP.head, LAMP_MAT, lamps.length);
@@ -814,6 +853,7 @@ export class World3D {
     const self = this;
     const model = kind === 'person' ? personModel(opts.color) : kind === 'castle' ? castleModel(opts) : kind === 'birds' ? flockModel(opts) : bannerModel(opts);
     const root = new THREE.Group(); root.add(model.group); this.scene.add(root);
+    root.traverse((o) => { if (o.isMesh && o.material !== shadowMat) o.castShadow = true; });
     let heading = 0, target = 0, walking = false, walkAmt = 0, phase = Math.random() * 6;
     const size = opts.size || 1;
     const it = {

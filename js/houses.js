@@ -8,24 +8,69 @@ const ROOFS = ['#a4472e', '#9b5333', '#8e3f2a', '#b0583a', '#714638', '#a4472e',
 const FLAT = ['#cbbd9f', '#b9ae98', '#a9a294', '#c2b190'].map((c) => new THREE.Color(c));
 const BRICK = new THREE.Color('#8a4a35'), CAP = new THREE.Color('#5b3426');
 
-// A repeating window pattern, one window per 3.2 m by 3 m of wall. Wall colour tints it.
-let wallTex = null;
-function windowTexture() {
-  if (wallTex) return wallTex;
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d');
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 64, 64);
-  g.fillStyle = 'rgba(0,0,0,0.06)'; g.fillRect(0, 58, 64, 6);
-  g.fillStyle = '#fffaf0'; g.fillRect(17, 14, 30, 34);
-  g.fillStyle = '#5d7f9e'; g.fillRect(20, 17, 24, 28);
-  g.fillStyle = '#8fb4d2'; g.fillRect(20, 17, 11, 13);
-  g.fillStyle = '#fffaf0'; g.fillRect(31, 17, 2, 28); g.fillRect(20, 30, 24, 2);
-  wallTex = new THREE.CanvasTexture(c);
-  wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping;
-  wallTex.colorSpace = THREE.SRGBColorSpace;
-  wallTex.anisotropy = 4;
-  return wallTex;
+// Wall textures, drawn once. Each comes with a matching glow map so windows light up at night.
+// ground: 6.4 m by 3 m with a door and a shuttered window. upper: 3.2 m by 3 m, one shuttered window.
+// timber: 3.2 m by 3 m of half-timbering with a small window. Wall colour tints the white parts.
+const TEX = {};
+function makeTex(kind) {
+  if (TEX[kind]) return TEX[kind];
+  const W = kind === 'ground' ? 128 : 64, Hh = 64;
+  const c = document.createElement('canvas'); c.width = W; c.height = Hh;
+  const e = document.createElement('canvas'); e.width = W; e.height = Hh;
+  const g = c.getContext('2d'), ge = e.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, Hh);
+  ge.fillStyle = '#000000'; ge.fillRect(0, 0, W, Hh);
+  const window_ = (x, y, w, h, shutters = true) => {
+    if (shutters) { g.fillStyle = '#7f9a6a'; g.fillRect(x - 7, y, 6, h); g.fillRect(x + w + 1, y, 6, h); g.fillStyle = '#6a8458'; for (let k = 3; k < h; k += 4) { g.fillRect(x - 7, y + k, 6, 1); g.fillRect(x + w + 1, y + k, 6, 1); } }
+    g.fillStyle = '#f7f1e4'; g.fillRect(x - 2, y - 2, w + 4, h + 4);
+    g.fillStyle = '#4f6b80'; g.fillRect(x, y, w, h);
+    g.fillStyle = '#86a7bd'; g.fillRect(x, y, w / 2 - 1, h / 2 - 1);
+    g.fillStyle = '#f7f1e4'; g.fillRect(x + w / 2 - 1, y, 2, h); g.fillRect(x, y + h / 2 - 1, w, 2);
+    g.fillStyle = '#d8cbb0'; g.fillRect(x - 3, y + h + 2, w + 6, 3); // sill
+    ge.fillStyle = '#ffd890'; ge.fillRect(x, y, w, h);
+  };
+  if (kind === 'ground') {
+    g.fillStyle = 'rgba(80,60,40,0.18)'; g.fillRect(0, 56, W, 8); // plinth
+    // door with a frame, a step and a little lamp
+    g.fillStyle = '#efe6d2'; g.fillRect(18, 18, 26, 40);
+    g.fillStyle = '#7a4a2c'; g.fillRect(21, 21, 20, 37);
+    g.fillStyle = '#5e3820'; g.fillRect(23, 24, 7, 14); g.fillRect(32, 24, 7, 14); g.fillRect(23, 41, 7, 14); g.fillRect(32, 41, 7, 14);
+    g.fillStyle = '#e0a93a'; g.fillRect(36, 40, 2, 3);
+    g.fillStyle = '#b9ad98'; g.fillRect(16, 58, 30, 6);
+    g.fillStyle = '#3b3b3b'; g.fillRect(48, 22, 3, 5); ge.fillStyle = '#ffcf7a'; ge.fillRect(48, 22, 3, 5);
+    window_(80, 20, 24, 26);
+  } else if (kind === 'upper') {
+    window_(20, 16, 24, 28);
+    g.fillStyle = 'rgba(80,60,40,0.10)'; g.fillRect(0, 62, 64, 2);
+  } else {
+    // half-timbering: dark oak beams on cream
+    g.fillStyle = '#5b3a24';
+    g.fillRect(0, 0, 64, 4); g.fillRect(0, 60, 64, 4); g.fillRect(0, 0, 4, 64); g.fillRect(30, 0, 4, 64);
+    g.save(); g.lineWidth = 4; g.strokeStyle = '#5b3a24';
+    g.beginPath(); g.moveTo(2, 62); g.lineTo(30, 4); g.stroke();
+    g.restore();
+    g.fillStyle = '#5b3a24'; g.fillRect(34, 30, 30, 4);
+    g.fillStyle = '#f7f1e4'; g.fillRect(40, 10, 18, 16);
+    g.fillStyle = '#4f6b80'; g.fillRect(42, 12, 14, 12); g.fillStyle = '#86a7bd'; g.fillRect(42, 12, 6, 5);
+    ge.fillStyle = '#ffd890'; ge.fillRect(42, 12, 14, 12);
+    g.fillStyle = '#4f6b80'; g.fillRect(42, 38, 14, 14); g.fillStyle = '#86a7bd'; g.fillRect(42, 38, 6, 6);
+    ge.fillRect(42, 38, 14, 14);
+  }
+  const t = new THREE.CanvasTexture(c), te = new THREE.CanvasTexture(e);
+  for (const x of [t, te]) { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 4; }
+  t.colorSpace = THREE.SRGBColorSpace; te.colorSpace = THREE.SRGBColorSpace;
+  return (TEX[kind] = { t, te, w: kind === 'ground' ? 6.4 : 3.2 });
 }
+// Shared materials, so windows can be lit at night for every house at once.
+const MATS = {};
+function wallMat(kind) {
+  if (MATS[kind]) return MATS[kind];
+  const x = makeTex(kind);
+  return (MATS[kind] = new THREE.MeshLambertMaterial({ vertexColors: true, map: x.t, emissiveMap: x.te, emissive: '#ffffff', emissiveIntensity: 0, side: THREE.DoubleSide }));
+}
+const ROOF_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
+// 0 in daylight, 1 at night: windows glow warm yellow.
+export function setHouseNight(k) { for (const m of Object.values(MATS)) m.emissiveIntensity = Math.max(0, k - 0.25) * 1.1; }
 
 function area(r) { let a = 0; for (let i = 0; i < r.length; i++) { const [x1, z1] = r[i], [x2, z2] = r[(i + 1) % r.length]; a += x1 * z2 - x2 * z1; } return a / 2; }
 
@@ -86,31 +131,45 @@ function roofShape(r, sign) {
 }
 
 export function buildHouses(list) {
-  const wp = [], wu = [], wc = [], rp = [], rc = [];
+  const W = { ground: { p: [], u: [], c: [] }, upper: { p: [], u: [], c: [] }, timber: { p: [], u: [], c: [] } };
+  const rp = [], rc = [];
   const tri = (P, C, a, b, c, col) => { P.push(...a, ...b, ...c); for (let k = 0; k < 3; k++) C.push(col.r, col.g, col.b); };
+  // one band of wall, from height y0 to y1, using a texture
+  const band = (r, y0, y1, kind, col) => {
+    const B = W[kind], tw = makeTex(kind).w; let run = 0;
+    for (let i = 0; i < r.length; i++) {
+      const [x1, z1] = r[i], [x2, z2] = r[(i + 1) % r.length], L = Math.hypot(x2 - x1, z2 - z1);
+      const u1 = run / tw, u2 = (run + L) / tw, v0 = 0, v1 = (y1 - y0) / 3; run += L;
+      B.p.push(x1, y0, z1, x2, y0, z2, x2, y1, z2, x1, y0, z1, x2, y1, z2, x1, y1, z1);
+      B.u.push(u1, v0, u2, v0, u2, v1, u1, v0, u2, v1, u1, v1);
+      for (let k = 0; k < 6; k++) B.c.push(col.r, col.g, col.b);
+    }
+  };
   for (const b of list) {
     const r = clean(b.ring);
     if (r.length < 3) continue;
     const A = area(r); if (Math.abs(A) < 4) continue;
     const sign = A > 0 ? 1 : -1, H = b.h;
     const wall = WALLS[b.seed % WALLS.length], roof = ROOFS[(b.seed >> 3) % ROOFS.length];
-    // walls, with window coordinates in metres
-    let run = 0;
-    for (let i = 0; i < r.length; i++) {
-      const [x1, z1] = r[i], [x2, z2] = r[(i + 1) % r.length], L = Math.hypot(x2 - x1, z2 - z1);
-      const u1 = run / 3.2, u2 = (run + L) / 3.2, v = H / 3; run += L;
-      wp.push(x1, 0, z1, x2, 0, z2, x2, H, z2, x1, 0, z1, x2, H, z2, x1, H, z1);
-      wu.push(u1, 0, u2, 0, u2, v, u1, 0, u2, v, u1, v);
-      for (let k = 0; k < 6; k++) wc.push(wall.r, wall.g, wall.b);
-    }
+    const big = Math.abs(A) > 600;
+    // a front door and ground-floor windows below, shuttered windows or half-timbering above
+    if (H <= 4.6) band(r, 0, H, big ? 'upper' : 'ground', wall);
+    else { band(r, 0, 3, big ? 'upper' : 'ground', wall); band(r, 3, H, !big && b.seed % 4 === 1 ? 'timber' : 'upper', b.seed % 4 === 1 ? WALLS[3] : wall); }
     // roof
     const { d, q } = roofShape(r, sign);
-    const rise = Math.min(d * 0.75, 4.5), top = H + rise;
+    // steeper or shallower roofs from house to house, with eaves that overhang the walls
+    const pitch = 0.65 + 0.35 * (((b.seed >> 6) % 8) / 7);
+    const rise = Math.min(d * pitch, 5.5), top = H + rise;
+    const eave = q ? inset(r, -0.55, sign) || r : r, ey = q ? H - 0.3 : H;
     if (q) {
+      const dark = roof.clone().multiplyScalar(0.72);
       for (let i = 0; i < r.length; i++) {
         const j = (i + 1) % r.length;
-        const p1 = [r[i][0], H, r[i][1]], p2 = [r[j][0], H, r[j][1]], q1 = [q[i][0], top, q[i][1]], q2 = [q[j][0], top, q[j][1]];
+        const p1 = [eave[i][0], ey, eave[i][1]], p2 = [eave[j][0], ey, eave[j][1]], q1 = [q[i][0], top, q[i][1]], q2 = [q[j][0], top, q[j][1]];
         tri(rp, rc, p1, p2, q2, roof); tri(rp, rc, p1, q2, q1, roof);
+        // a thin darker edge under the eaves
+        const w1 = [r[i][0], H, r[i][1]], w2 = [r[j][0], H, r[j][1]];
+        tri(rp, rc, w1, w2, p2, dark); tri(rp, rc, w1, p2, p1, dark);
       }
     }
     // a chimney on most pitched roofs
@@ -138,11 +197,10 @@ export function buildHouses(list) {
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, material); m.frustumCulled = false;
+    const m = new THREE.Mesh(g, material); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true;
     return m;
   };
-  return [
-    mesh(wp, wc, wu, new THREE.MeshLambertMaterial({ vertexColors: true, map: windowTexture(), side: THREE.DoubleSide })),
-    mesh(rp, rc, null, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })),
-  ];
+  const out = ['ground', 'upper', 'timber'].filter((k) => W[k].p.length).map((k) => mesh(W[k].p, W[k].c, W[k].u, wallMat(k)));
+  const roofs = mesh(rp, rc, null, ROOF_MAT); roofs.userData.roof = true;
+  return [...out, roofs];
 }
