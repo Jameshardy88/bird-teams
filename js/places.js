@@ -1,18 +1,22 @@
 // Outposts on the map: real places from OpenStreetMap, plus generated spots where real ones are thin.
-import { distance, hash, seeded } from './rules.js';
+import { distance, hash, seeded } from './rules.js?v=6';
 
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
 const RADIUS = 2500;      // metres around the player to look
 const GRID = 0.0055;      // about 600 m grid cells for generated spots
 
-function kindOf(tags) {
+// Wood and grain are common, stone a little rarer, diamonds quite rare (about 1 real place in 30).
+function kindOf(tags, id) {
+  if (hash('diamond' + id) % 30 === 0) return 'diamonds';
   if (tags.leisure === 'park' || tags.leisure === 'garden' || tags.landuse === 'forest' || tags.natural === 'wood') return 'wood';
+  if (tags.amenity === 'place_of_worship' || tags.historic) return hash('stone' + id) % 3 === 0 ? 'grain' : 'stone';
   return 'grain';
 }
 function labelOf(tags) {
   if (tags.name) return tags.name;
   if (tags.leisure === 'park') return 'Park';
   if (tags.leisure === 'playground') return 'Playground';
+  if (tags.landuse === 'allotments') return 'Allotments';
   if (tags.amenity === 'place_of_worship') return 'Church';
   if (tags.historic) return 'Memorial';
   if (tags.tourism === 'artwork') return 'Statue';
@@ -20,7 +24,7 @@ function labelOf(tags) {
 }
 
 async function fetchReal(lat, lng) {
-  const key = `bt-osm2-${lat.toFixed(2)},${lng.toFixed(2)}`;
+  const key = `bt-osm3-${lat.toFixed(2)},${lng.toFixed(2)}`;
   try {
     const cached = JSON.parse(localStorage.getItem(key));
     if (cached && Date.now() - cached.at < 7 * 864e5) return cached.list;
@@ -29,6 +33,7 @@ async function fetchReal(lat, lng) {
   const q = `[out:json][timeout:25];(
     nwr["leisure"="park"]${a};
     nwr["leisure"="playground"]${a};
+    nwr["landuse"="allotments"]${a};
     nwr["amenity"="place_of_worship"]${a};
     node["historic"~"memorial|monument"]${a};
     node["tourism"="artwork"]${a};
@@ -45,7 +50,7 @@ async function fetchReal(lat, lng) {
     if (tags.wikimedia_commons) photo.commons = tags.wikimedia_commons;
     if (tags.wikidata) photo.wikidata = tags.wikidata;
     if (tags.image) photo.image = tags.image;
-    list.push({ id: `osm-${e.type[0]}${e.id}`, lat: p.lat, lng: p.lng, name: labelOf(tags), res: kindOf(tags), photo });
+    list.push({ id: `osm-${e.type[0]}${e.id}`, lat: p.lat, lng: p.lng, name: labelOf(tags), res: kindOf(tags, `${e.type}${e.id}`), photo });
   }
   // keep spots at least 60 m apart so markers don't pile up
   const kept = [];
@@ -53,6 +58,8 @@ async function fetchReal(lat, lng) {
   try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), list: kept })); } catch { /* ignore */ }
   return kept;
 }
+
+function wildRes(r) { return r < 0.44 ? 'wood' : r < 0.88 ? 'grain' : r < 0.985 ? 'stone' : 'diamonds'; }
 
 function generated(lat, lng, real) {
   const out = [];
@@ -64,7 +71,7 @@ function generated(lat, lng, real) {
       const p = { lat: (i + 0.15 + 0.7 * rnd()) * GRID, lng: (j + 0.15 + 0.7 * rnd()) * GRID };
       if (distance(p, { lat, lng }) > RADIUS) continue;
       if (real.some((r) => distance(r, p) < 300)) continue;
-      out.push({ id: `grid-${i}-${j}`, ...p, name: 'Wild spot', res: rnd() < 0.5 ? 'wood' : 'grain' });
+      out.push({ id: `grid-${i}-${j}`, ...p, name: 'Wild spot', res: wildRes(rnd()) });
     }
   }
   return out;

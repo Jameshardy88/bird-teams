@@ -1,12 +1,12 @@
 import {
   TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE,
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
-  mineRatePerHour, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
+  mineRatePerHour, rateText, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js';
-import { makeStore } from './store.js';
-import { placesAround } from './places.js?v=5';
-import { photoFor } from './photos.js?v=5';
+} from './rules.js?v=6';
+import { makeStore } from './store.js?v=6';
+import { placesAround } from './places.js?v=6';
+import { photoFor } from './photos.js?v=6';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -60,6 +60,8 @@ const ICON_INNER = {
   pigeon: '<circle cx="28" cy="25" r="12" fill="#cbd5e1"/><circle cx="24" cy="22" r="2.5" fill="#111"/><path d="M31 25 L38 27 L31 29 Z" fill="#f59e0b"/>',
   wood: '<rect x="16" y="18" width="24" height="6" rx="3" fill="#e9b27a"/><rect x="16" y="27" width="24" height="6" rx="3" fill="#c98a4a"/>',
   grain: '<path d="M28 12 L28 38 M28 18 L22 14 M28 18 L34 14 M28 25 L22 21 M28 25 L34 21 M28 32 L22 28 M28 32 L34 28" stroke="#fde68a" stroke-width="3.2" stroke-linecap="round"/>',
+  stone: '<path d="M15 33 L19 20 L29 15 L39 20 L42 32 L33 38 L20 38 Z" fill="#cbd5e1"/><path d="M19 20 L29 26 L39 20 M29 26 L33 38" stroke="#94a3b8" stroke-width="2" fill="none"/>',
+  diamonds: '<path d="M18 20 L23 13 L33 13 L38 20 L28 38 Z" fill="#67e8f9"/><path d="M18 20 L38 20 M23 13 L28 20 L33 13 M28 20 L28 38" stroke="#0e7490" stroke-width="1.6" fill="none"/>',
   defence: '<path d="M28 12 L38 16 L38 25 Q38 33 28 37 Q18 33 18 25 L18 16 Z" fill="#fff"/>',
   unset: '<circle cx="28" cy="25" r="6" fill="#fff"/>',
 };
@@ -286,6 +288,10 @@ function defencePostBonus(owner, nest) {
   return bonus;
 }
 
+function lootText(loot) {
+  return RESOURCES.filter((k) => loot[k] > 0).map((k) => `${loot[k]} ${k}`).join(', ') || 'nothing';
+}
+
 async function landRaid(f) {
   const p = me();
   const { owner, id: nestId } = f.target;
@@ -300,7 +306,7 @@ async function landRaid(f) {
     if (r.attackerWins) {
       const keep = protectedShare(t);
       const loot = {};
-      for (const k of ['wood', 'grain', 'gold']) {
+      for (const k of RESOURCES) {
         const have = t.res?.[k] || 0;
         loot[k] = Math.floor(have * (1 - keep) * r.lootShare);
         t.res[k] = have - loot[k];
@@ -308,7 +314,7 @@ async function landRaid(f) {
       t.birdsHome = home - lose(home, r.loserLossShare);
       const destroyed = !nest.main && r.clarity >= 1;
       if (destroyed) t.nests = t.nests.filter((n) => n.id !== nestId);
-      t.log = [{ at: now(), text: `${p.name} raided your nest and took ${loot.wood} wood, ${loot.grain} grain, ${loot.gold} gold.${destroyed ? ' The nest was destroyed.' : ''}` }, ...(t.log || [])].slice(0, 40);
+      t.log = [{ at: now(), text: `${p.name} raided your nest and took ${lootText(loot)}.${destroyed ? ' The nest was destroyed.' : ''}` }, ...(t.log || [])].slice(0, 40);
       outcome = { type: 'won', loot, survivors: f.count - lose(f.count, r.winnerLossShare), destroyed, name: t.name };
     } else {
       t.birdsHome = home - lose(home, r.winnerLossShare);
@@ -320,9 +326,9 @@ async function landRaid(f) {
   });
   if (!outcome || outcome.type === 'gone') { returnHome(f.count, f.toPos); log('That nest was gone when your birds arrived. They are flying home.'); return; }
   if (outcome.type === 'won') {
-    for (const k of ['wood', 'grain', 'gold']) p.res[k] += outcome.loot[k];
+    for (const k of RESOURCES) p.res[k] = (p.res[k] || 0) + outcome.loot[k];
     returnHome(outcome.survivors, f.toPos);
-    log(`Raid on ${outcome.name} won: +${outcome.loot.wood} wood, +${outcome.loot.grain} grain, +${outcome.loot.gold} gold.${outcome.destroyed ? ' Their nest is destroyed.' : ''}`);
+    log(`Raid on ${outcome.name} won: ${lootText(outcome.loot)}.${outcome.destroyed ? ' Their nest is destroyed.' : ''}`);
   } else {
     returnHome(outcome.home, f.toPos);
     log(`Raid on ${outcome.name} failed. Lost ${outcome.lost}.`);
@@ -335,10 +341,11 @@ async function tick() {
   const p = me();
   if (!p) return;
   const t = now(), dt = t - lastTick; lastTick = t;
+  for (const k of RESOURCES) if (p.res[k] == null) p.res[k] = k === 'stone' ? START.stone : 0; // players from before stone and diamonds
   // mines: everyone stationed gets their own full share
   for (const o of Object.values(S.outposts)) {
     if (o.kind === 'mine' && o.birds?.[p.id] > 0) {
-      const rate = mineRatePerHour(nearestNest(p, o).metres);
+      const rate = mineRatePerHour(nearestNest(p, o).metres, o.res);
       p.res[o.res] = (p.res[o.res] || 0) + (rate * dt * speed()) / HOUR;
     }
   }
@@ -399,6 +406,8 @@ async function pigeonCheck(o, t) {
 const RES_ICON = {
   wood: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="6" rx="3" fill="#c98a4a"/><circle cx="19" cy="8" r="2.2" fill="#f0c99a"/><rect x="2" y="13" width="20" height="6" rx="3" fill="#a0612b"/><circle cx="19" cy="16" r="2.2" fill="#e9b27a"/></svg>',
   grain: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L12 22 M12 7 L8 4.5 M12 7 L16 4.5 M12 11.5 L8 9 M12 11.5 L16 9 M12 16 L8 13.5 M12 16 L16 13.5" stroke="#c9961a" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>',
+  stone: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 L5 9 L11 5 L18 7 L21 15 L16 20 L7 20 Z" fill="#a8b3c2"/><path d="M5 9 L11 12 L18 7 M11 12 L12 20 M11 12 L21 15" stroke="#64748b" stroke-width="1.4" fill="none"/></svg>',
+  diamonds: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 L7 3 L17 3 L21 9 L12 22 Z" fill="#67e8f9"/><path d="M3 9 L21 9 M7 3 L10 9 L12 3 L14 9 L17 3 M10 9 L12 22 L14 9" stroke="#0e7490" stroke-width="1.3" fill="none" stroke-linejoin="round"/></svg>',
   gold: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#f5c400" stroke="#b98f00" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#b98f00" stroke-width="1.6"/><path d="M8 7 L10 9" stroke="#fff6c2" stroke-width="1.6" stroke-linecap="round"/></svg>',
 };
 function renderHud() {
@@ -406,7 +415,7 @@ function renderHud() {
   if (!p) return;
   const fmt = (n) => Math.floor(n).toLocaleString();
   $('#who').innerHTML = `<span class="lvl" style="background:${TEAMS[p.team].color}">${p.nestLevel}</span><span><b>${esc(p.name)}</b><small style="color:${TEAMS[p.team].color}">${TEAMS[p.team].name} team</small></span>`;
-  $('#res').innerHTML = `<span aria-label="Wood ${fmt(p.res.wood)}">${RES_ICON.wood}${fmt(p.res.wood)}</span><span aria-label="Grain ${fmt(p.res.grain)}">${RES_ICON.grain}${fmt(p.res.grain)}</span><span aria-label="Gold ${fmt(p.res.gold)}">${RES_ICON.gold}${fmt(p.res.gold)}</span>`;
+  $('#res').innerHTML = RESOURCES.map((k) => `<span aria-label="${RES_NAME[k]} ${fmt(p.res[k] || 0)}">${RES_ICON[k]}${fmt(p.res[k] || 0)}</span>`).join('');
   $('#birdsBtn').innerHTML = `<b>${p.birdsHome}</b><small>home of ${birdsTotal(p)}</small>`;
   $('#birdsBtn').style.background = TEAMS[p.team].color;
   $('#mode').textContent = (S.store.shared ? 'Shared world' : 'Solo') + (S.settings.fast ? ' · fast time' : '');
@@ -452,7 +461,11 @@ function photoBlock(o) {
     return `<figure class="photo"><img src="${esc(ph.url)}" alt="Photo of ${esc(o.name)}" loading="lazy" referrerpolicy="no-referrer"><figcaption>${ph.link ? `<a href="${esc(ph.link)}" target="_blank" rel="noopener">${credit}</a>` : credit}</figcaption></figure>`;
   }
   const color = o.team ? TEAMS[o.team]?.color || PIGEON_COLOR : PIGEON_COLOR;
-  const art = o.res === 'wood'
+  const art = o.res === 'stone'
+    ? '<path d="M100 150 L112 90 L160 62 L210 85 L225 148 Z" fill="#cbd5e1"/><path d="M112 90 L160 112 L210 85 M160 112 L165 150" stroke="#94a3b8" stroke-width="5" fill="none"/>'
+    : o.res === 'diamonds'
+    ? '<path d="M120 80 L140 50 L180 50 L200 80 L160 145 Z" fill="#67e8f9"/><path d="M120 80 L200 80 M140 50 L152 80 L160 50 L168 80 L180 50 M152 80 L160 145 L168 80" stroke="#0e7490" stroke-width="3" fill="none"/>'
+    : o.res === 'wood'
     ? '<path d="M160 150 L160 105" stroke="#7a4a22" stroke-width="14" stroke-linecap="round"/><circle cx="140" cy="80" r="32" fill="#4caf50"/><circle cx="182" cy="78" r="34" fill="#43a047"/><circle cx="160" cy="55" r="30" fill="#66bb6a"/>'
     : '<g stroke="#e3b23c" stroke-width="6" stroke-linecap="round" fill="none"><path d="M160 150 L160 50"/><path d="M160 70 L142 58 M160 70 L178 58 M160 92 L142 80 M160 92 L178 80 M160 114 L142 102 M160 114 L178 102"/></g>';
   return `<div class="photo drawn" style="--c:${color}"><svg viewBox="0 0 320 160" aria-hidden="true"><ellipse cx="160" cy="160" rx="200" ry="40" fill="#8fd88a"/>${art}</svg></div>`;
@@ -479,13 +492,13 @@ function outpostSheet() {
   const friendly = o.owner && o.team === p.team;
   const mineHere = o.birds?.[p.id] || 0;
   const held = o.owner ? `${esc(ownerP?.name || 'A player')} · ${TEAMS[o.team].name} team` : 'Held by pigeons';
-  const kindText = o.kind === 'mine' ? `${o.res === 'wood' ? 'Wood' : 'Grain'} mine` : o.kind === 'defence' ? 'Defence post' : o.owner ? 'Not chosen yet' : `Can become a ${o.res} mine or defence post`;
+  const kindText = o.kind === 'mine' ? `${RES_NAME[o.res] || 'Grain'} mine` : o.kind === 'defence' ? 'Defence post' : o.owner ? 'Not chosen yet' : `Can become a ${o.res} mine or defence post`;
   const stationed = o.owner ? Object.entries(o.birds).filter(([, n]) => n > 0).map(([pid, n]) => `${esc(S.players[pid]?.name || 'someone')} ${n}`).join(', ') : `${o.pigeons} pigeons`;
   let actions = '';
   if (o.owner === p.id && !o.kind) {
-    actions += `<p class="note">Choose what it becomes. This is locked until another team captures it.</p><div class="row"><button class="big" data-act="kind-mine">${o.res === 'wood' ? 'Wood' : 'Grain'} mine<small>${Math.round(mineRatePerHour(fromNest.metres))}/hour for you here</small></button><button class="big" data-act="kind-defence">Defence post<small>Stronger defenders, protects nests within a mile</small></button></div>`;
+    actions += `<p class="note">Choose what it becomes. This is locked until another team captures it.</p><div class="row"><button class="big" data-act="kind-mine">${RES_NAME[o.res] || 'Grain'} mine<small>${rateText(mineRatePerHour(fromNest.metres, o.res))}/hour for you here</small></button><button class="big" data-act="kind-defence">Defence post<small>Stronger defenders, protects nests within a mile</small></button></div>`;
   }
-  if (o.kind === 'mine' && mineHere > 0) actions += `<p class="note">You earn about ${Math.round(mineRatePerHour(fromNest.metres))} ${o.res} an hour here.</p>`;
+  if (o.kind === 'mine' && mineHere > 0) actions += `<p class="note">You earn about ${rateText(mineRatePerHour(fromNest.metres, o.res))} ${o.res} an hour here.</p>`;
   if (p.birdsHome > 0) {
     if (friendly) {
       actions += `<h3>Station birds</h3>${countPicker(p.birdsHome)}<button class="go" data-act="station">Send ${S.sheet.count} to station · ${mins(flight)}</button>`;
@@ -661,7 +674,7 @@ function showOnboarding() {
     const p = {
       id, name: name.slice(0, 20), team, created: now(),
       nests: [{ id: uid(), lat: S.pos.lat, lng: S.pos.lng, main: true }],
-      res: { wood: START.wood, grain: START.grain, gold: START.gold }, birdsHome: START.birds,
+      res: { wood: START.wood, grain: START.grain, stone: START.stone, gold: START.gold, diamonds: START.diamonds }, birdsHome: START.birds,
       buildings: { roost: 1, perch: 1, storehouse: 1, lookout: 1, signal: 1 }, nestLevel: 1,
       flights: [], log: [{ at: now(), text: 'Welcome to Bird Teams! Walk to an outpost and attack the pigeons.' }],
     };

@@ -9,7 +9,12 @@ export const TEAMS = {
 export const PIGEON_COLOR = '#64748b';
 
 export const MILE = 1609.34;
-export const START = { wood: 300, grain: 250, gold: 0, birds: 10 };
+export const START = { wood: 300, grain: 250, stone: 120, gold: 0, diamonds: 0, birds: 10 };
+
+export const RESOURCES = ['wood', 'grain', 'stone', 'gold', 'diamonds'];
+export const RES_NAME = { wood: 'Wood', grain: 'Grain', stone: 'Stone', gold: 'Gold', diamonds: 'Diamonds' };
+// How fast each kind of mine pays, compared with wood and grain.
+export const RES_RATE = { wood: 1, grain: 1, stone: 0.5, diamonds: 0.06 };
 
 export const RANGE = {
   outpostAttack: 60,          // metres: you must be this close to order an attack
@@ -20,7 +25,7 @@ export const RANGE = {
 
 export const COST = {
   bird: { grain: 30, wood: 10 },
-  extraNest: { wood: 300, grain: 200, gold: 20 },
+  extraNest: { wood: 300, grain: 200, stone: 150, gold: 20 },
 };
 
 export const BUILDINGS = {
@@ -32,10 +37,10 @@ export const BUILDINGS = {
 };
 
 export function upgradeCost(level) {
-  return { wood: 100 * level, grain: 60 * level, gold: level > 1 ? 5 * (level - 1) : 0 };
+  return { wood: 100 * level, grain: 60 * level, stone: 40 * level, gold: level > 1 ? 5 * (level - 1) : 0, diamonds: level >= 4 ? level - 3 : 0 };
 }
 export function nestUpgradeCost(level) {
-  return { wood: 250 * level, grain: 150 * level, gold: 10 * (level - 1) };
+  return { wood: 250 * level, grain: 150 * level, stone: 100 * level, gold: 10 * (level - 1), diamonds: level >= 3 ? 2 * (level - 2) : 0 };
 }
 
 export function birdCap(p) {
@@ -55,10 +60,11 @@ export function travelMinutes(metres) {
 }
 
 // Mines pay more the farther they are from your nearest nest.
-export function mineRatePerHour(metresFromNearestNest) {
+export function mineRatePerHour(metresFromNearestNest, res = 'wood') {
   const miles = metresFromNearestNest / MILE;
-  return Math.min(80, 6 + 12 * miles);
+  return Math.min(80, 6 + 12 * miles) * (RES_RATE[res] ?? 1);
 }
+export function rateText(r) { return r >= 1 ? String(Math.round(r)) : r.toFixed(1); }
 
 // A fight: totals of strength, the bigger one wins.
 // clarity 0..1: how clear the win is (twice the loser's strength or more = 1).
