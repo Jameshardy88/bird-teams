@@ -3,12 +3,12 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=21';
-import { makeStore } from './store.js?v=21';
-import { placesAround } from './places.js?v=21';
-import { photoFor } from './photos.js?v=21';
-import { GameMap } from './gamemap.js?v=21';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=21';
+} from './rules.js?v=22';
+import { makeStore } from './store.js?v=22';
+import { placesAround } from './places.js?v=22';
+import { photoFor } from './photos.js?v=22';
+import { GameMap } from './gamemap.js?v=22';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=22';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -164,13 +164,30 @@ function walkTo(from, to) {
   walkAnim = requestAnimationFrame(step);
 }
 
-async function loadPlaces(pos) {
+let placesRetry = null, placesTries = 0;
+async function loadPlaces(pos, quiet = false) {
+  clearTimeout(placesRetry);
   S.placesCentre = { lat: pos.lat, lng: pos.lng };
-  toast('Finding outposts nearby…');
-  const { places, error } = await placesAround(pos.lat, pos.lng);
+  if (!quiet) toast('Finding outposts nearby…');
+  const { places, error, stale, real } = await placesAround(pos.lat, pos.lng);
+  // Real places replace any wild spots that were standing in for them, unless someone holds that spot.
+  if (real) {
+    const reals = places.filter((x) => !x.id.startsWith('grid-'));
+    for (const id of Object.keys(S.places)) {
+      if (id.startsWith('grid-') && !S.outposts[id] && reals.some((r) => distance(r, S.places[id]) < 300)) delete S.places[id];
+    }
+  }
   for (const pl of places) S.places[pl.id] = pl;
   renderMarkers();
-  toast(error ? `Couldn't reach map data (${error}). Showing wild spots only.` : `${places.length} outposts nearby`);
+  if (error || stale) {
+    // Try again quietly: after 1, 2, 4, then every 8 minutes.
+    const wait = Math.min(8, 2 ** placesTries++) * 60e3;
+    placesRetry = setTimeout(() => loadPlaces(S.placesCentre, true), wait);
+    if (!quiet) toast(stale ? 'Map data is busy, so these are the places saved last time. Trying again soon.' : 'Map data is busy right now, so only wild spots for the moment. Trying again in a minute.');
+  } else {
+    placesTries = 0;
+    toast(quiet ? 'Real places have loaded.' : `${places.length} outposts nearby`);
+  }
 }
 
 // ---------- GPS ----------
@@ -843,7 +860,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 21;
+const APP_VERSION = 22;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

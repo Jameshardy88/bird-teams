@@ -1,7 +1,14 @@
 // Outposts on the map: real places from OpenStreetMap, plus generated spots where real ones are thin.
-import { distance, hash, seeded } from './rules.js?v=21';
+import { distance, hash, seeded } from './rules.js?v=22';
 
-const OVERPASS = 'https://overpass-api.de/api/interpreter';
+// The free map-data service has several public copies. If one is busy we try the next.
+const OVERPASS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+];
+let lastGood = 0; // start with the copy that answered last time
 const RADIUS = 2500;      // metres around the player to look
 const GRID = 0.0055;      // about 600 m grid cells for generated spots
 
@@ -70,9 +77,23 @@ async function fetchReal(lat, lng) {
     nwr["natural"="water"]["water"="pond"]${a};
     node["amenity"="bench"]["memorial"]${a};
   );out center 900;`;
-  const res = await fetch(OVERPASS, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-  if (!res.ok) throw new Error('Map data service busy (' + res.status + ')');
-  const json = await res.json();
+  let json = null, why = '';
+  for (let k = 0; k < OVERPASS.length && !json; k++) {
+    const i = (lastGood + k) % OVERPASS.length;
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 30000);
+    try {
+      const res = await fetch(OVERPASS[i], { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctl.signal });
+      if (!res.ok) { why = 'busy, ' + res.status; continue; }
+      json = await res.json(); lastGood = i;
+    } catch (e) { why = e.name === 'AbortError' ? 'too slow' : 'no connection'; } finally { clearTimeout(timer); }
+  }
+  if (!json) {
+    // Every copy failed: use what we saved last time, even if it's old.
+    for (const k of [key, key.replace('bt-osm7-', 'bt-osm6-'), key.replace('bt-osm7-', 'bt-osm5-')]) {
+      try { const old = JSON.parse(localStorage.getItem(k)); if (old?.list?.length) return Object.assign(old.list, { stale: true }); } catch { /* ignore */ }
+    }
+    throw new Error(why || 'busy');
+  }
   const list = [];
   for (const e of json.elements || []) {
     const p = e.type === 'node' ? { lat: e.lat, lng: e.lon } : e.center && { lat: e.center.lat, lng: e.center.lon };
@@ -114,5 +135,5 @@ function generated(lat, lng, real) {
 export async function placesAround(lat, lng) {
   let real = [], error = null;
   try { real = await fetchReal(lat, lng); } catch (e) { error = e.message || String(e); }
-  return { places: [...real, ...generated(lat, lng, real)], error };
+  return { places: [...real, ...generated(lat, lng, real)], error, stale: !!real.stale, real: real.length };
 }
