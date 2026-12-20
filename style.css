@@ -189,3 +189,45 @@ figure.photo { margin-top: -22px; }
 #wx[hidden] { display: none; }
 .toggle.pick { align-items: center; }
 .toggle.pick select { margin-left: auto; font: 800 14px Nunito, sans-serif; padding: 8px; border-radius: 10px; border: 2px solid var(--amber); background: #fff; color: var(--ink); max-width: 45%; }
+
+/* Feathers on the map */
+.mk.feather { z-index: 3; cursor: pointer; animation: bob 2.4s ease-in-out infinite; }
+.mk.feather svg { display: block; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+.mk.feather.golden svg { filter: drop-shadow(0 0 6px #fde68a) drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+@keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+.feather-row { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 14px; padding: 8px 12px; margin-top: 10px; box-shadow: 0 2px 6px rgba(0,0,0,.07); }
+.feather-row > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; }
+.feather-row small { color: var(--soft); font-weight: 700; font-size: 12px; }
+/* Daily challenges and streak */
+.daily { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.daily li { display: flex; gap: 10px; align-items: center; background: #fff; border-radius: 14px; padding: 10px 12px; box-shadow: 0 2px 6px rgba(0,0,0,.07); }
+.daily li > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; }
+.daily small { color: var(--soft); font-weight: 700; font-size: 12px; }
+.daily .tick { width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid #d6c4a3; display: grid; place-items: center; font-weight: 900; color: #fff; flex: none; }
+.daily li.done .tick { background: #5a9e3a; border-color: #5a9e3a; }
+.daily li.done b { text-decoration: line-through; opacity: .7; }
+.daily .bar { display: block; height: 6px; border-radius: 3px; background: #efe5d2; margin-top: 5px; overflow: hidden; }
+.daily .bar i { display: block; height: 100%; background: #e0a93a; border-radius: 3px; }
+.daily li.done .bar i { background: #5a9e3a; }
+.streak { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.streak li { background: #fff; border-radius: 10px; padding: 6px 2px; text-align: center; display: flex; flex-direction: column; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
+.streak b { font-size: 15px; }
+.streak small { font-size: 9px; line-height: 1.15; color: var(--soft); font-weight: 700; }
+.streak li.got { background: #5a9e3a; }
+.streak li.got b, .streak li.got small { color: #fff; }
+.streak li.next { outline: 2.5px solid #e0a93a; }
+.streak li:last-child { background: #fff4d6; }
+.streak li:last-child.got { background: #5a9e3a; }
+
+/* Outpost badges */
+.badge-box { display: flex; gap: 12px; align-items: center; background: #fff; border-radius: 14px; padding: 10px 12px; margin: 10px 0; box-shadow: 0 2px 6px rgba(0,0,0,.07); }
+.badge-box > svg { flex: none; }
+.badge-box > span { flex: 1; display: flex; flex-direction: column; }
+.badge-box small { color: var(--soft); font-weight: 700; font-size: 12px; }
+.badge-box .bar { display: block; height: 6px; border-radius: 3px; background: #efe5d2; margin: 5px 0 4px; overflow: hidden; }
+.badge-box .bar i { display: block; height: 100%; border-radius: 3px; }
+.olist .medal { display: inline-block; vertical-align: middle; margin-left: 4px; }
+.badges { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.badges li { display: flex; gap: 10px; align-items: center; background: #fff; border-radius: 12px; padding: 6px 10px; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
+.badges li > span { display: flex; flex-direction: column; }
+.badges small { color: var(--soft); font-weight: 700; font-size: 12px; }
