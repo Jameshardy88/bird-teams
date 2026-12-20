@@ -1,8 +1,8 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=25';
-import { buildHouses } from './houses.js?v=25';
+import { EMBLEM } from './art.js?v=26';
+import { buildHouses } from './houses.js?v=26';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -45,7 +45,7 @@ function shadow(parent, r) {
 
 // Team banners like the concept art: team-colour cloth, gold trim, the team's bird in a cream circle,
 // a swallowtail end. The cloth ripples in the wind (done in the shader, so it's cheap).
-const WIND = { value: 0 };
+const WIND = { value: 0 }, WIND_AMP = { value: 1 };
 const flagGeom = new THREE.PlaneGeometry(1, 1, 10, 14);
 const flagMats = new Map();
 function shade(hex, f) {
@@ -69,13 +69,13 @@ function flagMaterial(team, color) {
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   const m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, alphaTest: 0.5 });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uWind = WIND;
-    sh.vertexShader = 'uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.uniforms.uWind = WIND; sh.uniforms.uWindAmp = WIND_AMP;
+    sh.vertexShader = 'uniform float uWind;\nuniform float uWindAmp;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       float hang = 1.0 - uv.y;                       // 0 at the bar it hangs from, 1 at the tail
       float seed = modelMatrix[3].x * 0.37 + modelMatrix[3].z * 0.23;
       float wave = sin(uWind * 2.6 + uv.y * 5.5 + seed) + 0.5 * sin(uWind * 4.1 + uv.x * 4.0 + uv.y * 3.0 + seed);
-      transformed.z += wave * 0.07 * hang;
-      transformed.x += sin(uWind * 1.7 + seed) * 0.05 * hang * hang;`);
+      transformed.z += wave * 0.07 * hang * uWindAmp;
+      transformed.x += sin(uWind * 1.7 + seed) * 0.05 * hang * hang * uWindAmp;`);
   };
   flagMats.set(key, m);
   return m;
@@ -386,7 +386,29 @@ function flockModel({ team, color, count }) {
   return { group: o, flock };
 }
 
+// Outpost upgrades shown beside the outpost.
+function scarecrow(parent) {
+  const o = new THREE.Group(); o.position.set(-22, 0, 16); o.rotation.y = 0.5; parent.add(o);
+  const wood = mat('#7a4f2b'), straw = mat('#e8c25a'), shirt = mat('#c0392b'), patch = mat('#3b6fb0'), hat = mat('#6b4a2b');
+  part(g.cyl6, wood, [1, 34, 1], [0, 17, 0], o);
+  part(g.box, wood, [22, 1.2, 1.2], [0, 25, 0], o);
+  part(g.box, shirt, [10, 11, 5], [0, 22, 0], o);
+  part(g.box, patch, [3, 3, 0.4], [2.2, 20, 2.6], o);
+  for (const x of [-1, 1]) { part(g.box, shirt, [6, 3.4, 3.4], [x * 7.5, 25, 0], o); part(g.cone, straw, [1.6, 4, 1.6], [x * 11.8, 25, 0], o).rotation.z = x * Math.PI / 2; }
+  part(g.cone, straw, [4.5, 5, 3], [0, 15.5, 0], o).rotation.x = Math.PI;
+  part(g.ball, mat('#f1dca0'), [4.2, 4.6, 4.2], [0, 32, 0], o);
+  for (const x of [-1.5, 1.5]) part(g.box, mat('#2b2f36'), [0.9, 0.9, 0.4], [x, 33, 4], o);
+  part(g.cyl, hat, [6.5, 0.6, 6.5], [0, 35.6, 0], o);
+  part(g.cyl, hat, [3.6, 4.5, 3.6], [0, 38, 0], o);
+  return o;
+}
+
 export function bannerModel(opts) {
+  const m = bannerModelBase(opts);
+  if (opts.scarecrow) m.extra = scarecrow(m.group);
+  return m;
+}
+function bannerModelBase(opts) {
   if (opts.look && opts.look !== 'banner') return landmarkModel(opts);
   const { team, color, res, kind } = opts;
   const o = new THREE.Group();
@@ -517,6 +539,7 @@ const PROP = {
   bloom: new THREE.IcosahedronGeometry(0.4, 0),
   rock: new THREE.DodecahedronGeometry(1, 0),
 };
+const LAMP_MAT = new THREE.MeshLambertMaterial({ color: '#fff3c4', emissive: '#ffd36b', emissiveIntensity: 0.55 });
 const CRIT = { ball: new THREE.SphereGeometry(1, 10, 7), box: new THREE.BoxGeometry(1, 1, 1) };
 function hash1(n) { let h = Math.imul(n ^ 0x5bd1e995, 2654435761); h ^= h >>> 15; return (h >>> 0) / 4294967296; }
 const BLOOMS = ['#f9a8d4', '#fde047', '#ffffff', '#f87171', '#c4b5fd', '#fb923c'].map((c) => new THREE.Color(c));
@@ -528,8 +551,9 @@ export class World3D {
     this.items = new Set();
     this.origin = null;
     this.scene = new THREE.Scene();
-    this.scene.add(new THREE.HemisphereLight(0xfff6e0, 0x6f8f4a, 1.9));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-0.6, 1, 0.8); this.scene.add(sun);
+    this.hemi = new THREE.HemisphereLight(0xfff6e0, 0x6f8f4a, 1.9); this.scene.add(this.hemi);
+    const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-0.6, 1, 0.8); this.scene.add(sun); this.sun = sun;
+    this.wind = 1; this.windT = 0; this.lastT = 0;
     this.camera = new THREE.Camera();
     this.clock = new THREE.Clock();
     const self = this;
@@ -551,9 +575,10 @@ export class World3D {
         // Sizes are designed in screen pixels at zoom 17, the normal walking view.
         const px = 0.8 / (512 * 2 ** REF_ZOOM * s);
         const t = self.clock.getElapsedTime();
-        WIND.value = t;
+        self.windT += (t - self.lastT) * self.wind; self.lastT = t;
+        WIND.value = self.windT;
         for (const it of self.items) it.frame(px, t);
-        self.swayFoliage(t); self.moveCritters(t);
+        self.swayFoliage(self.windT); self.moveCritters(t);
         self.renderer.resetState();
         self.renderer.render(self.scene, self.camera);
         self.map.triggerRepaint();
@@ -596,6 +621,14 @@ export class World3D {
     });
     crowns.instanceColor.needsUpdate = true;
     this.sway = { crowns, sway };
+  }
+  // Daylight, sunset warmth, night-time lamps and wind strength (from sky.js).
+  setLighting({ light, warm, night, wind }) {
+    this.hemi.intensity = 1.9 * light; this.sun.intensity = 1.6 * light * (1 - night * 0.5);
+    this.hemi.color.set('#fff6e0').lerp(new THREE.Color('#ffc890'), warm * 0.6).lerp(new THREE.Color('#9fb0ff'), night * 0.6);
+    this.sun.color.set('#ffffff').lerp(new THREE.Color('#ffb36b'), warm * 0.7);
+    LAMP_MAT.emissiveIntensity = 0.55 + night * 2.2;
+    this.wind = wind; WIND_AMP.value = Math.min(2.2, 0.6 + wind * 0.4);
   }
   // Ducks paddling on water and pigeons pecking in parks. Each part is one instanced mesh, moved every frame.
   setCritters(ducks, pigeons) {
@@ -650,7 +683,7 @@ export class World3D {
     const mk = (geom, mat, n) => { const m = new THREE.InstancedMesh(geom, mat, Math.max(1, n)); m.count = n; m.frustumCulled = false; this.scene.add(m); this.foliage.push(m); return m; };
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), e = new THREE.Euler();
     const poles = mk(PROP.pole, new THREE.MeshLambertMaterial({ color: '#3b4048' }), lamps.length);
-    const heads = mk(PROP.head, new THREE.MeshLambertMaterial({ color: '#fff3c4', emissive: '#ffd36b', emissiveIntensity: 0.55 }), lamps.length);
+    const heads = mk(PROP.head, LAMP_MAT, lamps.length);
     lamps.forEach((p, i) => {
       const [x, z] = this.local(p.lat, p.lng);
       M.compose(v.set(x, 0, z), q.identity(), sc.set(1, 1, 1)); poles.setMatrixAt(i, M);
@@ -677,7 +710,7 @@ export class World3D {
     const s = this.sway; if (!s) return;
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), e = new THREE.Euler();
     for (const p of s.sway) {
-      e.set(Math.sin(t * 1.1 + p.ph) * 0.05, 0, Math.cos(t * 0.9 + p.ph) * 0.05);
+      const amp = 0.05 * Math.sqrt(this.wind); e.set(Math.sin(t * 1.1 + p.ph) * amp, 0, Math.cos(t * 0.9 + p.ph) * amp);
       M.compose(v.set(p.x, p.y, p.z), q.setFromEuler(e), sc.set(p.w, p.hgt, p.w));
       s.crowns.setMatrixAt(p.i, M);
     }

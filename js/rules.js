@@ -28,6 +28,11 @@ export const COST = {
   extraNest: { wood: 300, grain: 200, stone: 150, gold: 20 },
 };
 
+// Outpost upgrades: lost when the outpost is captured.
+export const OUTPOST_UPGRADES = {
+  scarecrow: { name: 'Scarecrow', does: 'Pigeons attack half as often.', cost: { wood: 120, grain: 60, stone: 30 } },
+};
+
 export const BUILDINGS = {
   roost: { name: 'Roost', does: 'Houses birds. +3 bird cap a level.' },
   perch: { name: 'Training Perch', does: 'Birds 15% stronger a level.' },
@@ -109,6 +114,7 @@ export const PIGEON = {
   strength: 0.5,        // a pigeon fights at half the strength of a team bird
   warnMinutes: 30,      // you see an attack coming this long before it lands
   hold: 4, holdDefence: 2, // birds that always beat the biggest pigeon attack
+  scarecrowSlow: 2,     // a scarecrow makes pigeons attack this many times less often
 };
 export const TRICKLE = { floor: 3, everyHours: 24 };
 

@@ -1,14 +1,15 @@
 import {
-  TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE,
+  TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES,
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=25';
-import { makeStore } from './store.js?v=25';
-import { placesAround } from './places.js?v=25';
-import { photoFor } from './photos.js?v=25';
-import { GameMap } from './gamemap.js?v=25';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=25';
+} from './rules.js?v=26';
+import { makeStore } from './store.js?v=26';
+import { placesAround } from './places.js?v=26';
+import { Sky, PREVIEWS } from './sky.js?v=26';
+import { photoFor } from './photos.js?v=26';
+import { GameMap } from './gamemap.js?v=26';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=26';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -40,6 +41,13 @@ function saveSettings() { try { localStorage.setItem('bt-settings', JSON.stringi
 
 // ---------- map ----------
 const map = new GameMap('map');
+// Time of day and local weather, shown on the map and as a little chip at the top.
+const sky = new Sky(map, (w) => {
+  const el = $('#wx'); if (!el) return;
+  el.textContent = `${w.icon}${w.temp != null ? ' ' + Math.round(w.temp) + '°C' : ''}`;
+  el.hidden = false;
+});
+sky.setPreview(S.settings.sky || 'real');
 const markers = new Map();
 let meMarker = null, followMe = true, walkAnim = null, walkStop = null;
 map.on('dragstart', () => { followMe = false; });
@@ -82,7 +90,7 @@ function renderMarkers() {
     const html = `<span class="hit"></span><span class="count${raided ? ' alarm' : ''}" style="background:${color}">${raided ? '⚠ ' : ''}${count}</span>`;
     seen.add('o' + id);
     clear.push({ lat: o.lat, lng: o.lng, r: CLEAR_R[o.look] || 9 });
-    placeModel('o' + id, 'banner', { team: o.team || 'pigeon', color, res: o.res, kind: o.kind, look: o.look, size: 1.25 }, [o.lat, o.lng]);
+    placeModel('o' + id, 'banner', { team: o.team || 'pigeon', color, res: o.res, kind: o.kind, look: o.look, scarecrow: !!o.upgrades?.scarecrow, size: 1.25 }, [o.lat, o.lng]);
     let m = markers.get('o' + id);
     if (!m) { m = map.marker([o.lat, o.lng], { className: 'pin', onClick: () => openOutpost(id) }); markers.set('o' + id, m); }
     if (m._sig !== html) { m.setHtml(html); m._sig = html; }
@@ -133,6 +141,7 @@ function renderFlights() {
 function setPos(pos) {
   const prev = S.pos;
   S.pos = pos;
+  sky.setPosition(pos.lat, pos.lng);
   const ll = [pos.lat, pos.lng];
   const color = me() ? TEAMS[me().team].color : '#7a5232';
   if (meMarker && meMarker._color !== color) { meMarker.remove(); meMarker = null; }
@@ -281,7 +290,7 @@ async function landFlight(f) {
       const survivors = f.count - lose(f.count, r.winnerLossShare);
       const goneHome = defenders.filter(([pid]) => pid !== 'pigeons').map(([pid, n]) => [pid, n - lose(n, r.loserLossShare)]);
       outcome = { type: 'won', r, survivors, defCount, goneHome, wasOwner: o.owner, gold: Math.round((6 + 4 * defCount) * r.lootShare) };
-      return { ...o, owner: p.id, team: p.team, kind: null, birds: { [p.id]: Math.max(1, survivors) }, pigeons: 0, lastTopUp: now(), lastPigeonCheck: now(), pigeonRaid: null };
+      return { ...o, owner: p.id, team: p.team, kind: null, birds: { [p.id]: Math.max(1, survivors) }, pigeons: 0, lastTopUp: now(), lastPigeonCheck: now(), pigeonRaid: null, upgrades: null };
     }
     const lost = lose(f.count, r.loserLossShare);
     outcome = { type: 'lost', r, home: f.count - lost, lost };
@@ -409,7 +418,7 @@ const pigeonPending = new Set();
 // Pigeons give warning: an attack is announced, then lands PIGEON.warnMinutes later.
 // Birds you add before then join the fight.
 async function pigeonCheck(o, t) {
-  const every = (PIGEON.checkEveryHours * HOUR) / speed(), warn = (PIGEON.warnMinutes * 60e3) / speed();
+  const every = (PIGEON.checkEveryHours * HOUR * (o.upgrades?.scarecrow ? PIGEON.scarecrowSlow : 1)) / speed(), warn = (PIGEON.warnMinutes * 60e3) / speed();
   const raid = o.pigeonRaid;
   if (raid ? t < raid.at : t - (o.lastPigeonCheck || 0) < every) return;
   if (pigeonPending.has(o.id)) return;
@@ -442,7 +451,7 @@ async function pigeonCheck(o, t) {
       if (r.attackerWins) {
         const back = cur.birds?.[p.id] ? cur.birds[p.id] - lose(cur.birds[p.id], r.loserLossShare) : 0;
         outcome = { type: 'lost', back, pigeons };
-        return { ...cur, owner: null, team: null, kind: null, birds: {}, pigeons: Math.max(1, pigeons - lose(pigeons, r.winnerLossShare)) };
+        return { ...cur, owner: null, team: null, kind: null, birds: {}, pigeons: Math.max(1, pigeons - lose(pigeons, r.winnerLossShare)), upgrades: null };
       }
       for (const pid of Object.keys(cur.birds || {})) cur.birds[pid] = Math.max(1, cur.birds[pid] - lose(cur.birds[pid], r.winnerLossShare));
       outcome = { type: 'held', pigeons };
@@ -572,6 +581,14 @@ function outpostSheet() {
   if (o.owner === p.id && !o.kind) {
     actions += `<p class="note">Choose what it becomes. This is locked until another team captures it.</p><div class="row"><button class="big" data-act="kind-mine">${RES_NAME[o.res] || 'Grain'} mine<small>${rateText(mineRatePerHour(fromNest.metres, o.res) * rich())}/hour for you here</small></button><button class="big" data-act="kind-defence">Defence post<small>Stronger defenders, protects nests within a mile</small></button></div>`;
   }
+  if (o.owner === p.id && o.kind) {
+    actions += '<h3>Upgrades</h3><p class="note">Upgrades are lost if another team captures this outpost.</p>';
+    for (const [k, u] of Object.entries(OUTPOST_UPGRADES)) {
+      actions += o.upgrades?.[k]
+        ? `<div class="bld"><span class="lv">✓</span><span class="txt"><b>${u.name}</b><small>${u.does} Built.</small></span></div>`
+        : `<div class="bld"><span class="lv">+</span><span class="txt"><b>${u.name}</b><small>${u.does}</small></span><button data-act="oup-${k}" ${afford(p.res, u.cost) ? '' : 'disabled'}>Build<small>${costText(u.cost)}</small></button></div>`;
+    }
+  }
   if (o.kind === 'mine' && mineHere > 0) actions += `<p class="note">You earn about ${rateText(mineRatePerHour(fromNest.metres, o.res) * rich())} ${o.res} an hour here.</p>`;
   if (p.birdsHome > 0) {
     if (friendly) {
@@ -687,7 +704,7 @@ function birdsSheet() {
   const rank = { bad: 0, low: 1, ok: 2 };
   mineOps.sort((x, y) => rank[x.st.level] - rank[y.st.level] || x.st.total - y.st.total);
   const rows = mineOps.map(({ o, st }) => {
-    const kind = o.kind === 'mine' ? `${RES_NAME[o.res]} mine · ${rateText(mineRatePerHour(nearestNest(p, o).metres, o.res) * rich())}/h` : o.kind === 'defence' ? 'Defence post' : 'Not chosen yet';
+    const kind = (o.kind === 'mine' ? `${RES_NAME[o.res]} mine · ${rateText(mineRatePerHour(nearestNest(p, o).metres, o.res) * rich())}/h` : o.kind === 'defence' ? 'Defence post' : 'Not chosen yet') + (o.upgrades?.scarecrow ? ' · scarecrow' : '');
     const send = st.send > 0 ? Math.min(st.send, p.birdsHome) : Math.min(1, p.birdsHome);
     const btn = send > 0 ? `<button class="mini${st.send > 0 ? ' hot' : ''}" data-act="topup-${esc(o.id)}" data-n="${send}">Send ${send}</button>` : '';
     return `<li class="${st.level}"><span class="oi">${resIcon(o.res, 26)}</span><span class="ot"><button class="link" data-act="goto-${esc(o.id)}">${esc(o.name)}</button><small>${kind}</small><small class="st">${st.text}</small></span>
@@ -736,6 +753,8 @@ function settingsSheet() {
   <label class="toggle"><input type="checkbox" id="setFast" ${s.fast ? 'checked' : ''}><span><b>Fast time</b><small>Everything runs 60 times faster, for testing.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setRich" ${s.rich ? 'checked' : ''}><span><b>Rich mode</b><small>Mines pay 100 times as much, for testing.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setUnlimited" ${s.unlimited ? 'checked' : ''}><span><b>Unlimited resources</b><small>Build and upgrade for free, for testing.</small></span></label>
+  <label class="toggle pick"><span><b>Weather and time of day</b><small>Shows the real sky where you are. Pick another to preview it.</small></span>
+    <select id="setSky">${Object.entries(PREVIEWS).map(([k, v]) => `<option value="${k}" ${(s.sky || 'real') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
   <button class="ghost" data-act="recentre">Centre map on me</button>
   <button class="ghost danger" data-act="reset">Start over</button>`;
 }
@@ -744,6 +763,7 @@ function settingsSheet() {
 $('#sheetBody').addEventListener('change', (e) => {
   if (e.target.id === 'setWalk') { S.settings.testWalk = e.target.checked; saveSettings(); startGps(); renderHud(); }
   if (e.target.id === 'setFast') { S.settings.fast = e.target.checked; saveSettings(); renderHud(); }
+  if (e.target.id === 'setSky') { S.settings.sky = e.target.value; saveSettings(); sky.setPreview(S.settings.sky); return; }
   if (e.target.id === 'setUnlimited') { S.settings.unlimited = e.target.checked; saveSettings(); renderHud(); refreshSheet(); }
   if (e.target.id === 'setRich') { S.settings.rich = e.target.checked; saveSettings(); renderHud(); }
 });
@@ -762,6 +782,14 @@ $('#sheetBody').addEventListener('click', async (e) => {
     sendFlight('raid', { type: 'nest', owner: t.id, id: n.id }, { lat: n.lat, lng: n.lng }, s.count);
     log(`${s.count} birds flying to raid ${t.name}.`); closeSheet(); return;
   }
+  if (act.startsWith('oup-')) {
+    const k = act.slice(4), u = OUTPOST_UPGRADES[k];
+    if (!u || !afford(p.res, u.cost)) return;
+    let ok = false;
+    await S.store.txOutpost(s.id, (cur) => { ok = false; if (!cur || cur.owner !== p.id || cur.upgrades?.[k]) return undefined; ok = true; return { ...cur, upgrades: { ...(cur.upgrades || {}), [k]: 1 } }; });
+    if (ok) { spend(p.res, u.cost); gainXp(20); savePlayer(true); renderHud(); log(`You built a ${u.name.toLowerCase()} at ${outpostView(s.id).name}.`); }
+    return refreshSheet();
+  }
   if (act === 'kind-mine' || act === 'kind-defence') {
     await S.store.txOutpost(s.id, (cur) => (cur && cur.owner === p.id && !cur.kind ? { ...cur, kind: act === 'kind-mine' ? 'mine' : 'defence' } : undefined));
     return refreshSheet();
@@ -777,7 +805,7 @@ $('#sheetBody').addEventListener('click', async (e) => {
       const birds = { ...cur.birds };
       if (have - n > 0) { birds[p.id] = have - n; return { ...cur, birds }; }
       delete birds[p.id];
-      if (cur.owner === p.id && Object.values(birds).every((x) => !x)) return { ...cur, owner: null, team: null, kind: null, birds: {}, pigeons: 1, pigeonRaid: null };
+      if (cur.owner === p.id && Object.values(birds).every((x) => !x)) return { ...cur, owner: null, team: null, kind: null, birds: {}, pigeons: 1, pigeonRaid: null, upgrades: null };
       return { ...cur, birds };
     });
     if (n) { returnHome(n, { lat: o.lat, lng: o.lng }); log(`${n} birds leaving ${o.name}.`); savePlayer(true); }
@@ -798,7 +826,7 @@ $('#sheetBody').addEventListener('click', async (e) => {
   if (act === 'recentre') { followMe = true; if (S.pos) map.setView([S.pos.lat, S.pos.lng]); return closeSheet(); }
   if (act === 'reset') {
     if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Tap again to delete your progress'; return; }
-    for (const o of Object.values(S.outposts)) if (o.birds?.[p.id]) await S.store.txOutpost(o.id, (cur) => { if (!cur) return undefined; const b = { ...cur.birds }; delete b[p.id]; return cur.owner === p.id ? { ...cur, owner: null, team: null, kind: null, birds: {}, pigeons: 2, pigeonRaid: null } : { ...cur, birds: b }; });
+    for (const o of Object.values(S.outposts)) if (o.birds?.[p.id]) await S.store.txOutpost(o.id, (cur) => { if (!cur) return undefined; const b = { ...cur.birds }; delete b[p.id]; return cur.owner === p.id ? { ...cur, owner: null, team: null, kind: null, birds: {}, pigeons: 2, pigeonRaid: null, upgrades: null } : { ...cur, birds: b }; });
     await S.store.txPlayer(p.id, () => null);
     if (!S.store.shared) await S.store.reset();
     try { localStorage.removeItem('bt-me'); } catch { /* */ }
@@ -860,7 +888,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 25;
+const APP_VERSION = 26;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

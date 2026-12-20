@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=25';
+import { World3D, REF_ZOOM } from './models.js?v=26';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 const C = {
@@ -55,6 +55,8 @@ const STYLE = {
         'fill-extrusion-height': ['+', WALL_H, 1.6],
         'fill-extrusion-opacity': 1,
       } },
+    // Time of day and weather: a see-through colour over the map (set by sky.js).
+    { id: 'tint', type: 'background', paint: { 'background-color': '#000000', 'background-opacity': 0 } },
     { id: 'flights', type: 'line', source: 'flights', layout: { 'line-cap': 'round' },
       paint: { 'line-color': ['get', 'color'], 'line-width': 4, 'line-dasharray': [0.2, 2] } },
     { id: 'range-fill', type: 'fill', source: 'range', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.1 } },
@@ -215,7 +217,9 @@ export class GameMap {
     const onBuilding = (x, y) => blds.some(([x0, y0, x1, y1, poly]) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && inPoly(x, y, poly));
 
     // Roads, paths, railways and water, so nothing grows on them. Kept in a 25 m grid for quick lookups.
-    const lat0 = (bs + bn) / 2, KX = 111320 * Math.cos((lat0 * Math.PI) / 180), KY = 110540;
+    // Metres per degree, fixed for each 1-degree band of latitude (not taken from the view),
+    // so scenery stays in the same place when you zoom or pan.
+    const lat0 = Math.floor((bs + bn) / 2) + 0.5, KX = 111320 * Math.cos((lat0 * Math.PI) / 180), KY = 110540;
     const HALF = { motorway: 9, trunk: 8, primary: 7, secondary: 6, tertiary: 5, minor: 4, service: 3, track: 2.5, path: 1.8, rail: 3, transit: 3 };
     const CELL = 25, grid = new Map(), lines = [];
     const cellKey = (cx, cy) => cx + ',' + cy;
@@ -253,7 +257,7 @@ export class GameMap {
         let [x0, y0, x1, y1] = box(poly[0]);
         [x0, y0, x1, y1] = [Math.max(x0, bw), Math.max(y0, bs), Math.min(x1, be), Math.min(y1, bn)];
         if (x0 > x1 || y0 > y1) continue;
-        const dLat = STEP / 111320, dLng = STEP / (111320 * Math.cos((y0 * Math.PI) / 180));
+        const dLat = STEP / 111320, dLng = STEP / KX;
         for (let gy = Math.floor(y0 / dLat); gy <= y1 / dLat; gy++) for (let gx = Math.floor(x0 / dLng); gx <= x1 / dLng; gx++) {
           const k = gx + ',' + gy;
           if (seen.has(k)) continue;
