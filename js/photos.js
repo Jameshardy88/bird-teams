@@ -11,17 +11,21 @@ const WIDTH = 640;
 const memory = new Map();
 
 function readCache(id) {
-  try { return JSON.parse(localStorage.getItem('bt-photo-' + id)); } catch { return null; }
+  try { return JSON.parse(localStorage.getItem('bt-photo2-' + id)); } catch { return null; }
 }
 function writeCache(id, v) {
-  try { localStorage.setItem('bt-photo-' + id, JSON.stringify({ ...v, at: Date.now() })); } catch { /* full */ }
+  try { localStorage.setItem('bt-photo2-' + id, JSON.stringify({ ...v, at: Date.now() })); } catch { /* full */ }
 }
 
 async function api(base, params) {
   const url = base + '?' + new URLSearchParams({ format: 'json', origin: '*', ...params });
   const res = await fetch(url);
   if (!res.ok) throw new Error('photo service ' + res.status);
-  return res.json();
+  let j;
+  try { j = JSON.parse(await res.text()); } catch { throw new Error('photo service busy'); }
+  // "too busy" and other errors arrive as normal answers: treat them as failures, not as "no photo"
+  if (j.error) throw new Error(j.error.code || 'photo service error');
+  return j;
 }
 
 function plain(html) {
@@ -97,7 +101,7 @@ export async function photoFor(place) {
     try { found = await t(); } catch { failed = true; }
     if (found) break;
   }
-  if (!found && failed) return null; // network trouble: try again next time, don't cache "no photo"
+  if (!found && failed) throw new Error('unreachable'); // try again next time, don't remember "no photo"
   memory.set(place.id, found);
   writeCache(place.id, found || { none: true });
   return found;

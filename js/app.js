@@ -3,10 +3,10 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes,
   mineRatePerHour, rateText, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=7';
-import { makeStore } from './store.js?v=7';
-import { placesAround } from './places.js?v=7';
-import { photoFor } from './photos.js?v=7';
+} from './rules.js?v=8';
+import { makeStore } from './store.js?v=8';
+import { placesAround } from './places.js?v=8';
+import { photoFor } from './photos.js?v=8';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -443,11 +443,11 @@ function refreshSheet(fromTick = false) {
 }
 const photos = {}; // id -> undefined (not asked), 'loading', null (none) or a photo
 function loadPhoto(id) {
-  if (photos[id] !== undefined) return;
+  if (photos[id] !== undefined && photos[id] !== 'failed') return;
   const place = S.places[id] || outpostView(id);
   if (!place || id.startsWith('grid-')) { photos[id] = null; return; }
   photos[id] = 'loading';
-  photoFor(place).then((ph) => { photos[id] = ph; }, () => { photos[id] = null; }).finally(() => {
+  photoFor(place).then((ph) => { photos[id] = ph; }, () => { photos[id] = 'failed'; }).finally(() => {
     if (S.sheet?.kind === 'outpost' && S.sheet.id === id) refreshSheet();
   });
 }
@@ -468,7 +468,8 @@ function photoBlock(o) {
     : o.res === 'wood'
     ? '<path d="M160 150 L160 105" stroke="#7a4a22" stroke-width="14" stroke-linecap="round"/><circle cx="140" cy="80" r="32" fill="#4caf50"/><circle cx="182" cy="78" r="34" fill="#43a047"/><circle cx="160" cy="55" r="30" fill="#66bb6a"/>'
     : '<g stroke="#e3b23c" stroke-width="6" stroke-linecap="round" fill="none"><path d="M160 150 L160 50"/><path d="M160 70 L142 58 M160 70 L178 58 M160 92 L142 80 M160 92 L178 80 M160 114 L142 102 M160 114 L178 102"/></g>';
-  return `<div class="photo drawn" style="--c:${color}"><svg viewBox="0 0 320 160" aria-hidden="true"><ellipse cx="160" cy="160" rx="200" ry="40" fill="#8fd88a"/>${art}</svg></div>`;
+  const why = ph === 'failed' ? '<span class="why">The photo library didn\'t answer. Close and reopen to try again.</span>' : '';
+  return `<div class="photo drawn" style="--c:${color}"><svg viewBox="0 0 320 160" aria-hidden="true"><ellipse cx="160" cy="160" rx="200" ry="40" fill="#8fd88a"/>${art}</svg>${why}</div>`;
 }
 const openNest = () => openSheet('nest');
 const openEnemyNest = (owner, nestId) => openSheet('enemyNest', { owner, nestId });
