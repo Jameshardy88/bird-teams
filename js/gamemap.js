@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=22';
+import { World3D, REF_ZOOM } from './models.js?v=23';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 const C = {
@@ -8,6 +8,8 @@ const C = {
   building: '#fbf1dc', buildingTop: '#f3dfb8', rail: '#b9a27a',
 };
 
+// Closer in than this, buildings are drawn by the game itself, with sloping roofs.
+const HOUSE_ZOOM = 15;
 const WALL_H = ['max', 4, ['*', 0.55, ['min', ['coalesce', ['get', 'render_height'], 6], 24]]];
 
 const STYLE = {
@@ -38,14 +40,14 @@ const STYLE = {
       paint: { 'line-color': C.path, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1, 18, 5], 'line-dasharray': [2, 1.5] } },
     { id: 'rail', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', ['rail', 'transit']]],
       paint: { 'line-color': C.rail, 'line-width': 2, 'line-dasharray': [3, 2] } },
-    { id: 'buildings', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 14,
+    { id: 'buildings', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 14, maxzoom: HOUSE_ZOOM,
       paint: {
         'fill-extrusion-pattern': 'wall',
         'fill-extrusion-height': WALL_H,
         'fill-extrusion-base': 0,
         'fill-extrusion-opacity': 1,
       } },
-    { id: 'roofs', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 14,
+    { id: 'roofs', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 14, maxzoom: HOUSE_ZOOM,
       paint: {
         'fill-extrusion-color': ['match', ['%', ['floor', ['/', ['to-number', ['id'], 0], 10]], 6],
           0, '#c0684c', 1, '#6f7f91', 2, '#9a6a45', 3, '#7f8f5a', 4, '#b5835a', '#5f6b78'],
@@ -62,15 +64,6 @@ const STYLE = {
 const EMPTY = { type: 'FeatureCollection', features: [] };
 STYLE.sources.flights = { type: 'geojson', data: EMPTY };
 STYLE.sources.range = { type: 'geojson', data: EMPTY };
-// Map buildings come in merged blocks. When a block touches one of our models the whole block is hidden,
-// and its other buildings are drawn again from here.
-STYLE.sources.bldExtra = { type: 'geojson', data: EMPTY };
-{
-  const i = STYLE.layers.findIndex((l) => l.id === 'roofs');
-  const copy = (l) => { const c = { ...l, id: l.id + '2', source: 'bldExtra' }; delete c['source-layer']; return c; };
-  STYLE.layers.splice(i + 1, 0, copy(STYLE.layers[i - 1]), copy(STYLE.layers[i]));
-}
-
 function circle(lat, lng, metres, steps = 48) {
   const coords = [];
   for (let i = 0; i <= steps; i++) {
@@ -137,8 +130,8 @@ export class GameMap {
     // Trees and bushes in parks, woods and gardens, placed again whenever the map settles somewhere new.
     let last = '';
     this.map.on('idle', () => {
-      const c = this.map.getCenter(), key = `${c.lng.toFixed(3)},${c.lat.toFixed(3)},${Math.round(this.map.getZoom())}`;
-      if (key !== last) { last = key; this.scatter(); } else this.hideBuildings();
+      const z = this.map.getZoom(), c = this.map.getCenter(), key = `${c.lng.toFixed(3)},${c.lat.toFixed(3)},${Math.round(z)},${z >= HOUSE_ZOOM}`;
+      if (key !== last) { last = key; this.scatter(); }
     });
     this.ready.then(() => this.map.addLayer(this.world.layer));
   }
@@ -150,63 +143,72 @@ export class GameMap {
     clearTimeout(this.clearT);
     this.clearT = setTimeout(() => this.ready.then(() => this.scatter()), 150);
   }
-  // Hide map buildings that touch a clearing. Blocks are merged shapes, so the touching block is hidden
-  // and its parts that don't touch a clearing are drawn again by the copy layers.
-  hideBuildings() {
-    const cl = this.clearings || [];
-    if (this.hiddenFor !== this.clearKey) {
-      this.hiddenFor = this.clearKey;
-      const byR = new Map();
-      for (const c of cl) { if (!byR.has(c.r)) byR.set(c.r, []); byR.get(c.r).push([c.lng, c.lat]); }
-      const tests = [...byR].map(([r, pts]) => ['>', ['distance', { type: 'MultiPoint', coordinates: pts }], r]);
-      const filter = tests.length ? ['all', ...tests] : null;
-      for (const l of ['buildings', 'roofs']) if (this.map.getLayer(l)) this.map.setFilter(l, filter);
-    }
-    const extra = [], seen = new Set();
-    if (cl.length) for (const f of this.map.querySourceFeatures('omt', { sourceLayer: 'building' })) {
-      const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
-      const near = polys.map((poly) => cl.some((c) => nearPoly(c, poly)));
-      if (!near.some(Boolean)) continue;
-      polys.forEach((poly, i) => {
-        if (near[i]) return;
-        const k = poly[0][0].join(',') + poly[0].length;
-        if (seen.has(k)) return; seen.add(k);
-        extra.push({ type: 'Feature', id: f.id, properties: f.properties, geometry: { type: 'Polygon', coordinates: poly } });
-      });
-    }
-    const key = [...seen].join('|');
-    if (key !== this.extraKey) { this.extraKey = key; this.map.getSource('bldExtra')?.setData({ type: 'FeatureCollection', features: extra }); }
-  }
   scatter() {
-    this.hideBuildings();
-    if (this.map.getZoom() < 14.5) { this.world.setFoliage([]); return; }
+    const z = this.map.getZoom();
+    if (z < 14.5) { this.world.setFoliage([]); this.world.setBuildings([]); return; }
     const cl = this.clearings || [];
-    const inClearing = (x, y) => cl.some((c) => metresBetween(c.lng, c.lat, x, y) < c.r + 4);
+    const inClearing = (x, y, pad = 4) => cl.some((c) => metresBetween(c.lng, c.lat, x, y) < c.r + pad);
     const bounds = this.map.getBounds();
-    const feats = ['park', 'landcover', 'landuse'].flatMap((l) => this.map.querySourceFeatures('omt', { sourceLayer: l }).map((f) => ({ f, l })));
     const [bw, bs, be, bn] = [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()];
-    // Buildings, so no tree grows through a roof.
-    const blds = [];
+    const inView = (x0, y0, x1, y1) => x1 >= bw && x0 <= be && y1 >= bs && y0 <= bn;
+    const polysOf = (f) => (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []);
+    const box = (ring) => { let [x0, y0, x1, y1] = [180, 90, -180, -90]; for (const [x, y] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return [x0, y0, x1, y1]; };
+
+    // Buildings: no tree grows through a roof, and up close we draw them ourselves (not where our models stand).
+    const blds = [], houses = [], seenB = new Set();
     for (const f of this.map.querySourceFeatures('omt', { sourceLayer: 'building' })) {
-      const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
-      for (const poly of polys) {
-        let [x0, y0, x1, y1] = [180, 90, -180, -90];
-        for (const [x, y] of poly[0]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      const rh = f.properties.render_height ?? 6;
+      for (const poly of polysOf(f)) {
+        const [x0, y0, x1, y1] = box(poly[0]);
         const pad = 0.00006; blds.push([x0 - pad, y0 - pad, x1 + pad, y1 + pad, poly]);
+        const k = poly[0][0].map((v) => v.toFixed(6)).join(',') + ':' + poly[0].length;
+        if (z < HOUSE_ZOOM || seenB.has(k) || !inView(x0, y0, x1, y1)) continue;
+        seenB.add(k);
+        if (cl.some((c) => nearPoly(c, poly))) continue;
+        houses.push({ ring: poly[0], h: Math.max(4, 0.55 * Math.min(rh, 24)), seed: Math.floor(hash2(Math.round(x0 * 1e5), Math.round(y0 * 1e5)) * 4096) });
+        if (houses.length > 3000) break;
       }
     }
+    this.world.setBuildings(houses);
     const onBuilding = (x, y) => blds.some(([x0, y0, x1, y1, poly]) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && inPoly(x, y, poly));
+
+    // Roads, paths, railways and water, so nothing grows on them. Kept in a 25 m grid for quick lookups.
+    const lat0 = (bs + bn) / 2, KX = 111320 * Math.cos((lat0 * Math.PI) / 180), KY = 110540;
+    const HALF = { motorway: 9, trunk: 8, primary: 7, secondary: 6, tertiary: 5, minor: 4, service: 3, track: 2.5, path: 1.8, rail: 3, transit: 3 };
+    const CELL = 25, grid = new Map(), lines = [];
+    const cellKey = (cx, cy) => cx + ',' + cy;
+    for (const f of this.map.querySourceFeatures('omt', { sourceLayer: 'transportation' })) {
+      const w = HALF[f.properties.class]; if (!w) continue;
+      const parts = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : [];
+      for (const ln of parts) for (let i = 1; i < ln.length; i++) {
+        const ax = ln[i - 1][0] * KX, ay = ln[i - 1][1] * KY, bx = ln[i][0] * KX, by = ln[i][1] * KY;
+        const seg = { ax, ay, bx, by, w, cls: f.properties.class };
+        lines.push(seg);
+        const pad = w + 3;
+        for (let cx = Math.floor((Math.min(ax, bx) - pad) / CELL); cx <= Math.floor((Math.max(ax, bx) + pad) / CELL); cx++)
+          for (let cy = Math.floor((Math.min(ay, by) - pad) / CELL); cy <= Math.floor((Math.max(ay, by) + pad) / CELL); cy++) {
+            const k = cellKey(cx, cy); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(seg);
+          }
+      }
+    }
+    const segDist = (px, py, s) => { const dx = s.bx - s.ax, dy = s.by - s.ay, L = dx * dx + dy * dy; const t = L ? Math.max(0, Math.min(1, ((px - s.ax) * dx + (py - s.ay) * dy) / L)) : 0; return Math.hypot(px - s.ax - t * dx, py - s.ay - t * dy); };
+    const onRoad = (lng, lat, extra = 1.5) => { const px = lng * KX, py = lat * KY; return (grid.get(cellKey(Math.floor(px / CELL), Math.floor(py / CELL))) || []).some((s) => segDist(px, py, s) < s.w + extra); };
+    const water = [];
+    for (const f of this.map.querySourceFeatures('omt', { sourceLayer: 'water' })) for (const poly of polysOf(f)) water.push([...box(poly[0]), poly]);
+    const onWater = (x, y) => water.some(([x0, y0, x1, y1, poly]) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && inPoly(x, y, poly));
+    const blocked = (lng, lat, pad) => onRoad(lng, lat) || onBuilding(lng, lat) || onWater(lng, lat) || inClearing(lng, lat, pad);
+
+    // Trees, bushes, flowers and rocks in parks, woods and gardens.
     const STEP = 14; // metres between possible plant spots
     const seen = new Set(), out = [];
     const DENSITY = { wood: 0.55, forest: 0.55, park: 0.22, grass: 0.13, residential: 0.06, cemetery: 0.18, university: 0.08, school: 0.08 };
+    const feats = ['park', 'landcover', 'landuse'].flatMap((l) => this.map.querySourceFeatures('omt', { sourceLayer: l }).map((f) => ({ f, l })));
     for (const { f, l } of feats) {
       const cls = l === 'park' ? 'park' : f.properties.class;
       const dens = DENSITY[cls];
       if (!dens || !f.geometry) continue;
-      const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
-      for (const poly of polys) {
-        let [x0, y0, x1, y1] = [180, 90, -180, -90];
-        for (const [x, y] of poly[0]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      for (const poly of polysOf(f)) {
+        let [x0, y0, x1, y1] = box(poly[0]);
         [x0, y0, x1, y1] = [Math.max(x0, bw), Math.max(y0, bs), Math.min(x1, be), Math.min(y1, bn)];
         if (x0 > x1 || y0 > y1) continue;
         const dLat = STEP / 111320, dLng = STEP / (111320 * Math.cos((y0 * Math.PI) / 180));
@@ -214,14 +216,42 @@ export class GameMap {
           const k = gx + ',' + gy;
           if (seen.has(k)) continue;
           const h = hash2(gx, gy);
-          if (h > dens) continue;
+          const garden = cls === 'park' || cls === 'grass' || cls === 'residential' || cls === 'cemetery';
+          const flower = garden && hash2(gx * 17, gy * 3) < 0.07, rock = (cls === 'park' || cls === 'wood' || cls === 'forest') && hash2(gx * 23, gy * 29) < 0.025;
+          if (h > dens && !flower && !rock) continue;
           const lng = (gx + hash2(gy, gx * 3)) * dLng, lat = (gy + hash2(gx * 7, gy)) * dLat;
-          if (!inPoly(lng, lat, poly) || onBuilding(lng, lat) || inClearing(lng, lat)) continue;
+          if (!inPoly(lng, lat, poly) || blocked(lng, lat, 4)) continue;
           seen.add(k);
-          const big = cls === 'wood' || cls === 'forest' || cls === 'park' ? hash2(gx * 5, gy * 11) > 0.35 : hash2(gx, gy * 13) > 0.6;
-          out.push({ lat, lng, kind: big ? 'tree' : 'bush', r: hash2(gx * 13, gy * 5) });
-          if (out.length > 2500) break;
+          const r = hash2(gx * 13, gy * 5);
+          if (h <= dens) {
+            const big = cls === 'wood' || cls === 'forest' || cls === 'park' ? hash2(gx * 5, gy * 11) > 0.35 : hash2(gx, gy * 13) > 0.6;
+            // a big tree needs more room from a road than a bush
+            if (big && onRoad(lng, lat, 4)) out.push({ lat, lng, kind: 'bush', r });
+            else out.push({ lat, lng, kind: big ? 'tree' : 'bush', r });
+          } else out.push({ lat, lng, kind: flower ? 'flower' : 'rock', r });
+          if (out.length > 3000) break;
         }
+      }
+    }
+
+    // Street lamps along roads, every 32 m, alternating sides.
+    let lampN = 0;
+    const LAMPED = { primary: 1, secondary: 1, tertiary: 1, minor: 1 };
+    const seenL = new Set();
+    for (const s of lines) {
+      if (!LAMPED[s.cls] || lampN > 500) continue;
+      const L = Math.hypot(s.bx - s.ax, s.by - s.ay); if (L < 8) continue;
+      const ux = (s.bx - s.ax) / L, uy = (s.by - s.ay) / L;
+      for (let d = 16 - ((s.ax + s.ay) % 16 + 16) % 16; d < L; d += 32) {
+        const side = Math.floor((s.ax * 7 + d) / 32) % 2 ? 1 : -1, off = s.w + 1.2;
+        const px = s.ax + ux * d - uy * off * side, py = s.ay + uy * d + ux * off * side;
+        const lng = px / KX, lat = py / KY;
+        if (lng < bw || lng > be || lat < bs || lat > bn) continue;
+        const k = Math.round(px / 12) + ',' + Math.round(py / 12);
+        if (seenL.has(k)) continue;
+        // keep off other roads, buildings, water and our models
+        if (onBuilding(lng, lat) || onWater(lng, lat) || inClearing(lng, lat, 2) || (grid.get(cellKey(Math.floor(px / CELL), Math.floor(py / CELL))) || []).some((o) => o !== s && segDist(px, py, o) < o.w + 0.8)) continue;
+        seenL.add(k); out.push({ lat, lng, kind: 'lamp', r: 0 }); lampN++;
       }
     }
     this.world.setFoliage(out);

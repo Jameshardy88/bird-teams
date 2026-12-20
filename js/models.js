@@ -1,7 +1,8 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=22';
+import { EMBLEM } from './art.js?v=23';
+import { buildHouses } from './houses.js?v=23';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -510,6 +511,13 @@ const TREE = {
   crown: new THREE.IcosahedronGeometry(1, 1),
   pine: new THREE.ConeGeometry(1, 1, 7).translate(0, 0.5, 0),
 };
+const PROP = {
+  pole: new THREE.CylinderGeometry(0.12, 0.16, 5.6, 6).translate(0, 2.8, 0),
+  head: new THREE.CylinderGeometry(0.28, 0.42, 0.7, 6),
+  bloom: new THREE.IcosahedronGeometry(0.4, 0),
+  rock: new THREE.DodecahedronGeometry(1, 0),
+};
+const BLOOMS = ['#f9a8d4', '#fde047', '#ffffff', '#f87171', '#c4b5fd', '#fb923c'].map((c) => new THREE.Color(c));
 const LEAVES = ['#4f9a3f', '#5fae4a', '#6dbb55', '#3f8a3a', '#7cc35e'].map((c) => new THREE.Color(c));
 
 export class World3D {
@@ -551,10 +559,21 @@ export class World3D {
     };
   }
   // pts: [{lat, lng, kind: 'tree'|'bush', r: 0..1}]. Sizes are real-ish metres, a bit generous so they read well.
+  // Map buildings in the game's style. list: [{ ring: [[lng, lat]...], h, seed }]
+  setBuildings(list) {
+    for (const m of this.houses || []) { this.scene.remove(m); m.geometry.dispose(); }
+    this.houses = [];
+    if (!list.length) return;
+    const local = list.map((b) => ({ ...b, ring: b.ring.map(([lng, lat]) => this.local(lat, lng)) }));
+    this.houses = buildHouses(local);
+    for (const m of this.houses) this.scene.add(m);
+  }
   setFoliage(pts) {
     for (const m of this.foliage || []) { this.scene.remove(m); m.dispose?.(); }
     this.foliage = [];
+    this.sway = null;
     if (!pts.length) return;
+    this.setProps(pts);
     const trees = pts.filter((p) => p.kind === 'tree'), bushes = pts.filter((p) => p.kind === 'bush');
     const wood = new THREE.MeshLambertMaterial({ color: '#7a4f2b', flatShading: true });
     const leaf = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true });
@@ -575,6 +594,35 @@ export class World3D {
     });
     crowns.instanceColor.needsUpdate = true;
     this.sway = { crowns, sway };
+  }
+  // Small scenery that doesn't move: street lamps, flower patches and rocks.
+  setProps(pts) {
+    const lamps = pts.filter((p) => p.kind === 'lamp'), flowers = pts.filter((p) => p.kind === 'flower'), rocks = pts.filter((p) => p.kind === 'rock');
+    const mk = (geom, mat, n) => { const m = new THREE.InstancedMesh(geom, mat, Math.max(1, n)); m.count = n; m.frustumCulled = false; this.scene.add(m); this.foliage.push(m); return m; };
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), e = new THREE.Euler();
+    const poles = mk(PROP.pole, new THREE.MeshLambertMaterial({ color: '#3b4048' }), lamps.length);
+    const heads = mk(PROP.head, new THREE.MeshLambertMaterial({ color: '#fff3c4', emissive: '#ffd36b', emissiveIntensity: 0.55 }), lamps.length);
+    lamps.forEach((p, i) => {
+      const [x, z] = this.local(p.lat, p.lng);
+      M.compose(v.set(x, 0, z), q.identity(), sc.set(1, 1, 1)); poles.setMatrixAt(i, M);
+      M.compose(v.set(x, 5.6, z), q.identity(), sc.set(1, 1, 1)); heads.setMatrixAt(i, M);
+    });
+    const petals = mk(PROP.bloom, new THREE.MeshLambertMaterial({ color: '#ffffff' }), flowers.length * 5);
+    let n = 0;
+    flowers.forEach((p) => {
+      const [x, z] = this.local(p.lat, p.lng);
+      for (let k = 0; k < 5; k++) {
+        const a = k * 2.4 + p.r * 9, rr = 0.9 + ((k * 37 + p.r * 100) % 7) / 3.5;
+        M.compose(v.set(x + Math.cos(a) * rr, 0.35, z + Math.sin(a) * rr), q.identity(), sc.setScalar(0.9 + (k % 2) * 0.3));
+        petals.setMatrixAt(n, M); petals.setColorAt(n, BLOOMS[Math.floor(p.r * 31 + k) % BLOOMS.length]); n++;
+      }
+    });
+    if (petals.instanceColor) petals.instanceColor.needsUpdate = true;
+    const stones = mk(PROP.rock, new THREE.MeshLambertMaterial({ color: '#9aa3ad', flatShading: true }), rocks.length);
+    rocks.forEach((p, i) => {
+      const [x, z] = this.local(p.lat, p.lng), s = 0.8 + p.r * 1.4;
+      M.compose(v.set(x, s * 0.35, z), q.setFromEuler(e.set(p.r * 3, p.r * 7, p.r * 5)), sc.set(s * 1.3, s * 0.8, s)); stones.setMatrixAt(i, M);
+    });
   }
   swayFoliage(t) {
     const s = this.sway; if (!s) return;
