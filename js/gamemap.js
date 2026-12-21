@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=64';
+import { World3D, REF_ZOOM } from './models.js?v=65';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A warm, cosy storybook palette: sandy paths, sage grass, golden fields and soft teal water.
@@ -188,6 +188,23 @@ export class GameMap {
       // sharp enough; very sharp phone screens cost a lot to draw. After a graphics crash, a bit less sharp still.
       pixelRatio: Math.min(devicePixelRatio || 1, (() => { try { return localStorage.getItem('bt-lowgfx') ? 1.5 : 2; } catch { return 2; } })()),
     });
+    // The map library keeps a list of jobs for each frame. If one job fails, or the list is started while
+    // it's already being worked through, the library never marks it finished and the map stops drawing for
+    // good ("Attempting to run(), but is already running"). Make it recover: skip a repeat start, and if
+    // a job fails, finish the list, report the error once, and carry on with the next frame.
+    {
+      const q = this.map._renderTaskQueue;
+      if (q && typeof q.run === 'function') {
+        const run = q.run.bind(q);
+        q.run = (t) => {
+          if (q._currentlyRunning) return; // already working through it
+          try { run(t); } catch (e) {
+            q._currentlyRunning = false; q._cleared = false;
+            if (!this.taskErr) { this.taskErr = true; console.error(e); this.onError?.('map job: ' + (e?.message || e)); }
+          }
+        };
+      }
+    }
     // Labels (bird counts, feathers, forage) move when the map is actually drawn, not before, so they can never
     // run ahead of the scenery or swing round on their own when drawing is slow.
     this.mks = new Set();

@@ -3,20 +3,20 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=64';
-import { makeStore } from './store.js?v=64';
-import { placesAround } from './places.js?v=64';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=64';
-import { photoFor } from './photos.js?v=64';
-import { GameMap } from './gamemap.js?v=64';
-import { Overview, OV_RADIUS } from './overview.js?v=64';
-import { NestScene, stageOf } from './nestscene.js?v=64';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=64';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=64';
+} from './rules.js?v=65';
+import { makeStore } from './store.js?v=65';
+import { placesAround } from './places.js?v=65';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=65';
+import { photoFor } from './photos.js?v=65';
+import { GameMap } from './gamemap.js?v=65';
+import { Overview, OV_RADIUS } from './overview.js?v=65';
+import { NestScene, stageOf } from './nestscene.js?v=65';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=65';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=65';
 import {
   STRUCTS, BUILDABLE, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=64';
+} from './structures.js?v=65';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -1601,6 +1601,7 @@ const showErr = (msg) => { msg = String(msg || '').slice(0, 140); if (!msg || se
 window.addEventListener('error', (e) => showErr(e.message));
 window.addEventListener('unhandledrejection', (e) => showErr(e.reason?.message || e.reason));
 map.world.onError = showErr;
+map.onError = showErr;
 // Phones can drop the map's graphics when memory runs low: the scenery freezes while labels keep moving.
 // Save and reload if it doesn't come back by itself.
 {
@@ -1666,7 +1667,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 64;
+const APP_VERSION = 65;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
