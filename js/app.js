@@ -3,23 +3,23 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=83';
-import { makeStore, cellOf } from './store.js?v=83';
-import { placesAround } from './places.js?v=83';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=83';
-import { photoFor } from './photos.js?v=83';
-import { GameMap } from './gamemap.js?v=83';
-import { Overview, OV_RADIUS } from './overview.js?v=83';
-import { NestScene, stageOf } from './nestscene.js?v=83';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=83';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=83';
+} from './rules.js?v=84';
+import { makeStore, cellOf } from './store.js?v=84';
+import { placesAround } from './places.js?v=84';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=84';
+import { photoFor } from './photos.js?v=84';
+import { GameMap } from './gamemap.js?v=84';
+import { Overview, OV_RADIUS } from './overview.js?v=84';
+import { NestScene, stageOf } from './nestscene.js?v=84';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=84';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=84';
 import {
   STRUCTS, BUILDABLE, AREA, areaClash, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
-  birdsAt, today, allStructures, reachSources, inReach, WAY, wayLastUsed, wayFadesIn, wayOut, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=83';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=83';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=83';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=83';
+  birdsAt, today, allStructures, reachSources, inReach, WAY, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
+} from './structures.js?v=84';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=84';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=84';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=84';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -582,7 +582,7 @@ const nestLinked = (p, a, b) => routeVia(p, structList(), a, b, now()) != null;
 function useWaystations(stops) {
   for (const x of stops) if (x.kind === 'waystation') {
     const st = S.structs[x.id]; if (!st || now() - wayLastUsed(st) < HOUR / speed()) continue;
-    S.store.txStruct(x.id, (cur) => (cur ? { ...cur, used: now() } : undefined)).catch(() => {});
+    S.store.txStruct(x.id, (cur) => (cur ? { ...cur, used: now(), users: { ...(cur.users || {}), [me().id]: now() } } : undefined)).catch(() => {});
   }
 }
 function sendFlight(purpose, target, toPos, count, fromNest) {
@@ -1822,9 +1822,27 @@ function structSheet() {
     if (!friendly) body += `<p class="note">Beat its defenders to knock it down a stage and win gold. A seedling that loses is destroyed.</p>`;
     body += structBirds(p, st, here);
   }
-  if (st.owner === p.id && Object.keys(st.birds || {}).every((pid) => pid === p.id)) body += `<button class="ghost" data-act="st-remove">Take it down</button>`;
+  if (st.kind === 'waystation' && friendly) body += wayRemoval(p, st, here, t);
+  else if (st.owner === p.id && Object.keys(st.birds || {}).every((pid) => pid === p.id)) body += `<button class="ghost" data-act="st-remove">Take it down</button>`;
   return `<div class="head" style="--c:${color}"><h2>${esc(d.name)}</h2><p>${who}</p></div><div class="stats">${stats}</div>${body}`;
 }
+// Who can take a waystation down. It's a team asset: unused for a week, any teammate can clear it.
+// If it's in use, its builder can only start a 24 hour notice, and any teammate can keep it (and take it over).
+function wayRemoval(p, st, here, t) {
+  const back = costText(halfCost(STRUCTS.waystation.cost));
+  if (st.removeAt) {
+    return `<p class="note alarm-note">${esc(st.removedByName || 'Its builder')} is taking this down. It goes in ${timeLeft(st.removeAt - t)} unless a teammate keeps it.</p>`
+      + (st.removedBy === p.id ? `<button class="ghost" data-act="way-keep" ${afford(p.res, halfCost(STRUCTS.waystation.cost)) ? '' : 'disabled'}>Cancel the takedown (hand back ${back})</button>` : '<button class="go" data-act="way-keep">Keep it (you become its owner)</button>');
+  }
+  if (wayIdle(st, t, speed())) {
+    if (st.owner !== p.id && here > BUILD_NEAR) return `<p class="note">No birds have rested here for ${WAY.clearDays} days, so any teammate can take it down. Walk within ${BUILD_NEAR} m to do that (${metres(here)} away).</p>`;
+    return `<p class="note">No birds have rested here for ${WAY.clearDays} days, so ${st.owner === p.id ? 'you' : 'any teammate'} can take it down now and get ${back} back.</p><button class="ghost" data-act="st-remove">Take it down</button>`;
+  }
+  if (st.owner === p.id) return `<p class="note">Your team is using this, so taking it down gives teammates ${WAY.noticeHours} hours' notice, and any of them can keep it.</p><button class="ghost" data-act="way-notice">Start taking it down</button>`;
+  return '';
+}
+const halfCost = (c) => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, Math.floor(v * WAY.refund)]));
+function refundTo(p, c) { for (const [k, v] of Object.entries(c)) gain(p, k, v); }
 function seedSheet() {
   const p = me(), sp = S.sheet, here = S.pos ? distance(S.pos, sp) : Infinity, d = STRUCTS.tree;
   const helping = treesHelping(p).length;
@@ -2061,9 +2079,33 @@ async function onAct(e) {
     return refreshSheet();
   }
   if (act === 'st-unhelp') { p.trees = (p.trees || []).filter((id) => id !== s.id); savePlayer(true); return refreshSheet(); }
+  if (act === 'way-notice') {
+    if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = `Tap again: it goes in ${WAY.noticeHours} hours unless kept`; return; }
+    const st = S.structs[s.id]; if (!st || st.owner !== p.id) return;
+    const r = await S.store.txStruct(s.id, (cur) => (cur && cur.owner === p.id && !cur.removeAt ? { ...cur, removeAt: now() + (WAY.noticeHours * HOUR) / speed(), removedBy: p.id, removedByName: p.name } : undefined));
+    if (r.committed) {
+      for (const pid of Object.keys(st.users || {})) notify(pid, { text: `${p.name} is taking down a waystation your birds rest at. It goes in ${WAY.noticeHours} hours unless you keep it: tap it on the map (walk near if you can't see it) and choose Keep it.`, lat: st.lat, lng: st.lng });
+      log(`Your waystation goes in ${WAY.noticeHours} hours unless a teammate keeps it.`); refundTo(p, halfCost(STRUCTS.waystation.cost)); savePlayer(true); renderHud();
+    }
+    return refreshSheet();
+  }
+  if (act === 'way-keep') {
+    const st = S.structs[s.id]; if (!st) return;
+    const mine = st.removedBy === p.id;
+    if (mine) { if (!afford(p.res, halfCost(STRUCTS.waystation.cost))) return; spend(p.res, halfCost(STRUCTS.waystation.cost)); savePlayer(true); renderHud(); }
+    await S.store.txStruct(s.id, (cur) => (cur && cur.team === p.team && cur.removeAt ? { ...cur, removeAt: null, removedBy: null, removedByName: null, ...(mine ? {} : { owner: p.id, ownerName: p.name }) } : undefined));
+    if (!mine) notify(st.removedBy, { text: `${p.name} kept the waystation you were taking down, and now looks after it.` });
+    log(mine ? 'You stopped taking down your waystation.' : 'You kept the waystation. It\'s yours now.'); renderMarkers(); return refreshSheet();
+  }
   if (act === 'st-remove') {
     if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Tap again to take it down'; return; }
     const st = S.structs[s.id]; if (!st) return;
+    if (st.kind === 'waystation') {
+      if (st.team !== p.team || !wayIdle(st, now(), speed()) || (st.owner !== p.id && (!S.pos || distance(S.pos, st) > BUILD_NEAR))) return;
+      const r = await S.store.txStruct(s.id, (cur) => (cur && cur.team === p.team && wayIdle(cur, now(), speed()) ? null : undefined));
+      if (r.committed) { refundTo(p, halfCost(STRUCTS.waystation.cost)); if (st.owner !== p.id) notify(st.owner, { text: `${p.name} took down your waystation, as no birds had rested there for ${WAY.clearDays} days.` }); log('You took down an unused waystation.'); savePlayer(true); renderHud(); }
+      renderMarkers(); return closeSheet();
+    }
     const n = st.birds?.[p.id] || 0;
     await S.store.txStruct(s.id, (cur) => (cur && cur.owner === p.id ? null : undefined));
     if (n) returnHome(n, { lat: st.lat, lng: st.lng });
@@ -2318,7 +2360,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 83;
+const APP_VERSION = 84;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

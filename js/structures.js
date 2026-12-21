@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=83';
+import { distance, MILE } from './rules.js?v=84';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
@@ -11,7 +11,7 @@ export const STRUCTS = {
   },
   waystation: {
     name: 'Waystation', cost: { wood: 150, grain: 60, stone: 60 }, max: Infinity,
-    does: 'A resting stop for your whole team: your team\'s birds can reach anywhere within a mile of it, and rest there on long flights. Waystations chain outwards: one links up if its mile reaches your range. One per team within a mile. Fades if no birds rest there for a week. Other teams only see it up close, and beating it knocks it out for 48 hours.',
+    does: 'A resting stop for your whole team: your team\'s birds can reach anywhere within a mile of it, and rest there on long flights. Waystations chain outwards: one links up if its mile reaches your range. One per team within a mile. Fades if no birds rest there for two weeks; unused for a week, any teammate can take it down. Other teams only see it up close, and beating it knocks it out for 48 hours.',
   },
   table: {
     name: 'Bird table', cost: { wood: 60, grain: 40 }, max: Infinity,
@@ -78,13 +78,15 @@ export const today = () => new Date().toISOString().slice(0, 10);
 
 // Everyone's structures. Faded banners are left out.
 // Waystations: kept alive by use, knocked out (not destroyed) when beaten.
-export const WAY = { fadeDays: 7, outHours: 48, seeRange: 100, restMins: 1, repairCost: { wood: 40, stone: 20, diamonds: 1 } };
+export const WAY = { fadeDays: 14, clearDays: 7, noticeHours: 24, refund: 0.5, outHours: 48, seeRange: 100, restMins: 1, repairCost: { wood: 40, stone: 20, diamonds: 1 } };
 export const wayLastUsed = (s) => s.used || s.built || 0;
 export const wayFadesIn = (s, t, speed = 1) => wayLastUsed(s) + (WAY.fadeDays * 86400e3) / speed - t;
 export const wayOut = (s, t) => (s.disabledUntil || 0) > t;
+// Unused for a week: any teammate (or its builder) can take it down straight away.
+export const wayIdle = (s, t, speed = 1) => t - wayLastUsed(s) >= (WAY.clearDays * 86400e3) / speed;
 
 export function allStructures(structs, t, speed = 1) {
-  return Object.values(structs || {}).filter((s) => s && !(s.kind === 'banner' && bannerLife(s, t) <= 0) && !(s.kind === 'table' && tableLeft(s, t) <= 0) && !(s.kind === 'waystation' && wayFadesIn(s, t, speed) <= 0));
+  return Object.values(structs || {}).filter((s) => s && !(s.kind === 'banner' && bannerLife(s, t) <= 0) && !(s.kind === 'table' && tableLeft(s, t) <= 0) && !(s.kind === 'waystation' && (wayFadesIn(s, t, speed) <= 0 || (s.removeAt && s.removeAt <= t))));
 }
 
 // Can your birds reach a spot? Within 2 miles of a nest, or a mile of one of your team's great trees, or a mile of
