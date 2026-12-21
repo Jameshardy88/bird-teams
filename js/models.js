@@ -1,8 +1,8 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=44';
-import { buildHouses, setHouseNight } from './houses.js?v=44';
+import { EMBLEM } from './art.js?v=45';
+import { buildHouses, setHouseNight } from './houses.js?v=45';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -81,7 +81,8 @@ function flagMaterial(team, color) {
       float hang = 1.0 - uv.y;                       // 0 at the bar it hangs from, 1 at the tail
       float seed = modelMatrix[3].x * 0.37 + modelMatrix[3].z * 0.23;
       float wave = sin(uWind * 2.6 + uv.y * 5.5 + seed) + 0.5 * sin(uWind * 4.1 + uv.x * 4.0 + uv.y * 3.0 + seed);
-      transformed.z += wave * 0.07 * hang * uWindAmp;
+      // Ripple only outwards, away from the pole or wall behind it, so the flag never passes through it.
+      transformed.z += (0.55 + 0.45 * wave / 1.5) * 0.07 * hang * uWindAmp;
       transformed.x += sin(uWind * 1.7 + seed) * 0.05 * hang * hang * uWindAmp;`);
   };
   flagMats.set(key, m);
