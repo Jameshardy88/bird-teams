@@ -3,20 +3,20 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=65';
-import { makeStore } from './store.js?v=65';
-import { placesAround } from './places.js?v=65';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=65';
-import { photoFor } from './photos.js?v=65';
-import { GameMap } from './gamemap.js?v=65';
-import { Overview, OV_RADIUS } from './overview.js?v=65';
-import { NestScene, stageOf } from './nestscene.js?v=65';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=65';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=65';
+} from './rules.js?v=66';
+import { makeStore } from './store.js?v=66';
+import { placesAround } from './places.js?v=66';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=66';
+import { photoFor } from './photos.js?v=66';
+import { GameMap } from './gamemap.js?v=66';
+import { Overview, OV_RADIUS } from './overview.js?v=66';
+import { NestScene, stageOf } from './nestscene.js?v=66';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=66';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=66';
 import {
   STRUCTS, BUILDABLE, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=65';
+} from './structures.js?v=66';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -1590,6 +1590,15 @@ function townData() {
     range: reachSources(p, structList()),
   };
 }
+// Compass: turns with the camera so the red needle always points north. Tap it to face north.
+{
+  const dial = $('#compassDial'); let shown = null;
+  map.map.on('render', () => {
+    const b = Math.round(map.map.getBearing() * 2) / 2;
+    if (b !== shown) { shown = b; dial.style.transform = `rotate(${-b}deg)`; }
+  });
+  $('#compass').onclick = () => map.map.easeTo({ bearing: 0, duration: 500, ...(map.locked && map.lockAt ? { center: map.lockAt } : {}) });
+}
 $('#ovBtn').onclick = () => { if (me()) { closeSheet(); overview.open(townData()); } };
 $('#ovClose').onclick = () => overview.close();
 $('#closeSheet').onclick = closeSheet;
@@ -1667,7 +1676,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 65;
+const APP_VERSION = 66;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

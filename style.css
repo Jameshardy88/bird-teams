@@ -346,3 +346,9 @@ figure.photo { margin-top: -22px; }
 .ov-map .maplibregl-ctrl-bottom-right, .ov-map .maplibregl-ctrl-bottom-left { bottom: 0 !important; }
 /* Normal camera: the game handles every finger on the map itself, so the browser mustn't take over one-finger drags as scrolling */
 .cam-locked .maplibregl-canvas-container, .cam-locked .maplibregl-canvas { touch-action: none !important; }
+
+/* Compass under the settings cog: the needle points north as the camera turns. Tap to face north. */
+.compass { position: fixed; right: 16px; top: calc(env(safe-area-inset-top) + 72px); z-index: 500; width: 46px; height: 46px; border-radius: 50%;
+  border: 2px solid var(--amber); background: linear-gradient(var(--bark2), var(--bark)); display: grid; place-items: center; box-shadow: 0 3px 8px rgba(0,0,0,.3); padding: 0; }
+.compass svg { transition: none; will-change: transform; }
+body.in-nest .compass { display: none; }

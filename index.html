@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=65">
+<link rel="stylesheet" href="style.css?v=66">
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -24,6 +24,15 @@
   <div class="chips"><span id="gps" class="gps">Looking for you…</span><span id="mode" class="mode"></span><span id="wx" class="gps" hidden></span><button id="alertChip" class="alert-chip" hidden></button></div>
 </header>
 
+<button id="compass" class="compass" aria-label="Compass: tap to face north">
+  <svg id="compassDial" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+    <circle cx="17" cy="17" r="15" fill="#fbf1dc" stroke="#e0a43a" stroke-width="1.5"/>
+    <path d="M17 4.5 L20.2 17 L13.8 17 Z" fill="#d62828"/>
+    <path d="M17 29.5 L20.2 17 L13.8 17 Z" fill="#8a7a66"/>
+    <circle cx="17" cy="17" r="1.8" fill="#4a2f1b"/>
+    <text x="17" y="11.6" text-anchor="middle" font-size="6.5" font-weight="900" fill="#fff" font-family="Nunito, system-ui, sans-serif">N</text>
+  </svg>
+</button>
 <button id="ovBtn" class="ov-btn" aria-label="Town map">
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
 </button>
@@ -82,6 +91,6 @@
 </div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=65"></script>
+<script type="module" src="js/app.js?v=66"></script>
 </body>
 </html>
