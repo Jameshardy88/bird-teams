@@ -3,23 +3,23 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=79';
-import { makeStore, cellOf } from './store.js?v=79';
-import { placesAround } from './places.js?v=79';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=79';
-import { photoFor } from './photos.js?v=79';
-import { GameMap } from './gamemap.js?v=79';
-import { Overview, OV_RADIUS } from './overview.js?v=79';
-import { NestScene, stageOf } from './nestscene.js?v=79';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=79';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=79';
+} from './rules.js?v=80';
+import { makeStore, cellOf } from './store.js?v=80';
+import { placesAround } from './places.js?v=80';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=80';
+import { photoFor } from './photos.js?v=80';
+import { GameMap } from './gamemap.js?v=80';
+import { Overview, OV_RADIUS } from './overview.js?v=80';
+import { NestScene, stageOf } from './nestscene.js?v=80';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=80';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=80';
 import {
   STRUCTS, BUILDABLE, AREA, areaClash, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=79';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=79';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=79';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=79';
+} from './structures.js?v=80';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=80';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=80';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=80';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -555,7 +555,8 @@ function sendFlight(purpose, target, toPos, count, fromNest) {
   if (count < 1) return;
   const mins = flightMinutes(p, from, toPos);
   from.birds -= count;
-  count = intercept(p, from, toPos, count, target);
+  const tRec = target?.type === 'outpost' ? S.outposts[target.id] : target?.type === 'struct' ? S.structs[target.id] : null;
+  count = intercept(p, from, toPos, count, target, purpose === 'attack' && tRec?.owner ? tRec.team : null);
   if (count < 1) { savePlayer(true); renderHud(); return; }
   const fl = { id: uid(), purpose, target, from: { lat: from.lat, lng: from.lng }, fromId: from.id, str: nestStrength(from), toPos, count, depart: now(), arrive: now() + (mins * 60e3) / speed() };
   p.flights = [...(p.flights || []), fl];
@@ -588,10 +589,12 @@ function readMail(m) {
   savePlayer(); renderHud();
 }
 // Enemy watchtowers whose range the flight passes through send their birds out to stop it.
-function intercept(p, from, toPos, count, target) {
+function intercept(p, from, toPos, count, target, targetTeam) {
   for (const st of structList()) {
     if (count < 1) break;
     if (st.kind !== 'tower' || st.team === p.team || st.id === target?.id) continue;
+    // A tower whose own team's target is in its range joins that fight instead of catching birds on the way.
+    if (st.team === targetTeam && distance(st, toPos) <= TOWER.range(st.level || 1)) continue;
     const have = birdsAt(st);
     if (!have || distToPath(st, from, toPos) > TOWER.range(st.level || 1)) continue;
     const caught = Math.min(count, Math.ceil(have * TOWER.catchShare));
@@ -629,7 +632,7 @@ async function landFlight(f) {
   if (f.target?.type === 'struct') return landStruct(f);
   const id = f.target.id;
   const place = outpostView(id) || { id, name: f.target.name, lat: f.toPos.lat, lng: f.toPos.lng, res: f.target.res };
-  let outcome = null;
+  let outcome = null, helpers = [], fightR = null;
   await S.store.txOutpost(id, (cur) => {
     const o = cur || { id, name: place.name, lat: place.lat, lng: place.lng, res: place.res, owner: null, team: null, kind: null, birds: {}, pigeons: defaultPigeons(id) };
     o.birds = o.birds || {};
@@ -645,9 +648,11 @@ async function landFlight(f) {
     const defenders = o.owner ? Object.entries(o.birds) : [['pigeons', o.pigeons || 0]];
     const defCount = defenders.reduce((a, [, n]) => a + n, 0);
     const postBonus = outpostDefence(o) * (o.team ? treeFight(o.team, o) : 1);
-    const defence = defenders.reduce((a, [pid, n]) => a + n * (pid === 'pigeons' ? PIGEON.strength : birdStrength(S.players[pid]) * postBonus), 0) + (o.owner ? outpostCover(o) : 0);
+    helpers = o.owner ? towerHelpers(o.team, o, null) : [];
+    const defence = defenders.reduce((a, [pid, n]) => a + n * (pid === 'pigeons' ? PIGEON.strength : birdStrength(S.players[pid]) * postBonus), 0) + helpStrength(helpers);
     const attack = f.count * (f.str || birdStrength(p));
     const r = fight(attack, defence);
+    fightR = r;
     if (r.attackerWins) {
       const survivors = f.count - lose(f.count, r.winnerLossShare);
       const goneHome = defenders.filter(([pid]) => pid !== 'pigeons').map(([pid, n]) => [pid, n - lose(n, r.loserLossShare)]);
@@ -661,6 +666,10 @@ async function landFlight(f) {
     return o;
   });
   if (!outcome) return;
+  if (helpers.length && fightR) {
+    towerAfter(helpers, fightR.attackerWins ? fightR.loserLossShare : fightR.winnerLossShare, place.name, !fightR.attackerWins, p.name);
+    log(`${helpCount(helpers)} birds from ${TEAMS[helpers[0].st.team].name} watchtower${helpers.length > 1 ? 's' : ''} joined the defence of ${place.name}.`);
+  }
   if (outcome.type === 'stationed') { gainXp(5); badgePoints(place, BADGE_POINTS.station); }
   if (outcome.type === 'won' || outcome.type === 'lost') badgePoints(place, BADGE_POINTS.attack + (outcome.type === 'won' ? BADGE_POINTS.take : 0));
   if (outcome.type === 'lost') { stat('lost'); stat('birdsLost', outcome.lost || 0); }
@@ -686,7 +695,7 @@ async function landFlight(f) {
 // Birds arriving at a watchtower or great tree: friendly ones join it, enemy ones attack it.
 async function landStruct(f) {
   const p = me(), id = f.target.id;
-  let out = null;
+  let out = null, helpers = [], fightR = null;
   await S.store.txStruct(id, (cur) => {
     out = null;
     if (!cur) { out = { type: 'gone' }; return undefined; }
@@ -701,8 +710,10 @@ async function landStruct(f) {
     if (f.purpose !== 'attack') { out = { type: 'gone' }; return undefined; }
     const defenders = Object.entries(cur.birds).filter(([, n]) => n > 0);
     const k = cur.kind === 'tree' ? treeFight(cur.team, cur) : 1;
-    const defence = defenders.reduce((a, [pid, n]) => a + n * birdStrength(S.players[pid]) * k, 0) + structDefence(cur) + teamCover(cur.team, cur);
+    helpers = towerHelpers(cur.team, cur, cur.id);
+    const defence = defenders.reduce((a, [pid, n]) => a + n * birdStrength(S.players[pid]) * k, 0) + structDefence(cur) + teamCover(cur.team, cur) + helpStrength(helpers);
     const r = fight(f.count * (f.str || birdStrength(p)), defence);
+    fightR = r;
     if (r.attackerWins) {
       const survivors = f.count - lose(f.count, r.winnerLossShare);
       const goneHome = defenders.map(([pid, n]) => [pid, n - lose(n, r.loserLossShare)]);
@@ -718,6 +729,10 @@ async function landStruct(f) {
     return cur;
   });
   const name = f.target.name || 'the structure';
+  if (helpers.length && fightR) {
+    towerAfter(helpers, fightR.attackerWins ? fightR.loserLossShare : fightR.winnerLossShare, name, !fightR.attackerWins, p.name);
+    log(`${helpCount(helpers)} birds from ${TEAMS[helpers[0].st.team].name} watchtower${helpers.length > 1 ? 's' : ''} joined the defence of ${name}.`);
+  }
   if (!out || out.type === 'gone') { returnHome(f.count, f.toPos, f.fromId); log(`${name} has gone or changed, so your birds are flying home.`); return; }
   if (out.type === 'stationed') {
     if (out.n) { gainXp(5); log(`${out.n} bird${out.n > 1 ? 's' : ''} joined ${name}.`); }
@@ -742,6 +757,34 @@ async function landStruct(f) {
 }
 
 function outpostCover() { return 0; }
+
+// Watchtowers help their own team: when something of theirs within range is attacked, up to 40% of each tower's birds join the fight.
+function towerHelpers(team, pos, exceptId) {
+  if (!team) return [];
+  const out = [];
+  for (const st of structList()) {
+    if (st.kind !== 'tower' || st.team !== team || st.id === exceptId) continue;
+    const have = birdsAt(st);
+    if (!have || distance(st, pos) > TOWER.range(st.level || 1)) continue;
+    out.push({ st, n: Math.max(1, Math.ceil(have * TOWER.catchShare)) });
+  }
+  return out;
+}
+const helpStrength = (helpers) => helpers.reduce((a, h) => a + h.n * birdStrength(S.players[h.st.owner]), 0);
+const helpCount = (helpers) => helpers.reduce((a, h) => a + h.n, 0);
+// After the fight, the towers that helped lose their share of birds, and their owners hear how it went.
+function towerAfter(helpers, share, where, won, attacker) {
+  for (const h of helpers) {
+    const hurt = Math.min(h.n, lose(h.n, share));
+    if (hurt > 0) S.store.txStruct(h.st.id, (cur) => {
+      if (!cur) return undefined;
+      let left = hurt; const birds = { ...cur.birds };
+      for (const pid of Object.keys(birds)) { const k = Math.min(left, birds[pid]); birds[pid] -= k; left -= k; if (!birds[pid]) delete birds[pid]; }
+      return { ...cur, birds };
+    });
+    notify(h.st.owner, { text: `${h.n} birds from your watchtower helped defend ${where} against ${attacker}. ${won ? 'They held it' : 'It still fell'}${hurt ? `, losing ${hurt}` : ''}.` });
+  }
+}
 
 function lootText(loot) {
   return RESOURCES.filter((k) => loot[k] > 0).map((k) => `${loot[k]} ${k}`).join(', ') || 'nothing';
@@ -1380,7 +1423,8 @@ function outpostSheet() {
   const mineHere = o.birds?.[p.id] || 0;
   const held = o.owner ? `${esc(ownerP?.name || 'A player')} · ${TEAMS[o.team].name} team` : 'Held by pigeons';
   const kindText = o.owner ? `${RES_NAME[o.res] || 'Grain'} mine` : `Take it to make it your ${RES_NAME[o.res]?.toLowerCase() || 'grain'} mine`;
-  const stationed = o.owner ? Object.entries(o.birds).filter(([, n]) => n > 0).map(([pid, n]) => `${esc(S.players[pid]?.name || 'someone')} ${n}`).join(', ') : `${o.pigeons} pigeons`;
+  const towersHere = o.owner ? towerHelpers(o.team, o, null) : [];
+  const stationed = (o.owner ? Object.entries(o.birds).filter(([, n]) => n > 0).map(([pid, n]) => `${esc(S.players[pid]?.name || 'someone')} ${n}`).join(', ') : `${o.pigeons} pigeons`) + (towersHere.length ? `, +${helpCount(towersHere)} from ${TEAMS[o.team].name} watchtower${towersHere.length > 1 ? 's' : ''} if attacked` : '');
   let actions = '';
   if (o.pigeonRaid && o.pigeonRaid.at > now() - 5000 && mineHere > 0) actions += `<p class="note alarm-note">⚠ ${esc(outpostStatus(o, p).text)}</p>`;
   if (o.owner === p.id) {
@@ -1608,12 +1652,13 @@ function buildSheet() {
     else if (k === 'banner' && coverBanner) why = coverBanner.team === p.team ? 'Your team already holds this ground' : 'Enemy ground: knock down their banner first';
     else if (nearStruct < STRUCT_GAP) why = `Too close to another structure. Walk ${Math.ceil(STRUCT_GAP - nearStruct)} m away`;
     else if ((clash = areaClash(k, p.team, S.pos, structList()))) why = `${AREA[k].team ? 'Your team already has' : 'There\'s already'} a ${d.name.toLowerCase()} ${AREA[k].near} (${clash.ownerName ? clash.ownerName + '\'s, ' : ''}${metres(distance(clash, S.pos))} away)`;
-    else if (k !== 'table' && !canReach(p, S.pos)) why = 'Too far from your nests and waystations';
+    else if (k !== 'table' && k !== 'waystation' && !canReach(p, S.pos)) why = 'Too far from your nests and waystations';
     else if (d.birds && (src?.birds || 0) < d.birds) why = `Needs ${d.birds} birds at home`;
     else if (!afford(p.res, d.cost)) why = 'Not enough resources';
     return `<div class="bld build-row" data-k="${k}"><span class="ico" aria-hidden="true">${thumbs[k] ? `<img src="${thumbs[k]}" alt="">` : BUILD_ICON[k]}</span><span class="txt"><b>${d.name}</b><span class="have">${Number.isFinite(d.max) ? `${have} of ${d.max} built` : `${have} built`}</span></span>
       <p class="does">${d.does}</p>
       <p class="cost">Costs ${costText(d.cost)}${d.birds ? ` + ${d.birds} birds` : ''}</p>
+      ${k === 'waystation' && !why && !canReach(p, S.pos) ? `<p class="why">⚠ This spot is outside your flight range, so a waystation here won't link up and won't extend your range on its own. It starts working once your range reaches it (from a nest, a great tree or another waystation).</p>` : ''}
       ${why ? `<p class="why">${esc(why)}${clash ? ` <button class="link" data-act="stgo-${esc(clash.id)}">See it</button>` : ''}</p>` : `<button data-act="build-${k}">Build here</button>`}</div>`;
   }).join('');
   const list = mine.length ? `<ul class="olist">${mine.map((x) => `<li class="ok"><span class="ot"><button class="link" data-act="stgo-${esc(x.id)}">${esc(STRUCTS[x.kind].name)}</button><small>${x.kind === 'tree' ? STAGE_NAMES[x.stage || 1] : x.kind === 'tower' ? `Level ${x.level || 1} · ${birdsAt(x)} of ${towerCap(x)} birds` : x.kind === 'banner' ? `${Math.round(bannerLife(x, now()) * 100)}% strength` : x.kind === 'table' ? `${timeLeft(tableLeft(x, now()))} left` : ''}${S.pos ? ' · ' + metres(distance(x, S.pos)) + ' away' : ''}</small></span></li>`).join('')}</ul>` : '<p class="note">You haven\'t built anything yet.</p>';
@@ -1671,7 +1716,8 @@ function structSheet() {
   const d = STRUCTS[st.kind], color = TEAMS[st.team]?.color || '#333', t = now();
   const here = S.pos ? distance(S.pos, st) : Infinity, friendly = st.team === p.team;
   const who = st.owner === p.id ? 'Yours' : `${esc(st.ownerName || 'A player')} · ${TEAMS[st.team]?.name} team`;
-  const stationed = Object.entries(st.birds || {}).filter(([, n]) => n > 0).map(([pid, n]) => `${esc(S.players[pid]?.name || 'someone')} ${n}`).join(', ');
+  const towersNear = towerHelpers(st.team, st, st.id);
+  const stationed = Object.entries(st.birds || {}).filter(([, n]) => n > 0).map(([pid, n]) => `${esc(S.players[pid]?.name || 'someone')} ${n}`).join(', ') + (towersNear.length ? `${Object.keys(st.birds || {}).length ? ', ' : ''}+${helpCount(towersNear)} from ${TEAMS[st.team].name} watchtower${towersNear.length > 1 ? 's' : ''} if attacked` : '');
   let stats = `<div><b>${metres(here)}</b><small>from you</small></div>`, body = `<p class="note">${d.does}</p>`;
   if (st.kind === 'banner') {
     const life = bannerLife(st, t);
@@ -1867,6 +1913,10 @@ async function onAct(e) {
     const src = launchNest(p, S.pos);
     if (d.birds && src.birds < d.birds) return;
     if (areaClash(k, p.team, S.pos, structList())) return toast(`Too close to another ${d.name.toLowerCase()}.`);
+    if (k === 'waystation' && !canReach(p, S.pos)) {
+      const ok = await askChoice({ title: 'Outside your flight range', text: "A waystation here won't link to your range, so on its own it won't let your birds fly any further. It starts working once your range reaches it. Build it anyway?", buttons: [{ label: 'Build anyway', value: true, cls: 'go' }, { label: 'Cancel', value: false }] });
+      if (!ok) return;
+    }
     const id = uid(), rec = { id, kind: k, owner: p.id, ownerName: p.name, team: p.team, lat: S.pos.lat, lng: S.pos.lng, built: now(), refreshed: now(), level: 1, birds: d.birds ? { [p.id]: d.birds } : {} };
     const r = await S.store.txStruct(id, (cur) => (cur ? undefined : rec));
     if (!r.committed) return toast('Could not build here. Try again.');
@@ -2203,7 +2253,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 79;
+const APP_VERSION = 80;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
