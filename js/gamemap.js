@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=77';
+import { World3D, REF_ZOOM } from './models.js?v=78';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A warm, cosy storybook palette: sandy paths, sage grass, golden fields and soft teal water.
@@ -667,10 +667,23 @@ export class GameMap {
       for (const f of this.map.querySourceFeatures('omt', { sourceLayer: l })) {
         const c = f.properties.class, sc = f.properties.subclass;
         if (l === 'park' ? false : !(c === 'park' || sc === 'park' || sc === 'recreation_ground' || sc === 'village_green' || c === 'recreation_ground')) continue;
-        for (const poly of polys(f)) out.push(poly[0]);
+        for (const poly of polys(f)) { const r = poly[0]; r.name = f.properties.name || f.properties['name:en'] || ''; out.push(r); }
       }
     }
     return out;
+  }
+  // Lakes, ponds and rivers from the map, for keeping great trees out of the water.
+  waterShapes() {
+    const polys = [], lines = [];
+    for (const f of this.map.querySourceFeatures('omt', { sourceLayer: 'water' })) {
+      const g = f.geometry;
+      if (g.type === 'Polygon') polys.push(g.coordinates); else if (g.type === 'MultiPolygon') polys.push(...g.coordinates);
+    }
+    for (const f of this.map.querySourceFeatures('omt', { sourceLayer: 'waterway' })) {
+      const g = f.geometry;
+      if (g.type === 'LineString') lines.push(g.coordinates); else if (g.type === 'MultiLineString') lines.push(...g.coordinates);
+    }
+    return { polys, lines };
   }
   async setRange(lat, lng, metres, color) {
     await this.ready;

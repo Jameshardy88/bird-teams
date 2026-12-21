@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=77';
+import { distance, MILE } from './rules.js?v=78';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
@@ -156,31 +156,54 @@ function edgeDist(pt, ring) {
   for (let i = 0; i < ring.length - 1; i++) d = Math.min(d, distToPath(pt, { lng: ring[i][0], lat: ring[i][1] }, { lng: ring[i + 1][0], lat: ring[i + 1][1] }));
   return d;
 }
-// parks: [[outer ring of [lng, lat]], ...]. Returns the park you're standing in (if it can hold a tree) and open spots in it.
-export function treeSpots(parks, pos, trees) {
-  const park = parks.find((r) => inRing(pos.lng, pos.lat, r) && ringArea(r) >= TREE.minPark);
-  if (!park) return { park: null, spots: [] };
-  let [x0, y0, x1, y1] = [180, 90, -180, -90];
-  for (const [x, y] of park) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  // only look within 600 m of you (some parks are huge)
-  const near = 600 / 110540, nearX = 600 / (111320 * Math.cos((pos.lat * Math.PI) / 180));
-  x0 = Math.max(x0, pos.lng - nearX); x1 = Math.min(x1, pos.lng + nearX); y0 = Math.max(y0, pos.lat - near); y1 = Math.min(y1, pos.lat + near);
-  const step = 50, dLat = step / 110540, dLng = step / (111320 * Math.cos((pos.lat * Math.PI) / 180));
-  const cands = [];
-  for (let y = y0 + dLat / 2; y < y1; y += dLat) for (let x = x0 + dLng / 2; x < x1; x += dLng) {
-    const pt = { lat: y, lng: x };
-    if (!inRing(x, y, park) || edgeDist(pt, park) < TREE.edge) continue;
-    if (trees.some((t) => distance(t, pt) < TREE.spacing)) continue;
-    cands.push({ ...pt, d: distance(pt, pos) });
+// Water on the map: polygons [[outer, ...holes]] and river or stream lines [[lng, lat], ...].
+// A spot is wet if it is in a lake or pond (not on an island in one), or within a few metres of its bank or a stream.
+const WATER_BANK = 12;
+export function wetAt(pt, water) {
+  if (!water) return false;
+  const kx = 111320 * Math.cos((pt.lat * Math.PI) / 180), pad = WATER_BANK / kx, padY = WATER_BANK / 110540;
+  for (const poly of water.polys || []) {
+    const bb = poly.bb || (poly.bb = ringBox(poly[0]));
+    if (pt.lng < bb[0] - pad || pt.lng > bb[2] + pad || pt.lat < bb[1] - padY || pt.lat > bb[3] + padY) continue;
+    if (inRing(pt.lng, pt.lat, poly[0]) && !poly.slice(1).some((h) => inRing(pt.lng, pt.lat, h))) return true;
+    if (poly.some((r) => edgeDist(pt, r) < WATER_BANK)) return true;
   }
-  // nearest first, each at least 400 m from the ones already picked
+  for (const line of water.lines || []) {
+    const bb = line.bb || (line.bb = ringBox(line));
+    if (pt.lng < bb[0] - pad || pt.lng > bb[2] + pad || pt.lat < bb[1] - padY || pt.lat > bb[3] + padY) continue;
+    if (edgeDist(pt, line) < WATER_BANK) return true;
+  }
+  return false;
+}
+function ringBox(r) { let b = [180, 90, -180, -90]; for (const [x, y] of r) b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)]; return b; }
+
+// parks: [[outer ring of [lng, lat]], ...] (a ring may carry .name). Free spots in parks big enough, within
+// `radius` metres of you: nearest first, each 400 m from any tree and from each other, never in water.
+export function treeSpots(parks, pos, trees, water, radius = 600, max = 4) {
+  const kx = 111320 * Math.cos((pos.lat * Math.PI) / 180), near = radius / 110540, nearX = radius / kx;
+  const step = 50, dLat = step / 110540, dLng = step / kx;
+  const cands = [];
+  let inPark = null;
+  for (const park of parks) {
+    if (ringArea(park) < TREE.minPark) continue;
+    let [x0, y0, x1, y1] = ringBox(park);
+    if (x1 < pos.lng - nearX || x0 > pos.lng + nearX || y1 < pos.lat - near || y0 > pos.lat + near) continue;
+    if (!inPark && inRing(pos.lng, pos.lat, park)) inPark = park;
+    x0 = Math.max(x0, pos.lng - nearX); x1 = Math.min(x1, pos.lng + nearX); y0 = Math.max(y0, pos.lat - near); y1 = Math.min(y1, pos.lat + near);
+    for (let y = Math.ceil(y0 / dLat) * dLat; y < y1; y += dLat) for (let x = Math.ceil(x0 / dLng) * dLng; x < x1; x += dLng) {
+      const pt = { lat: y, lng: x }, d = distance(pt, pos);
+      if (d > radius || !inRing(x, y, park) || edgeDist(pt, park) < TREE.edge) continue;
+      if (trees.some((t) => distance(t, pt) < TREE.spacing) || wetAt(pt, water)) continue;
+      cands.push({ ...pt, d, park: park.name || '' });
+    }
+  }
   cands.sort((a, b) => a.d - b.d);
   const spots = [];
-  for (const c of cands) if (spots.length < 4 && spots.every((s) => distance(s, c) >= TREE.spacing)) spots.push({ lat: c.lat, lng: c.lng });
-  return { park, spots };
+  for (const c of cands) if (spots.length < max && spots.every((s) => distance(s, c) >= TREE.spacing)) spots.push({ lat: c.lat, lng: c.lng, park: c.park });
+  return { park: inPark, spots };
 }
-export const treeSpotOK = (parks, pt, trees) => {
+export const treeSpotOK = (parks, pt, trees, water) => {
   const park = parks.find((r) => inRing(pt.lng, pt.lat, r) && ringArea(r) >= TREE.minPark);
-  return !!park && edgeDist(pt, park) >= TREE.edge && trees.every((t) => distance(t, pt) >= TREE.spacing);
+  return !!park && edgeDist(pt, park) >= TREE.edge && trees.every((t) => distance(t, pt) >= TREE.spacing) && !wetAt(pt, water);
 };
 export { DAY, HOUR };

@@ -3,23 +3,23 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=77';
-import { makeStore } from './store.js?v=77';
-import { placesAround } from './places.js?v=77';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=77';
-import { photoFor } from './photos.js?v=77';
-import { GameMap } from './gamemap.js?v=77';
-import { Overview, OV_RADIUS } from './overview.js?v=77';
-import { NestScene, stageOf } from './nestscene.js?v=77';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=77';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=77';
+} from './rules.js?v=78';
+import { makeStore } from './store.js?v=78';
+import { placesAround } from './places.js?v=78';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=78';
+import { photoFor } from './photos.js?v=78';
+import { GameMap } from './gamemap.js?v=78';
+import { Overview, OV_RADIUS } from './overview.js?v=78';
+import { NestScene, stageOf } from './nestscene.js?v=78';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=78';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=78';
 import {
   STRUCTS, BUILDABLE, AREA, areaClash, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=77';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=77';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=77';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=77';
+} from './structures.js?v=78';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=78';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=78';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=78';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -210,11 +210,19 @@ let seedsAt = null;
 function updateSeeds(pos, force = false) {
   if (!force && seedsAt && now() - seedsAt.t < 10000 && distance(seedsAt, pos) < 15) return;
   seedsAt = { lat: pos.lat, lng: pos.lng, t: now() };
-  let spots = [];
-  try { spots = treeSpots(map.parks(), pos, structList().filter((x) => x.kind === 'tree')).spots; } catch { /* map not ready */ }
+  let spots = [], wide = [];
+  try {
+    const parks = map.parks(), water = map.waterShapes(), trees = structList().filter((x) => x.kind === 'tree');
+    const r = treeSpots(parks, pos, trees, water);
+    spots = r.park ? r.spots : [];                                   // shown on their own while you're in a park
+    wide = treeSpots(parks, pos, trees, water, 2000, 8).spots;     // for "Find great tree spots"
+  } catch { /* map not ready */ }
+  S.treeSpotsNear = wide;
+  if (S.showSeeds) spots = [...spots, ...wide.filter((w) => !spots.some((x) => distance(x, w) < 5))];
   const sig = JSON.stringify(spots), had = JSON.stringify(S.seeds);
   S.seeds = spots;
   if (sig !== had) renderMarkers();
+  if (S.sheet?.kind === 'build' && sig !== had) refreshSheet();
 }
 
 // Where a pigeon raid flies in from: as far away as birds fly in the warning time, so they arrive
@@ -1612,8 +1620,28 @@ function buildSheet() {
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Build</h2><p>Builds go where you're standing, at least ${AWAY_FROM_NEST} m from your nests</p></div>
   ${bannerNote}${rows}
   <div class="bld build-row"><span class="ico" aria-hidden="true">${thumbs.tree ? `<img src="${thumbs.tree}" alt="">` : BUILD_ICON.tree}</span><span class="txt"><b>${STRUCTS.tree.name}</b><span class="have">Helping ${treesHelping(p).length} of ${TREE.helpMax}</span></span>
-    <p class="does">${STRUCTS.tree.does}</p><p class="why tip">Walk into a park: glowing seed spots show where one can grow.</p></div>
+    <p class="does">${STRUCTS.tree.does}</p><p class="why tip">Walk into a park and glowing seed spots show where one can grow, or find free spots below.</p></div>
+  ${treeSpotList()}
   <h3>Yours</h3>${list}`;
+}
+// "Find great tree spots": the nearest free ones within about a mile, with a way to show them all on the map.
+const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+function dirTo(a, b) {
+  const deg = (Math.atan2((b.lng - a.lng) * Math.cos((a.lat * Math.PI) / 180), b.lat - a.lat) * 180) / Math.PI;
+  return COMPASS[Math.round(((deg + 360) % 360) / 45) % 8];
+}
+// A tree spot's label: the park's own name if the map has one, else the nearest named place.
+function spotName(sp) {
+  if (sp.park) return sp.park;
+  let best = null, bd = 400;
+  for (const pl of Object.values(S.places || {})) { if (!pl?.name || pl.look === 'wild') continue; const d = distance(pl, sp); if (d < bd) { bd = d; best = pl; } }
+  return best ? `Near ${best.name}` : 'Park';
+}
+function treeSpotList() {
+  const list = (S.treeSpotsNear || []).slice(0, 5);
+  const rows = list.length ? `<ul class="olist">${list.map((sp) => `<li class="ok"><span class="ot"><button class="link" data-act="seedgo-${sp.lat.toFixed(6)}_${sp.lng.toFixed(6)}">${esc(spotName(sp))}</button><small>${metres(distance(S.pos, sp))} ${dirTo(S.pos, sp)}</small></span></li>`).join('')}</ul>`
+    : '<p class="note">No free great tree spots within about a mile. Parks need to be big enough, and every tree needs 400 m to itself.</p>';
+  return `<h3>Free great tree spots</h3>${rows}${list.length ? `<button class="ghost" data-act="seeds-toggle">${S.showSeeds ? 'Hide them on the map' : 'Show them all on the map'}</button>` : ''}`;
 }
 // Send birds, attack or call birds home from a watchtower or great tree.
 function structBirds(p, st, here) {
@@ -1697,7 +1725,7 @@ function seedSheet() {
   const p = me(), sp = S.sheet, here = S.pos ? distance(S.pos, sp) : Infinity, d = STRUCTS.tree;
   const helping = treesHelping(p).length;
   const btn = helping >= TREE.helpMax ? `<button class="go" disabled>You're helping ${TREE.helpMax} great trees already</button>`
-    : here > BUILD_NEAR ? `<button class="go" disabled>Walk closer to plant (${metres(here)} away)</button>`
+    : here > BUILD_NEAR ? `<button class="go" disabled>Walk closer to plant (${metres(here)} ${dirTo(S.pos, sp)})</button>`
     : `<button class="go" data-act="plant" ${afford(p.res, d.cost) ? '' : 'disabled'}>Plant a great tree · ${costText(d.cost)}</button>`;
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Great tree spot</h2><p>A tree could grow here</p></div>
   <p class="note">${d.does} Only one tree can grow in any small area, so the first team to plant here claims it.</p>
@@ -1837,7 +1865,7 @@ async function onAct(e) {
   if (act === 'plant') {
     const d = STRUCTS.tree, sp = { lat: s.lat, lng: s.lng };
     if (!S.pos || distance(S.pos, sp) > BUILD_NEAR || !afford(p.res, d.cost)) return;
-    if (!treeSpotOK(map.parks(), sp, structList().filter((x) => x.kind === 'tree'))) return toast('Another tree has been planted too close. Look for another spot.');
+    if (!treeSpotOK(map.parks(), sp, structList().filter((x) => x.kind === 'tree'), map.waterShapes())) return toast('Another tree has been planted too close. Look for another spot.');
     const id = uid();
     if (treesHelping(p).length >= TREE.helpMax) return toast(`You're already helping ${TREE.helpMax} great trees.`);
     const r = await S.store.txStruct(id, (cur) => (cur ? undefined : { id, kind: 'tree', owner: p.id, ownerName: p.name, team: p.team, lat: sp.lat, lng: sp.lng, built: now(), stage: 1, visits: 0, tended: {}, birds: {} }));
@@ -1847,6 +1875,8 @@ async function onAct(e) {
     log(`You planted a great tree! Tend it each day, and get teammates to help it grow.`);
     return openSheet('struct', { id });
   }
+  if (act === 'seeds-toggle') { S.showSeeds = !S.showSeeds; if (S.pos) updateSeeds(S.pos, true); return refreshSheet(); }
+  if (act.startsWith('seedgo-')) { const [la, ln] = act.slice(7).split('_').map(Number); return openSheet('seed', { lat: la, lng: ln }); }
   if (act.startsWith('stgo-')) {
     const st = S.structs[act.slice(5)];
     if (st) { if (!map.locked) { followMe = false; map.setView([st.lat, st.lng]); } openSheet('struct', { id: st.id }); }
@@ -2148,7 +2178,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 77;
+const APP_VERSION = 78;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
