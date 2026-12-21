@@ -3,23 +3,23 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=88';
-import { makeStore, cellOf } from './store.js?v=88';
-import { placesAround } from './places.js?v=88';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=88';
-import { photoFor } from './photos.js?v=88';
-import { GameMap } from './gamemap.js?v=88';
-import { Overview, OV_RADIUS } from './overview.js?v=88';
-import { NestScene, stageOf } from './nestscene.js?v=88';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=88';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=88';
+} from './rules.js?v=89';
+import { makeStore, cellOf } from './store.js?v=89';
+import { placesAround } from './places.js?v=89';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=89';
+import { photoFor } from './photos.js?v=89';
+import { GameMap } from './gamemap.js?v=89';
+import { Overview, OV_RADIUS } from './overview.js?v=89';
+import { NestScene, stageOf } from './nestscene.js?v=89';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=89';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=89';
 import {
   STRUCTS, BUILDABLE, AREA, areaClash, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=88';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=88';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=88';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=88';
+} from './structures.js?v=89';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=89';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=89';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=89';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -587,10 +587,11 @@ function planFlight(p, from, toPos, depart = now()) {
   const flyMs = (travelMinutes(total) * (1 + BANNER.slow * slow) * 60e3) / speed(), rest = (WAY.restMins * 60e3) / speed();
   return timeLegs(stops, legs, total, flyMs, rest, depart);
 }
-// Time each leg. Every waystation rested at so far speeds up the legs after it (corridors are fast).
+// Time each leg. Every waystation rested at so far speeds up the legs after it, and shortens the rests after it
+// by the same amount (corridors are fast): 60 s, then 48 s, 40 s, 34 s, 30 s and so on.
 function timeLegs(stops, legs, total, flyMs, rest, depart) {
   let t = depart, ways = 0;
-  const out = stops.map((x, i) => { t += (flyMs * (legs[i] / total)) / (1 + wayBoost(ways)); const arr = t; t += rest; if (x.kind === 'waystation') ways++; return { lat: x.lat, lng: x.lng, kind: x.kind, id: x.id, arr, dep: t }; });
+  const out = stops.map((x, i) => { t += (flyMs * (legs[i] / total)) / (1 + wayBoost(ways)); const arr = t; t += rest / (1 + wayBoost(ways)); if (x.kind === 'waystation') ways++; return { lat: x.lat, lng: x.lng, kind: x.kind, id: x.id, arr, dep: t }; });
   t += (flyMs * (legs[legs.length - 1] / total)) / (1 + wayBoost(ways));
   return { stops: out, arrive: t, boost: wayBoost(ways) };
 }
@@ -2550,7 +2551,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 88;
+const APP_VERSION = 89;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
