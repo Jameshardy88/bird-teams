@@ -1,8 +1,8 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=61';
-import { buildHouses, setHouseNight } from './houses.js?v=61';
+import { EMBLEM } from './art.js?v=64';
+import { buildHouses, setHouseNight } from './houses.js?v=64';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -125,6 +125,7 @@ const prism = (() => {
 const g4 = { spire: new THREE.ConeGeometry(1, 1, 4).rotateY(Math.PI / 4), obelisk: new THREE.CylinderGeometry(0.62, 1, 1, 4).rotateY(Math.PI / 4),
   dome: new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2) };
 
+const EXTRA_LOOKS = ['postbox', 'phonebox', 'plaque', 'board', 'viewpoint', 'museum', 'manor', 'clock', 'well', 'cross', 'tree', 'mural', 'hall'];
 // Landmark outposts: churches, other places of worship, statues and monuments, each flying its team's banner.
 function landmarkModel({ look, team, color, res, kind }) {
   const o = new THREE.Group();
@@ -242,6 +243,154 @@ function landmarkModel({ look, team, color, res, kind }) {
       part(g.box, wood, [10, 1, 5], [8, 5, 13], o); for (const z of [9.5, 16.5]) part(g.box, wood, [10, 0.8, 2], [8, 3, z], o);
       part(g.cyl, wood, [2.8, 6, 2.8], [-6, 3, 13], o);
       tokenY = 48;
+    }
+    part(g.cyl, mat('#6b4423'), [1.1, 50, 1.1], [20, 25, 14], o);
+    part(g.box, mat('#6b4423'), [20, 2, 2], [20, 49, 14], o);
+    flag(o, team, color, 18, 25, [20, 35, 15.6]);
+  } else if (EXTRA_LOOKS.includes(look)) {
+    // Newer landmark types: post boxes, phone boxes, plaques, boards, viewpoints, museums, clocks, wells,
+    // crosses, notable trees, murals, halls and grand old buildings.
+    const ground = (c, r, y = 0.5) => { const d = part(g.disc, mat(c), [r, r, 1], [0, y, 0], o); d.rotation.x = -Math.PI / 2; return d; };
+    const wood = mat('#8a5a2b'), red = mat('#c8312a'), black = mat('#2b2b2b'), gold = mat('#e0a43a'), white = mat('#f3ecdf');
+    const brick = mat('#b5653f'), leaf = mat('#4f9a3a'), leaf2 = mat('#3f8530');
+    shadow(o, 30);
+    if (look === 'postbox') {
+      ground('#d9cdb6', 18);
+      part(g.cyl, black, [5.4, 2, 5.4], [0, 1, 0], o);
+      part(g.cyl, red, [4.8, 20, 4.8], [0, 12, 0], o);
+      part(g.ball, red, [5.2, 3.4, 5.2], [0, 22, 0], o);
+      part(g.cyl, red, [5.6, 1.2, 5.6], [0, 21.5, 0], o);
+      part(g.box, black, [5, 0.9, 1], [0, 18, 4.6], o);           // the slot
+      part(g.box, white, [3.4, 2.4, 0.4], [0, 13, 4.8], o);        // collection times
+      part(g.box, gold, [2.4, 2.4, 0.4], [0, 8.5, 4.8], o);        // the royal crest
+      tokenY = 40;
+    } else if (look === 'phonebox') {
+      ground('#d9cdb6', 18);
+      part(g.box, red, [11, 2, 11], [0, 1, 0], o);
+      part(g.box, red, [10, 25, 10], [0, 14.5, 0], o);
+      for (const r of [0, 1, 2, 3]) {
+        const side = new THREE.Group(); side.rotation.y = (r * Math.PI) / 2; o.add(side);
+        for (let row = 0; row < 3; row++) for (const x of [-2.2, 2.2]) part(g.box, mat('#cfe3ee'), [3.4, 4.6, 0.4], [x, 8 + row * 5.6, 5.05], side);
+        part(g.box, white, [7, 1.6, 0.4], [0, 25.2, 5.1], side); // TELEPHONE sign
+      }
+      part(g.box, red, [11.4, 1.6, 11.4], [0, 27.6, 0], o);
+      part(g.ball, red, [6.2, 2.6, 6.2], [0, 28.4, 0], o);
+      part(g.box, gold, [1.6, 1.6, 1.6], [0, 31.4, 0], o);
+      tokenY = 48;
+    } else if (look === 'plaque') {
+      ground('#d9cdb6', 20);
+      part(g.box, brick, [26, 20, 5], [0, 10, -4], o);
+      for (let y = 2; y < 20; y += 3) part(g.box, mat('#9c5434'), [26.2, 0.4, 5.2], [0, y, -4], o); // mortar lines
+      part(g.box, mat('#6b4423'), [6, 12, 0.6], [-7, 6, -1.4], o);                                   // a door
+      const disc = part(g.cyl, mat('#2563eb'), [5, 0.8, 5], [5, 12, -1.2], o); disc.rotation.x = Math.PI / 2;
+      const rim = part(g.cyl, white, [5.6, 0.5, 5.6], [5, 12, -1.5], o); rim.rotation.x = Math.PI / 2;
+      for (const y of [13.6, 12, 10.4]) part(g.box, white, [5, 0.5, 0.3], [5, y, -0.7], o);         // writing
+      tokenY = 40;
+    } else if (look === 'board') {
+      ground('#9fcf68', 18);
+      for (const x of [-8, 8]) part(g.box, wood, [1.6, 20, 1.6], [x, 10, 0], o);
+      part(g.box, wood, [19, 12, 1.4], [0, 13, 0], o);
+      part(g.box, mat('#8fcf5a'), [16, 9, 0.4], [0, 13, 0.8], o);                                    // a map
+      part(g.box, mat('#5fb4e0'), [5, 3, 0.5], [-4, 14, 1], o);
+      part(g.box, mat('#e8d6a8'), [12, 0.8, 0.5], [1, 11, 1], o).rotation.z = 0.3;
+      part(g.ball, red, [0.9, 0.9, 0.5], [3, 15, 1.1], o);                                           // you are here
+      part(prism, mat('#5a3d22'), [21, 4, 4], [0, 19.5, 0], o);
+      tokenY = 40;
+    } else if (look === 'viewpoint') {
+      ground('#9fcf68', 24);
+      part(g.cyl6, mat('#b9ad98'), [16, 4, 16], [0, 2, 0], o);
+      for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; part(g.box, wood, [1, 7, 1], [Math.cos(a) * 14, 7, Math.sin(a) * 14], o); }
+      part(new THREE.TorusGeometry(14, 0.5, 4, 20), wood, [1, 1, 1], [0, 10.5, 0], o).rotation.x = Math.PI / 2;
+      part(g.cyl, mat('#3b3b3b'), [0.8, 10, 0.8], [0, 9, 4], o);
+      const scope = part(g.cyl, mat('#4b6a8a'), [1.6, 8, 1.6], [0, 14.5, 4], o); scope.rotation.x = Math.PI / 2 - 0.25;
+      part(g.cyl, gold, [2, 1.2, 2], [0, 15.5, 8], o).rotation.x = Math.PI / 2 - 0.25;
+      tokenY = 44;
+    } else if (look === 'museum') {
+      shadow(o, 38);
+      for (let i = 0; i < 3; i++) part(g.box, dark, [40 - i * 2, 1.6, 12 - i * 3], [0, 0.8 + i * 1.6, 14 - i * 1.5], o);
+      part(g.box, stone, [38, 24, 26], [0, 14, -4], o);
+      for (let i = 0; i < 6; i++) part(g.cyl, white, [1.7, 20, 1.7], [-15 + i * 6, 15, 10.5], o);
+      part(g.box, white, [36, 3, 4], [0, 26.5, 10.5], o);
+      part(prism, mat('#e6dccb'), [38, 9, 6], [0, 28, 10.5], o);
+      part(g.box, mat('#c9bfae'), [38, 2, 26], [0, 27, -4], o);
+      part(g.cyl, stone, [8, 4, 8], [0, 30, -6], o);
+      part(g4.dome, mat('#7fb7a8'), [8, 8, 8], [0, 32, -6], o);
+      part(g.box, mat('#6b4423'), [6, 12, 1], [0, 10, 9.2], o);
+      tokenY = 64;
+    } else if (look === 'manor') {
+      shadow(o, 38);
+      part(g.box, mat('#d8c3a0'), [36, 26, 20], [0, 13, -4], o);
+      part(g.box, mat('#c9b08a'), [36.4, 2, 20.4], [0, 13, -4], o);
+      part(prism, slate, [38, 12, 22], [0, 26, -4], o);
+      for (const x of [-14, 14]) { part(g.box, brick, [4, 12, 4], [x, 34, -4], o); part(g.box, dark, [4.6, 1.4, 4.6], [x, 40.5, -4], o); }
+      for (const x of [-12, -4, 4, 12]) for (const y of [7, 19]) if (!(x === -4 && y === 7) && !(x === 4 && y === 7)) part(g.box, glass, [3.6, 5.6, 0.6], [x, y, 6.2], o);
+      part(g.box, white, [10, 2, 4], [0, 14, 7.5], o);
+      for (const x of [-4, 4]) part(g.cyl, white, [0.9, 12, 0.9], [x, 7, 8.5], o);
+      part(g.box, mat('#6b4423'), [5, 9, 1], [0, 4.5, 6.2], o);
+      tokenY = 62;
+    } else if (look === 'clock') {
+      ground('#d9cdb6', 20);
+      part(g.box, dark, [14, 4, 14], [0, 2, 0], o);
+      part(g.box, stone, [10, 40, 10], [0, 22, 0], o);
+      part(g.box, dark, [12, 2, 12], [0, 34, 0], o);
+      for (let r = 0; r < 4; r++) {
+        const side = new THREE.Group(); side.rotation.y = (r * Math.PI) / 2; o.add(side);
+        part(g.cyl, white, [3.8, 0.6, 3.8], [0, 37.5, 5.2], side).rotation.x = Math.PI / 2;
+        part(g.box, black, [0.5, 3, 0.4], [0, 38.6, 5.6], side);
+        const m = part(g.box, black, [0.5, 2.2, 0.4], [0.8, 37.2, 5.6], side); m.rotation.z = -1;
+        part(g.box, glass, [2.4, 5, 0.4], [0, 22, 5.1], side);
+      }
+      part(g.box, stone, [11, 4, 11], [0, 42, 0], o);
+      part(g4.spire, slate, [8.6, 12, 8.6], [0, 50, 0], o);
+      part(g.ball, gold, [1.4, 1.4, 1.4], [0, 56.6, 0], o);
+      tokenY = 72;
+    } else if (look === 'well') {
+      ground('#9fcf68', 20);
+      part(g.cyl, stone, [9, 8, 9], [0, 4, 0], o);
+      const w = part(g.disc, mat('#2a4f6e'), [7.4, 7.4, 1], [0, 8.1, 0], o); w.rotation.x = -Math.PI / 2;
+      for (const x of [-8, 8]) part(g.box, wood, [1.6, 18, 1.6], [x, 13, 0], o);
+      part(g.cyl, wood, [1, 16, 1], [0, 18, 0], o).rotation.z = Math.PI / 2;
+      part(prism, mat('#6b4423'), [20, 7, 14], [0, 22, 0], o);
+      part(g.box, black, [0.3, 6, 0.3], [0, 14.5, 0], o);
+      part(g.cyl, wood, [2, 3, 2], [0, 10.5, 0], o);
+      tokenY = 44;
+    } else if (look === 'cross') {
+      ground('#d9cdb6', 20);
+      for (let i = 0; i < 3; i++) part(g.cyl6, dark, [14 - i * 3.5, 2.4, 14 - i * 3.5], [0, 1.2 + i * 2.4, 0], o);
+      part(g.box, stone, [3.4, 34, 3.4], [0, 24, 0], o);
+      part(g.box, stone, [13, 3.4, 3.4], [0, 34, 0], o);
+      part(new THREE.TorusGeometry(4, 0.7, 4, 16), stone, [1, 1, 1], [0, 34, 0], o);
+      tokenY = 62;
+    } else if (look === 'tree') {
+      ground('#8fcf5a', 26);
+      part(g.cyl6, wood, [4.4, 24, 4.4], [0, 12, 0], o);
+      for (const [x, y, z, k] of [[0, 32, 0, 15], [-9, 27, 4, 9], [9, 28, -3, 10], [3, 38, -5, 9]]) part(g.ball, k > 12 ? leaf : leaf2, [k, k * 0.85, k], [x, y, z], o);
+      for (const a of [0.4, 2.4, 4.4]) { const r = part(g.cyl6, wood, [1.6, 10, 1.6], [Math.cos(a) * 4, 1, Math.sin(a) * 4], o); r.rotation.z = Math.PI / 2; r.rotation.y = -a; }
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; part(g.box, mat('#3b3b3b'), [0.6, 4, 0.6], [Math.cos(a) * 12, 2, Math.sin(a) * 12], o); }
+      part(new THREE.TorusGeometry(12, 0.35, 4, 24), mat('#3b3b3b'), [1, 1, 1], [0, 4, 0], o).rotation.x = Math.PI / 2;
+      tokenY = 64;
+    } else if (look === 'mural') {
+      ground('#d9cdb6', 22);
+      part(g.box, mat('#efe6d6'), [30, 20, 4], [0, 10, -4], o);
+      const paint = ['#e2452f', '#f5c400', '#3b82c4', '#4f9a3a', '#a855f7', '#f97316'];
+      for (let i = 0; i < 6; i++) part(g.box, mat(paint[i]), [5, 6 + (i % 3) * 3, 0.4], [-12.5 + i * 5, 6 + (i % 2) * 5, -1.8], o);
+      part(g.ball, mat('#fde047'), [3, 3, 0.4], [8, 15, -1.6], o);                                   // a sun
+      part(g.box, mat('#3b82c4'), [28, 2, 0.4], [0, 2, -1.7], o);                                    // a wave
+      for (const [x, c] of [[-8, '#e2452f'], [-4, '#3b82c4']]) { part(g.cyl, mat(c), [1.6, 2.6, 1.6], [x, 1.3, 4], o); }
+      part(g.box, wood, [1, 10, 1], [10, 5, 4], o).rotation.z = 0.25;                                // a ladder
+      tokenY = 40;
+    } else {
+      // community or village hall
+      shadow(o, 36);
+      part(g.box, brick, [36, 14, 18], [0, 7, -3], o);
+      part(prism, mat('#7a5232'), [38, 10, 20], [0, 14, -3], o);
+      part(g.box, white, [10, 4, 4], [0, 13, 7.5], o);                                               // porch roof
+      part(g.box, mat('#6b4423'), [5, 9, 1], [0, 4.5, 6.2], o);
+      for (const x of [-13, -7, 7, 13]) part(g.box, glass, [3.6, 6, 0.6], [x, 8, 6.2], o);
+      part(g.box, wood, [7, 5, 0.6], [-3, 3, 9.5], o).rotation.x = -0.2;                             // notice board
+      part(g.box, white, [5.6, 3.6, 0.3], [-3, 3, 9.9], o).rotation.x = -0.2;
+      part(g.box, dark, [3, 6, 3], [10, 21, -3], o);                                                 // chimney
+      tokenY = 46;
     }
     part(g.cyl, mat('#6b4423'), [1.1, 50, 1.1], [20, 25, 14], o);
     part(g.box, mat('#6b4423'), [20, 2, 2], [20, 49, 14], o);
@@ -702,7 +851,7 @@ export class World3D {
     const sun = new THREE.DirectionalLight(0xfff4e0, 1.9); sun.position.set(-0.7, 0.9, 0.6); this.scene.add(sun); this.sun = sun;
     // Soft shadows from buildings, trees and models, cast onto an invisible ground sheet that only shows shadow.
     this.shadows = true; this.light = 1; this.shadowDir = new THREE.Vector3(-0.85, 0.8, 0.6).normalize();
-    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.4; sun.shadow.radius = 3;
+    sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.4; sun.shadow.radius = 3;
     this.scene.add(sun.target);
     this.groundMat = new THREE.ShadowMaterial({ color: 0x4a3420, opacity: 0.36, depthWrite: false });
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.groundMat);

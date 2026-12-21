@@ -3,20 +3,20 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=61';
-import { makeStore } from './store.js?v=61';
-import { placesAround } from './places.js?v=61';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=61';
-import { photoFor } from './photos.js?v=61';
-import { GameMap } from './gamemap.js?v=61';
-import { Overview, OV_RADIUS } from './overview.js?v=61';
-import { NestScene, stageOf } from './nestscene.js?v=61';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=61';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=61';
+} from './rules.js?v=64';
+import { makeStore } from './store.js?v=64';
+import { placesAround } from './places.js?v=64';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=64';
+import { photoFor } from './photos.js?v=64';
+import { GameMap } from './gamemap.js?v=64';
+import { Overview, OV_RADIUS } from './overview.js?v=64';
+import { NestScene, stageOf } from './nestscene.js?v=64';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=64';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=64';
 import {
   STRUCTS, BUILDABLE, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=61';
+} from './structures.js?v=64';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -62,7 +62,7 @@ map.onSlow = () => {
 // The nest view follows the same daylight and weather as the map.
 let lastLight = null, nestScene = null;
 { const set = map.world.setLighting.bind(map.world); map.world.setLighting = (o) => { set(o); lastLight = o; nestScene?.setLighting(o); }; }
-if (new URLSearchParams(location.search).has('debug')) window.btMap = map;
+if (new URLSearchParams(location.search).has('debug')) { window.btMap = map; window.btState = S; }
 // Time of day and local weather, shown on the map and as a little chip at the top.
 const sky = new Sky(map, (w) => {
   const el = $('#wx'); if (!el) return;
@@ -101,7 +101,8 @@ function placeModel(key, kind, opts, ll) {
   m.setLatLng(ll);
 }
 // How much ground each model takes up, in metres: map buildings and trees there are hidden.
-const CLEAR_R = { banner: 9, statue: 11, monument: 10, church: 18, dome: 17, playground: 15, allotment: 14, park: 13, wild: 11, castle: 18, fountain: 13, library: 19, windmill: 12, war: 11, bench: 10, pond: 15, pub: 19 };
+const CLEAR_R = { banner: 9, statue: 11, monument: 10, church: 18, dome: 17, playground: 15, allotment: 14, park: 13, wild: 11, castle: 18, fountain: 13, library: 19, windmill: 12, war: 11, bench: 10, pond: 15, pub: 19,
+  postbox: 8, phonebox: 9, plaque: 13, board: 10, viewpoint: 13, museum: 20, manor: 19, clock: 11, well: 10, cross: 11, tree: 14, mural: 15, hall: 19 };
 function renderMarkers() {
   const seen = new Set(), clear = [];
   for (const id of allOutpostIds()) {
@@ -1605,15 +1606,22 @@ map.world.onError = showErr;
 {
   const cv = map.map.getCanvas(); let back = null;
   cv.addEventListener('webglcontextlost', () => {
-    toast('The map stopped drawing. Restarting it…');
+    toast('The map stopped drawing. Restarting it in a lighter mode…');
     savePlayer(true);
+    // the phone ran out of graphics memory: come back without shadows and a little less sharp
+    S.settings.shadows = false; saveSettings();
+    try { localStorage.setItem('bt-lowgfx', '1'); } catch { /* */ }
     clearTimeout(back); back = setTimeout(() => location.reload(), 2500);
   });
   let stalled = false;
   map.onStall = (msg) => {
     if (stalled) return; stalled = true;
-    toast('The map got stuck (' + String(msg).slice(0, 100) + '). Restarting it…');
     savePlayer(true);
+    // never restart over and over: if we already restarted in the last 3 minutes, just say what happened
+    const last = Number(sessionStorage.getItem('bt-restarted') || 0);
+    if (Date.now() - last < 180e3) { toast('The map got stuck (' + String(msg).slice(0, 100) + '). Try closing and reopening the game.'); return; }
+    sessionStorage.setItem('bt-restarted', String(Date.now()));
+    toast('The map got stuck (' + String(msg).slice(0, 100) + '). Restarting it…');
     setTimeout(() => location.reload(), 3500);
   };
   cv.addEventListener('webglcontextrestored', () => { clearTimeout(back); location.reload(); });
@@ -1658,7 +1666,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 61;
+const APP_VERSION = 64;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

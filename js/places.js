@@ -1,5 +1,5 @@
 // Outposts on the map: real places from OpenStreetMap, plus generated spots where real ones are thin.
-import { distance, hash, seeded } from './rules.js?v=61';
+import { distance, hash, seeded } from './rules.js?v=64';
 
 // The free map-data service has several public copies. If one is busy we try the next.
 const OVERPASS = [
@@ -12,10 +12,13 @@ let lastGood = 0; // start with the copy that answered last time
 const RADIUS = 2500;      // metres around the player to look
 const GRID = 0.0055;      // about 600 m grid cells for generated spots
 
-// Real places: parks are wood, churches and memorials are stone, the rest grain; about 1 in 30 is diamonds.
+// Real places: parks, trees and boards are wood; churches, memorials, crosses and old buildings are stone;
+// the rest grain. About 1 in 30 is diamonds.
 // Wild spots: stone is a little rarer than wood or grain, diamonds much rarer (see wildRes).
 function kindOf(tags, id) {
   if (hash('diamond' + id) % 30 === 0) return 'diamonds';
+  const x = extraLook(tags);
+  if (x) return { tree: 'wood', board: 'wood', viewpoint: 'wood', well: 'stone', cross: 'stone', clock: 'stone', plaque: 'stone', museum: 'stone', manor: 'stone' }[x] || 'grain';
   if (tags.leisure === 'park' || tags.leisure === 'garden' || tags.landuse === 'forest' || tags.natural === 'wood') return 'wood';
   if (tags.amenity === 'library' || tags.amenity === 'bench') return 'wood';
   if (tags.amenity === 'fountain') return 'stone';
@@ -23,8 +26,26 @@ function kindOf(tags, id) {
   if (tags.amenity === 'place_of_worship' || tags.historic) return 'stone';
   return 'grain';
 }
+// Newer landmark types (checked first, since some also carry older tags like historic=memorial).
+function extraLook(tags) {
+  if (tags.amenity === 'post_box') return 'postbox';
+  if (/^K\d/.test(tags.booth || '')) return 'phonebox';
+  if (tags.memorial === 'plaque' || tags.memorial === 'blue_plaque') return 'plaque';
+  if (tags.tourism === 'information') return 'board';
+  if (tags.tourism === 'viewpoint') return 'viewpoint';
+  if (tags.tourism === 'museum' || tags.tourism === 'gallery' || tags.tourism === 'attraction') return 'museum';
+  if (tags.amenity === 'clock' || tags['tower:type'] === 'clock') return 'clock';
+  if (tags.man_made === 'water_well' || tags.historic === 'well') return 'well';
+  if (tags.historic === 'wayside_cross' || tags.man_made === 'cross' || tags.historic === 'market_cross') return 'cross';
+  if (tags.natural === 'tree') return 'tree';
+  if (tags.artwork_type === 'mural' || tags.artwork_type === 'graffiti') return 'mural';
+  if (tags.amenity === 'community_centre') return 'hall';
+  if (tags.building && (tags.wikipedia || tags.wikidata) && !tags.amenity && !tags.leisure) return 'manor';
+  return null;
+}
 // What the outpost looks like on the map.
 function lookOf(tags) {
+  const x = extraLook(tags); if (x) return x;
   if (tags.amenity === 'fountain') return 'fountain';
   if (tags.amenity === 'library') return 'library';
   if (tags.man_made === 'windmill') return 'windmill';
@@ -40,8 +61,11 @@ function lookOf(tags) {
   if (tags.leisure === 'park' || tags.leisure === 'garden' || tags.landuse === 'forest' || tags.natural === 'wood') return 'park';
   return 'banner';
 }
+const EXTRA_LABEL = { postbox: 'Post box', phonebox: 'Phone box', plaque: 'Blue plaque', board: 'Information board', viewpoint: 'Viewpoint',
+  museum: 'Museum', manor: 'Old building', clock: 'Clock', well: 'Well', cross: 'Stone cross', tree: 'Notable tree', mural: 'Mural', hall: 'Community hall' };
 function labelOf(tags) {
   if (tags.name) return tags.name;
+  const x = extraLook(tags); if (x) return EXTRA_LABEL[x];
   if (tags.leisure === 'park') return 'Park';
   if (tags.leisure === 'playground') return 'Playground';
   if (tags.landuse === 'allotments') return 'Allotments';
@@ -59,7 +83,7 @@ function labelOf(tags) {
 }
 
 async function fetchReal(lat, lng) {
-  const key = `bt-osm7-${lat.toFixed(2)},${lng.toFixed(2)}`;
+  const key = `bt-osm8-${lat.toFixed(2)},${lng.toFixed(2)}`;
   try {
     const cached = JSON.parse(localStorage.getItem(key));
     if (cached && Date.now() - cached.at < 7 * 864e5) return cached.list;
@@ -76,7 +100,22 @@ async function fetchReal(lat, lng) {
     nwr["man_made"="windmill"]${a};
     nwr["natural"="water"]["water"="pond"]${a};
     node["amenity"="bench"]["memorial"]${a};
-  );out center 900;`;
+    node["amenity"="post_box"]${a};
+    node["booth"~"^K[0-9]"]${a};
+    node["memorial"~"^(plaque|blue_plaque)$"]${a};
+    node["tourism"="information"]["information"="board"]${a};
+    node["tourism"="viewpoint"]${a};
+    nwr["tourism"~"^(museum|gallery|attraction)$"]${a};
+    nwr["amenity"="clock"]${a};
+    nwr["tower:type"="clock"]${a};
+    nwr["man_made"="water_well"]${a};
+    node["historic"~"^(wayside_cross|market_cross|well)$"]${a};
+    node["man_made"="cross"]${a};
+    node["natural"="tree"]["name"]${a};
+    node["natural"="tree"]["denotation"~"natural_monument|landmark"]${a};
+    nwr["amenity"="community_centre"]${a};
+    wr["building"]["wikipedia"]${a};
+  );out center 2500;`;
   let json = null, why = '';
   for (let k = 0; k < OVERPASS.length && !json; k++) {
     const i = (lastGood + k) % OVERPASS.length;
@@ -89,7 +128,7 @@ async function fetchReal(lat, lng) {
   }
   if (!json) {
     // Every copy failed: use what we saved last time, even if it's old.
-    for (const k of [key, key.replace('bt-osm7-', 'bt-osm6-'), key.replace('bt-osm7-', 'bt-osm5-')]) {
+    for (const k of [key, key.replace('bt-osm8-', 'bt-osm7-'), key.replace('bt-osm8-', 'bt-osm6-')]) {
       try { const old = JSON.parse(localStorage.getItem(k)); if (old?.list?.length) return Object.assign(old.list, { stale: true }); } catch { /* ignore */ }
     }
     throw new Error(why || 'busy');
@@ -103,11 +142,14 @@ async function fetchReal(lat, lng) {
     if (tags.wikimedia_commons) photo.commons = tags.wikimedia_commons;
     if (tags.wikidata) photo.wikidata = tags.wikidata;
     if (tags.image) photo.image = tags.image;
+    if (tags.wikipedia) photo.wikipedia = tags.wikipedia;
     list.push({ id: `osm-${e.type[0]}${e.id}`, lat: p.lat, lng: p.lng, name: labelOf(tags), res: kindOf(tags, `${e.type}${e.id}`), look: lookOf(tags), photo });
   }
-  // keep spots at least 60 m apart so markers don't pile up; benches and ponds give way to everything else
-  const minor = (s) => (s.look === 'bench' ? 2 : s.look === 'pond' ? 1 : 0);
-  list.sort((x, y) => minor(x) - minor(y));
+  // Keep spots at least 60 m apart so models never overlap. Where two clash, the bigger landmark wins,
+  // then the one more likely to have a photo.
+  const RANK = { postbox: 4, bench: 3, plaque: 3, board: 3, pond: 2, phonebox: 2, well: 1, cross: 1, tree: 1, mural: 1, clock: 1, viewpoint: 1, hall: 1 };
+  const score = (s) => (RANK[s.look] || 0) * 2 - (s.photo.wikidata || s.photo.commons || s.photo.image || s.photo.wikipedia ? 1 : 0);
+  list.sort((x, y) => score(x) - score(y));
   const kept = [];
   for (const s of list) if (!kept.some((k) => distance(k, s) < 60)) kept.push(s);
   try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), list: kept })); } catch { /* ignore */ }

@@ -1,20 +1,21 @@
 // Free photos for outposts, from Wikimedia Commons (the photo library behind Wikipedia).
-// 1. a photo the OpenStreetMap place links to directly
-// 2. the photo on its Wikidata entry
-// 3. otherwise a Commons photo taken within a few metres of it
+// 1. a photo the OpenStreetMap place links to directly (a file, or the first photo in a linked category)
+// 2. the photo on its Wikidata entry (found from its Wikipedia article too), or its Commons category
+// 3. otherwise a Commons photo taken close by: within 50 m, then within 120 m, preferring ones whose
+//    title mentions the place's name
 
 const COMMONS = 'https://commons.wikimedia.org/w/api.php';
 const WIKIDATA = 'https://www.wikidata.org/w/api.php';
-const NEARBY_METRES = 50;
+const NEARBY_METRES = [50, 120];
 const WIDTH = 640;
 
 const memory = new Map();
 
 function readCache(id) {
-  try { return JSON.parse(localStorage.getItem('bt-photo3-' + id)); } catch { return null; }
+  try { return JSON.parse(localStorage.getItem('bt-photo4-' + id)); } catch { return null; }
 }
 function writeCache(id, v) {
-  try { localStorage.setItem('bt-photo3-' + id, JSON.stringify({ ...v, at: Date.now() })); } catch { /* full */ }
+  try { localStorage.setItem('bt-photo4-' + id, JSON.stringify({ ...v, at: Date.now() })); } catch { /* full */ }
 }
 
 // One request at a time, so we don't look like a flood to the photo library.
@@ -79,11 +80,33 @@ async function byFile(file) {
   return fromInfo(Object.values(j.query?.pages || {})[0], false);
 }
 
+// The first usable photo in a Commons category.
+async function byCategory(cat) {
+  const title = 'Category:' + cat.replace(/^Category:/i, '').trim();
+  const j = await api(COMMONS, { action: 'query', generator: 'categorymembers', gcmtitle: title, gcmtype: 'file', gcmlimit: '6', ...INFO });
+  for (const p of Object.values(j.query?.pages || {})) { const r = fromInfo(p, false); if (r) return r; }
+  return null;
+}
+
+// A Wikidata entry's photo (P18), or else a photo from its Commons category (P373).
+function fromClaims(claims) {
+  const file = claims?.P18?.[0]?.mainsnak?.datavalue?.value;
+  if (file) return byFile(file);
+  const cat = claims?.P373?.[0]?.mainsnak?.datavalue?.value;
+  return cat ? byCategory(cat) : null;
+}
 async function byWikidata(q) {
   if (!/^Q\d+$/.test(q)) return null;
-  const j = await api(WIKIDATA, { action: 'wbgetclaims', entity: q, property: 'P18' });
-  const file = j.claims?.P18?.[0]?.mainsnak?.datavalue?.value;
-  return file ? byFile(file) : null;
+  const j = await api(WIKIDATA, { action: 'wbgetentities', ids: q, props: 'claims' });
+  return fromClaims(j.entities?.[q]?.claims);
+}
+// A place tagged with a Wikipedia article ("en:Title"): find its Wikidata entry from the article.
+async function byWikipedia(v) {
+  const m = String(v || '').match(/^([a-z-]{2,12}):(.+)$/);
+  if (!m) return null;
+  const j = await api(WIKIDATA, { action: 'wbgetentities', sites: m[1] + 'wiki', titles: m[2], props: 'claims' });
+  const e = Object.values(j.entities || {}).find((x) => x.claims);
+  return e ? fromClaims(e.claims) : null;
 }
 
 function fileFromImageTag(v) {
@@ -91,12 +114,19 @@ function fileFromImageTag(v) {
   return m ? decodeURIComponent(m[1]).replace(/_/g, ' ') : null;
 }
 
-async function nearby(lat, lng) {
+// Words from the place's name worth matching against photo titles ("St Mary's Church" -> mary, church).
+const SKIP = new Set(['the', 'and', 'of', 'st', 'saint', 'road', 'street', 'lane', 'park', 'memorial', 'box', 'post']);
+const nameWords = (name) => String(name || '').toLowerCase().match(/[a-z]{3,}/g)?.filter((w) => !SKIP.has(w)) || [];
+
+async function nearby(lat, lng, name, metres) {
   const j = await api(COMMONS, {
-    action: 'query', generator: 'geosearch', ggscoord: `${lat}|${lng}`, ggsradius: String(NEARBY_METRES),
-    ggsnamespace: '6', ggslimit: '8', ...INFO,
+    action: 'query', generator: 'geosearch', ggscoord: `${lat}|${lng}`, ggsradius: String(metres),
+    ggsnamespace: '6', ggslimit: '12', ...INFO,
   });
-  const pages = Object.values(j.query?.pages || {}).sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+  const words = nameWords(name);
+  const hits = (p) => words.filter((w) => p.title.toLowerCase().includes(w)).length;
+  // closest first, but a photo that mentions the place by name beats a closer one that doesn't
+  const pages = Object.values(j.query?.pages || {}).sort((a, b) => hits(b) - hits(a) || (a.index ?? 0) - (b.index ?? 0));
   for (const p of pages) { const r = fromInfo(p, true); if (r) return r; }
   return null;
 }
@@ -115,9 +145,11 @@ export async function photoFor(place) {
   let found = null;
   const tries = [];
   if (tags.commons && /^File:/i.test(tags.commons)) tries.push(() => byFile(tags.commons));
+  if (tags.commons && /^Category:/i.test(tags.commons)) tries.push(() => byCategory(tags.commons));
   if (fileFromImageTag(tags.image)) tries.push(() => byFile(fileFromImageTag(tags.image)));
   if (tags.wikidata) tries.push(() => byWikidata(tags.wikidata));
-  tries.push(() => nearby(place.lat, place.lng));
+  else if (tags.wikipedia) tries.push(() => byWikipedia(tags.wikipedia));
+  for (const m of NEARBY_METRES) tries.push(() => nearby(place.lat, place.lng, place.name, m));
   let failed = null;
   for (const t of tries) {
     try { found = await t(); } catch (e) { failed = e.message; }

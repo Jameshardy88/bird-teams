@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=61';
+import { World3D, REF_ZOOM } from './models.js?v=64';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A warm, cosy storybook palette: sandy paths, sage grass, golden fields and soft teal water.
@@ -166,7 +166,7 @@ function pattern(name) {
   return g.getImageData(0, 0, size, size);
 }
 
-const LOCK_MIN_ZOOM = 16, LOCK_MAX_ZOOM = 18.5, LOCK_MIN_PITCH = 40, LOCK_MAX_PITCH = 76; // keeps the far-off map out of view, so less has to load
+const LOCK_MIN_ZOOM = 16, LOCK_MAX_ZOOM = 18.5, LOCK_MIN_PITCH = 40, LOCK_MAX_PITCH = 72; // keeps the far-off map out of view, so less has to load
 // Like other walk-around map games, zoom and tilt go together: zoomed out you look down on the map,
 // zoomed in the camera drops lower towards the horizon.
 // Most of the tilt comes in the last part of zooming in, so close up you see along the street to the sky.
@@ -185,7 +185,8 @@ export class GameMap {
     this.map = new maplibregl.Map({
       container: el, style: STYLE, center: [-0.09, 51.505], zoom: 16.5, pitch: 55, bearing: 0,
       maxPitch: 80, minZoom: 12, maxZoom: 18.5, attributionControl: { compact: true }, dragRotate: true, pitchWithRotate: true,
-      pixelRatio: Math.min(devicePixelRatio || 1, 2), // sharp enough; very sharp phone screens cost a lot to draw
+      // sharp enough; very sharp phone screens cost a lot to draw. After a graphics crash, a bit less sharp still.
+      pixelRatio: Math.min(devicePixelRatio || 1, (() => { try { return localStorage.getItem('bt-lowgfx') ? 1.5 : 2; } catch { return 2; } })()),
     });
     // Labels (bird counts, feathers, forage) move when the map is actually drawn, not before, so they can never
     // run ahead of the scenery or swing round on their own when drawing is slow.
@@ -324,7 +325,7 @@ export class GameMap {
   }
   scatter() {
     const z = this.map.getZoom();
-    if (z < 14.5) { this.world.setFoliage([]); this.world.setBuildings([]); this.world.setCritters([], []); return; }
+    if (z < 14.5) { this.world.setFoliage([]); this.world.setBuildings([]); this.world.setCritters([], []); this.houseCache = new Map(); this.houseKey = ''; return; }
     const cl = this.clearings || [];
     const inClearing = (x, y, pad = 4) => cl.some((c) => metresBetween(c.lng, c.lat, x, y) < c.r + pad);
     const bounds = this.map.getBounds();
@@ -334,21 +335,32 @@ export class GameMap {
     const box = (ring) => { let [x0, y0, x1, y1] = [180, 90, -180, -90]; for (const [x, y] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return [x0, y0, x1, y1]; };
 
     // Buildings: no tree grows through a roof, and up close we draw them ourselves (not where our models stand).
-    const blds = [], houses = [], seenB = new Set();
+    // Once a building has been seen it stays: zooming or the map reloading its pieces never makes
+    // buildings vanish and come back. Only ones well out of range (over 900 m away) are let go.
+    const blds = [], cache = (this.houseCache ||= new Map()), mid = this.map.getCenter();
+    let added = 0;
     for (const f of this.map.querySourceFeatures('omt', { sourceLayer: 'building' })) {
       const rh = f.properties.render_height ?? 6;
       for (const poly of polysOf(f)) {
         const [x0, y0, x1, y1] = box(poly[0]);
         const pad = 0.00006; blds.push([x0 - pad, y0 - pad, x1 + pad, y1 + pad, poly]);
+        if (z < HOUSE_ZOOM) continue;
         const k = poly[0][0].map((v) => v.toFixed(6)).join(',') + ':' + poly[0].length;
-        if (z < HOUSE_ZOOM || seenB.has(k) || !inView(x0, y0, x1, y1)) continue;
-        seenB.add(k);
-        if (cl.some((c) => nearPoly(c, poly))) continue;
-        houses.push({ ring: poly[0], h: Math.max(4, 0.55 * Math.min(rh, 24)), seed: Math.floor(hash2(Math.round(x0 * 1e5), Math.round(y0 * 1e5)) * 4096) });
-        if (houses.length > 3000) break;
+        if (cache.has(k) || metresBetween(mid.lng, mid.lat, x0, y0) > 600) continue;
+        cache.set(k, { ring: poly[0], x: x0, y: y0, h: Math.max(4, 0.55 * Math.min(rh, 24)), seed: Math.floor(hash2(Math.round(x0 * 1e5), Math.round(y0 * 1e5)) * 4096) });
+        added++;
       }
     }
-    this.world.setBuildings(houses);
+    let dropped = 0;
+    for (const [k, b] of cache) if (metresBetween(mid.lng, mid.lat, b.x, b.y) > 900) { cache.delete(k); dropped++; }
+    // rebuild only when something actually changed (new buildings, old ones let go, or our models moved)
+    const key = cache.size + ':' + (this.clearKey || '');
+    if (z >= HOUSE_ZOOM && (added || dropped || key !== this.houseKey)) {
+      this.houseKey = key;
+      let houses = [...cache.values()].filter((b) => !cl.some((c) => nearPoly(c, [b.ring])));
+      if (houses.length > 3000) houses = houses.map((b) => [metresBetween(mid.lng, mid.lat, b.x, b.y), b]).sort((a, b) => a[0] - b[0]).slice(0, 3000).map((x) => x[1]);
+      this.world.setBuildings(houses);
+    }
     const onBuilding = (x, y) => blds.some(([x0, y0, x1, y1, poly]) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && inPoly(x, y, poly));
 
     // Roads, paths, railways and water, so nothing grows on them. Kept in a 25 m grid for quick lookups.
@@ -516,12 +528,14 @@ export class GameMap {
       let lastDraw = performance.now(), lastMove = 0, fails = 0;
       m.on('render', () => { lastDraw = performance.now(); fails = 0; });
       m.on('move', () => { lastMove = performance.now(); });
+      let started = false; // only once the map has fully loaded and settled: while starting up it can't draw yet
+      m.once('idle', () => { started = true; lastDraw = performance.now(); });
       setInterval(() => {
         const now = performance.now();
-        if (document.hidden || lastMove <= lastDraw || now - lastDraw < 700) return; // moved, but nothing drawn for a while
+        if (!started || document.hidden || lastMove <= lastDraw || now - lastDraw < 1500) return; // moved, but nothing drawn for a while
         let err = null;
         try { m._frameRequest?.abort?.(); m._frameRequest = null; m.redraw(); } catch (e) { err = e; }
-        if (performance.now() - lastDraw > 50 && ++fails >= 3) this.onStall?.(err?.message || 'the map stopped drawing');
+        if (performance.now() - lastDraw > 50 && ++fails >= 5) this.onStall?.(err?.message || 'the map stopped drawing');
         else if (err) console.error(err);
       }, 1000);
     }
