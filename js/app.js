@@ -3,22 +3,22 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=68';
-import { makeStore } from './store.js?v=68';
-import { placesAround } from './places.js?v=68';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=68';
-import { photoFor } from './photos.js?v=68';
-import { GameMap } from './gamemap.js?v=68';
-import { Overview, OV_RADIUS } from './overview.js?v=68';
-import { NestScene, stageOf } from './nestscene.js?v=68';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=68';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=68';
+} from './rules.js?v=69';
+import { makeStore } from './store.js?v=69';
+import { placesAround } from './places.js?v=69';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=69';
+import { photoFor } from './photos.js?v=69';
+import { GameMap } from './gamemap.js?v=69';
+import { Overview, OV_RADIUS } from './overview.js?v=69';
+import { NestScene, stageOf } from './nestscene.js?v=69';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=69';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=69';
 import {
   STRUCTS, BUILDABLE, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=68';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=68';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=68';
+} from './structures.js?v=69';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=69';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=69';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -1352,6 +1352,22 @@ function incoming() {
   }
   return out.sort((x, y) => x.at - y.at);
 }
+// A small pop-up with a question and a few buttons. Resolves with the chosen button's value (null if dismissed).
+function askChoice({ title, text, buttons }) {
+  return new Promise((resolve) => {
+    const box = document.createElement('div');
+    box.className = 'ask';
+    box.innerHTML = `<div class="ask-card" role="alertdialog" aria-modal="true" aria-labelledby="askT"><h2 id="askT">${esc(title)}</h2><p>${esc(text)}</p>
+      <div class="ask-btns">${buttons.map((b, i) => `<button class="${b.cls || 'ghost'}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;
+    const done = (v) => { box.remove(); resolve(v); };
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-i]');
+      if (b) done(buttons[+b.dataset.i].value); else if (e.target === box) done(null);
+    });
+    document.body.appendChild(box);
+    box.querySelector('button')?.focus();
+  });
+}
 function timeLeft(ms) {
   const m = Math.max(0, Math.ceil(ms / 60000));
   return m < 1 ? 'any moment' : m < 60 ? `${m} min` : m < 2880 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${Math.floor(m / 1440)} days ${Math.floor((m % 1440) / 60)} h`;
@@ -1743,7 +1759,22 @@ async function onAct(e) {
   if (act === 'rless') { s.recall = Math.max(1, s.recall - 1); return refreshSheet(); }
   if (act === 'rmore') { s.recall = s.recall + 1; return refreshSheet(); }
   if (act === 'recall') {
-    let n = 0; const o = outpostView(s.id); const want = s.recall;
+    let n = 0; const o = outpostView(s.id); let want = s.recall;
+    // Calling every bird home from an outpost you hold alone hands it back to the pigeons: check first.
+    const mine = o.birds?.[p.id] || 0;
+    if (o.owner === p.id && want >= mine && stationedTotal(o) === mine) {
+      const pick = await askChoice({
+        title: 'Lose this outpost?',
+        text: `Calling all ${mine} of your birds home leaves ${o.name} empty, so it goes back to the pigeons${o.upgrades && Object.values(o.upgrades).some(Boolean) ? ' and its upgrades are lost' : ''}. Leave one bird behind to keep it?`,
+        buttons: [
+          ...(mine > 1 ? [{ label: `Leave 1 behind (call ${mine - 1} home)`, value: 'leave', cls: 'go' }] : []),
+          { label: 'Call them all home', value: 'all', cls: 'danger' },
+          { label: 'Cancel', value: null, cls: 'ghost' },
+        ],
+      });
+      if (!pick) return;
+      if (pick === 'leave') want = mine - 1;
+    }
     await S.store.txOutpost(s.id, (cur) => {
       if (!cur) return undefined;
       const have = cur.birds?.[p.id] || 0;
@@ -1949,7 +1980,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 68;
+const APP_VERSION = 69;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
