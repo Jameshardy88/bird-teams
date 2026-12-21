@@ -1,8 +1,8 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=67';
-import { buildHouses, setHouseNight } from './houses.js?v=67';
+import { EMBLEM } from './art.js?v=68';
+import { buildHouses, setHouseNight } from './houses.js?v=68';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -522,6 +522,18 @@ export function birdModel(team, color) {
     const bk = bit(pg.ball, S('#1f2937'), [0.9, 0.9, 2.6], [0, 1.6, 21.4], body); bk.rotation.x = 0.5;
     for (const x of [-1.2, 1.2]) bit(pg.neck, S('#f9a8d4'), [0.5, 16, 0.5], [x, -0.5, -15], body).rotation.x = Math.PI / 2;
     wing(24, 9, '#f9a8d4', '#1f2937', 0.8, 1); flap = 4; amp = 0.5;
+  } else if (team === 'pigeon') {
+    // A feral pigeon: grey body, a shiny green and purple neck, dark bars on the wings, red-orange eyes.
+    bit(pg.ball, S('#8b96a3'), [5, 4.6, 8], [0, 0, 0], body);
+    bit(pg.ball, S('#5f8a6a'), [3.6, 3.6, 3], [0, 1.6, 5.6], body);
+    bit(pg.ball, S('#7a5a8c'), [3.2, 2, 2.4], [0, 0.4, 6.4], body);
+    bit(pg.ball, S('#5f6b78'), 3, [0, 3, 8.4], body);
+    bit(pg.ball, S('#2b2f36'), [0.7, 0.7, 1.8], [0, 2.6, 11.6], body);
+    bit(pg.ball, S('#e9edf1'), [0.9, 0.5, 0.8], [0, 3.4, 10.8], body);
+    for (const x of [-1.6, 1.6]) bit(pg.ball, S('#e4572e'), 0.7, [x, 3.6, 10], body);
+    bit(pg.ball, S('#4b5563'), [3.6, 0.9, 5], [0, 0.3, -9.5], body);
+    wing(22, 9, '#a7b1bc', '#4b5563', 0.6, 0); flap = 8.5; amp = 0.6;
+    for (const side of [-1, 1]) bit(pg.ball, S('#3b424c'), [3.2, 1, 1.1], [side * 7, 1.3, -1], body);
   } else {
     bit(pg.ball, S('#7c4a26'), [5, 5, 6.2], [0, 0, 0], body);
     bit(pg.ball, S('#e2452f'), [4, 4.2, 3], [0, -0.6, 3.8], body);
@@ -536,7 +548,9 @@ export function birdModel(team, color) {
 
 function flockModel({ team, color, count }) {
   const o = new THREE.Group(), flock = [];
-  const n = Math.min(3, count || 1), spots = [[0, 0, 0], [-16, -4, -14], [16, 3, -12]];
+  // Pigeon raids show every pigeon (up to 6) in a loose, untidy bunch so you can see how many are coming.
+  const spots = team === 'pigeon' ? [[0, 0, 0], [-14, -3, -12], [14, 4, -10], [-6, 6, -24], [9, -5, -26], [-20, 2, -30]] : [[0, 0, 0], [-16, -4, -14], [16, 3, -12]];
+  const n = Math.min(spots.length, count || 1);
   for (let i = 0; i < n; i++) {
     const b = birdModel(team, color); b.group.position.set(...spots[i]); b.ph = i * 1.7; o.add(b.group); flock.push(b);
   }

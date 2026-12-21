@@ -3,22 +3,22 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=67';
-import { makeStore } from './store.js?v=67';
-import { placesAround } from './places.js?v=67';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=67';
-import { photoFor } from './photos.js?v=67';
-import { GameMap } from './gamemap.js?v=67';
-import { Overview, OV_RADIUS } from './overview.js?v=67';
-import { NestScene, stageOf } from './nestscene.js?v=67';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=67';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=67';
+} from './rules.js?v=68';
+import { makeStore } from './store.js?v=68';
+import { placesAround } from './places.js?v=68';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=68';
+import { photoFor } from './photos.js?v=68';
+import { GameMap } from './gamemap.js?v=68';
+import { Overview, OV_RADIUS } from './overview.js?v=68';
+import { NestScene, stageOf } from './nestscene.js?v=68';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=68';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=68';
 import {
   STRUCTS, BUILDABLE, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=67';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=67';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=67';
+} from './structures.js?v=68';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=68';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=68';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -208,12 +208,31 @@ function updateSeeds(pos, force = false) {
   if (sig !== had) renderMarkers();
 }
 
+// Where a pigeon raid flies in from: a fixed spot about 700 m away, in a direction set by the outpost.
+function pigeonFrom(o) {
+  const a = (hash(o.id + 'pigeons') % 360) * (Math.PI / 180), d = 700;
+  return { lat: o.lat + (Math.cos(a) * d) / 110540, lng: o.lng + (Math.sin(a) * d) / (111320 * Math.cos((o.lat * Math.PI) / 180)) };
+}
+// Pigeon raids on your outposts, as flights you can watch coming in.
+function pigeonFlights() {
+  const p = me(), t = now(), out = [];
+  if (!p) return out;
+  for (const rec of Object.values(S.outposts)) {
+    const r = rec.pigeonRaid;
+    if (!r || r.at < t || !(rec.owner === p.id || rec.birds?.[p.id] > 0)) continue;
+    const o = outpostView(rec.id) || rec;
+    const warn = ((PIGEON.warnMinutes + lookoutMinutes(p)) * 60e3) / speed();
+    out.push({ id: 'pg' + o.id + r.at, count: r.count, from: pigeonFrom(o), toPos: { lat: o.lat, lng: o.lng }, depart: r.start || r.at - warn, arrive: r.at, pigeon: true });
+  }
+  return out;
+}
 const flightMarkers = new Map();
 function renderFlights() {
   const p = me();
-  const flights = p?.flights || [];
+  const pg = pigeonFlights();
+  const flights = [...(p?.flights || []), ...pg];
   const color = p ? TEAMS[p.team].color : '#7a5232';
-  map.setFlights(flights.map((f) => ({ from: f.from, to: f.toPos, color })));
+  map.setFlights(flights.map((f) => ({ from: f.from, to: f.toPos, color: f.pigeon ? '#c0392b' : color })));
   const ids = new Set();
   for (const f of flights) {
     ids.add(f.id);
@@ -221,8 +240,12 @@ function renderFlights() {
     const ll = [f.from.lat + (f.toPos.lat - f.from.lat) * t, f.from.lng + (f.toPos.lng - f.from.lng) * t];
     let m = flightMarkers.get(f.id);
     if (!m) {
-      m = map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count" style="background:${color}">${f.count}</span>` });
-      m.model = map.world.add('birds', { team: p.team, color, count: f.count, size: 1.7 }, [f.from.lat, f.from.lng]);
+      m = f.pigeon
+        ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count pigeons">⚠ ${f.count} pigeons</span>` })
+        : map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count" style="background:${color}">${f.count}</span>` });
+      m.model = f.pigeon
+        ? map.world.add('birds', { team: 'pigeon', color: PIGEON_COLOR, count: f.count, size: 1.5 }, [f.from.lat, f.from.lng])
+        : map.world.add('birds', { team: p.team, color, count: f.count, size: 1.7 }, [f.from.lat, f.from.lng]);
       m.model.fly([f.from.lat, f.from.lng], [f.toPos.lat, f.toPos.lng], f.depart, f.arrive);
       flightMarkers.set(f.id, m);
     }
@@ -772,7 +795,7 @@ async function pigeonCheck(o, t) {
         const rnd = seeded(hash(o.id + start));
         const towerBirds = structList().filter((x) => x.kind === 'tower' && x.team === cur.team && distance(x, cur) <= TOWER.range(x.level || 1)).reduce((a, x) => a + birdsAt(x), 0);
         const pigeons = Math.max(1, PIGEON.attackMin + Math.floor(rnd() * (PIGEON.attackMax - PIGEON.attackMin + 1)) - Math.floor(towerBirds / 3));
-        cur.pigeonRaid = { count: pigeons, at: start + warn };
+        cur.pigeonRaid = { count: pigeons, at: start + warn, start };
         outcome = { type: 'warn', pigeons, at: start + warn };
         return cur;
       }
@@ -795,7 +818,11 @@ async function pigeonCheck(o, t) {
   if (outcome?.type === 'warn') {
     const m = Math.max(1, Math.round((outcome.at - now()) / 60000));
     log(`${outcome.pigeons} pigeons are heading for ${o.name}! They attack in about ${m} min. Send birds to help.`);
-    if (outcome.at > now()) toast(`${outcome.pigeons} pigeons heading for ${o.name}`);
+    if (outcome.at > now()) {
+      toast(`⚠ ${outcome.pigeons} pigeons are flying at ${o.name}! Tap the warning at the top to defend it.`);
+      try { navigator.vibrate?.([200, 100, 200]); } catch { /* not supported */ }
+    }
+    renderFlights(); renderMarkers();
   }
   if (outcome?.type === 'lost') { returnHome(outcome.back, { lat: o.lat, lng: o.lng }); log(`Pigeons took back ${o.name}! ${outcome.back} of your birds are flying home.`); savePlayer(true); }
   if (outcome?.type === 'held') { bump('defend'); badgePoints(o, BADGE_POINTS.defend); }
@@ -1795,7 +1822,13 @@ $('#tabs').onclick = (e) => {
   else openSheet(t);
 };
 $('#setBtn').onclick = () => openSheet('settings');
-$('#alertChip').onclick = () => openSheet('birds');
+// The warning chip opens whatever is about to be attacked, so you can send birds straight away.
+$('#alertChip').onclick = () => {
+  const a = incoming()[0];
+  if (!a) return openSheet('birds');
+  if (a.kind === 'struct') return openSheet('struct', { id: a.id });
+  openOutpost(a.id);
+};
 document.querySelectorAll('.tabs .ic').forEach((el) => { el.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON[el.dataset.ic]}</svg>`; });
 $('#centreBtn').onclick = () => { followMe = true; if (S.pos) map.panTo([S.pos.lat, S.pos.lng]); };
 $('#buildBtn').onclick = () => openSheet('build');
@@ -1916,7 +1949,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 67;
+const APP_VERSION = 68;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

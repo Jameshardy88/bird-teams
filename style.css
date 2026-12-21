@@ -400,3 +400,6 @@ body.in-nest .compass { display: none; }
 .exp-found { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; background: #fff7d6; border: 2px solid var(--amber); text-align: left; }
 .exp-found > span { font-size: 34px; }
 .exp-found small { display: block; color: var(--soft); font-weight: 700; }
+
+/* A pigeon raid on its way: a red label over the flock */
+.pin .count.pigeons { background: #c0392b; white-space: nowrap; box-shadow: 0 0 0 3px #fff, 0 2px 8px rgba(0,0,0,.35); animation: pulse 1.2s ease-in-out infinite; }
