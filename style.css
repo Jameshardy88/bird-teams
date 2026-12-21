@@ -352,3 +352,51 @@ figure.photo { margin-top: -22px; }
   border: 2px solid var(--amber); background: linear-gradient(var(--bark2), var(--bark)); display: grid; place-items: center; box-shadow: 0 3px 8px rgba(0,0,0,.3); padding: 0; }
 .compass svg { transition: none; will-change: transform; }
 body.in-nest .compass { display: none; }
+
+/* Expeditions: a storybook map with routes, and a panel of missions underneath */
+.exp { position: fixed; inset: 0; z-index: 960; background: #fffaf0; display: flex; flex-direction: column; font-family: Nunito, sans-serif; }
+.exp[hidden] { display: none; }
+.exp .ov-top .close { position: static; }
+.exp-map { flex: none; height: 44vh; background: #bfe0e2; border-bottom: 3px solid var(--amber); touch-action: none; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.exp-map svg { display: block; width: 100%; height: 100%; }
+.exp-pin { cursor: pointer; }
+.exp-pin.locked { opacity: .75; }
+.exp-panel { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px calc(env(safe-area-inset-bottom) + 16px); }
+.exp-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.exp-tabs button { flex: 1; border: 2px solid #d8c7a5; background: #fff; border-radius: 999px; padding: 7px 8px; font: 900 13px Nunito, sans-serif; color: #7a5232; }
+.exp-tabs button.on { border-color: var(--bark2); background: var(--bark2); color: #ffd36b; }
+.exp-slots { margin: 4px 0 6px; font-size: 12px; font-weight: 900; color: #7a5232; text-transform: uppercase; letter-spacing: .03em; }
+.exp-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: #fbf3e2; margin-bottom: 6px; border-left: 5px solid var(--c); }
+.exp-row > div { flex: 1; min-width: 0; }
+.exp-row b { display: block; font-size: 14px; }
+.exp-row small { color: var(--soft); font-weight: 700; font-size: 12px; }
+.exp-dot { display: none; }
+.exp-left { font-weight: 900; font-size: 12px; color: #7a5232; white-space: nowrap; }
+.exp-dest { margin-top: 10px; padding: 12px; border-radius: 16px; background: #fbf3e2; border-top: 5px solid var(--c); display: flex; flex-direction: column; gap: 10px; }
+.exp-dest h3 { margin: 0; font-size: 18px; }
+.exp-dest h3 small { display: block; font-size: 12px; color: var(--soft); font-weight: 800; }
+.exp-missions { display: flex; flex-direction: column; gap: 6px; }
+.exp-missions button { text-align: left; border: 2px solid #e0d0ad; background: #fff; border-radius: 12px; padding: 7px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.exp-missions button.on { border-color: var(--c); box-shadow: 0 0 0 2px var(--c) inset; }
+.exp-missions b { font-size: 14px; }
+.exp-missions small { color: var(--soft); font-weight: 800; white-space: nowrap; }
+.exp-reward, .exp-odds { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.4; }
+.exp-reward svg { vertical-align: -4px; }
+.exp-shelf { padding: 10px 12px; border-radius: 16px; background: #fbf3e2; border-left: 5px solid var(--c); margin-bottom: 8px; }
+.exp-shelf h4 { margin: 0 0 6px; font-size: 15px; }
+.exp-shelf h4 small { color: var(--soft); font-weight: 800; }
+.exp-items { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.exp-items span { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 12px; font-size: 24px; text-align: center; }
+.exp-items .got { background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.12); }
+.exp-items .gap { background: #efe3c8; color: #b9a57c; font-weight: 900; }
+.exp-items i { font-style: normal; font-size: 9.5px; font-weight: 800; line-height: 1.1; color: var(--soft); }
+.exp-goods { margin: 6px 0 0; font-size: 13px; font-weight: 800; }
+.exp-result { text-align: center; padding: 14px; border-radius: 18px; background: #f0fdf4; display: flex; flex-direction: column; gap: 8px; }
+.exp-result.bad { background: #fef2f2; }
+.exp-result h3 { margin: 0; font-size: 19px; }
+.exp-result p { margin: 0; font-weight: 700; }
+.exp-loot { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.exp-loot span { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; background: #fff; border-radius: 999px; font-weight: 900; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.exp-found { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; background: #fff7d6; border: 2px solid var(--amber); text-align: left; }
+.exp-found > span { font-size: 34px; }
+.exp-found small { display: block; color: var(--soft); font-weight: 700; }

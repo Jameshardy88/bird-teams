@@ -45,7 +45,7 @@ export const BUILDINGS = {
   perch: { name: 'Training Perch', does: 'Birds 15% stronger a level.' },
   storehouse: { name: 'Storehouse', does: 'Raises how much wood, grain and stone you can hold.' },
   lookout: { name: 'Lookout Tower', does: 'You see attacks coming 10 minutes sooner for each level.' },
-  signal: { name: 'Signal Tree', does: 'Sends flares farther. (Not working yet.)' },
+  signal: { name: 'Signal Tree', does: 'Sends flocks on expeditions to faraway places. Higher levels open more of the world and let more expeditions go at once.' },
 };
 
 // Nests and their buildings top out at level 10. Buildings can't go above their nest's level.
