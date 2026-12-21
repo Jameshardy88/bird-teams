@@ -1,8 +1,8 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=47';
-import { buildHouses, setHouseNight } from './houses.js?v=47';
+import { EMBLEM } from './art.js?v=48';
+import { buildHouses, setHouseNight } from './houses.js?v=48';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -639,7 +639,7 @@ export class World3D {
         self.aimShadows();
         self.renderer.resetState();
         self.renderer.render(self.scene, self.camera);
-        self.map.triggerRepaint();
+        if (!self.paused) self.map.triggerRepaint(); // paused while your nest is on screen, to save battery
       },
     };
   }
@@ -912,3 +912,4 @@ export class World3D {
     return it;
   }
 }
+export { g as GEOM, mat, part, flag, shadowMat };

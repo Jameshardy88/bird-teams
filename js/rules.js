@@ -48,6 +48,8 @@ export const BUILDINGS = {
   signal: { name: 'Signal Tree', does: 'Sends flares farther. (Not working yet.)' },
 };
 
+// Nests and their buildings top out at level 10. Buildings can't go above their nest's level.
+export const MAX_LEVEL = 10;
 export function upgradeCost(level) {
   return { wood: 100 * level, grain: 60 * level, stone: 40 * level, gold: level > 1 ? 5 * (level - 1) : 0, diamonds: level >= 4 ? level - 3 : 0 };
 }
@@ -141,6 +143,7 @@ export const COVER_BONUS = 3;
 export const PIGEON = {
   checkEveryHours: 12,  // pigeons may try to retake an outpost this often
   graceHours: 24,       // topped up within this long: pigeons leave it alone
+  takenDays: 3,         // pigeons leave a newly taken outpost alone for this long
   attackMin: 2, attackMax: 6,
   strength: 0.5,        // a pigeon fights at half the strength of a team bird
   warnMinutes: 30,      // you see an attack coming this long before it lands

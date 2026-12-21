@@ -1,16 +1,17 @@
 import {
   TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
-  upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS,
+  upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=47';
-import { makeStore } from './store.js?v=47';
-import { placesAround } from './places.js?v=47';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=47';
-import { photoFor } from './photos.js?v=47';
-import { GameMap } from './gamemap.js?v=47';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=47';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=47';
+} from './rules.js?v=48';
+import { makeStore } from './store.js?v=48';
+import { placesAround } from './places.js?v=48';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=48';
+import { photoFor } from './photos.js?v=48';
+import { GameMap } from './gamemap.js?v=48';
+import { NestScene, stageOf } from './nestscene.js?v=48';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=48';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=48';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -44,6 +45,9 @@ function saveSettings() { try { localStorage.setItem('bt-settings', JSON.stringi
 // ---------- map ----------
 const map = new GameMap('map');
 map.world?.setShadows(S.settings?.shadows !== false);
+// The nest view follows the same daylight and weather as the map.
+let lastLight = null, nestScene = null;
+{ const set = map.world.setLighting.bind(map.world); map.world.setLighting = (o) => { set(o); lastLight = o; nestScene?.setLighting(o); }; }
 if (new URLSearchParams(location.search).has('debug')) window.btMap = map;
 // Time of day and local weather, shown on the map and as a little chip at the top.
 const sky = new Sky(map, (w) => {
@@ -54,7 +58,8 @@ const sky = new Sky(map, (w) => {
 sky.setPreview(S.settings.skyTime || 'real', S.settings.skyWeather || 'real');
 const markers = new Map();
 let meMarker = null, followMe = true, walkAnim = null, walkStop = null;
-map.on('dragstart', () => { followMe = false; });
+map.on('dragstart', () => { if (!map.locked) followMe = false; });
+map.setLocked(!S.settings.freeCam);
 map.on('click', (e) => {
   if (S.settings.testWalk) setPos({ lat: e.latlng.lat, lng: e.latlng.lng, acc: 5 });
 });
@@ -108,7 +113,7 @@ function renderMarkers() {
       placeModel(key, 'castle', { team: p.team, color, main: !!n.main, size: 1.4 }, [n.lat, n.lng]);
       const html = `<span class="hit wide"></span><span class="tag" style="background:${color}">${p.id === S.meId ? esc(nestName(n, p.nests.indexOf(n))) : esc(p.name)}</span>`;
       let m = markers.get(key);
-      if (!m) { m = map.marker([n.lat, n.lng], { className: 'pin nest', onClick: () => (p.id === S.meId ? openNest() : openEnemyNest(p.id, n.id)) }); markers.set(key, m); }
+      if (!m) { m = map.marker([n.lat, n.lng], { className: 'pin nest', onClick: () => (p.id === S.meId ? openNest(n.id) : openEnemyNest(p.id, n.id)) }); markers.set(key, m); }
       m.setLatLng([n.lat, n.lng]);
       if (m._sig !== html) { m.setHtml(html); m._sig = html; }
     }
@@ -164,7 +169,7 @@ function setPos(pos) {
   } else {
     walkTo(shownPos(prev), at);
   }
-  if (followMe) map.panTo(ll);
+  if (followMe || map.locked) map.panTo(ll);
   if (me()) walked(prev, pos);
   map.setRange(pos.lat, pos.lng, RANGE.outpostAttack, color);
   if (!S.placesCentre || distance(S.placesCentre, pos) > 1000) loadPlaces(pos);
@@ -442,7 +447,7 @@ async function landFlight(f) {
       const survivors = f.count - lose(f.count, r.winnerLossShare);
       const goneHome = defenders.filter(([pid]) => pid !== 'pigeons').map(([pid, n]) => [pid, n - lose(n, r.loserLossShare)]);
       outcome = { type: 'won', r, survivors, defCount, goneHome, wasOwner: o.owner, gold: Math.round((6 + 4 * defCount) * r.lootShare) };
-      return { ...o, owner: p.id, team: p.team, kind: null, birds: { [p.id]: Math.max(1, survivors) }, pigeons: 0, lastTopUp: now(), lastPigeonCheck: now(), pigeonRaid: null, upgrades: null };
+      return { ...o, owner: p.id, team: p.team, kind: null, birds: { [p.id]: Math.max(1, survivors) }, pigeons: 0, lastTopUp: now(), lastPigeonCheck: now(), takenAt: now(), pigeonRaid: null, upgrades: null };
     }
     const lost = lose(f.count, r.loserLossShare);
     outcome = { type: 'lost', r, home: f.count - lost, lost };
@@ -608,6 +613,7 @@ async function pigeonCheck(o, t) {
         const start = Math.max(due, t - warn);
         cur.lastPigeonCheck = start;
         if (start - (cur.lastTopUp || 0) < (PIGEON.graceHours * HOUR) / speed()) return cur;
+        if (start - (cur.takenAt || 0) < (PIGEON.takenDays * 24 * HOUR) / speed()) return cur; // newly taken: pigeons keep away
         const rnd = seeded(hash(o.id + start));
         const pigeons = PIGEON.attackMin + Math.floor(rnd() * (PIGEON.attackMax - PIGEON.attackMin + 1));
         cur.pigeonRaid = { count: pigeons, at: start + warn };
@@ -684,11 +690,15 @@ function toast(text) {
 
 // ---------- sheets ----------
 const TAB_FOR = { nest: 'nest', birds: 'birds', journal: 'journal', teams: 'teams' };
-function openSheet(kind, data = {}) { S.sheet = { kind, ...data, count: data.count ?? null }; refreshSheet(); $('#sheet').hidden = false; setTab(TAB_FOR[kind] || 'map'); }
-function closeSheet() { S.sheet = null; $('#sheet').hidden = true; setTab('map'); }
+function openSheet(kind, data = {}) {
+  if (kind !== 'nest' && kind !== 'settings') closeNestView();
+  S.sheet = { kind, ...data, count: data.count ?? null }; refreshSheet(); $('#sheet').hidden = false; setTab(TAB_FOR[kind] || 'map');
+}
+function closeSheet() { S.sheet = null; $('#sheet').hidden = true; setTab(S.nv ? 'nest' : 'map'); if (S.nv) renderNestView(); }
 $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
 
 function refreshSheet(fromTick = false) {
+  if (S.nv) renderNestView();
   const s = S.sheet; if (!s) return;
   if (fromTick && !['birds', 'outpost', 'journal'].includes(s.kind)) return; // avoid redrawing forms every second
   const html = { outpost: outpostSheet, nest: nestSheet, enemyNest: enemyNestSheet, birds: birdsSheet, settings: settingsSheet, journal: journalSheet, teams: teamsSheet }[s.kind]();
@@ -727,7 +737,54 @@ function photoBlock(o) {
   const why = ph === 'failed' ? `<span class="why">The photo library didn't answer. Close and reopen to try again.<small>Reason: ${esc(photoWhy[o.id] || 'unknown')}</small></span>` : '';
   return `<div class="photo drawn" style="--c:${color}"><svg viewBox="0 0 320 160" aria-hidden="true"><ellipse cx="160" cy="160" rx="200" ry="40" fill="#8fd88a"/>${art}</svg>${why}</div>`;
 }
-const openNest = () => openSheet('nest');
+// ---------- the nest as a 3D place ----------
+function openNest(id) {
+  const p = me(); if (!p) return;
+  closeSheet();
+  const n = p.nests.find((x) => x.id === id) || (S.nv && p.nests.find((x) => x.id === S.nv.nest)) || (S.pos ? nearestNest(p, S.pos).nest : p.nests.find((x) => x.main) || p.nests[0]);
+  S.nv = { nest: n.id, sel: S.nv?.sel || 'nest' };
+  $('#nestView').hidden = false; document.body.classList.add('in-nest'); map.world.paused = true;
+  if (!nestScene) {
+    nestScene = new NestScene($('#nestView'));
+    nestScene.onPick = (k) => { S.nv.sel = k; S.nvHinted = true; renderNestView(); };
+    nestScene.setShadows(S.settings.shadows !== false);
+    if (lastLight) nestScene.setLighting(lastLight);
+  }
+  renderNestView(); nestScene.start(); setTab('nest');
+}
+function closeNestView() {
+  if (!S.nv) return;
+  S.nv = null; $('#nestView').hidden = true; document.body.classList.remove('in-nest'); nestScene?.stop(); map.world.paused = false; map.map.triggerRepaint();
+}
+const NV_NAMES = { nest: 'Nest', ...Object.fromEntries(Object.entries(BUILDINGS).map(([k, b]) => [k, b.name])) };
+function renderNestView() {
+  if (!S.nv || !nestScene) return;
+  const p = me(), n = selNest(p), i = p.nests.indexOf(n), team = TEAMS[p.team], sel = S.nv.sel;
+  nestScene.show(n, { team: p.team, color: team.color }); nestScene.select(sel);
+  const lv = (k) => (k === 'nest' ? n.level : n.buildings[k]);
+  const labels = Object.keys(NV_NAMES).map((k) => `<button class="nv-label" data-k="${k}" data-act="nv-${k}"><b>${NV_NAMES[k]}</b><i>${lv(k)}</i></button>`).join('');
+  const lab = $('#nestView .nv-labels'); if (lab._html !== labels) { lab.innerHTML = labels; lab._html = labels; }
+  const tabs = p.nests.length > 1 ? `<div class="nest-tabs">${p.nests.map((x, j) => `<button class="${x === n ? 'on' : ''}" data-act="pick-nest-${x.id}">${esc(nestName(x, j))}${x.main ? ' ★' : ''}<small>${x.birds} birds</small></button>`).join('')}</div>` : '';
+  const top = `${tabs}<div class="nv-title" style="--c:${team.color}"><b>${esc(nestName(n, i))}</b><span>Lv ${n.level}/${MAX_LEVEL} · ${n.birds}/${nestCap(n)} birds</span></div>
+    <div class="nv-btns"><button class="mini" data-act="manage">Manage</button><button class="mini" data-act="nv-close" aria-label="Back to the map">Map</button></div>`;
+  const tp = $('#nestView .nv-top'); if (tp._html !== top) { tp.innerHTML = top; tp._html = top; }
+  let card;
+  const nextLook = (l) => { const at = [4, 7, 10].find((x) => x > l); return at ? `New look at level ${at}.` : 'Top look reached.'; };
+  if (sel === 'nest') {
+    const total = birdsTotal(p), cap = birdCap(p);
+    card = `<h3>${esc(nestName(n, i))} <small>Level ${n.level} of ${MAX_LEVEL}</small></h3>
+      <p class="note">Each level: room for 5 more birds, and buildings can go a level higher. ${nextLook(n.level)}</p>
+      <button class="go" data-act="raise" data-nest="${n.id}" ${n.birds < nestCap(n) && total < cap && afford(p.res, COST.bird) ? '' : 'disabled'}>Raise a bird here · ${costText(COST.bird)}</button>
+      ${nestButton(p, n)}`;
+  } else {
+    const b = BUILDINGS[sel], lvl = n.buildings[sel], c = upgradeCost(lvl), top = lvl >= MAX_LEVEL, capped = lvl >= n.level;
+    card = `<h3>${b.name} <small>Level ${lvl} of ${MAX_LEVEL}</small></h3>
+      <p class="note">${b.does}${sel === 'storehouse' ? ` Now ${Math.round(protectedShare(n) * 100)}%.` : ''} ${nextLook(lvl)}</p>
+      ${top ? '<button class="go" disabled>Top level reached</button>' : capped ? `<button class="go" disabled>Upgrade the nest to level ${lvl + 1} first</button>` : `<button class="go" data-act="up-${sel}" ${afford(p.res, c) ? '' : 'disabled'}>Upgrade to level ${lvl + 1} · ${costText(c)}</button>`}`;
+  }
+  if (!S.nvHinted) card += '<p class="nv-hint">Tap a building to see it. Drag to look around, pinch to zoom.</p>';
+  const cd = $('#nvCard'); if (cd._html !== card) { cd.innerHTML = card; cd._html = card; }
+}
 const openEnemyNest = (owner, nestId) => openSheet('enemyNest', { owner, nestId });
 
 function mins(m) { return m < 1 ? '<1 min' : m < 90 ? `${Math.round(m)} min` : `${(m / 60).toFixed(1)} h`; }
@@ -814,14 +871,15 @@ function badgeBlock(p, o) {
 function nestName(n, i) { return n.name || (n.main ? 'Home nest' : `Nest ${i + 1}`); }
 // The nest the Nest tab is showing: the one you picked, or else the one you're nearest.
 function selNest(p) {
-  const s = S.sheet || {};
-  let n = p.nests.find((x) => x.id === s.nest);
-  if (!n) { n = S.pos ? nearestNest(p, S.pos).nest : p.nests.find((x) => x.main) || p.nests[0]; if (S.sheet) S.sheet.nest = n.id; }
+  const s = (S.sheet?.kind === 'nest' && S.sheet) || S.nv || S.sheet || {};
+  let n = p.nests.find((x) => x.id === s.nest) || (S.nv && p.nests.find((x) => x.id === S.nv.nest));
+  if (!n) { n = S.pos ? nearestNest(p, S.pos).nest : p.nests.find((x) => x.main) || p.nests[0]; s.nest = n.id; }
   return n;
 }
 // Birds already flying in to a nest (coming home or moving in), so it isn't overfilled.
 function incomingTo(p, n) { return (p.flights || []).filter((f) => (f.purpose === 'migrate' || f.purpose === 'return') && f.target?.id === n.id).reduce((a, f) => a + f.count, 0); }
 function nestButton(p, n) {
+  if (n.level >= MAX_LEVEL) return '<button class="go" disabled>Top level reached</button>';
   const cost = nestUpgradeCost(n.level);
   const need = levelForNest(n.level + 1), have = levelOf(p.xp);
   if (have < need) return `<button class="go" disabled>Nest level ${n.level + 1} unlocks at player level ${need}</button><p class="note">You're level ${have}. Earn XP by taking outposts, raiding and upgrading.</p>`;
@@ -831,8 +889,8 @@ function nestSheet() {
   const p = me(), s = S.sheet, n = selNest(p), i = p.nests.indexOf(n);
   const rows = Object.entries(BUILDINGS).map(([k, b]) => {
     const lvl = n.buildings[k]; const c = upgradeCost(lvl);
-    const capped = lvl >= n.level;
-    return `<div class="bld"><span class="lv">${lvl}</span><span class="txt"><b>${b.name}</b><small>${b.does}${k === 'storehouse' ? ` Now ${Math.round(protectedShare(n) * 100)}%.` : ''}</small></span><button data-act="up-${k}" ${capped || !afford(p.res, c) ? 'disabled' : ''}>${capped ? 'Nest lvl' : 'Upgrade'}<small>${capped ? 'needed' : costText(c)}</small></button></div>`;
+    const top = lvl >= MAX_LEVEL, capped = lvl >= n.level;
+    return `<div class="bld"><span class="lv">${lvl}</span><span class="txt"><b>${b.name}</b><small>${b.does}${k === 'storehouse' ? ` Now ${Math.round(protectedShare(n) * 100)}%.` : ''}</small></span><button data-act="up-${k}" ${top || capped || !afford(p.res, c) ? 'disabled' : ''}>${top ? 'Top' : capped ? 'Nest lvl' : 'Upgrade'}<small>${top ? 'level' : capped ? 'needed' : costText(c)}</small></button></div>`;
   }).join('');
   const picker = p.nests.length > 1 ? `<div class="nest-tabs">${p.nests.map((x, j) => `<button class="${x === n ? 'on' : ''}" data-act="pick-nest-${x.id}">${esc(nestName(x, j))}${x.main ? ' ★' : ''}<small>${x.birds} birds</small></button>`).join('')}</div>` : '';
   const total = birdsTotal(p), cap = birdCap(p);
@@ -897,7 +955,7 @@ function incoming() {
 }
 function timeLeft(ms) {
   const m = Math.max(0, Math.ceil(ms / 60000));
-  return m < 1 ? 'any moment' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+  return m < 1 ? 'any moment' : m < 60 ? `${m} min` : m < 2880 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${Math.floor(m / 1440)} days ${Math.floor((m % 1440) / 60)} h`;
 }
 // How each outpost you're in is doing, and what it needs.
 function outpostStatus(o, p) {
@@ -914,8 +972,10 @@ function outpostStatus(o, p) {
     return { level: 'bad', send: short, need, total, mine, onWay,
       text: `${o.pigeonRaid.count} pigeons attack in ${timeLeft(o.pigeonRaid.at - t)}. ${short ? `Send ${short} more to hold it.` : 'You have enough birds to hold it.'}` };
   }
+  const newlyTaken = (o.takenAt || 0) + (PIGEON.takenDays * 24 * HOUR) / speed() - t;
+  if (o.owner === p.id && newlyTaken > 0 && total + onWay < need) return { level: 'ok', send: 0, need, total, mine, onWay, text: `Newly taken: pigeons leave it alone for ${timeLeft(newlyTaken)}. Have ${need} birds here by then.` };
   if (o.owner === p.id && total + onWay < need) return { level: 'low', send: need - total - onWay, need, total, mine, onWay, text: `Low. ${need} birds always beat the pigeons.` };
-  const safeFor = (o.lastTopUp || 0) + (PIGEON.graceHours * HOUR) / speed() - t;
+  const safeFor = Math.max((o.lastTopUp || 0) + (PIGEON.graceHours * HOUR) / speed(), (o.takenAt || 0) + (PIGEON.takenDays * 24 * HOUR) / speed()) - t;
   return { level: 'ok', send: 0, need, total, mine, onWay, text: o.owner !== p.id ? "Helping a teammate's outpost." : safeFor > 0 ? `Pigeons leave it alone for ${timeLeft(safeFor)}.` : 'Strong enough to beat any pigeon attack.' };
 }
 function birdsSheet() {
@@ -1016,6 +1076,7 @@ function settingsSheet() {
   <label class="toggle"><input type="checkbox" id="setFast" ${s.fast ? 'checked' : ''}><span><b>Fast time</b><small>Everything runs 60 times faster, for testing.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setRich" ${s.rich ? 'checked' : ''}><span><b>Rich mode</b><small>Mines pay 100 times as much, for testing.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setUnlimited" ${s.unlimited ? 'checked' : ''}><span><b>Unlimited resources</b><small>Build and upgrade for free, for testing.</small></span></label>
+  <label class="toggle"><input type="checkbox" id="setFreeCam" ${s.freeCam ? 'checked' : ''}><span><b>Free camera</b><small>Pan anywhere and zoom far out, for testing. Normally the camera stays on you.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setShadows" ${s.shadows !== false ? 'checked' : ''}><span><b>Shadows</b><small>Soft shadows under buildings and trees. Turn off if the game runs slowly.</small></span></label>
   <label class="toggle pick"><span><b>Time of day</b><small>Follows the real sun where you are. Pick another to preview it.</small></span>
     <select id="setSkyTime">${Object.entries(TIME_PREVIEWS).map(([k, v]) => `<option value="${k}" ${(s.skyTime || 'real') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -1037,7 +1098,8 @@ $('#sheetBody').addEventListener('change', (e) => {
     return;
   }
   if (e.target.id === 'setWalk') { S.settings.testWalk = e.target.checked; saveSettings(); startGps(); renderHud(); }
-  if (e.target.id === 'setShadows') { S.settings.shadows = e.target.checked; saveSettings(); map.world.setShadows(S.settings.shadows); }
+  if (e.target.id === 'setFreeCam') { S.settings.freeCam = e.target.checked; saveSettings(); map.setLocked(!S.settings.freeCam); if (!S.settings.freeCam && S.pos) { followMe = true; map.panTo([S.pos.lat, S.pos.lng]); } }
+  if (e.target.id === 'setShadows') { S.settings.shadows = e.target.checked; saveSettings(); map.world.setShadows(S.settings.shadows); nestScene?.setShadows(S.settings.shadows); }
   if (e.target.id === 'setFast') { S.settings.fast = e.target.checked; saveSettings(); renderHud(); }
   if (e.target.id === 'setSkyTime' || e.target.id === 'setSkyWeather') {
     S.settings[e.target.id === 'setSkyTime' ? 'skyTime' : 'skyWeather'] = e.target.value; saveSettings();
@@ -1046,9 +1108,15 @@ $('#sheetBody').addEventListener('change', (e) => {
   if (e.target.id === 'setUnlimited') { S.settings.unlimited = e.target.checked; saveSettings(); renderHud(); refreshSheet(); }
   if (e.target.id === 'setRich') { S.settings.rich = e.target.checked; saveSettings(); renderHud(); }
 });
-$('#sheetBody').addEventListener('click', async (e) => {
+async function onAct(e) {
   const btn = e.target.closest('button[data-act]'); if (!btn || btn.disabled) return;
-  const act = btn.dataset.act, p = me(), s = S.sheet;
+  const act = btn.dataset.act, p = me(), s = S.sheet || S.nv || {};
+  if (act.startsWith('nv-')) {
+    const k = act.slice(3);
+    if (k === 'close') { closeNestView(); setTab('map'); return; }
+    S.nv.sel = k; S.nvHinted = true; return renderNestView();
+  }
+  if (act === 'manage') return openSheet('nest', { nest: S.nv?.nest });
   if (act === 'less') { s.count = Math.max(1, s.count - 1); return refreshSheet(); }
   if (act === 'more') { s.count = Math.min(s.max ?? 1, s.count + 1); return refreshSheet(); }
   if (act === 'attack' || act === 'station') {
@@ -1103,11 +1171,11 @@ $('#sheetBody').addEventListener('click', async (e) => {
     spend(p.res, COST.bird); n.birds++; gainXp(5); bump('raise'); savePlayer(true); renderHud(); return refreshSheet();
   }
   if (act === 'up-nest') {
-    const n = selNest(p); if (levelOf(p.xp) < levelForNest(n.level + 1)) return;
+    const n = selNest(p); if (n.level >= MAX_LEVEL || levelOf(p.xp) < levelForNest(n.level + 1)) return;
     spend(p.res, nestUpgradeCost(n.level)); n.level++; gainXp(40 * n.level); bump('build');
     log(`${nestName(n, p.nests.indexOf(n))} upgraded to level ${n.level}.`); savePlayer(true); renderHud(); return refreshSheet();
   }
-  if (act.startsWith('pick-nest-')) { s.nest = act.slice(10); s.count = null; return refreshSheet(); }
+  if (act.startsWith('pick-nest-')) { s.nest = act.slice(10); s.count = null; if (S.nv) S.nv.nest = s.nest; return refreshSheet(); }
   if (act === 'migrate') {
     const from = selNest(p), to = p.nests.find((x) => x.id === s.to);
     if (!to || to === from) return;
@@ -1119,6 +1187,7 @@ $('#sheetBody').addEventListener('click', async (e) => {
   }
   if (act.startsWith('up-')) {
     const k = act.slice(3), n = selNest(p);
+    if (!BUILDINGS[k] || n.buildings[k] >= Math.min(MAX_LEVEL, n.level) || !afford(p.res, upgradeCost(n.buildings[k]))) return;
     spend(p.res, upgradeCost(n.buildings[k])); n.buildings[k]++; gainXp(20 * n.buildings[k]); bump('build');
     log(`${BUILDINGS[k].name} at ${nestName(n, p.nests.indexOf(n))} is now level ${n.buildings[k]}.`); savePlayer(true); renderHud(); return refreshSheet();
   }
@@ -1130,7 +1199,7 @@ $('#sheetBody').addEventListener('click', async (e) => {
     sendFlight('station', { type: 'outpost', id: o.id, name: o.name, res: o.res }, { lat: o.lat, lng: o.lng }, n); bump('topup');
     log(`${n} bird${n > 1 ? 's' : ''} on their way to ${o.name}.`); toast(`${n} bird${n > 1 ? 's' : ''} flying to ${o.name}`); return refreshSheet();
   }
-  if (act.startsWith('goto-')) { const o = outpostView(act.slice(5)); if (o) { followMe = false; map.setView([o.lat, o.lng]); openOutpost(o.id); } return; }
+  if (act.startsWith('goto-')) { const o = outpostView(act.slice(5)); if (o) { if (!map.locked) { followMe = false; map.setView([o.lat, o.lng]); } openOutpost(o.id); } return; }
   if (act === 'recentre') { followMe = true; if (S.pos) map.setView([S.pos.lat, S.pos.lng]); return closeSheet(); }
   if (act === 'reset') {
     if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Tap again to delete your progress'; return; }
@@ -1140,13 +1209,15 @@ $('#sheetBody').addEventListener('click', async (e) => {
     try { localStorage.removeItem('bt-me'); } catch { /* */ }
     location.reload();
   }
-});
+}
+$('#sheetBody').addEventListener('click', onAct);
+$('#nestView').addEventListener('click', onAct);
 
 // ---------- buttons ----------
 $('#tabs').onclick = (e) => {
   const b = e.target.closest('button[data-tab]'); if (!b) return;
   const t = b.dataset.tab;
-  if (t === 'map') { closeSheet(); followMe = true; if (S.pos) map.panTo([S.pos.lat, S.pos.lng]); }
+  if (t === 'map') { closeNestView(); closeSheet(); followMe = true; if (S.pos) map.panTo([S.pos.lat, S.pos.lng]); }
   else if (t === 'nest') openNest();
   else openSheet(t);
 };
@@ -1195,7 +1266,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 47;
+const APP_VERSION = 48;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

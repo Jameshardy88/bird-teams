@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=47">
+<link rel="stylesheet" href="style.css?v=48">
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -35,6 +35,13 @@
   <button data-tab="journal"><span class="ic" data-ic="journal"></span>Journal<b id="journalBadge" class="badge"></b></button>
   <button data-tab="teams"><span class="ic" data-ic="teams"></span>Teams</button>
 </nav>
+
+<div id="nestView" class="nest-view" hidden>
+  <canvas aria-label="Your nest"></canvas>
+  <div class="nv-labels"></div>
+  <div class="nv-top"></div>
+  <div class="nv-card" id="nvCard"></div>
+</div>
 
 <div id="toast" class="toast" role="status" hidden></div>
 
@@ -63,6 +70,6 @@
 </div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=47"></script>
+<script type="module" src="js/app.js?v=48"></script>
 </body>
 </html>

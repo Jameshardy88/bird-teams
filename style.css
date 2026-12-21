@@ -286,3 +286,29 @@ figure.photo { margin-top: -22px; }
 .income span.none b { color: var(--soft); }
 
 .mini:disabled, .mini.hot:disabled { background: #d9d2c4; color: #8a8173; box-shadow: none; cursor: default; }
+/* The nest as its own 3D place */
+.nest-view { position: fixed; inset: 0; z-index: 300; background: #bcd9df; }
+.nest-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+.in-nest .centre { display: none; }
+.nv-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.nv-label { position: absolute; left: 0; top: 0; pointer-events: auto; display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 999px; border: 2px solid var(--amber); background: linear-gradient(var(--bark2), var(--bark)); color: #fff; font: 800 13px Nunito, sans-serif; white-space: nowrap; box-shadow: 0 3px 8px rgba(0,0,0,.25); }
+.nv-label i { font-style: normal; min-width: 22px; height: 22px; border-radius: 50%; background: #f5c400; color: #4a2f1b; display: grid; place-items: center; font-size: 12px; }
+.nv-label.on { background: linear-gradient(#f5c400, #e0a43a); color: #4a2f1b; }
+.nv-label.on i { background: #4a2f1b; color: #f5c400; }
+.nv-top { position: absolute; left: 10px; right: 10px; top: calc(env(safe-area-inset-top) + 150px); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: none; }
+.nv-top > * { pointer-events: auto; }
+.nv-top .nest-tabs { width: 100%; margin: 0; }
+.nv-title { flex: 1; min-width: 0; background: rgba(255,250,240,.92); border-left: 6px solid var(--c); border-radius: 12px; padding: 6px 10px; box-shadow: 0 3px 8px rgba(0,0,0,.18); }
+.nv-title { display: flex; align-items: baseline; gap: 8px; }
+.nv-title b { display: block; font: 400 17px 'Lilita One', sans-serif; flex: 1; min-width: 0; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv-title span { font-size: 12px; font-weight: 800; color: #6b5a48; white-space: nowrap; }
+.nv-btns { display: flex; gap: 6px; }
+.nv-card { position: absolute; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 80px); max-width: 480px; margin: 0 auto; background: #fffaf0; border: 3px solid var(--amber); border-radius: 18px; padding: 10px 12px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.nv-card h3 { margin: 0 0 4px; font: 400 20px 'Lilita One', sans-serif; color: var(--ink); }
+.nv-card h3 small { font: 800 13px Nunito, sans-serif; color: #8a6a4a; margin-left: 6px; }
+.nv-card .note { margin: 0 0 6px; font-size: 13px; }
+.nv-card .go { padding: 10px 12px; font-size: 15px; }
+.nv-card p.note + .go, .nv-card .go + .go { margin-top: 6px; }
+.nv-card .go { margin-top: 6px; }
+.nv-hint { margin: 6px 0 0; font-size: 11px; color: #8a7a68; text-align: center; }
+.cam-locked .centre { display: none; }

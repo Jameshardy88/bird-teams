@@ -1,0 +1,385 @@
+// Your nest as its own little place: a 3D clearing with the nest in the middle and each building
+// around it. Buildings change look as they level up (levels 1, 4, 7 and 10), and your birds sit on the roost.
+import * as THREE from '../vendor/three.module.min.js';
+import { GEOM as g, mat, part, castleModel, birdModel } from './models.js?v=48';
+
+// Which look a level gets: 0 for levels 1 to 3, 1 for 4 to 6, 2 for 7 to 9, 3 for level 10.
+export const stageOf = (lvl) => (lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0);
+
+const WOOD = '#9a6a3c', DARKWOOD = '#6b4423', STONE = '#d8ccb0', STONE2 = '#bfb093', GOLD = '#e0a43a', THATCH = '#d9b25a', TERRA = '#b4573a';
+const glow = (c, k = 1.2) => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: k });
+const LANTERN = glow('#ffd36b', 0.9);
+
+// A pitched roof: a box rotated 45 degrees and squashed, sitting on top of walls.
+const ROOF = new THREE.CylinderGeometry(0, 1, 1, 4, 1).rotateY(Math.PI / 4);
+function roof(o, w, d, h, y, color) { return part(ROOF, mat(color), [w * 0.75, h, d * 0.75], [0, y + h / 2, 0], o); }
+
+const BUILD = {
+  // Rows of perches for birds to sit on, under a roof. More rows and better materials as it grows.
+  roost(stage, color) {
+    const o = new THREE.Group(), spots = [];
+    const post = stage >= 2 ? mat(STONE) : mat(WOOD), bar = mat(DARKWOOD);
+    const rows = 2 + stage, W = 34, H = 12 + rows * 7;
+    part(g.box, mat(stage >= 2 ? STONE2 : '#b89a6a'), [W + 8, 2, 20], [0, 1, 0], o);
+    for (const x of [-W / 2, W / 2]) for (const z of [-7, 7]) part(stage >= 2 ? g.cyl6 : g.box, post, stage >= 2 ? [1.8, H, 1.8] : [2.4, H, 2.4], [x, H / 2 + 2, z], o);
+    for (let r = 0; r < rows; r++) {
+      const y = 9 + r * 7;
+      for (const z of [-4, 4]) {
+        part(g.cyl, bar, [0.7, W, 0.7], [0, y, z], o).rotation.z = Math.PI / 2;
+        for (let i = 0; i < 5; i++) spots.push([-W / 2 + 4 + i * ((W - 8) / 4), y + 0.8, z]);
+      }
+    }
+    const roofCol = stage === 0 ? THATCH : stage === 1 ? '#8a5a35' : stage === 2 ? TERRA : color;
+    part(g.box, mat(DARKWOOD), [W + 6, 1.5, 22], [0, H + 2.5, 0], o);
+    roof(o, W + 10, 26, 10 + stage * 2, H + 3, roofCol);
+    if (stage === 3) part(g.ball, mat(GOLD), [2.2, 2.2, 2.2], [0, H + 15 + stage * 2, 0], o);
+    if (stage >= 1) for (const x of [-W / 2 - 3, W / 2 + 3]) part(g.ball, LANTERN, [1.3, 1.6, 1.3], [x, H - 2, 9], o);
+    return { o, spots, top: H + 16 };
+  },
+  // A training yard: targets to fly at and a tall practice pole.
+  perch(stage, color) {
+    const o = new THREE.Group();
+    part(g.cyl, mat(stage >= 2 ? STONE2 : '#c8a978'), [22, 2, 22], [0, 1, 0], o);
+    if (stage >= 2) part(g.cyl, mat(STONE), [23, 1, 23], [0, 2.2, 0], o);
+    const pole = stage >= 2 ? mat(STONE) : mat(WOOD);
+    part(g.cyl, pole, [1.4, 36, 1.4], [0, 20, 0], o);
+    for (let i = 0; i < 2 + stage; i++) {
+      const y = 12 + i * 7, c = part(g.cyl, mat(DARKWOOD), [0.6, 16, 0.6], [0, y, 0], o);
+      c.rotation.z = Math.PI / 2; c.rotation.y = i * 0.9;
+    }
+    part(g.ball, mat(stage === 3 ? GOLD : DARKWOOD), [2, 2, 2], [0, 39, 0], o);
+    // targets: rings of red and cream on a stand
+    const n = 1 + stage;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + 0.6, x = Math.cos(a) * 14, z = Math.sin(a) * 14;
+      const t = new THREE.Group(); t.position.set(x, 0, z); t.rotation.y = -a + Math.PI / 2; o.add(t);
+      part(g.box, mat(DARKWOOD), [1, 10, 1], [0, 5, -1], t);
+      [[5, '#f6eedb'], [3.8, '#c0392b'], [2.5, '#f6eedb'], [1.2, '#c0392b']].forEach(([r, c], j) => {
+        const d = part(g.cyl, mat(c), [r, 0.6 + j * 0.15, r], [0, 11, j * 0.15], t); d.rotation.x = Math.PI / 2;
+      });
+    }
+    if (stage === 3) for (const x of [-20, 20]) { part(g.cyl, mat(GOLD), [0.6, 16, 0.6], [x, 8, -16], o); part(g.box, mat(color), [6, 8, 0.4], [x + 3.2, 12, -16], o); }
+    return { o, top: 46 };
+  },
+  // Where resources are kept safe: a barn that grows into a stone hall, with crates and sacks outside.
+  storehouse(stage, color) {
+    const o = new THREE.Group();
+    const W = 26 + stage * 4, D = 20 + stage * 2, H = 13 + stage * 3;
+    const wall = mat(stage === 0 ? '#a8784a' : stage === 1 ? '#efe2c4' : STONE);
+    part(g.box, mat(STONE2), [W + 2, 2, D + 2], [0, 1, 0], o);
+    part(g.box, wall, [W, H, D], [0, H / 2 + 2, 0], o);
+    if (stage === 1) {
+      for (const x of [-W / 2, -W / 6, W / 6, W / 2]) part(g.box, mat(DARKWOOD), [1.2, H, D + 0.4], [x, H / 2 + 2, 0], o);
+      part(g.box, mat(DARKWOOD), [W + 0.4, 1.2, D + 0.4], [0, H / 2 + 2, 0], o);
+    }
+    part(g.box, mat(DARKWOOD), [9, 10, 0.8], [0, 7, D / 2 + 0.3], o);
+    part(g.box, mat(GOLD), [1, 1, 0.6], [3, 7, D / 2 + 0.8], o);
+    roof(o, W + 4, D + 6, 10 + stage, H + 2, stage === 0 ? THATCH : stage === 3 ? color : TERRA);
+    const crate = mat('#b07a44'), sack = mat('#e6d3a3');
+    for (let i = 0; i < 2 + stage * 2; i++) {
+      const x = -W / 2 + 3 + (i % 4) * 5.5, z = D / 2 + 5 + Math.floor(i / 4) * 5;
+      if (i % 2) part(g.ball, sack, [2.4, 2.6, 2.2], [x, 2.6, z], o); else part(g.box, crate, [4, 4, 4], [x, 2, z], o).rotation.y = i * 0.4;
+    }
+    if (stage === 3) for (let i = 0; i < 4; i++) part(g.cyl, mat(GOLD), [1.6, 0.6, 1.6], [W / 2 - 4, 0.6 + i * 0.7, D / 2 + 6], o);
+    return { o, top: H + 16 + stage };
+  },
+  // A lookout: a wooden scaffold that becomes a tall stone tower with a lamp on top.
+  lookout(stage, color) {
+    const o = new THREE.Group();
+    const H = 40 + stage * 10;
+    if (stage <= 1) {
+      const w = stage ? 12 : 10, post = mat(WOOD);
+      for (const x of [-w / 2, w / 2]) for (const z of [-w / 2, w / 2]) part(g.box, post, [1.8, H, 1.8], [x, H / 2, z], o);
+      for (let y = 8; y < H; y += 10) for (const s of [-1, 1]) { const b = part(g.box, mat(DARKWOOD), [w, 0.8, 0.8], [0, y, s * w / 2], o); b.rotation.z = s * 0.5; }
+      if (stage) part(g.box, mat('#a8784a'), [w, H * 0.4, w], [0, H * 0.8, 0], o);
+      part(g.box, mat(DARKWOOD), [w + 6, 1.4, w + 6], [0, H, 0], o);
+      roof(o, w + 8, w + 8, 8, H + 7, stage ? '#8a5a35' : THATCH);
+      for (const x of [-(w + 5) / 2, (w + 5) / 2]) part(g.box, post, [1, 6, 1], [x, H + 3.5, 0], o);
+    } else {
+      part(g.cyl, mat(STONE), [8, H, 8], [0, H / 2, 0], o);
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; part(g.box, mat(STONE), [3, 4, 3], [Math.cos(a) * 8, H + 2, Math.sin(a) * 8], o); }
+      for (const y of [H * 0.35, H * 0.65]) part(g.box, mat('#4a3424'), [2.4, 4, 0.6], [0, y, 8], o);
+      part(g.cone, mat(stage === 3 ? color : TERRA), [9, 14, 9], [0, H + 11, 0], o);
+      if (stage === 3) part(g.ball, mat(GOLD), [1.8, 1.8, 1.8], [0, H + 19, 0], o);
+    }
+    part(g.ball, LANTERN, [2, 2.4, 2], [0, H + 3, 0], o);
+    return { o, top: H + 24 };
+  },
+  // The signal tree: a big tree hung with lanterns, crowned with a beacon at the top level.
+  signal(stage) {
+    const o = new THREE.Group();
+    const s = 1 + stage * 0.18;
+    part(g.cyl, mat('#7a4f2b'), [3 * s, 28 * s, 3 * s], [0, 14 * s, 0], o);
+    const leaf = [mat('#7f9a55'), mat('#6e8c4c'), mat('#8aa65e')];
+    [[0, 34, 0, 15], [-10, 28, 3, 10], [10, 29, -2, 11], [2, 42, -4, 10], [-4, 30, -9, 9]].forEach(([x, y, z, r], i) => part(g.ball, leaf[i % 3], [r * s, r * s * 0.85, r * s], [x * s, y * s, z * s], o));
+    const n = 2 + stage * 2;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, x = Math.cos(a) * 12 * s, z = Math.sin(a) * 12 * s, y = (22 + (i % 3) * 5) * s;
+      part(g.cyl, mat('#3b2a1a'), [0.15, 4, 0.15], [x, y + 2, z], o);
+      part(g.ball, LANTERN, [1.4, 1.8, 1.4], [x, y, z], o);
+    }
+    if (stage === 3) { part(g.cyl, mat(GOLD), [3, 3, 3], [0, 52 * s, 0], o); part(g.cone, glow('#ff9f3a', 1.4), [2.4, 5, 2.4], [0, 55.5 * s, 0], o); }
+    return { o, top: 62 * s };
+  },
+};
+
+// Where each building stands around the nest (angle from the front, in degrees).
+const SPOTS = { roost: -52, perch: 52, storehouse: 118, lookout: -122, signal: 180 };
+const RING = 88;
+
+export class NestScene {
+  constructor(el) {
+    this.el = el;
+    this.canvas = el.querySelector('canvas');
+    this.labels = el.querySelector('.nv-labels');
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
+    this.renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color('#bcd9df');
+    this.scene.fog = new THREE.Fog('#d9e6dc', 380, 700);
+    this.camera = new THREE.PerspectiveCamera(50, 1, 1, 2000);
+    this.hemi = new THREE.HemisphereLight(0xfff3dc, 0x8a8a5a, 1.7); this.scene.add(this.hemi);
+    this.sun = new THREE.DirectionalLight(0xfff4e0, 1.9); this.sun.position.set(-160, 240, 140);
+    this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.bias = -0.0008; this.sun.shadow.normalBias = 0.5;
+    Object.assign(this.sun.shadow.camera, { left: -200, right: 200, top: 200, bottom: -200, near: 10, far: 700 });
+    this.scene.add(this.sun);
+    this.view = { az: 0, el: 0.92, r: 0 }; // r 0: picked to fit the screen on first draw
+    this.parts = {}; this.birds = []; this.fx = [];
+    this.buildGround();
+    this.clock = new THREE.Clock();
+    this.bindInput();
+    this.onPick = () => {};
+    this.running = false;
+  }
+  buildGround() {
+    const s = this.scene;
+    const grass = part(g.cyl, mat('#a6bd78'), [230, 2, 230], [0, -1, 0], s); grass.receiveShadow = true;
+    const clearing = part(g.cyl, mat('#b7c98a'), [150, 1, 150], [0, 0.2, 0], s); clearing.receiveShadow = true;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(46, 56, 48).rotateX(-Math.PI / 2), mat('#e9cf92')); ring.position.y = 0.9; ring.receiveShadow = true; s.add(ring);
+    // sandy paths out to each building and to the front
+    for (const a of [...Object.values(SPOTS), 0]) {
+      const r = (a * Math.PI) / 180, p = part(g.box, mat('#e9cf92'), [9, 0.4, 60], [Math.sin(r) * 80, 0.85, Math.cos(r) * 80], s);
+      p.rotation.y = r; p.receiveShadow = true;
+    }
+    // trees round the edge of the clearing
+    const trunk = mat('#7a4f2b'), leaves = [mat('#7f9a55'), mat('#6e8c4c'), mat('#97ad68'), mat('#5f7e45')];
+    for (let i = 0; i < 46; i++) {
+      const a = (i / 46) * Math.PI * 2 + Math.sin(i * 7.3) * 0.05, r = 165 + ((i * 37) % 50);
+      if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.32 && r < 200) continue; // leave the view open at the front
+      const x = Math.sin(a) * r, z = Math.cos(a) * r, k = 0.8 + ((i * 13) % 7) / 10;
+      const t = part(g.cyl, trunk, [2.2 * k, 14 * k, 2.2 * k], [x, 7 * k, z], s); t.castShadow = true;
+      const tall = i % 3 === 0;
+      const c = tall ? part(g.cone, leaves[i % 4], [9 * k, 30 * k, 9 * k], [x, 26 * k, z], s) : part(g.ball, leaves[i % 4], [11 * k, 10 * k, 11 * k], [x, 20 * k, z], s);
+      c.castShadow = true;
+    }
+    // a few flowers and rocks
+    const bloom = ['#f9a8d4', '#fde047', '#ffffff', '#fb923c'].map((c) => mat(c));
+    for (let i = 0; i < 60; i++) {
+      const a = i * 2.39, r = 62 + ((i * 53) % 80), x = Math.sin(a) * r, z = Math.cos(a) * r;
+      if (Object.values(SPOTS).some((d) => Math.hypot(x - Math.sin((d * Math.PI) / 180) * RING, z - Math.cos((d * Math.PI) / 180) * RING) < 30)) continue;
+      if (i % 9 === 0) part(g.rock, mat('#b9b2a4'), [2.5, 1.8, 2.2], [x, 1, z], s);
+      else part(g.ball, bloom[i % 4], [1, 1, 1], [x, 1.4, z], s);
+    }
+  }
+  // Fences round the clearing that get grander with the nest's level.
+  wall(stage, color) {
+    if (this.fence) this.scene.remove(this.fence);
+    const o = new THREE.Group(); this.fence = o; this.scene.add(o);
+    const R = 132, n = 40;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, b = ((i + 1) / n) * Math.PI * 2;
+      if (Math.abs(Math.atan2(Math.sin(a + 0.08), Math.cos(a + 0.08))) < 0.17) continue; // a gap for the gate
+      const x = Math.sin(a) * R, z = Math.cos(a) * R, mx = Math.sin((a + b) / 2) * R, mz = Math.cos((a + b) / 2) * R, len = 2 * R * Math.sin(Math.PI / n);
+      if (stage === 0) {
+        part(g.box, mat(WOOD), [1.4, 7, 1.4], [x, 3.5, z], o);
+        const rail = part(g.box, mat(DARKWOOD), [0.8, 0.8, len], [mx, 5, mz], o); rail.rotation.y = (a + b) / 2;
+      } else if (stage === 1) {
+        for (let k = -2; k <= 2; k++) {
+          const t = (a + b) / 2 + (k / 5) * (b - a);
+          part(g.cyl, mat(WOOD), [1.3, 11, 1.3], [Math.sin(t) * R, 5.5, Math.cos(t) * R], o);
+          part(g.cone, mat(WOOD), [1.3, 2.5, 1.3], [Math.sin(t) * R, 12.2, Math.cos(t) * R], o);
+        }
+      } else {
+        const w = part(g.box, mat(STONE), [3.5, 12, len + 0.5], [mx, 6, mz], o); w.rotation.y = (a + b) / 2;
+        if (i % 2) { const c = part(g.box, mat(STONE), [4, 3, 3], [mx, 13.5, mz], o); c.rotation.y = (a + b) / 2; }
+        if (stage === 3 && i % 8 === 0) {
+          part(g.cyl, mat(STONE2), [6, 22, 6], [x, 11, z], o);
+          part(g.cone, mat(color), [7.5, 11, 7.5], [x, 27.5, z], o);
+          part(g.ball, mat(GOLD), [1.3, 1.3, 1.3], [x, 34, z], o);
+        }
+      }
+    }
+    o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+  }
+  // Show a nest: n has level, birds, buildings. Only parts whose look changed are rebuilt.
+  show(n, { team, color }) {
+    const key = (k, lvl) => `${k}:${stageOf(lvl)}:${team}`;
+    const place = (k, built, pos, rot) => {
+      const old = this.parts[k];
+      if (old) this.scene.remove(old.o);
+      built.o.position.set(...pos); built.o.rotation.y = rot;
+      built.o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+      this.scene.add(built.o);
+      this.parts[k] = { ...built, key: built.key };
+      if (k === 'roost') this.birdSig = null; // its birds sat on the old one
+      return built;
+    };
+    // the nest itself grows with each level
+    const nk = `nest:${n.level}:${team}:${n.main}`;
+    if (this.parts.nest?.key !== nk) {
+      const c = castleModel({ team, color, main: n.main });
+      const sc = 0.85 + 0.06 * (n.level - 1);
+      c.group.scale.setScalar(sc);
+      const grew = !!this.parts.nest && this.parts.nest.lvl < n.level;
+      place('nest', { o: c.group, spin: c.spin, top: 85 * sc, key: nk, lvl: n.level }, [0, 0, 0], 0);
+      this.parts.nest.key = nk;
+      if (grew) this.celebrate('nest');
+      this.wall(stageOf(n.level), color);
+    }
+    for (const k of Object.keys(SPOTS)) {
+      const lvl = n.buildings[k] || 1, kk = key(k, lvl);
+      const a = (SPOTS[k] * Math.PI) / 180, pos = [Math.sin(a) * RING, 0, Math.cos(a) * RING];
+      const prev = this.parts[k];
+      if (prev?.key !== kk) {
+        const b = BUILD[k](stageOf(lvl), color);
+        place(k, { ...b, key: kk }, pos, a + Math.PI);
+        this.parts[k].key = kk;
+        if (prev && prev.lvl < lvl) this.celebrate(k);
+      } else if (prev && prev.lvl < lvl) this.celebrate(k);
+      this.parts[k].lvl = lvl;
+    }
+    this.perchBirds(n.birds, team, color);
+    this.team = team;
+  }
+  // Birds at home sit on the roost; a couple more circle above when there are lots.
+  perchBirds(count, team, color) {
+    const sig = `${count}:${team}`;
+    if (this.birdSig === sig) return;
+    this.birdSig = sig;
+    for (const b of this.birds) b.group.parent?.remove(b.group);
+    this.birds = [];
+    const roost = this.parts.roost; if (!roost) return;
+    const spots = roost.spots || [];
+    const sit = Math.min(count, spots.length), fly = Math.min(4, Math.max(0, count - sit));
+    for (let i = 0; i < sit; i++) {
+      const b = birdModel(team, color);
+      b.group.scale.setScalar(0.24); b.group.position.set(...spots[i]); b.group.position.y += 1.5;
+      b.group.rotation.y = i % 2 ? 0.25 : -0.2;
+      for (const w of b.wings) { w.scale.set(0.3, 1, 0.8); w.rotation.z = w.userData.side * 0.6; }
+      roost.o.add(b.group); b.perched = true; b.ph = i * 1.3; this.birds.push(b);
+    }
+    for (let i = 0; i < fly; i++) {
+      const b = birdModel(team, color); b.group.scale.setScalar(0.4); this.scene.add(b.group);
+      b.perched = false; b.ph = (i / Math.max(1, fly)) * Math.PI * 2; this.birds.push(b);
+    }
+  }
+  // A puff of dust and a little bounce when something levels up.
+  celebrate(k) {
+    const p = this.parts[k]; if (!p) return;
+    p.pop = 0;
+    const at = p.o.position;
+    for (let i = 0; i < 16; i++) {
+      const m = new THREE.Mesh(g.ball, new THREE.MeshBasicMaterial({ color: i % 4 ? '#f1e4c8' : '#ffd36b', transparent: true }));
+      const a = (i / 16) * Math.PI * 2;
+      m.position.set(at.x + Math.cos(a) * 10, 4, at.z + Math.sin(a) * 10); m.scale.setScalar(3);
+      this.scene.add(m); this.fx.push({ m, v: new THREE.Vector3(Math.cos(a) * 18, 14 + (i % 3) * 8, Math.sin(a) * 18), t: 0 });
+    }
+  }
+  setLighting({ light = 1, warm = 0, night = 0 }) {
+    this.hemi.intensity = 1.7 * light; this.sun.intensity = 1.9 * light * (1 - night * 0.5);
+    this.hemi.color.set('#fff3dc').lerp(new THREE.Color('#ffc890'), warm * 0.6).lerp(new THREE.Color('#9fb0ff'), night * 0.6);
+    this.sun.color.set('#fff4e0').lerp(new THREE.Color('#ffb36b'), warm * 0.7);
+    const day = new THREE.Color('#bcd9df').lerp(new THREE.Color('#f0b98a'), warm * 0.6).lerp(new THREE.Color('#1c2740'), night * 0.85);
+    this.scene.background = day; this.scene.fog.color.copy(day);
+    LANTERN.emissiveIntensity = 0.6 + night * 2;
+  }
+  setShadows(on) { this.renderer.shadowMap.enabled = !!on; this.sun.castShadow = !!on; this.scene.traverse((m) => { if (m.material) m.material.needsUpdate = true; }); }
+  select(k) { this.sel = k; }
+  bindInput() {
+    const c = this.canvas, pts = new Map();
+    let moved = 0, pinch = 0;
+    c.addEventListener('pointerdown', (e) => { c.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+    c.addEventListener('pointermove', (e) => {
+      if (!pts.has(e.pointerId)) return;
+      const [px, py] = pts.get(e.pointerId), dx = e.clientX - px, dy = e.clientY - py;
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 1) { moved += Math.abs(dx) + Math.abs(dy); this.view.az -= dx * 0.008; this.view.el = Math.min(1.3, Math.max(0.28, this.view.el + dy * 0.005)); }
+      else if (pts.size === 2) { moved = 99; const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) this.view.r = Math.min(this.maxR(), Math.max(150, this.view.r * (pinch / d))); pinch = d; }
+    });
+    const up = (e) => { if (pts.size === 1 && moved < 8) this.tap(e.clientX, e.clientY); pts.delete(e.pointerId); pinch = 0; };
+    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', (e) => pts.delete(e.pointerId));
+    c.addEventListener('wheel', (e) => { e.preventDefault(); this.view.r = Math.min(this.maxR(), Math.max(150, this.view.r * (1 + e.deltaY * 0.001))); }, { passive: false });
+  }
+  tap(x, y) {
+    const r = this.canvas.getBoundingClientRect(), ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), this.camera);
+    let best = null, bestD = Infinity;
+    for (const [k, p] of Object.entries(this.parts)) {
+      const hit = ray.intersectObject(p.o, true)[0];
+      if (hit && hit.distance < bestD) { best = k; bestD = hit.distance; }
+    }
+    if (best) this.onPick(best);
+  }
+  start() {
+    if (this.running) return;
+    this.running = true; this.clock.getDelta();
+    const loop = () => { if (!this.running) return; this.frame(); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
+  stop() { this.running = false; }
+  // Far enough back to see every building, on a tall phone screen as well as a wide one.
+  fitR() { const a = this.camera.aspect || 0.5; return Math.min(this.maxR(), Math.max(280, 290 / Math.min(1, Math.pow(a, 0.8)))); }
+  maxR() { return 620; }
+  frame() {
+    const dt = Math.min(0.05, this.clock.getDelta()), t = this.clock.elapsedTime;
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    if (this.canvas.width !== Math.round(w * this.renderer.getPixelRatio()) || this.canvas.height !== Math.round(h * this.renderer.getPixelRatio())) {
+      this.renderer.setSize(w, h, false); this.camera.aspect = w / Math.max(1, h);
+      // lift the picture so the clearing sits between the title at the top and the card at the bottom
+      this.camera.setViewOffset(w, h, 0, h * 0.06, w, h);
+      this.camera.updateProjectionMatrix();
+      if (!this.view.r) this.view.r = this.fitR();
+    }
+    const { az, el, r } = this.view, tgt = new THREE.Vector3(0, 22, 0);
+    this.camera.position.set(Math.sin(az) * Math.cos(el) * r, Math.sin(el) * r + 10, Math.cos(az) * Math.cos(el) * r);
+    this.camera.lookAt(tgt);
+    this.scene.fog.near = r + 140; this.scene.fog.far = r + 650; // haze only on the trees far behind
+    // level-up bounce and dust
+    for (const p of Object.values(this.parts)) {
+      if (p.pop == null) continue;
+      p.pop += dt / 0.7; const k = Math.min(1, p.pop), s = 1 + Math.sin(k * Math.PI) * 0.18 * (1 - k);
+      const base = p === this.parts.nest ? p.o.userData.base ?? (p.o.userData.base = p.o.scale.x) : 1;
+      p.o.scale.setScalar(base * (k < 0.15 ? 0.7 + k * 2 : s));
+      if (k >= 1) { p.pop = null; p.o.scale.setScalar(base); }
+    }
+    this.fx = this.fx.filter((f) => {
+      f.t += dt; f.m.position.addScaledVector(f.v, dt); f.v.y -= 30 * dt; f.m.scale.setScalar(3 + f.t * 6); f.m.material.opacity = Math.max(0, 1 - f.t / 1.1);
+      if (f.t > 1.1) { this.scene.remove(f.m); return false; }
+      return true;
+    });
+    if (this.parts.nest?.spin) this.parts.nest.spin.rotation.y = t * 1.2;
+    // birds: perched ones bob and look about; flying ones circle above
+    for (const b of this.birds) {
+      if (b.perched) { b.body.rotation.y = Math.sin(t * 0.8 + b.ph) * 0.4; b.body.position.y = Math.max(0, Math.sin(t * 3 + b.ph * 3)) * 0.6; continue; }
+      const a = t * 0.35 + b.ph, R = 70 + Math.sin(b.ph * 3) * 15;
+      b.group.position.set(Math.cos(a) * R, 95 + Math.sin(t + b.ph) * 6, Math.sin(a) * R);
+      b.group.rotation.y = -a;
+      for (const wg of b.wings) wg.rotation.z = wg.userData.side * Math.sin(t * b.flap + b.ph) * b.amp;
+    }
+    this.renderer.render(this.scene, this.camera);
+    this.placeLabels();
+  }
+  // Name tags above each building, kept in step with the 3D view.
+  placeLabels() {
+    const r = this.canvas.getBoundingClientRect(), v = new THREE.Vector3();
+    for (const [k, p] of Object.entries(this.parts)) {
+      const el = this.labels.querySelector(`[data-k="${k}"]`); if (!el) continue;
+      v.set(p.o.position.x, (p.top || 40) * (p === this.parts.nest ? 1 : 1), p.o.position.z).project(this.camera);
+      const behind = v.z > 1;
+      el.style.transform = `translate(${((v.x + 1) / 2) * r.width}px, ${((1 - v.y) / 2) * r.height}px) translate(-50%, -100%)`;
+      el.style.visibility = behind ? 'hidden' : 'visible';
+      el.classList.toggle('on', this.sel === k);
+    }
+  }
+}

@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=47';
+import { World3D, REF_ZOOM } from './models.js?v=48';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A warm, cosy storybook palette: sandy paths, sage grass, golden fields and soft teal water.
@@ -162,6 +162,7 @@ function pattern(name) {
   return g.getImageData(0, 0, size, size);
 }
 
+const LOCK_MIN_ZOOM = 16, LOCK_MAX_PITCH = 60; // keeps the far-off map out of view, so less has to load
 export class GameMap {
   constructor(el) {
     this.map = new maplibregl.Map({
@@ -439,8 +440,43 @@ export class GameMap {
     if (type === 'click') this.map.on('click', (e) => cb({ latlng: { lat: e.lngLat.lat, lng: e.lngLat.lng } }));
     else if (type === 'dragstart') this.map.on('dragstart', cb);
   }
-  setView([lat, lng], zoom) { this.map.jumpTo({ center: [lng, lat], zoom: zoom ?? this.map.getZoom() }); }
-  panTo([lat, lng]) { this.map.easeTo({ center: [lng, lat], duration: 600 }); }
+  setView([lat, lng], zoom) { this.lockAt = [lng, lat]; this.map.jumpTo({ center: [lng, lat], zoom: zoom ?? this.map.getZoom() }); }
+  panTo([lat, lng]) { this.lockAt = [lng, lat]; this.map.easeTo({ center: [lng, lat], duration: 600 }); }
+  // The normal camera stays on you: one finger spins the view round you and tilts it, two fingers zoom,
+  // and you can't zoom out as far. The free camera (a testing option) lets you pan anywhere.
+  setLocked(on) {
+    const m = this.map;
+    this.locked = !!on;
+    document.body.classList.toggle('cam-locked', this.locked);
+    if (this.locked) {
+      m.dragPan.disable(); m.doubleClickZoom.disable(); m.keyboard.disable();
+      m.scrollZoom.enable({ around: 'center' }); m.touchZoomRotate.enable({ around: 'center' });
+      m.setMinZoom(LOCK_MIN_ZOOM); m.setMaxPitch(LOCK_MAX_PITCH);
+      if (this.lockAt) m.jumpTo({ center: this.lockAt });
+    } else {
+      m.dragPan.enable(); m.doubleClickZoom.enable(); m.keyboard.enable();
+      m.scrollZoom.enable(); m.touchZoomRotate.enable();
+      m.setMinZoom(12); m.setMaxPitch(70);
+    }
+    if (this.orbitBound) return;
+    this.orbitBound = true;
+    // after a zoom, settle back onto you if the zoom drifted the view
+    m.on('moveend', () => {
+      if (!this.locked || !this.lockAt || m.isEasing?.()) return;
+      const c = m.getCenter();
+      if (Math.abs(c.lng - this.lockAt[0]) + Math.abs(c.lat - this.lockAt[1]) > 2e-6) m.easeTo({ center: this.lockAt, duration: 250 });
+    });
+    const el = m.getCanvasContainer(), pts = new Map();
+    el.addEventListener('pointerdown', (e) => { if (this.locked) pts.set(e.pointerId, [e.clientX, e.clientY]); });
+    const end = (e) => pts.delete(e.pointerId);
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('pointerleave', end);
+    el.addEventListener('pointermove', (e) => {
+      if (!this.locked || pts.size !== 1 || !pts.has(e.pointerId)) return;
+      const [px, py] = pts.get(e.pointerId), dx = e.clientX - px, dy = e.clientY - py;
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      m.jumpTo({ center: this.lockAt || m.getCenter(), bearing: m.getBearing() - dx * 0.35, pitch: Math.min(LOCK_MAX_PITCH, Math.max(15, m.getPitch() - dy * 0.25)) });
+    });
+  }
   marker([lat, lng], { html, className = '', anchor = 'bottom', onClick } = {}) {
     const el = document.createElement('div');
     el.className = 'mk ' + className;
