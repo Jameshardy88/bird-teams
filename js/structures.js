@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=87';
+import { distance, MILE } from './rules.js?v=88';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
@@ -11,7 +11,7 @@ export const STRUCTS = {
   },
   waystation: {
     name: 'Waystation', cost: { wood: 150, grain: 60, stone: 60 }, max: Infinity,
-    does: 'A resting stop for your whole team: your team\'s birds can reach anywhere within a mile of it, and rest there on long flights, flying faster after each one. Waystations chain outwards: one links up if its mile reaches your range. One per team within a mile. Fades if no birds rest there for two weeks; unused for a week, any teammate can take it down. Other teams only see it up close, and beating it knocks it out for 48 hours.',
+    does: 'A resting stop for your whole team: your team\'s birds can reach anywhere within a mile of it, and rest there on long flights, flying 25% faster after each one (up to 11 times as fast). Waystations chain outwards: one links up if its mile reaches your range. One per team within a mile. Fades if no birds rest there for two weeks; unused for a week, any teammate can take it down. Other teams only see it up close, and beating it knocks it out for 48 hours.',
   },
   table: {
     name: 'Bird table', cost: { wood: 60, grain: 40 }, max: Infinity,
@@ -83,8 +83,9 @@ export const WAY_LEVELS = {
   2: { cost: { wood: 200, stone: 100, gold: 10 }, see: 40 },
   3: { cost: { stone: 300, gold: 50, diamonds: 3 }, see: 0, upkeep: { stone: 40, diamonds: 1 } },
 };
-// Corridor speed: after resting at each waystation, birds fly faster: +25%, then +20%, +16%... added together.
-export const wayBoost = (k) => { let b = 0, step = 0.25; for (let i = 0; i < k; i++) { b += step; step *= 0.8; } return b; };
+// Corridors are fast: each waystation rested at adds a flat +25% speed for the rest of the trip, up to +1000% (40 of them).
+export const WAY_BOOST = { each: 0.25, max: 10 };
+export const wayBoost = (k) => Math.min(WAY_BOOST.max, WAY_BOOST.each * k);
 export const WAY = { fadeDays: 14, clearDays: 7, noticeHours: 24, refund: 0.5, outHours: 48, seeRange: 100, restMins: 1, repairCost: { wood: 40, stone: 20, diamonds: 1 } };
 export const wayLastUsed = (s) => s.used || s.built || 0;
 export const wayFadesIn = (s, t, speed = 1) => wayLastUsed(s) + (WAY.fadeDays * 86400e3) / speed - t;
