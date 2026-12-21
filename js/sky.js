@@ -117,7 +117,7 @@ export class Sky {
     const dayTop = wx.kind === 'clear' ? hex('#9cc6d2') : hex('#aab3b6');
     const top = mix(mix(dayTop, hex('#f29a5e'), golden * 0.6), hex('#0e1638'), night);
     const horizon = mix(mix(wx.kind === 'fog' ? hex('#eef2f4') : hex('#f3ead2'), hex('#ffc58a'), golden * 0.7), hex('#2a2f5e'), night);
-    try { map.setSky({ 'sky-color': css(top), 'horizon-color': css(horizon), 'fog-color': css(horizon), 'sky-horizon-blend': 0.6, 'horizon-fog-blend': wx.kind === 'fog' ? 0.95 : 0.6, 'fog-ground-blend': wx.kind === 'fog' ? 0.2 : 0.75 }); } catch { /* older map version */ }
+    try { map.setSky({ 'sky-color': css(top), 'horizon-color': css(horizon), 'fog-color': css(horizon), 'sky-horizon-blend': 0.6, 'horizon-fog-blend': wx.kind === 'fog' ? 0.95 : 0.6, 'fog-ground-blend': wx.kind === 'fog' ? 0.2 : 0.5 }); } catch { /* older map version */ }
     // 3D models: dimmer at night, warmer at sunset, lamps glowing in the dark
     this.gm.world.setLighting({ light: (1 - night * 0.7) * (1 - grey * 0.6), warm: golden * (1 - night), night, wind: 0.6 + Math.min(2.2, (wx.wind || 0) / 18) });
     // rain, snow and lightning

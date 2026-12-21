@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=57';
+import { World3D, REF_ZOOM } from './models.js?v=60';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A warm, cosy storybook palette: sandy paths, sage grass, golden fields and soft teal water.
@@ -15,7 +15,7 @@ const WALL_H = ['max', 4, ['*', 0.55, ['min', ['coalesce', ['get', 'render_heigh
 
 const STYLE = {
   version: 8,
-  sky: { 'sky-color': '#9cc6d2', 'horizon-color': '#f3ead2', 'fog-color': '#efe4c8', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.75 },
+  sky: { 'sky-color': '#9cc6d2', 'horizon-color': '#f3ead2', 'fog-color': '#efe4c8', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.5 },
   sources: {
     omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors' },
     'water-soft': { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, buffer: 0, tolerance: 0.1 },
@@ -166,17 +166,25 @@ function pattern(name) {
   return g.getImageData(0, 0, size, size);
 }
 
-const LOCK_MIN_ZOOM = 16, LOCK_MAX_ZOOM = 18.5, LOCK_MAX_PITCH = 62; // keeps the far-off map out of view, so less has to load
+const LOCK_MIN_ZOOM = 16, LOCK_MAX_ZOOM = 18.5, LOCK_MIN_PITCH = 40, LOCK_MAX_PITCH = 76; // keeps the far-off map out of view, so less has to load
 // Like other walk-around map games, zoom and tilt go together: zoomed out you look down on the map,
 // zoomed in the camera drops lower towards the horizon.
-const pitchForZoom = (z) => 38 + (Math.min(LOCK_MAX_ZOOM, Math.max(LOCK_MIN_ZOOM, z)) - LOCK_MIN_ZOOM) / (LOCK_MAX_ZOOM - LOCK_MIN_ZOOM) * (LOCK_MAX_PITCH - 38);
+// Most of the tilt comes in the last part of zooming in, so close up you see along the street to the sky.
+const pitchForZoom = (z) => {
+  const k = (Math.min(LOCK_MAX_ZOOM, Math.max(LOCK_MIN_ZOOM, z)) - LOCK_MIN_ZOOM) / (LOCK_MAX_ZOOM - LOCK_MIN_ZOOM);
+  return LOCK_MIN_PITCH + k ** 1.4 * (LOCK_MAX_PITCH - LOCK_MIN_PITCH);
+};
 // You stand a little below the middle of the screen, so you see more of what's ahead.
-const lockPadding = () => ({ top: Math.round(innerHeight * 0.22), bottom: 0, left: 0, right: 0 });
+// You stand a little below the middle of the screen, lower still when zoomed in, so you see further ahead.
+const lockPadding = (z = LOCK_MIN_ZOOM) => {
+  const k = (Math.min(LOCK_MAX_ZOOM, Math.max(LOCK_MIN_ZOOM, z)) - LOCK_MIN_ZOOM) / (LOCK_MAX_ZOOM - LOCK_MIN_ZOOM);
+  return { top: Math.round(innerHeight * (0.22 + 0.16 * k ** 1.4)), bottom: 0, left: 0, right: 0 };
+};
 export class GameMap {
   constructor(el) {
     this.map = new maplibregl.Map({
       container: el, style: STYLE, center: [-0.09, 51.505], zoom: 16.5, pitch: 55, bearing: 0,
-      maxPitch: 70, minZoom: 12, maxZoom: 18.5, attributionControl: { compact: true }, dragRotate: true, pitchWithRotate: true,
+      maxPitch: 80, minZoom: 12, maxZoom: 18.5, attributionControl: { compact: true }, dragRotate: true, pitchWithRotate: true,
     });
     this.map.on('styleimagemissing', (e) => {
       if (['grass', 'lawn', 'forest', 'wall', 'wheat'].includes(e.id) && !this.map.hasImage(e.id)) this.map.addImage(e.id, pattern(e.id));
@@ -461,7 +469,7 @@ export class GameMap {
       m.dragPan.disable(); m.doubleClickZoom.disable(); m.keyboard.disable(); m.touchPitch.disable(); m.dragRotate.disable();
       m.scrollZoom.enable({ around: 'center' }); m.touchZoomRotate.enable({ around: 'center' }); m.touchZoomRotate.enableRotation(); // two fingers: pinch to zoom, twist to turn
       m.setMinZoom(LOCK_MIN_ZOOM); m.setMaxPitch(LOCK_MAX_PITCH);
-      m.setPadding(lockPadding());
+      m.setPadding(lockPadding(m.getZoom()));
       m.jumpTo({ center: this.lockAt || m.getCenter(), pitch: pitchForZoom(m.getZoom()) });
     } else {
       m.dragPan.enable(); m.doubleClickZoom.enable(); m.keyboard.enable(); m.touchPitch.enable(); m.dragRotate.enable();
@@ -487,8 +495,8 @@ export class GameMap {
       }, 1000);
     }
     // zooming also tilts the camera (see pitchForZoom)
-    m.on('zoom', () => { if (this.locked) { const p = pitchForZoom(m.getZoom()); if (Math.abs(m.getPitch() - p) > 0.2) m.setPitch(p); } });
-    addEventListener('resize', () => { if (this.locked) m.setPadding(lockPadding()); });
+    m.on('zoom', () => { if (this.locked) { const z = m.getZoom(), p = pitchForZoom(z); if (Math.abs(m.getPitch() - p) > 0.2) m.jumpTo({ pitch: p, padding: lockPadding(z) }); } });
+    addEventListener('resize', () => { if (this.locked) m.setPadding(lockPadding(m.getZoom())); });
     // after a zoom, settle back onto you if the zoom drifted the view
     m.on('moveend', () => {
       if (!this.locked || !this.lockAt || m.isEasing?.()) return;
@@ -514,7 +522,7 @@ export class GameMap {
       pend.frame = requestAnimationFrame(() => {
         pend.frame = null;
         const z = Math.min(LOCK_MAX_ZOOM, Math.max(LOCK_MIN_ZOOM, m.getZoom() + pend.zoom));
-        m.jumpTo({ center: this.lockAt || m.getCenter(), bearing: m.getBearing() + pend.turn, zoom: z, pitch: pitchForZoom(z) });
+        m.jumpTo({ center: this.lockAt || m.getCenter(), bearing: m.getBearing() + pend.turn, zoom: z, pitch: pitchForZoom(z), padding: lockPadding(z) });
         m.redraw(); // draw the scenery now, in step with the labels (they move straight away)
         pend.turn = 0; pend.zoom = 0;
       });
@@ -525,7 +533,8 @@ export class GameMap {
       return { a: Math.atan2(dy, dx), r: Math.hypot(dx, dy) };
     };
     el.addEventListener('pointerdown', (e) => {
-      if (!this.locked || e.target.closest?.('.mk')) return;
+      if (!this.locked) return;
+      if (e.target.closest?.('.mk')) return stopSpin(); // pressing something you can tap stops a spin, but doesn't turn
       pts.set(e.pointerId, [e.clientX, e.clientY]);
       stopSpin();
       if (pts.size !== 1) { grab = null; return; } // two fingers: pinch zoom
