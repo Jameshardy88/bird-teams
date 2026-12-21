@@ -1,8 +1,8 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=70';
-import { buildHouses, setHouseNight } from './houses.js?v=70';
+import { EMBLEM } from './art.js?v=71';
+import { buildHouses, setHouseNight } from './houses.js?v=71';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -72,7 +72,9 @@ function flagMaterial(team, color) {
     <circle cx="80" cy="84" r="44" fill="#fbf1dc" stroke="#e0a43a" stroke-width="5"/>
     <g transform="translate(44 48) scale(1.8)">${EMBLEM[team] || EMBLEM.pigeon}</g></svg>`;
   const img = new Image();
-  img.onload = () => { c.getContext('2d').drawImage(img, 0, 0); tex.needsUpdate = true; };
+  let ready; const whenReady = new Promise((r) => (ready = r));
+  img.onload = () => { c.getContext('2d').drawImage(img, 0, 0); tex.needsUpdate = true; ready(); };
+  img.onerror = () => ready();
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   const m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, alphaTest: 0.5 });
   m.onBeforeCompile = (sh) => {
@@ -85,6 +87,7 @@ function flagMaterial(team, color) {
       transformed.z += (0.55 + 0.45 * wave / 1.5) * 0.07 * hang * uWindAmp;
       transformed.x += sin(uWind * 1.7 + seed) * 0.05 * hang * hang * uWindAmp;`);
   };
+  m.userData.ready = whenReady;
   flagMats.set(key, m);
   return m;
 }
@@ -1183,3 +1186,36 @@ export class World3D {
   }
 }
 export { g as GEOM, mat, part, flag, shadowMat };
+
+// Small pictures of structures for menus, drawn once from the real 3D models and kept.
+const thumbCache = new Map();
+// Pictures already drawn (or null if some still need drawing).
+export function structThumbsReady(list, team, color) {
+  return list.every((x) => thumbCache.has(x.kind + team + color)) ? Object.fromEntries(list.map((x) => [x.kind, thumbCache.get(x.kind + team + color)])) : null;
+}
+export async function structThumbs(list, team, color) {
+  const want = list.filter((x) => !thumbCache.has(x.kind + team + color));
+  if (want.length) {
+    await Promise.race([flagMaterial(team, color).userData.ready, new Promise((r) => setTimeout(r, 1500))]);
+    const SIZE = 160, r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+    r.setPixelRatio(1); r.setSize(SIZE, SIZE);
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xfff3dc, 0x8a8a5a, 1.75));
+    const sun = new THREE.DirectionalLight(0xfff4e0, 1.9); sun.position.set(-0.7, 0.9, 0.6); scene.add(sun);
+    const cam = new THREE.PerspectiveCamera(30, 1, 1, 5000);
+    for (const x of want) {
+      try {
+        const m = structModel({ team, color, ...x });
+        scene.add(m.group);
+        const box = new THREE.Box3().setFromObject(m.group), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+        const rad = Math.max(sz.x, sz.y, sz.z) * 0.62, d = rad / Math.tan((cam.fov * Math.PI) / 360);
+        cam.position.set(c.x + d * 0.55, c.y + d * 0.45, c.z + d * 0.7); cam.lookAt(c);
+        r.render(scene, cam);
+        thumbCache.set(x.kind + team + color, r.domElement.toDataURL('image/png'));
+        scene.remove(m.group);
+      } catch { thumbCache.set(x.kind + team + color, ''); }
+    }
+    r.dispose(); r.forceContextLoss?.();
+  }
+  return structThumbsReady(list, team, color);
+}
