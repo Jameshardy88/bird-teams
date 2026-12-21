@@ -3,20 +3,20 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=54';
-import { makeStore } from './store.js?v=54';
-import { placesAround } from './places.js?v=54';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=54';
-import { photoFor } from './photos.js?v=54';
-import { GameMap } from './gamemap.js?v=54';
-import { Overview, OV_RADIUS } from './overview.js?v=54';
-import { NestScene, stageOf } from './nestscene.js?v=54';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=54';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=54';
+} from './rules.js?v=55';
+import { makeStore } from './store.js?v=55';
+import { placesAround } from './places.js?v=55';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=55';
+import { photoFor } from './photos.js?v=55';
+import { GameMap } from './gamemap.js?v=55';
+import { Overview, OV_RADIUS } from './overview.js?v=55';
+import { NestScene, stageOf } from './nestscene.js?v=55';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=55';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=55';
 import {
   STRUCTS, BUILDABLE, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=54';
+} from './structures.js?v=55';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -1140,8 +1140,8 @@ function birdsSheet() {
   <h3>Income</h3>${income}
   <h3>Your outposts</h3><ul class="olist">${rows}</ul>
   <h3>At home</h3>${nestRows}
-  <div class="feather-row"><span>${FEATHER_SVG(false)}</span><span><b>${p.feathers || 0} feather${(p.feathers || 0) === 1 ? '' : 's'}</b><small>${FEATHER.perBird} make a bird. Find them on the map as you walk.${total >= cap ? ' Your nest is full, so save them for later.' : ''}</small></span>
-    <button class="mini hot" data-act="feather-bird" ${(p.feathers || 0) >= FEATHER.perBird && total < cap ? '' : 'disabled'}>Make a bird</button></div>
+  <div class="feather-row"><span>${FEATHER_SVG(false)}</span><span><b>${p.feathers || 0} feather${(p.feathers || 0) === 1 ? '' : 's'}</b><small>Recruit a new bird for ${FEATHER.perBird} feathers. Find them on the map as you walk.${total >= cap ? ' Your nest is full, so save them for later.' : ''}</small></span>
+    <button class="mini hot" data-act="feather-bird" ${(p.feathers || 0) >= FEATHER.perBird && total < cap ? '' : 'disabled'}>Recruit a bird</button></div>
   <h3>In the air</h3><ul>${flights}</ul>`;
 }
 
@@ -1488,7 +1488,7 @@ async function onAct(e) {
     const room = [...p.nests].filter((n) => n.birds < nestCap(n)).sort((a, b) => (S.pos ? distance(a, S.pos) - distance(b, S.pos) : 0))[0];
     if ((p.feathers || 0) < FEATHER.perBird || birdsTotal(p) >= birdCap(p) || !room) return;
     p.feathers -= FEATHER.perBird; room.birds++; gainXp(5);
-    log(`${FEATHER.perBird} feathers became a new bird at ${nestName(room, p.nests.indexOf(room))}.`); savePlayer(true); renderHud(); return refreshSheet();
+    log(`You recruited a new bird for ${FEATHER.perBird} feathers. It has joined ${nestName(room, p.nests.indexOf(room))}.`); savePlayer(true); renderHud(); return refreshSheet();
   }
   if (act === 'raise') {
     const n = p.nests.find((x) => x.id === btn.dataset.nest) || selNest(p);
@@ -1645,7 +1645,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 54;
+const APP_VERSION = 55;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
