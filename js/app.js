@@ -3,23 +3,23 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=86';
-import { makeStore, cellOf } from './store.js?v=86';
-import { placesAround } from './places.js?v=86';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=86';
-import { photoFor } from './photos.js?v=86';
-import { GameMap } from './gamemap.js?v=86';
-import { Overview, OV_RADIUS } from './overview.js?v=86';
-import { NestScene, stageOf } from './nestscene.js?v=86';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=86';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=86';
+} from './rules.js?v=87';
+import { makeStore, cellOf } from './store.js?v=87';
+import { placesAround } from './places.js?v=87';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=87';
+import { photoFor } from './photos.js?v=87';
+import { GameMap } from './gamemap.js?v=87';
+import { Overview, OV_RADIUS } from './overview.js?v=87';
+import { NestScene, stageOf } from './nestscene.js?v=87';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=87';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=87';
 import {
   STRUCTS, BUILDABLE, AREA, areaClash, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=86';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=86';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=86';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=86';
+} from './structures.js?v=87';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=87';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=87';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=87';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -551,6 +551,16 @@ function mineDist(p, o) {
   const n = p.nests.find((x) => x.id === p.postFrom?.[o.id]);
   return n ? distance(n, o) : nearestNest(p, o).metres;
 }
+// A mine none of your nests can reach any more (its waystation corridor is cut) pays half until a route is back.
+// Checked every 10 seconds, not every tick, as finding routes takes a little work.
+const CUT_PAY = 0.5, cutCache = { at: 0, map: new Map() };
+function mineCut(p, o) {
+  const t = performance.now();
+  if (t - cutCache.at > 10000) { cutCache.at = t; cutCache.map.clear(); }
+  if (!cutCache.map.has(o.id)) cutCache.map.set(o.id, !p.nests.some((n) => canFlyFrom(p, n, o)));
+  return cutCache.map.get(o.id);
+}
+const cutPay = (p, o) => (mineCut(p, o) ? CUT_PAY : 1);
 function notePostFrom(p, oid, nestId, fresh) {
   const n = p.nests.find((x) => x.id === nestId), o = S.outposts[oid] || outpostView(oid);
   if (!n || !o) return;
@@ -901,7 +911,7 @@ async function tick() {
   // mines: everyone stationed gets their own full share
   for (const o of Object.values(S.outposts)) {
     if (o.owner && o.birds?.[p.id] > 0) {
-      const rate = outpostRate(mineDist(p, o), o) * badgeBoost(p, o) * placeBoost(p, o);
+      const rate = outpostRate(mineDist(p, o), o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o);
       gain(p, o.res, (rate * rich() * dt * speed()) / HOUR);
     }
   }
@@ -1535,7 +1545,7 @@ function outpostSheet() {
         : `<div class="bld"><span class="lv">+</span><span class="txt"><b>${u.name}</b><small>${u.does}</small></span><button data-act="oup-${k}" ${afford(p.res, u.cost) ? '' : 'disabled'}>Build<small>${costText(u.cost)}</small></button></div>`;
     }
   }
-  if (o.owner && mineHere > 0) actions += `<p class="note">You earn about ${rateText(outpostRate(mineDist(p, o), o) * badgeBoost(p, o) * placeBoost(p, o) * rich())} ${o.res} an hour here.${placeBoost(p, o) > 1 ? ` That includes +${Math.round((placeBoost(p, o) - 1) * 100)}% from your team's territory.` : ''}</p>`;
+  if (o.owner && mineHere > 0) actions += `<p class="note">You earn about ${rateText(outpostRate(mineDist(p, o), o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich())} ${o.res} an hour here.${placeBoost(p, o) > 1 ? ` That includes +${Math.round((placeBoost(p, o) - 1) * 100)}% from your team's territory.` : ''}${mineCut(p, o) ? ' <b>Cut off:</b> none of your nests has a route here any more, so it pays half until one does (fix or rebuild the waystations on the way).' : ''}</p>`;
   if (homeBirds(p) > 0 && !canReach(p, o)) actions += `<h3>${friendly ? 'Station birds' : 'Attack'}</h3><p class="note">${tooFarNote}</p>`;
   else if (homeBirds(p) > 0) {
     if (friendly) {
@@ -1779,7 +1789,7 @@ function birdsSheet() {
   mineOps.sort((x, y) => rank[x.st.level] - rank[y.st.level] || x.st.total - y.st.total);
   const rows = mineOps.map(({ o, st }) => {
     const ups = Object.keys(OUTPOST_UPGRADES).filter((k) => o.upgrades?.[k]).map((k) => OUTPOST_UPGRADES[k].name.toLowerCase());
-    const kind = `${RES_NAME[o.res]} mine · ${rateText(outpostRate(mineDist(p, o), o) * badgeBoost(p, o) * placeBoost(p, o) * rich())}/h` + (ups.length ? ' · ' + ups.join(', ') : '');
+    const kind = `${RES_NAME[o.res]} mine · ${rateText(outpostRate(mineDist(p, o), o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich())}/h` + (mineCut(p, o) ? ' · cut off, half pay' : '') + (ups.length ? ' · ' + ups.join(', ') : '');
     const src = launchNest(p, o), send = st.send > 0 ? Math.min(st.send, src.birds) : Math.min(1, src.birds);
     const btn = send > 0 ? `<button class="mini${st.send > 0 ? ' hot' : ''}" data-act="topup-${esc(o.id)}" data-n="${send}">Send ${send}</button>` : '';
     const bt = badgeTier(p.badges?.[o.id]?.pts).i;
@@ -1794,7 +1804,7 @@ function birdsSheet() {
   }).join('') || '<li>None</li>';
   // what your mines bring in each hour, for each resource
   const rate = Object.fromEntries(RESOURCES.map((k) => [k, 0]));
-  for (const o of Object.values(S.outposts)) if (o.owner && o.birds?.[p.id] > 0) rate[o.res] += outpostRate(mineDist(p, o), o) * badgeBoost(p, o) * placeBoost(p, o) * rich();
+  for (const o of Object.values(S.outposts)) if (o.owner && o.birds?.[p.id] > 0) rate[o.res] += outpostRate(mineDist(p, o), o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich();
   const income = `<div class="income">${RESOURCES.filter((k) => k !== 'gold').map((k) => `<span class="${rate[k] ? '' : 'none'}">${resIcon(k, 22)}<b>${rate[k] ? '+' + rateText(rate[k]) : '0'}</b><small>/hour</small></span>`).join('')}</div>
     <p class="note">${Object.values(rate).some(Boolean) ? 'What your mines bring in each hour, even while the game is closed.' : 'No mines yet. Take an outpost and make it a mine to start earning.'} Gold comes from winning fights.</p>`;
   const nestRows = p.nests.map((n, i) => `<div class="nest-birds"><span><b>${esc(nestName(n, i))}</b><small>${n.birds} of ${nestCap(n)} at home</small></span>
@@ -2540,7 +2550,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 86;
+const APP_VERSION = 87;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
