@@ -1,7 +1,7 @@
 // Your nest as its own little place: a 3D clearing with the nest in the middle and each building
 // around it. Buildings change look as they level up (levels 1, 4, 7 and 10), and your birds sit on the roost.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part, castleModel, birdModel } from './models.js?v=50';
+import { GEOM as g, mat, part, castleModel, birdModel } from './models.js?v=51';
 
 // Which look a level gets: 0 for levels 1 to 3, 1 for 4 to 6, 2 for 7 to 9, 3 for level 10.
 export const stageOf = (lvl) => (lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0);
@@ -328,6 +328,14 @@ export class NestScene {
     requestAnimationFrame(loop);
   }
   stop() { this.running = false; }
+  // Free its graphics memory (phones only have room for so much), and swap in a fresh canvas for next time.
+  destroy() {
+    this.running = false;
+    this.scene.traverse((o) => { o.geometry?.dispose?.(); });
+    this.renderer.dispose(); this.renderer.forceContextLoss();
+    const fresh = this.canvas.cloneNode(false); this.canvas.replaceWith(fresh);
+    if (this.labels) this.labels.innerHTML = '';
+  }
   // Far enough back to see every building, on a tall phone screen as well as a wide one.
   fitR() { const a = this.camera.aspect || 0.5; return Math.min(this.maxR(), Math.max(280, 290 / Math.min(1, Math.pow(a, 0.8)))); }
   maxR() { return 620; }

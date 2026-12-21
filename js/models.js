@@ -1,8 +1,8 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=50';
-import { buildHouses, setHouseNight } from './houses.js?v=50';
+import { EMBLEM } from './art.js?v=51';
+import { buildHouses, setHouseNight } from './houses.js?v=51';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -692,6 +692,14 @@ export class World3D {
         self.renderer.shadowMap.enabled = true; self.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       },
       render(gl, arg) {
+        try { this.drawFrame(gl, arg); } catch (e) {
+          // keep drawing the rest of the map, and report the problem once
+          try { self.renderer.resetState(); } catch { /* */ }
+          if (!self.errShown) { self.errShown = true; console.error(e); self.onError?.(e.message); }
+          self.map.triggerRepaint();
+        }
+      },
+      drawFrame(gl, arg) {
         if (!self.origin) return;
         const matrix = arg?.defaultProjectionData?.mainMatrix || arg;
         const o = self.origin, s = o.meterInMercatorCoordinateUnits();

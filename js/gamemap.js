@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=50';
+import { World3D, REF_ZOOM } from './models.js?v=51';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A warm, cosy storybook palette: sandy paths, sage grass, golden fields and soft teal water.
@@ -460,7 +460,7 @@ export class GameMap {
     } else {
       m.dragPan.enable(); m.doubleClickZoom.enable(); m.keyboard.enable();
       m.scrollZoom.enable(); m.touchZoomRotate.enable();
-      m.setMinZoom(12); m.setMaxPitch(70);
+      m.setMinZoom(13.5); m.setMaxPitch(65); // still free, but not so far out that phones run out of graphics memory
     }
     if (this.orbitBound) return;
     this.orbitBound = true;
@@ -474,6 +474,7 @@ export class GameMap {
     // turning a table top. Moving your finger towards or away from you tilts the view. A flick keeps it spinning.
     const el = m.getCanvasContainer(), pts = new Map();
     let grab = null, spin = 0, spinFrame = null;
+    const pend = { turn: 0, tilt: 0, frame: null };
     const stopSpin = () => { spin = 0; if (spinFrame) cancelAnimationFrame(spinFrame); spinFrame = null; };
     const coast = () => {
       spin *= 0.9;
@@ -513,7 +514,13 @@ export class GameMap {
       const tilt = (q.r - grab.r) * 0.22; // push the ground away from you to look further ahead, pull it in to look down
       grab.v = turn; grab.t = now;
       grab.a = q.a; grab.r = q.r; grab.x = e.clientX; grab.y = e.clientY;
-      m.jumpTo({ center: this.lockAt || m.getCenter(), bearing: m.getBearing() + turn, pitch: Math.min(LOCK_MAX_PITCH, Math.max(15, m.getPitch() + tilt)) });
+      // apply once per screen refresh, so the labels and the scenery move together
+      pend.turn += turn; pend.tilt += tilt;
+      if (!pend.frame) pend.frame = requestAnimationFrame(() => {
+        pend.frame = null;
+        m.jumpTo({ center: this.lockAt || m.getCenter(), bearing: m.getBearing() + pend.turn, pitch: Math.min(LOCK_MAX_PITCH, Math.max(15, m.getPitch() + pend.tilt)) });
+        pend.turn = 0; pend.tilt = 0;
+      });
     });
   }
   marker([lat, lng], { html, className = '', anchor = 'bottom', onClick } = {}) {

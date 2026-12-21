@@ -3,20 +3,20 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=50';
-import { makeStore } from './store.js?v=50';
-import { placesAround } from './places.js?v=50';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=50';
-import { photoFor } from './photos.js?v=50';
-import { GameMap } from './gamemap.js?v=50';
-import { Overview, OV_RADIUS } from './overview.js?v=50';
-import { NestScene, stageOf } from './nestscene.js?v=50';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=50';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=50';
+} from './rules.js?v=51';
+import { makeStore } from './store.js?v=51';
+import { placesAround } from './places.js?v=51';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=51';
+import { photoFor } from './photos.js?v=51';
+import { GameMap } from './gamemap.js?v=51';
+import { Overview, OV_RADIUS } from './overview.js?v=51';
+import { NestScene, stageOf } from './nestscene.js?v=51';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=51';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=51';
 import {
   STRUCTS, BUILDABLE, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=50';
+} from './structures.js?v=51';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -898,7 +898,7 @@ function openNest(id) {
 }
 function closeNestView() {
   if (!S.nv) return;
-  S.nv = null; $('#nestView').hidden = true; document.body.classList.remove('in-nest'); nestScene?.stop(); map.world.paused = false; map.map.triggerRepaint();
+  S.nv = null; $('#nestView').hidden = true; document.body.classList.remove('in-nest'); nestScene?.destroy(); nestScene = null; map.world.paused = false; map.map.triggerRepaint();
 }
 const NV_NAMES = { nest: 'Nest', ...Object.fromEntries(Object.entries(BUILDINGS).map(([k, b]) => [k, b.name])) };
 function renderNestView() {
@@ -1581,6 +1581,25 @@ $('#ovBtn').onclick = () => { if (me()) { closeSheet(); overview.open(townData()
 $('#ovClose').onclick = () => overview.close();
 $('#closeSheet').onclick = closeSheet;
 
+// ---------- when things go wrong ----------
+// Show errors briefly, so they can be reported (once each).
+const seenErr = new Set();
+const showErr = (msg) => { msg = String(msg || '').slice(0, 140); if (!msg || seenErr.has(msg)) return; seenErr.add(msg); toast('Something went wrong: ' + msg); };
+window.addEventListener('error', (e) => showErr(e.message));
+window.addEventListener('unhandledrejection', (e) => showErr(e.reason?.message || e.reason));
+map.world.onError = showErr;
+// Phones can drop the map's graphics when memory runs low: the scenery freezes while labels keep moving.
+// Save and reload if it doesn't come back by itself.
+{
+  const cv = map.map.getCanvas(); let back = null;
+  cv.addEventListener('webglcontextlost', () => {
+    toast('The map stopped drawing. Restarting it…');
+    savePlayer(true);
+    clearTimeout(back); back = setTimeout(() => location.reload(), 2500);
+  });
+  cv.addEventListener('webglcontextrestored', () => { clearTimeout(back); location.reload(); });
+}
+
 // ---------- start ----------
 function showOnboarding() {
   const el = $('#onboard'); el.hidden = false;
@@ -1620,7 +1639,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 50;
+const APP_VERSION = 51;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
