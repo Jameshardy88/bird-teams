@@ -52,6 +52,7 @@ To play in the same world as friends, the game needs a small online database. Fi
 - `js/rules.js`: all the game numbers (costs, travel times, fight maths). Change balance here.
 - `js/app.js`: the game itself.
 - `js/places.js`: finds outposts from OpenStreetMap.
+- `js/overview.js`: the town map, a flat map of about 2 km around you with switches for what to show.
 - `js/structures.js`: things players build (banners, waystations, bird tables, watchtowers, great trees), flight range and territory.
 - `js/gamemap.js`: the tilted game map (MapLibre with OpenFreeMap tiles).
 - `js/models.js`: the 3D models on the map (you, outposts, nests), built with three.js.

@@ -1,0 +1,107 @@
+// The town map: a flat, top-down map of the area around you (about 2 km each way), with switches to show
+// or hide outposts by resource and holder, the things players have built, territory and how far your birds reach.
+import { resIcon } from './art.js?v=50';
+
+export const OV_RADIUS = 2000; // metres around you
+
+const STYLE = {
+  version: 8,
+  sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors' } },
+  layers: [
+    { id: 'bg', type: 'background', paint: { 'background-color': '#e9dfc4' } },
+    { id: 'land', type: 'fill', source: 'omt', 'source-layer': 'landcover', paint: { 'fill-color': ['match', ['get', 'class'], 'wood', '#a9c27e', 'farmland', '#e6cf96', 'sand', '#efd59b', '#c4d79a'] } },
+    { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': '#b6cf86' } },
+    { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#8db8c0' } },
+    { id: 'building', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 14, paint: { 'fill-color': '#d9ccb2' } },
+    { id: 'road', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['!=', ['get', 'class'], 'rail'],
+      paint: { 'line-color': '#fbf3dc', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], 2.5, 0.8], 16, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], 9, ['path', 'track'], 1.5, 5]] } },
+  ],
+};
+
+const STRUCT_ICON = { tree: '🌳', tower: '🗼', waystation: '🛖', banner: '🚩', table: '🐦' };
+export const OV_FILTERS = [
+  { group: 'Resources', items: [['wood', 'Wood'], ['grain', 'Grain'], ['stone', 'Stone'], ['diamonds', 'Diamonds']] },
+  { group: 'Held by', items: [['mine', 'You'], ['team', 'Your team'], ['enemy', 'Other teams'], ['pigeon', 'Pigeons']] },
+  { group: 'Built', items: [['tree', 'Great trees'], ['tower', 'Watchtowers'], ['waystation', 'Waystations'], ['banner', 'Banners'], ['table', 'Bird tables']] },
+  { group: 'Show', items: [['territory', 'Territory'], ['range', 'Bird range']] },
+];
+
+function circle(lat, lng, r, n = 48) {
+  const out = [], kx = 111320 * Math.cos((lat * Math.PI) / 180), ky = 110540;
+  for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2; out.push([lng + (Math.cos(a) * r) / kx, lat + (Math.sin(a) * r) / ky]); }
+  return out;
+}
+
+export class Overview {
+  constructor(el, { onPick, filters, onFilters }) {
+    this.el = el; this.onPick = onPick; this.onFilters = onFilters;
+    this.on = { ...Object.fromEntries(OV_FILTERS.flatMap((g) => g.items.map(([k]) => [k, true]))), ...(filters || {}) };
+    this.markers = [];
+    el.querySelector('.ov-chips').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-f]'); if (!b) return;
+      this.on[b.dataset.f] = !this.on[b.dataset.f];
+      this.onFilters?.(this.on);
+      this.draw();
+    });
+  }
+  open(data) {
+    this.data = data;
+    this.el.hidden = false;
+    const centre = [data.me.lng, data.me.lat];
+    const kx = 111320 * Math.cos((data.me.lat * Math.PI) / 180), ky = 110540, R = OV_RADIUS * 1.6;
+    const bounds = [[centre[0] - R / kx, centre[1] - R / ky], [centre[0] + R / kx, centre[1] + R / ky]];
+    if (!this.map) {
+      this.map = new maplibregl.Map({ container: this.el.querySelector('.ov-map'), style: STYLE, center: centre, zoom: 13.6, minZoom: 12.5, maxZoom: 17, pitchWithRotate: false, dragRotate: false, attributionControl: { compact: true } });
+      this.map.touchZoomRotate.disableRotation();
+      this.map.on('load', () => {
+        this.map.addSource('areas', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        this.map.addLayer({ id: 'areas-fill', type: 'fill', source: 'areas', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['get', 'op'] } });
+        this.map.addLayer({ id: 'areas-line', type: 'line', source: 'areas', paint: { 'line-color': ['get', 'color'], 'line-width': 1.5, 'line-opacity': ['*', 3, ['get', 'op']], 'line-dasharray': [2, 2] } });
+        this.loaded = true; this.draw();
+      });
+    } else {
+      this.map.resize();
+      this.map.jumpTo({ center: centre, zoom: 13.6 });
+    }
+    this.map.setMaxBounds(bounds);
+    this.draw();
+    this.map.resize(); // the switches below the map have just been drawn, so its size has changed
+  }
+  close() { this.el.hidden = true; }
+  draw() {
+    const d = this.data; if (!d || !this.map) return;
+    const on = this.on;
+    // the switches
+    this.el.querySelector('.ov-chips').innerHTML = OV_FILTERS.map((g) => `<div class="ov-group"><span>${g.group}</span>${g.items.map(([k, label]) =>
+      `<button data-f="${k}" class="${on[k] ? 'on' : ''}">${g.group === 'Resources' ? resIcon(k, 16) : g.group === 'Built' ? STRUCT_ICON[k] : ''}${label}</button>`).join('')}</div>`).join('');
+    // territory and range
+    if (this.loaded) {
+      const feats = [];
+      if (on.range) for (const c of d.range) feats.push({ type: 'Feature', properties: { color: '#2563eb', op: 0.05 }, geometry: { type: 'Polygon', coordinates: [circle(c.lat, c.lng, c.r)] } });
+      if (on.territory) for (const c of d.territory) feats.push({ type: 'Feature', properties: { color: c.color, op: 0.18 * c.k }, geometry: { type: 'Polygon', coordinates: [circle(c.lat, c.lng, c.r)] } });
+      this.map.getSource('areas').setData({ type: 'FeatureCollection', features: feats });
+    }
+    // markers
+    for (const m of this.markers) m.remove();
+    this.markers = [];
+    const add = (lat, lng, html, cls, pick) => {
+      const el = document.createElement('div'); el.className = 'ov-mk ' + cls; el.innerHTML = html;
+      if (pick) el.addEventListener('click', (e) => { e.stopPropagation(); pick(); });
+      this.markers.push(new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(this.map));
+    };
+    let shown = 0;
+    for (const o of d.outposts) {
+      if (!on[o.res] || !on[o.group]) continue;
+      shown++;
+      add(o.lat, o.lng, `<span class="ov-res" style="border-color:${o.color}">${resIcon(o.res, 18)}</span>${o.count ? `<b style="background:${o.color}">${o.count}</b>` : ''}`, 'ov-op', () => this.onPick('outpost', o.id));
+    }
+    for (const s of d.structs) {
+      if (!on[s.kind]) continue;
+      shown++;
+      add(s.lat, s.lng, `<span class="ov-st" style="border-color:${s.color}">${STRUCT_ICON[s.kind]}</span>${s.badge ? `<b style="background:${s.color}">${s.badge}</b>` : ''}`, 'ov-s', () => this.onPick('struct', s.id));
+    }
+    for (const n of d.nests) add(n.lat, n.lng, `<span class="ov-nest" style="background:${n.color}">${n.name}</span>`, 'ov-n', () => this.onPick('nest', n.id));
+    add(d.me.lat, d.me.lng, `<span class="ov-me" style="background:${d.me.color}"></span>`, 'ov-you');
+    this.el.querySelector('.ov-count').textContent = `${shown} shown within ${(OV_RADIUS / 1609).toFixed(1)} miles`;
+  }
+}

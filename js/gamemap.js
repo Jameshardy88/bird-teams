@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=49';
+import { World3D, REF_ZOOM } from './models.js?v=50';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A warm, cosy storybook palette: sandy paths, sage grass, golden fields and soft teal water.
@@ -441,7 +441,7 @@ export class GameMap {
     this.world.setCritters(ducks, pigeons);
   }
   on(type, cb) {
-    if (type === 'click') this.map.on('click', (e) => cb({ latlng: { lat: e.lngLat.lat, lng: e.lngLat.lng } }));
+    if (type === 'click') this.map.on('click', (e) => { if (performance.now() - (this.justDragged || 0) < 300) return; cb({ latlng: { lat: e.lngLat.lat, lng: e.lngLat.lng } }); });
     else if (type === 'dragstart') this.map.on('dragstart', cb);
   }
   setView([lat, lng], zoom) { this.lockAt = [lng, lat]; this.map.jumpTo({ center: [lng, lat], zoom: zoom ?? this.map.getZoom() }); }
@@ -470,15 +470,50 @@ export class GameMap {
       const c = m.getCenter();
       if (Math.abs(c.lng - this.lockAt[0]) + Math.abs(c.lat - this.lockAt[1]) > 2e-6) m.easeTo({ center: this.lockAt, duration: 250 });
     });
+    // Grab the scenery anywhere (not a marker) and drag: the spot under your finger turns round you, like
+    // turning a table top. Moving your finger towards or away from you tilts the view. A flick keeps it spinning.
     const el = m.getCanvasContainer(), pts = new Map();
-    el.addEventListener('pointerdown', (e) => { if (this.locked) pts.set(e.pointerId, [e.clientX, e.clientY]); });
-    const end = (e) => pts.delete(e.pointerId);
-    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('pointerleave', end);
-    el.addEventListener('pointermove', (e) => {
-      if (!this.locked || pts.size !== 1 || !pts.has(e.pointerId)) return;
-      const [px, py] = pts.get(e.pointerId), dx = e.clientX - px, dy = e.clientY - py;
+    let grab = null, spin = 0, spinFrame = null;
+    const stopSpin = () => { spin = 0; if (spinFrame) cancelAnimationFrame(spinFrame); spinFrame = null; };
+    const coast = () => {
+      spin *= 0.9;
+      if (!this.locked || Math.abs(spin) < 0.05) return stopSpin();
+      m.jumpTo({ center: this.lockAt || m.getCenter(), bearing: m.getBearing() + spin });
+      spinFrame = requestAnimationFrame(coast);
+    };
+    const polar = (x, y) => {
+      const r = el.getBoundingClientRect(), c = m.project(this.lockAt || m.getCenter());
+      const dx = x - r.left - c.x, dy = y - r.top - c.y;
+      return { a: Math.atan2(dy, dx), r: Math.hypot(dx, dy) };
+    };
+    el.addEventListener('pointerdown', (e) => {
+      if (!this.locked || e.target.closest?.('.mk')) return;
       pts.set(e.pointerId, [e.clientX, e.clientY]);
-      m.jumpTo({ center: this.lockAt || m.getCenter(), bearing: m.getBearing() - dx * 0.35, pitch: Math.min(LOCK_MAX_PITCH, Math.max(15, m.getPitch() - dy * 0.25)) });
+      stopSpin();
+      if (pts.size === 1) { grab = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, ...polar(e.clientX, e.clientY), moved: false, v: 0, t: performance.now() }; try { el.setPointerCapture(e.pointerId); } catch { /* */ } }
+      else grab = null; // two fingers: MapLibre zooms
+    });
+    const end = (e) => {
+      if (!pts.delete(e.pointerId)) return;
+      if (grab && grab.id === e.pointerId && grab.moved) {
+        this.justDragged = performance.now();
+        if (Math.abs(grab.v) > 2 && performance.now() - grab.t < 220) { spin = Math.max(-8, Math.min(8, grab.v)); spinFrame = requestAnimationFrame(coast); }
+      }
+      grab = null;
+    };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    el.addEventListener('pointermove', (e) => {
+      if (!this.locked || !grab || grab.id !== e.pointerId || pts.size !== 1) return;
+      if (!grab.moved && Math.hypot(e.clientX - grab.x0, e.clientY - grab.y0) < 8) return; // a tap, not a drag
+      grab.moved = true;
+      const now = performance.now(), q = polar(e.clientX, e.clientY);
+      let da = q.a - grab.a; da = Math.atan2(Math.sin(da), Math.cos(da));
+      // right next to you the angle jumps about, so fall back to plain side-to-side dragging
+      const turn = q.r > 50 && grab.r > 50 ? -(da * 180) / Math.PI : -(e.clientX - grab.x) * 0.35;
+      const tilt = (q.r - grab.r) * 0.22; // push the ground away from you to look further ahead, pull it in to look down
+      grab.v = turn; grab.t = now;
+      grab.a = q.a; grab.r = q.r; grab.x = e.clientX; grab.y = e.clientY;
+      m.jumpTo({ center: this.lockAt || m.getCenter(), bearing: m.getBearing() + turn, pitch: Math.min(LOCK_MAX_PITCH, Math.max(15, m.getPitch() + tilt)) });
     });
   }
   marker([lat, lng], { html, className = '', anchor = 'bottom', onClick } = {}) {

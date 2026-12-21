@@ -3,19 +3,20 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=49';
-import { makeStore } from './store.js?v=49';
-import { placesAround } from './places.js?v=49';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=49';
-import { photoFor } from './photos.js?v=49';
-import { GameMap } from './gamemap.js?v=49';
-import { NestScene, stageOf } from './nestscene.js?v=49';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=49';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=49';
+} from './rules.js?v=50';
+import { makeStore } from './store.js?v=50';
+import { placesAround } from './places.js?v=50';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=50';
+import { photoFor } from './photos.js?v=50';
+import { GameMap } from './gamemap.js?v=50';
+import { Overview, OV_RADIUS } from './overview.js?v=50';
+import { NestScene, stageOf } from './nestscene.js?v=50';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=50';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=50';
 import {
   STRUCTS, BUILDABLE, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=49';
+} from './structures.js?v=50';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -1545,6 +1546,39 @@ $('#alertChip').onclick = () => openSheet('birds');
 document.querySelectorAll('.tabs .ic').forEach((el) => { el.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON[el.dataset.ic]}</svg>`; });
 $('#centreBtn').onclick = () => { followMe = true; if (S.pos) map.panTo([S.pos.lat, S.pos.lng]); };
 $('#buildBtn').onclick = () => openSheet('build');
+// ---------- town map ----------
+const overview = new Overview($('#overview'), {
+  filters: S.settings.ovFilters,
+  onFilters: (f) => { S.settings.ovFilters = f; saveSettings(); },
+  onPick: (kind, id) => {
+    overview.close();
+    if (kind === 'outpost') openOutpost(id);
+    else if (kind === 'struct') openSheet('struct', { id });
+    else if (kind === 'nest') openNest(id);
+  },
+});
+function townData() {
+  const p = me(), here = S.pos || p.nests[0];
+  const near = (x) => distance(x, here) <= OV_RADIUS * 1.5;
+  const outposts = [];
+  for (const id of allOutpostIds()) {
+    const o = outpostView(id);
+    if (!o || !near(o)) continue;
+    const group = !o.owner ? 'pigeon' : o.owner === p.id ? 'mine' : o.team === p.team ? 'team' : 'enemy';
+    outposts.push({ id, lat: o.lat, lng: o.lng, res: o.res || 'grain', group, color: o.team ? TEAMS[o.team]?.color || PIGEON_COLOR : PIGEON_COLOR, count: o.owner ? stationedTotal(o) : o.pigeons });
+  }
+  const structs = structList().filter(near).map((x) => ({ id: x.id, kind: x.kind, lat: x.lat, lng: x.lng, color: TEAMS[x.team]?.color || '#333',
+    badge: x.kind === 'tree' ? x.stage || 1 : x.kind === 'tower' ? birdsAt(x) : '' }));
+  return {
+    me: { lat: here.lat, lng: here.lng, color: TEAMS[p.team].color },
+    nests: p.nests.map((n, i) => ({ id: n.id, lat: n.lat, lng: n.lng, name: esc(nestName(n, i)), color: TEAMS[p.team].color })),
+    outposts, structs,
+    territory: territory().map((c) => ({ lat: c.lat, lng: c.lng, r: c.r, color: TEAMS[c.team]?.color || '#333', k: Math.min(1, c.w / 1.5) })),
+    range: reachSources(p, structList()),
+  };
+}
+$('#ovBtn').onclick = () => { if (me()) { closeSheet(); overview.open(townData()); } };
+$('#ovClose').onclick = () => overview.close();
 $('#closeSheet').onclick = closeSheet;
 
 // ---------- start ----------
@@ -1586,7 +1620,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 49;
+const APP_VERSION = 50;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
