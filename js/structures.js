@@ -1,32 +1,39 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=74';
+import { distance, MILE } from './rules.js?v=75';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
 export const STRUCTS = {
   banner: {
-    name: 'Territory banner', cost: { wood: 60, stone: 20 }, max: 6,
+    name: 'Territory banner', cost: { wood: 60, stone: 20 }, max: 10,
     does: 'Claims the ground around it for your team. Your team\'s mines inside pay 25% more, and enemy birds flying over it are slowed. Can\'t overlap another banner. Fades over 3 days unless you or a teammate walks past.',
   },
   waystation: {
-    name: 'Waystation', cost: { wood: 150, grain: 60, stone: 60 }, max: 3,
-    does: 'A resting stop: your birds can reach anywhere within a mile of it. Waystations can chain outwards. Enemies can knock it down.',
+    name: 'Waystation', cost: { wood: 150, grain: 60, stone: 60 }, max: Infinity,
+    does: 'A resting stop for your whole team: your team\'s birds can reach anywhere within a mile of it. Waystations chain outwards. One per team within a mile. Enemies can knock it down.',
   },
   table: {
-    name: 'Bird table', cost: { wood: 60, grain: 40 }, max: 3,
-    does: 'Anyone who walks past gets some grain, every 10 minutes, whatever their team. More feathers turn up nearby.',
+    name: 'Bird table', cost: { wood: 60, grain: 40 }, max: Infinity,
+    does: 'Anyone who walks past gets some grain, every 10 minutes, whatever their team. More feathers turn up nearby. Only one bird table (from any team) within 250 m.',
   },
   tower: {
-    name: 'Watchtower', cost: { wood: 150, stone: 100 }, birds: 3, max: 3,
-    does: 'Your team\'s birds fly out and attack enemy birds passing within range, and thin out pigeon attacks nearby. Upgrade it by walking past, up to level 5.',
+    name: 'Watchtower', cost: { wood: 150, stone: 100 }, birds: 3, max: Infinity,
+    does: 'Your team\'s birds fly out and attack enemy birds passing within range, and thin out pigeon attacks nearby. Upgrade it by walking past, up to level 5. One per team within 300 m.',
   },
   tree: {
-    name: 'Great tree', cost: { wood: 150, grain: 150 }, max: 2,
+    name: 'Great tree', cost: { wood: 150, grain: 150 }, max: Infinity,
     does: 'A huge tree your team grows together, only in parks. Grows through 5 stages as people tend it.',
   },
 };
 export const BUILDABLE = ['banner', 'waystation', 'table', 'tower'];
+
+// Area limits: how close another one may be. team: only your own team's count; otherwise every team's do.
+export const AREA = { waystation: { r: MILE, team: true, near: 'within a mile' }, table: { r: 250, team: false, near: 'within 250 m' }, tower: { r: 300, team: true, near: 'within 300 m' } };
+export function areaClash(kind, team, pos, all) {
+  const a = AREA[kind]; if (!a) return null;
+  return all.filter((x) => x.kind === kind && (!a.team || x.team === team) && distance(x, pos) < a.r).sort((x, y) => distance(x, pos) - distance(y, pos))[0] || null;
+}
 
 export const REACH = { nest: 2 * MILE, waystation: MILE }; // how far birds can fly from each
 export const BUILD_NEAR = 60;          // metres: you must be this close to build, tend, upgrade or attack
@@ -61,6 +68,7 @@ export const TREE = {
   defence: (stage) => 3 * stage,                            // the tree's own defence, in birds
   mineBonus: (stage) => 0.05 * stage, fightBonus: (stage) => 0.05 * stage,
   gold: (stage) => 15 * stage,
+  helpMax: 20,                                              // great trees you can plant or tend at once
 };
 export const STAGE_NAMES = ['', 'Seedling', 'Sapling', 'Young tree', 'Great tree', 'Ancient tree'];
 
@@ -76,7 +84,7 @@ export function allStructures(structs, t) {
 // (they chain), or a mile of one of your team's great trees.
 export function reachSources(p, all) {
   const src = (p.nests || []).map((n) => ({ lat: n.lat, lng: n.lng, r: REACH.nest }));
-  const ways = all.filter((s) => s.owner === p.id && s.kind === 'waystation');
+  const ways = all.filter((s) => s.team === p.team && s.kind === 'waystation'); // shared by the whole team
   for (const tr of all.filter((s) => s.kind === 'tree' && s.team === p.team)) src.push({ lat: tr.lat, lng: tr.lng, r: REACH.waystation });
   let added = true;
   const used = new Set();

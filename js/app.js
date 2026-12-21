@@ -3,23 +3,23 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=74';
-import { makeStore } from './store.js?v=74';
-import { placesAround } from './places.js?v=74';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=74';
-import { photoFor } from './photos.js?v=74';
-import { GameMap } from './gamemap.js?v=74';
-import { Overview, OV_RADIUS } from './overview.js?v=74';
-import { NestScene, stageOf } from './nestscene.js?v=74';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=74';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=74';
+} from './rules.js?v=75';
+import { makeStore } from './store.js?v=75';
+import { placesAround } from './places.js?v=75';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=75';
+import { photoFor } from './photos.js?v=75';
+import { GameMap } from './gamemap.js?v=75';
+import { Overview, OV_RADIUS } from './overview.js?v=75';
+import { NestScene, stageOf } from './nestscene.js?v=75';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=75';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=75';
 import {
-  STRUCTS, BUILDABLE, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, TOWER, towerCap, TREE, STAGE_NAMES,
+  STRUCTS, BUILDABLE, AREA, areaClash, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=74';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=74';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=74';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=74';
+} from './structures.js?v=75';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=75';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=75';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=75';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -186,6 +186,14 @@ function teamCover(team, pos) {
   return b;
 }
 const structDefence = (st) => (st.kind === 'tree' ? TREE.defence(st.stage || 1) : st.kind === 'tower' ? 2 * (st.level || 1) : st.kind === 'waystation' ? 4 : 2);
+// Great trees you're helping (planted or tended), still standing. You can help at most TREE.helpMax at once.
+function treesHelping(p) {
+  const live = new Set(structList().filter((x) => x.kind === 'tree').map((x) => x.id));
+  p.trees = (p.trees || []).filter((id) => live.has(id) || !S.structsLoaded);
+  return p.trees.filter((id) => live.has(id));
+}
+const canHelpTree = (p, id) => treesHelping(p).includes(id) || treesHelping(p).length < TREE.helpMax;
+function helpTree(p, id) { if (!(p.trees || []).includes(id)) p.trees = [...(p.trees || []), id]; }
 function structName(st) {
   const who = st.ownerName ? `${st.ownerName}'s` : 'A';
   return st.kind === 'tree' ? `${TEAMS[st.team]?.name || ''} team ${STAGE_NAMES[st.stage || 1].toLowerCase()}` : `${who} ${STRUCTS[st.kind].name.toLowerCase()}`;
@@ -1581,25 +1589,25 @@ function buildSheet() {
   }
   const rows = BUILDABLE.map((k) => {
     const d = STRUCTS[k], have = mine.filter((x) => x.kind === k).length, src = S.pos && launchNest(p, S.pos);
-    let why = '';
+    let why = '', clash = null;
     if (!S.pos) why = 'Waiting for your location';
     else if (have >= d.max) why = `You have the most allowed (${d.max})`;
     else if (nearNest < AWAY_FROM_NEST) why = `Too close to your nest. Walk ${Math.ceil(AWAY_FROM_NEST - nearNest)} m further away`;
     else if (k === 'banner' && coverBanner) why = coverBanner.team === p.team ? 'Your team already holds this ground' : 'Enemy ground: knock down their banner first';
     else if (nearStruct < STRUCT_GAP) why = `Too close to another structure. Walk ${Math.ceil(STRUCT_GAP - nearStruct)} m away`;
+    else if ((clash = areaClash(k, p.team, S.pos, structList()))) why = `${AREA[k].team ? 'Your team already has' : 'There\'s already'} a ${d.name.toLowerCase()} ${AREA[k].near} (${clash.ownerName ? clash.ownerName + '\'s, ' : ''}${metres(distance(clash, S.pos))} away)`;
     else if (k !== 'table' && !canReach(p, S.pos)) why = 'Too far from your nests and waystations';
     else if (d.birds && (src?.birds || 0) < d.birds) why = `Needs ${d.birds} birds at home`;
     else if (!afford(p.res, d.cost)) why = 'Not enough resources';
-    return `<div class="bld build-row" data-k="${k}"><span class="ico" aria-hidden="true">${thumbs[k] ? `<img src="${thumbs[k]}" alt="">` : BUILD_ICON[k]}</span><span class="txt"><b>${d.name}</b><span class="have">${have} of ${d.max} built</span></span>
+    return `<div class="bld build-row" data-k="${k}"><span class="ico" aria-hidden="true">${thumbs[k] ? `<img src="${thumbs[k]}" alt="">` : BUILD_ICON[k]}</span><span class="txt"><b>${d.name}</b><span class="have">${Number.isFinite(d.max) ? `${have} of ${d.max} built` : `${have} built`}</span></span>
       <p class="does">${d.does}</p>
       <p class="cost">Costs ${costText(d.cost)}${d.birds ? ` + ${d.birds} birds` : ''}</p>
-      ${why ? `<p class="why">${esc(why)}</p>` : `<button data-act="build-${k}">Build here</button>`}</div>`;
+      ${why ? `<p class="why">${esc(why)}${clash ? ` <button class="link" data-act="stgo-${esc(clash.id)}">See it</button>` : ''}</p>` : `<button data-act="build-${k}">Build here</button>`}</div>`;
   }).join('');
-  const trees = structList().filter((x) => x.kind === 'tree' && x.owner === p.id).length;
   const list = mine.length ? `<ul class="olist">${mine.map((x) => `<li class="ok"><span class="ot"><button class="link" data-act="stgo-${esc(x.id)}">${esc(STRUCTS[x.kind].name)}</button><small>${x.kind === 'tree' ? STAGE_NAMES[x.stage || 1] : x.kind === 'tower' ? `Level ${x.level || 1} · ${birdsAt(x)} of ${towerCap(x)} birds` : x.kind === 'banner' ? `${Math.round(bannerLife(x, now()) * 100)}% strength` : ''}${S.pos ? ' · ' + metres(distance(x, S.pos)) + ' away' : ''}</small></span></li>`).join('')}</ul>` : '<p class="note">You haven\'t built anything yet.</p>';
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Build</h2><p>Builds go where you're standing, at least ${AWAY_FROM_NEST} m from your nests</p></div>
   ${bannerNote}${rows}
-  <div class="bld build-row"><span class="ico" aria-hidden="true">${thumbs.tree ? `<img src="${thumbs.tree}" alt="">` : BUILD_ICON.tree}</span><span class="txt"><b>${STRUCTS.tree.name}</b><span class="have">${trees} of ${STRUCTS.tree.max} planted</span></span>
+  <div class="bld build-row"><span class="ico" aria-hidden="true">${thumbs.tree ? `<img src="${thumbs.tree}" alt="">` : BUILD_ICON.tree}</span><span class="txt"><b>${STRUCTS.tree.name}</b><span class="have">Helping ${treesHelping(p).length} of ${TREE.helpMax}</span></span>
     <p class="does">${STRUCTS.tree.does}</p><p class="why tip">Walk into a park: glowing seed spots show where one can grow.</p></div>
   <h3>Yours</h3>${list}`;
 }
@@ -1665,11 +1673,15 @@ function structSheet() {
     if (S1 < TREE.stages) body += `<div class="badge-box"><span><b>Growing to: ${STAGE_NAMES[S1 + 1]}</b><small>${st.visits || 0} of ${need} visits. Each player can tend it once a day.</small><span class="bar"><i style="width:${Math.round(((st.visits || 0) / need) * 100)}%;background:${color}"></i></span></span></div>`;
     else body += '<p class="note">Fully grown!</p>';
     body += `<p class="note">Within ${TREE.radius(S1)} m: ${friendly ? 'your' : 'their'} team's mines pay ${Math.round(TREE.mineBonus(S1) * 100)}% more, defenders fight ${Math.round(TREE.fightBonus(S1) * 100)}% harder, more feathers and forage turn up, and ${friendly ? 'your' : 'their'} team's birds can fly a mile from it.${stationed ? ` Defending: ${stationed}.` : ''}</p>`;
+    const helping = treesHelping(p), mineTree = helping.includes(st.id);
+    if (friendly) body += `<p class="note">You're helping ${helping.length} of ${TREE.helpMax} great trees${mineTree ? ', including this one' : ''}.</p>`;
     if (friendly && S1 < TREE.stages) {
       body += tended ? '<button class="go" disabled>You\'ve tended it today</button>'
+        : !mineTree && helping.length >= TREE.helpMax ? `<button class="go" disabled>You're helping ${TREE.helpMax} trees already</button>`
         : here > BUILD_NEAR ? `<button class="go" disabled>Walk closer to tend it (${metres(here)} away)</button>`
         : `<button class="go" data-act="st-tend" ${afford(p.res, c) ? '' : 'disabled'}>Tend the tree · ${costText(c)}</button>`;
     }
+    if (friendly && mineTree) body += '<button class="ghost" data-act="st-unhelp">Stop helping this tree</button>';
     if (!friendly) body += `<p class="note">Beat its defenders to knock it down a stage and win gold. A seedling that loses is destroyed.</p>`;
     body += structBirds(p, st, here);
   }
@@ -1678,8 +1690,8 @@ function structSheet() {
 }
 function seedSheet() {
   const p = me(), sp = S.sheet, here = S.pos ? distance(S.pos, sp) : Infinity, d = STRUCTS.tree;
-  const have = structList().filter((x) => x.kind === 'tree' && x.owner === p.id).length;
-  const btn = have >= d.max ? `<button class="go" disabled>You've planted the most allowed (${d.max})</button>`
+  const helping = treesHelping(p).length;
+  const btn = helping >= TREE.helpMax ? `<button class="go" disabled>You're helping ${TREE.helpMax} great trees already</button>`
     : here > BUILD_NEAR ? `<button class="go" disabled>Walk closer to plant (${metres(here)} away)</button>`
     : `<button class="go" data-act="plant" ${afford(p.res, d.cost) ? '' : 'disabled'}>Plant a great tree · ${costText(d.cost)}</button>`;
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Great tree spot</h2><p>A tree could grow here</p></div>
@@ -1809,6 +1821,7 @@ async function onAct(e) {
     if (!S.pos || !afford(p.res, d.cost)) return;
     const src = launchNest(p, S.pos);
     if (d.birds && src.birds < d.birds) return;
+    if (areaClash(k, p.team, S.pos, structList())) return toast(`Too close to another ${d.name.toLowerCase()}.`);
     const id = uid(), rec = { id, kind: k, owner: p.id, ownerName: p.name, team: p.team, lat: S.pos.lat, lng: S.pos.lng, built: now(), refreshed: now(), level: 1, birds: d.birds ? { [p.id]: d.birds } : {} };
     const r = await S.store.txStruct(id, (cur) => (cur ? undefined : rec));
     if (!r.committed) return toast('Could not build here. Try again.');
@@ -1821,9 +1834,10 @@ async function onAct(e) {
     if (!S.pos || distance(S.pos, sp) > BUILD_NEAR || !afford(p.res, d.cost)) return;
     if (!treeSpotOK(map.parks(), sp, structList().filter((x) => x.kind === 'tree'))) return toast('Another tree has been planted too close. Look for another spot.');
     const id = uid();
+    if (treesHelping(p).length >= TREE.helpMax) return toast(`You're already helping ${TREE.helpMax} great trees.`);
     const r = await S.store.txStruct(id, (cur) => (cur ? undefined : { id, kind: 'tree', owner: p.id, ownerName: p.name, team: p.team, lat: sp.lat, lng: sp.lng, built: now(), stage: 1, visits: 0, tended: {}, birds: {} }));
     if (!r.committed) return;
-    spend(p.res, d.cost); gainXp(40); bump('build'); savePlayer(true); renderHud();
+    helpTree(p, id); spend(p.res, d.cost); gainXp(40); bump('build'); savePlayer(true); renderHud();
     S.seeds = []; updateSeeds(S.pos, true); renderMarkers();
     log(`You planted a great tree! Tend it each day, and get teammates to help it grow.`);
     return openSheet('struct', { id });
@@ -1866,6 +1880,7 @@ async function onAct(e) {
     const st = S.structs[s.id]; if (!st) return;
     const c = TREE.tendCost(st.stage || 1);
     if (!afford(p.res, c) || !S.pos || distance(S.pos, st) > BUILD_NEAR) return;
+    if (!canHelpTree(p, st.id)) return toast(`You're already helping ${TREE.helpMax} great trees. Stop helping one to tend this.`);
     let grew = 0, ok = false;
     await S.store.txStruct(s.id, (cur) => {
       ok = false; grew = 0;
@@ -1878,11 +1893,12 @@ async function onAct(e) {
       return { ...cur, stage, visits, tended };
     });
     if (ok) {
-      spend(p.res, c); gainXp(grew ? 80 : 15); bump('build'); savePlayer(true); renderHud();
+      helpTree(p, st.id); spend(p.res, c); gainXp(grew ? 80 : 15); bump('build'); savePlayer(true); renderHud();
       log(grew ? `The tree grew into a ${STAGE_NAMES[grew].toLowerCase()}!` : 'You tended the great tree.');
     }
     return refreshSheet();
   }
+  if (act === 'st-unhelp') { p.trees = (p.trees || []).filter((id) => id !== s.id); savePlayer(true); return refreshSheet(); }
   if (act === 'st-remove') {
     if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Tap again to take it down'; return; }
     const st = S.structs[s.id]; if (!st) return;
@@ -2127,7 +2143,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 74;
+const APP_VERSION = 75;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -2155,7 +2171,7 @@ async function main() {
         renderMarkers(); renderHud();
       },
       (outposts) => { S.outposts = outposts; renderMarkers(); if (S.sheet) refreshSheet(); },
-      (structs) => { S.structs = structs || {}; renderMarkers(); if (S.sheet) refreshSheet(); },
+      (structs) => { S.structs = structs || {}; S.structsLoaded = true; renderMarkers(); if (S.sheet) refreshSheet(); },
     );
   } catch (e) {
     toast('Could not connect to the shared world: ' + e.message);
