@@ -177,7 +177,7 @@ export function pay(res, cost) {
   for (const [k, v] of Object.entries(cost)) res[k] = (res[k] || 0) - v;
 }
 export function costText(cost) {
-  return Object.entries(cost).filter(([, v]) => v > 0).map(([k, v]) => `${v} ${k}`).join(', ');
+  return Object.entries(cost).filter(([, v]) => v > 0).map(([k, v]) => `${v} ${v === 1 && k === 'diamonds' ? 'diamond' : k}`).join(', ');
 }
 
 // Your player level (from XP) unlocks nest upgrades: nest level N needs player level 2 x (N - 1).

@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=84';
+import { distance, MILE } from './rules.js?v=85';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
@@ -11,7 +11,7 @@ export const STRUCTS = {
   },
   waystation: {
     name: 'Waystation', cost: { wood: 150, grain: 60, stone: 60 }, max: Infinity,
-    does: 'A resting stop for your whole team: your team\'s birds can reach anywhere within a mile of it, and rest there on long flights. Waystations chain outwards: one links up if its mile reaches your range. One per team within a mile. Fades if no birds rest there for two weeks; unused for a week, any teammate can take it down. Other teams only see it up close, and beating it knocks it out for 48 hours.',
+    does: 'A resting stop for your whole team: your team\'s birds can reach anywhere within a mile of it, and rest there on long flights, flying faster after each one. Waystations chain outwards: one links up if its mile reaches your range. One per team within a mile. Fades if no birds rest there for two weeks; unused for a week, any teammate can take it down. Other teams only see it up close, and beating it knocks it out for 48 hours.',
   },
   table: {
     name: 'Bird table', cost: { wood: 60, grain: 40 }, max: Infinity,
@@ -78,10 +78,21 @@ export const today = () => new Date().toISOString().slice(0, 10);
 
 // Everyone's structures. Faded banners are left out.
 // Waystations: kept alive by use, knocked out (not destroyed) when beaten.
+// Waystation levels: 2 is harder to spot, 3 can't be seen by other teams at all while its upkeep is paid.
+export const WAY_LEVELS = {
+  2: { cost: { wood: 200, stone: 100, gold: 10 }, see: 40 },
+  3: { cost: { stone: 300, gold: 50, diamonds: 3 }, see: 0, upkeep: { stone: 40, diamonds: 1 } },
+};
+// Corridor speed: after resting at each waystation, birds fly faster: +25%, then +20%, +16%... added together.
+export const wayBoost = (k) => { let b = 0, step = 0.25; for (let i = 0; i < k; i++) { b += step; step *= 0.8; } return b; };
 export const WAY = { fadeDays: 14, clearDays: 7, noticeHours: 24, refund: 0.5, outHours: 48, seeRange: 100, restMins: 1, repairCost: { wood: 40, stone: 20, diamonds: 1 } };
 export const wayLastUsed = (s) => s.used || s.built || 0;
 export const wayFadesIn = (s, t, speed = 1) => wayLastUsed(s) + (WAY.fadeDays * 86400e3) / speed - t;
 export const wayOut = (s, t) => (s.disabledUntil || 0) > t;
+// Level 3 only counts while its upkeep is paid; otherwise it acts as level 2.
+export const wayLevel = (s, t) => { const L = s.level || 1; return L >= 3 && !((s.paidUntil || 0) > t) ? 2 : L; };
+// How close another team has to be to see it (0: never).
+export const waySeeRange = (s, t) => { const L = wayLevel(s, t); return L >= 2 ? WAY_LEVELS[L].see : WAY.seeRange; };
 // Unused for a week: any teammate (or its builder) can take it down straight away.
 export const wayIdle = (s, t, speed = 1) => t - wayLastUsed(s) >= (WAY.clearDays * 86400e3) / speed;
 
@@ -123,7 +134,10 @@ export function routeVia(p, all, from, to, t = Date.now()) {
     if (u < 0 || dist[u] >= bestCost) break;
     done[u] = true;
     const toEnd = distance(nodes[u], to);
-    if (toEnd <= nodes[u].r && dist[u] + toEnd < bestCost) { bestCost = dist[u] + toEnd; best = u; }
+    // Another of your nests is only ever where birds land, never a stop on the way.
+    const endOnly = u > 0 && nodes[u].kind === 'nest';
+    if ((endOnly ? toEnd < 30 : toEnd <= nodes[u].r) && dist[u] + toEnd < bestCost) { bestCost = dist[u] + toEnd; best = u; }
+    if (endOnly) continue;
     for (let v = 0; v < nodes.length; v++) {
       if (done[v]) continue;
       const d = distance(nodes[u], nodes[v]);

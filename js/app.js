@@ -3,23 +3,23 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=84';
-import { makeStore, cellOf } from './store.js?v=84';
-import { placesAround } from './places.js?v=84';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=84';
-import { photoFor } from './photos.js?v=84';
-import { GameMap } from './gamemap.js?v=84';
-import { Overview, OV_RADIUS } from './overview.js?v=84';
-import { NestScene, stageOf } from './nestscene.js?v=84';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=84';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=84';
+} from './rules.js?v=85';
+import { makeStore, cellOf } from './store.js?v=85';
+import { placesAround } from './places.js?v=85';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=85';
+import { photoFor } from './photos.js?v=85';
+import { GameMap } from './gamemap.js?v=85';
+import { Overview, OV_RADIUS } from './overview.js?v=85';
+import { NestScene, stageOf } from './nestscene.js?v=85';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=85';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=85';
 import {
   STRUCTS, BUILDABLE, AREA, areaClash, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
-  birdsAt, today, allStructures, reachSources, inReach, WAY, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=84';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=84';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=84';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=84';
+  birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
+} from './structures.js?v=85';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=85';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=85';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=85';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -45,7 +45,7 @@ const S = {
 };
 const me = () => S.players[S.meId];
 const speed = () => (S.settings.fast ? 60 : 1);
-const HOUR = 3600e3;
+const HOUR = 3600e3, DAY = 24 * HOUR;
 
 function loadSettings() {
   try { return { testWalk: false, fast: false, ...JSON.parse(localStorage.getItem('bt-settings')) }; }
@@ -165,7 +165,7 @@ function renderMarkers() {
 // ---------- structures ----------
 const structList = () => allStructures(S.structs, now(), speed());
 // Other teams' waystations only show when you walk close to one.
-const wayVisible = (st) => st.kind !== 'waystation' || st.team === me()?.team || (S.pos && distance(S.pos, st) <= WAY.seeRange);
+const wayVisible = (st) => st.kind !== 'waystation' || st.team === me()?.team || (S.pos && waySeeRange(st, now()) > 0 && distance(S.pos, st) <= waySeeRange(st, now()));
 const territory = () => territorySources(structList(), now());
 function renderTerritory() {
   map.setTerritory(territory().map((c) => ({ lat: c.lat, lng: c.lng, r: c.r, color: TEAMS[c.team]?.color || '#333', k: Math.min(1, c.w / 1.5) })));
@@ -545,9 +545,12 @@ function birdsTotal(p) {
   return n;
 }
 // The closest of your nests to a spot that has at least one bird at home (or the closest at all).
+// Nests whose birds can get there: within 2 miles, or along a chain of waystations and great trees.
+const canFlyFrom = (p, n, toPos) => routeVia(p, structList(), n, toPos, now()) != null;
 function launchNest(p, toPos, want) {
   const byDist = [...p.nests].sort((a, b) => distance(a, toPos) - distance(b, toPos));
-  return (want && byDist.find((n) => n.id === want && n.birds > 0)) || byDist.find((n) => n.birds > 0) || byDist[0];
+  const ok = (n) => n.birds > 0 && canFlyFrom(p, n, toPos);
+  return (want && byDist.find((n) => n.id === want && ok(n))) || byDist.find(ok) || byDist.find((n) => n.birds > 0) || byDist[0];
 }
 // Flight time: slower over another team's territory.
 function flightMinutes(p, from, toPos) {
@@ -560,10 +563,14 @@ function planFlight(p, from, toPos, depart = now()) {
   const legs = pts.slice(1).map((b, i) => distance(pts[i], b)), total = legs.reduce((a, d) => a + d, 0) || 1;
   const slow = pts.slice(1).reduce((a, b, i) => a + legs[i] * enemyShare(territory(), pts[i], b, p.team), 0) / total;
   const flyMs = (travelMinutes(total) * (1 + BANNER.slow * slow) * 60e3) / speed(), rest = (WAY.restMins * 60e3) / speed();
-  let t = depart;
-  const out = stops.map((x, i) => { t += flyMs * (legs[i] / total); const arr = t; t += rest; return { lat: x.lat, lng: x.lng, kind: x.kind, id: x.id, arr, dep: t }; });
-  t += flyMs * (legs[legs.length - 1] / total);
-  return { stops: out, arrive: t };
+  return timeLegs(stops, legs, total, flyMs, rest, depart);
+}
+// Time each leg. Every waystation rested at so far speeds up the legs after it (corridors are fast).
+function timeLegs(stops, legs, total, flyMs, rest, depart) {
+  let t = depart, ways = 0;
+  const out = stops.map((x, i) => { t += (flyMs * (legs[i] / total)) / (1 + wayBoost(ways)); const arr = t; t += rest; if (x.kind === 'waystation') ways++; return { lat: x.lat, lng: x.lng, kind: x.kind, id: x.id, arr, dep: t }; });
+  t += (flyMs * (legs[legs.length - 1] / total)) / (1 + wayBoost(ways));
+  return { stops: out, arrive: t, boost: wayBoost(ways) };
 }
 // Where a flight is now, allowing for its rest stops. up is 0 when resting on the ground.
 function flightAt(f, t) {
@@ -590,6 +597,7 @@ function sendFlight(purpose, target, toPos, count, fromNest) {
   const from = fromNest || launchNest(p, toPos);
   count = Math.min(count, from.birds);
   if (count < 1) return;
+  if (!canFlyFrom(p, from, toPos)) { toast('No route from that nest. Birds need a chain of waystations to fly that far.'); return; }
   const plan = planFlight(p, from, toPos);
   from.birds -= count;
   const tRec = target?.type === 'outpost' ? S.outposts[target.id] : target?.type === 'struct' ? S.structs[target.id] : null;
@@ -660,10 +668,7 @@ function returnHome(count, fromPos, nestId) {
   const out = planFlight(p, home, fromPos), back = out.stops.slice().reverse();
   const plan = back.length ? (() => {
     const pts = [fromPos, ...back, home], legs = pts.slice(1).map((b, i) => distance(pts[i], b)), total = legs.reduce((a, d) => a + d, 0) || 1;
-    const flyMs = (travelMinutes(total) * 60e3) / speed(), rest = (WAY.restMins * 60e3) / speed();
-    let t = now();
-    const stops = back.map((x, i) => { t += flyMs * (legs[i] / total); const arr = t; t += rest; return { ...x, arr, dep: t }; });
-    return { stops, arrive: t + flyMs * (legs[legs.length - 1] / total) };
+    return timeLegs(back, legs, total, (travelMinutes(total) * 60e3) / speed(), (WAY.restMins * 60e3) / speed(), now());
   })() : { stops: [], arrive: now() + (travelMinutes(distance(fromPos, home)) * 60e3) / speed() };
   useWaystations(plan.stops);
   p.flights = [...(p.flights || []), { id: uid(), purpose: 'return', target: { type: 'nest', id: home.id }, from: fromPos, toPos: { lat: home.lat, lng: home.lng }, count, depart: now(), arrive: plan.arrive, stops: plan.stops }];
@@ -860,6 +865,15 @@ async function tick() {
   // Mines keep paying while the game is closed: pay for all the time since we last paid.
   const t = now(), dt = Math.max(0, t - (p.paidAt || t)); p.paidAt = t;
   for (const k of RESOURCES) if (p.res[k] == null) p.res[k] = k === 'stone' ? START.stone : 0; // players from before stone and diamonds
+  // Hidden (level 3) waystations you built: top up a day's upkeep when less than half a day is left, if you can.
+  if (Math.floor(t / 60000) !== Math.floor((t - 1000) / 60000)) for (const st of structList()) {
+    if (st.kind !== 'waystation' || st.owner !== p.id || (st.level || 1) < 3 || (st.paidUntil || 0) - t > DAY / 2 / speed()) continue;
+    const c = WAY_LEVELS[3].upkeep;
+    if (!afford(p.res, c)) { if (!st.warned) { S.store.txStruct(st.id, (cur) => (cur ? { ...cur, warned: true } : undefined)); log(`You can't afford the upkeep (${costText(c)} a day) on your hidden waystation, so it will become visible as level 2. A teammate can pay it too.`); } continue; }
+    spend(p.res, c);
+    S.store.txStruct(st.id, (cur) => (cur ? { ...cur, paidUntil: Math.max(t, cur.paidUntil || 0) + DAY / speed(), warned: false } : undefined));
+    log(`Paid ${costText(c)} upkeep to keep your waystation hidden for another day.`);
+  }
   // mines: everyone stationed gets their own full share
   for (const o of Object.values(S.outposts)) {
     if (o.owner && o.birds?.[p.id] > 0) {
@@ -1450,10 +1464,13 @@ function flyFrom(p, toPos) {
   s.from = from.id;
   const opts = [...p.nests].sort((a, b) => distance(a, toPos) - distance(b, toPos)).map((n) => {
     const i = p.nests.indexOf(n);
-    return `<option value="${n.id}" ${n.id === from.id ? 'selected' : ''} ${n.birds > 0 ? '' : 'disabled'}>${esc(nestName(n, i))} · ${n.birds} bird${n.birds === 1 ? '' : 's'} · ${mins(flightMinutes(p, n, toPos) / speed())}</option>`;
+    const reach = canFlyFrom(p, n, toPos);
+    return `<option value="${n.id}" ${n.id === from.id ? 'selected' : ''} ${n.birds > 0 && reach ? '' : 'disabled'}>${esc(nestName(n, i))} · ${n.birds} bird${n.birds === 1 ? '' : 's'} · ${reach ? mins(flightMinutes(p, n, toPos) / speed()) : 'no route'}</option>`;
   }).join('');
-  const html = p.nests.length > 1 ? `<label class="fly-from"><span>Fly from</span><select id="flyFrom">${opts}</select></label>` : '';
-  return { from, html, flight: flightMinutes(p, from, toPos) / speed() };
+  const blocked = !canFlyFrom(p, from, toPos);
+  const html = (p.nests.length > 1 ? `<label class="fly-from"><span>Fly from</span><select id="flyFrom">${opts}</select></label>` : '')
+    + (blocked ? '<p class="note">None of your nests with birds at home has a route here. Birds can only fly 2 miles from the nest they leave, or onwards along a chain of waystations from it.</p>' : '');
+  return { from, html, flight: flightMinutes(p, from, toPos) / speed(), blocked };
 }
 function countPicker(max) {
   const s = S.sheet; s.max = max;
@@ -1573,8 +1590,8 @@ function nestSheet() {
   ${nestButton(p, n)}
   <h3>Buildings</h3>${rows}
   ${move}
-  <h3>Extra nests</h3><p class="note">You have ${p.nests.length}. New ones must be at least 3 miles from your first nest (you're ${(d / MILE).toFixed(1)} mi away). Cost: ${costText(COST.extraNest)}.</p>
-  <button class="go" data-act="build-nest" ${canBuild && afford(p.res, COST.extraNest) ? '' : 'disabled'}>Build a nest here</button>`;
+  <h3>Extra nests</h3><p class="note">You have ${p.nests.length}. New ones must be at least 3 miles from your first nest (you're ${(d / MILE).toFixed(1)} mi away). Here it would cost ${costText(nestCost(p, S.pos))}. Each extra nest costs more than the last, and double again for each of your nests within ${NEST_CROWD_MI} miles.</p>
+  <button class="go" data-act="build-nest" ${canBuild && afford(p.res, nestCost(p, S.pos)) ? '' : 'disabled'}>Build a nest here</button>`;
 }
 
 function incoming() {
@@ -1784,7 +1801,15 @@ function structSheet() {
   }
   if (st.kind === 'waystation') {
     const out = wayOut(st, t), used = wayLastUsed(st);
-    stats = `<div><b>1 mi</b><small>reach</small></div>` + stats;
+    const L = st.level || 1, eff = wayLevel(st, t);
+    stats = `<div><b>${L}</b><small>level of 3</small></div><div><b>1 mi</b><small>reach</small></div>` + stats;
+    if (friendly) {
+      body += `<p class="note">${eff >= 3 ? 'Hidden: other teams can\'t see it at all.' : `Other teams see it within ${waySeeRange(st, t)} m.`}${L >= 3 ? ` Hidden while upkeep is paid (${costText(WAY_LEVELS[3].upkeep)} a day). ${eff >= 3 ? `Paid for ${timeLeft(st.paidUntil - t)}.` : 'Upkeep has run out, so it works as level 2 until someone pays.'}` : ''}</p>`;
+      if (L < 3) {
+        const c = WAY_LEVELS[L + 1].cost, what = L + 1 === 2 ? `other teams must be within ${WAY_LEVELS[2].see} m to see it` : `hidden from other teams completely, with upkeep of ${costText(WAY_LEVELS[3].upkeep)} a day`;
+        body += here > BUILD_NEAR ? `<button class="go" disabled>Walk within ${BUILD_NEAR} m to upgrade (${metres(here)} away)</button>` : `<button class="go" data-act="way-up" ${afford(p.res, c) ? '' : 'disabled'}>Upgrade to level ${L + 1}: ${what} · ${costText(c)}</button>`;
+      } else body += `<button class="ghost" data-act="way-pay" ${afford(p.res, WAY_LEVELS[3].upkeep) ? '' : 'disabled'}>Pay a day's upkeep · ${costText(WAY_LEVELS[3].upkeep)}</button>`;
+    }
     if (out) {
       body += `<p class="note alarm-note">Knocked out. It doesn't work until it recovers in ${timeLeft(st.disabledUntil - t)}${friendly ? ', or a teammate repairs it' : ''}.</p>`;
       if (friendly) body += here > BUILD_NEAR ? `<button class="go" disabled>Walk within ${BUILD_NEAR} m to repair it (${metres(here)} away)</button>` : `<button class="go" data-act="st-repair" ${afford(p.res, WAY.repairCost) ? '' : 'disabled'}>Repair it now · ${costText(WAY.repairCost)}</button>`;
@@ -1825,6 +1850,13 @@ function structSheet() {
   if (st.kind === 'waystation' && friendly) body += wayRemoval(p, st, here, t);
   else if (st.owner === p.id && Object.keys(st.birds || {}).every((pid) => pid === p.id)) body += `<button class="ghost" data-act="st-remove">Take it down</button>`;
   return `<div class="head" style="--c:${color}"><h2>${esc(d.name)}</h2><p>${who}</p></div><div class="stats">${stats}</div>${body}`;
+}
+// Extra nests: each one costs 1.6 times the last, and twice as much again for every nest of yours nearby.
+const NEST_CROWD_MI = 3;
+function nestCost(p, pos) {
+  const extra = Math.max(0, p.nests.length - 1), near = pos ? p.nests.filter((n) => distance(n, pos) <= NEST_CROWD_MI * MILE).length : 0;
+  const k = Math.pow(1.6, extra) * Math.pow(2, near);
+  return Object.fromEntries(Object.entries(COST.extraNest).map(([r, v]) => [r, Math.round((v * k) / 5) * 5]));
 }
 // Who can take a waystation down. It's a team asset: unused for a week, any teammate can clear it.
 // If it's in use, its builder can only start a 24 hour notice, and any teammate can keep it (and take it over).
@@ -2079,6 +2111,19 @@ async function onAct(e) {
     return refreshSheet();
   }
   if (act === 'st-unhelp') { p.trees = (p.trees || []).filter((id) => id !== s.id); savePlayer(true); return refreshSheet(); }
+  if (act === 'way-up') {
+    const st = S.structs[s.id]; if (!st || !S.pos || distance(S.pos, st) > BUILD_NEAR) return;
+    const L = st.level || 1, c = WAY_LEVELS[L + 1]?.cost; if (!c || !afford(p.res, c)) return;
+    const r = await S.store.txStruct(s.id, (cur) => (cur && cur.team === p.team && (cur.level || 1) === L ? { ...cur, level: L + 1, ...(L + 1 === 3 ? { paidUntil: now() + DAY / speed(), payer: p.id } : {}) } : undefined));
+    if (r.committed) { spend(p.res, c); gainXp(25); bump('build'); savePlayer(true); renderHud(); log(L + 1 === 3 ? 'Waystation upgraded to level 3: hidden from other teams. The first day\'s upkeep is included.' : `Waystation upgraded to level 2: other teams must be within ${WAY_LEVELS[2].see} m to see it.`); }
+    return refreshSheet();
+  }
+  if (act === 'way-pay') {
+    const st = S.structs[s.id], c = WAY_LEVELS[3].upkeep; if (!st || !afford(p.res, c)) return;
+    const r = await S.store.txStruct(s.id, (cur) => (cur && cur.team === p.team && (cur.level || 1) >= 3 ? { ...cur, paidUntil: Math.max(now(), cur.paidUntil || 0) + DAY / speed() } : undefined));
+    if (r.committed) { spend(p.res, c); savePlayer(true); renderHud(); log('You paid a day\'s upkeep on a hidden waystation.'); }
+    return refreshSheet();
+  }
   if (act === 'way-notice') {
     if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = `Tap again: it goes in ${WAY.noticeHours} hours unless kept`; return; }
     const st = S.structs[s.id]; if (!st || st.owner !== p.id) return;
@@ -2187,7 +2232,7 @@ async function onAct(e) {
     spend(p.res, upgradeCost(n.buildings[k])); n.buildings[k]++; gainXp(20 * n.buildings[k]); bump('build');
     log(`${BUILDINGS[k].name} at ${nestName(n, p.nests.indexOf(n))} is now level ${n.buildings[k]}.`); savePlayer(true); renderHud(); return refreshSheet();
   }
-  if (act === 'build-nest') { spend(p.res, COST.extraNest); const nn = { id: uid(), lat: S.pos.lat, lng: S.pos.lng, main: false, birds: 0, buildings: NEST_BUILDINGS(), level: 1 }; p.nests.push(nn); s.nest = nn.id; gainXp(60); bump('build'); log('New nest built.'); savePlayer(true); renderMarkers(); return refreshSheet(); }
+  if (act === 'build-nest') { const nc = nestCost(p, S.pos); if (!afford(p.res, nc)) return; spend(p.res, nc); const nn = { id: uid(), lat: S.pos.lat, lng: S.pos.lng, main: false, birds: 0, buildings: NEST_BUILDINGS(), level: 1 }; p.nests.push(nn); s.nest = nn.id; gainXp(60); bump('build'); log('New nest built.'); savePlayer(true); renderMarkers(); return refreshSheet(); }
   if (act.startsWith('main-')) { const id = act.slice(5); p.nests.forEach((n) => (n.main = n.id === id)); savePlayer(true); renderMarkers(); return refreshSheet(); }
   if (act.startsWith('topup-')) {
     const o = outpostView(act.slice(6)); const n = Math.min(Number(btn.dataset.n) || 1, o ? launchNest(p, o).birds : 0);
@@ -2360,7 +2405,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 84;
+const APP_VERSION = 85;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
