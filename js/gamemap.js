@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=52';
+import { World3D, REF_ZOOM } from './models.js?v=54';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A warm, cosy storybook palette: sandy paths, sage grass, golden fields and soft teal water.
@@ -513,7 +513,7 @@ export class GameMap {
       stopSpin();
       if (pts.size !== 1) { grab = null; return; } // two fingers: pinch zoom
       const t = performance.now();
-      const zoomMode = lastTap && t - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40;
+      const zoomMode = lastTap && t - lastTap.t < (this.doubleTapMs || 320) && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40;
       grab = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, ...polar(e.clientX, e.clientY), moved: false, v: 0, t, zoomMode };
       try { el.setPointerCapture(e.pointerId); } catch { /* */ }
     });

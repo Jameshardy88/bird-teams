@@ -3,20 +3,20 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=52';
-import { makeStore } from './store.js?v=52';
-import { placesAround } from './places.js?v=52';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=52';
-import { photoFor } from './photos.js?v=52';
-import { GameMap } from './gamemap.js?v=52';
-import { Overview, OV_RADIUS } from './overview.js?v=52';
-import { NestScene, stageOf } from './nestscene.js?v=52';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=52';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=52';
+} from './rules.js?v=54';
+import { makeStore } from './store.js?v=54';
+import { placesAround } from './places.js?v=54';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=54';
+import { photoFor } from './photos.js?v=54';
+import { GameMap } from './gamemap.js?v=54';
+import { Overview, OV_RADIUS } from './overview.js?v=54';
+import { NestScene, stageOf } from './nestscene.js?v=54';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=54';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=54';
 import {
-  STRUCTS, BUILDABLE, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, TOWER, towerCap, TREE, STAGE_NAMES,
+  STRUCTS, BUILDABLE, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=52';
+} from './structures.js?v=54';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -129,11 +129,10 @@ function renderMarkers() {
   }
   // Structures: everyone's banners, waystations, bird tables, watchtowers and great trees.
   for (const st of structList()) {
-    const key = 's' + st.id, color = TEAMS[st.team]?.color || '#333';
+    const key = 's' + st.id, color = TEAMS[st.team]?.color || '#333', n = birdsAt(st);
     seen.add(key);
     clear.push({ lat: st.lat, lng: st.lng, r: st.kind === 'tree' ? 10 + 6 * (st.stage || 1) : 8 });
-    placeModel(key, 'struct', { kind: st.kind, team: st.team, color, level: st.level || 1, stage: st.stage || 1, size: 1.25 }, [st.lat, st.lng]);
-    const n = birdsAt(st);
+    placeModel(key, 'struct', { kind: st.kind, team: st.team, color, level: st.level || 1, stage: st.stage || 1, size: 1.25, ...(st.kind === 'tower' ? { birds: n, rangeM: TOWER.range(st.level || 1) } : {}) }, [st.lat, st.lng]);
     const tag = st.kind === 'tower' || st.kind === 'tree' ? `<span class="count" style="background:${color}">${n}</span>` : '';
     const html = `<span class="hit" data-sid="${esc(st.id)}"></span>${tag}`;
     let m = markers.get(key);
@@ -443,13 +442,13 @@ function walked(prev, pos) {
   }
   for (const f of featherList()) if (distance(f, pos) <= FEATHER.autoPickUp) collectFeather(f.id, true);
   for (const f of forageList()) if (distance(f, pos) <= FEATHER.autoPickUp) gatherForage(f.id, true);
-  const day = today();
-  p.tables = Object.fromEntries(Object.entries(p.tables || {}).filter(([, d]) => d === day));
+  const refill = (TABLE.refillMins * 60e3) / speed();
+  p.tables = Object.fromEntries(Object.entries(p.tables || {}).filter(([, at]) => typeof at === 'number' && now() - at < refill));
   for (const st of structList()) {
     const m = distance(st, pos);
     if (st.kind === 'banner' && st.team === p.team && m <= BUILD_NEAR && now() - (st.refreshed || st.built) > BANNER.refreshEveryMins * 60e3) refreshBanner(st);
-    if (st.kind === 'table' && m <= TABLE.reach && p.tables[st.id] !== day) {
-      p.tables[st.id] = day;
+    if (st.kind === 'table' && m <= TABLE.reach && !p.tables[st.id]) {
+      p.tables[st.id] = now();
       const got = gain(p, 'grain', TABLE.grain);
       toast(got ? `Bird table: +${got} grain` : 'Bird table: your storehouses are full.');
       savePlayer(); renderHud();
@@ -1152,12 +1151,17 @@ function buildSheet() {
   const p = me(), mine = structList().filter((x) => x.owner === p.id);
   const nearNest = S.pos ? Math.min(...p.nests.map((n) => distance(n, S.pos))) : 0;
   const nearStruct = S.pos ? Math.min(Infinity, ...structList().map((x) => distance(x, S.pos))) : Infinity;
+  // Banners can't overlap: the ground under you may already belong to a banner.
+  const coverBanner = S.pos ? structList().filter((x) => x.kind === 'banner' && distance(x, S.pos) <= bannerRadius(x, now())).sort((a, b) => (a.team === p.team) - (b.team === p.team))[0] : null;
+  let bannerNote = '';
+  if (coverBanner && coverBanner.team !== p.team) bannerNote = `<p class="note alarm-note">This is ${TEAMS[coverBanner.team]?.name} team ground. Knock down their banner before you can plant your own here. <button class="link" data-act="stgo-${esc(coverBanner.id)}">Attack their banner</button></p>`;
   const rows = BUILDABLE.map((k) => {
     const d = STRUCTS[k], have = mine.filter((x) => x.kind === k).length, src = S.pos && launchNest(p, S.pos);
     let why = '';
     if (!S.pos) why = 'Waiting for your location';
     else if (have >= d.max) why = `You have the most allowed (${d.max})`;
     else if (nearNest < AWAY_FROM_NEST) why = `Too close to your nest. Walk ${Math.ceil(AWAY_FROM_NEST - nearNest)} m further away`;
+    else if (k === 'banner' && coverBanner) why = coverBanner.team === p.team ? 'Your team already holds this ground' : 'Enemy ground: knock down their banner first';
     else if (nearStruct < STRUCT_GAP) why = `Too close to another structure. Walk ${Math.ceil(STRUCT_GAP - nearStruct)} m away`;
     else if (k !== 'table' && !canReach(p, S.pos)) why = 'Too far from your nests and waystations';
     else if (d.birds && (src?.birds || 0) < d.birds) why = `Needs ${d.birds} birds at home`;
@@ -1168,7 +1172,7 @@ function buildSheet() {
   const trees = structList().filter((x) => x.kind === 'tree' && x.owner === p.id).length;
   const list = mine.length ? `<ul class="olist">${mine.map((x) => `<li class="ok"><span class="ot"><button class="link" data-act="stgo-${esc(x.id)}">${esc(STRUCTS[x.kind].name)}</button><small>${x.kind === 'tree' ? STAGE_NAMES[x.stage || 1] : x.kind === 'tower' ? `Level ${x.level || 1} · ${birdsAt(x)} of ${towerCap(x)} birds` : x.kind === 'banner' ? `${Math.round(bannerLife(x, now()) * 100)}% strength` : ''}${S.pos ? ' · ' + metres(distance(x, S.pos)) + ' away' : ''}</small></span></li>`).join('')}</ul>` : '<p class="note">You haven\'t built anything yet.</p>';
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Build</h2><p>Builds go where you're standing, at least ${AWAY_FROM_NEST} m from your nests</p></div>
-  ${rows}
+  ${bannerNote}${rows}
   <div class="bld build-row"><span class="lv">${trees}/${STRUCTS.tree.max}</span><span class="txt"><b>${STRUCTS.tree.name}</b><small>${STRUCTS.tree.does} Walk into a park: glowing seed spots show where one can grow.</small></span></div>
   <h3>Yours</h3>${list}`;
 }
@@ -1186,7 +1190,8 @@ function structBirds(p, st, here) {
         html += room > 0 ? `<h3>Send birds to defend it</h3>${fly.html}${countPicker(Math.min(fly.from.birds, room))}<button class="go" data-act="st-station">Send ${S.sheet.count} · ${mins(fly.flight)}</button>` : '<p class="note">It\'s full. Upgrade it to hold more birds.</p>';
       } else {
         html += `<h3>Attack</h3>${fly.html}${countPicker(fly.from.birds)}`;
-        html += here <= BUILD_NEAR ? `<button class="go danger" data-act="st-attack">Attack with ${S.sheet.count} · ${mins(fly.flight)} flight</button>` : `<button class="go" disabled>Walk closer to attack (${metres(here)} away)</button>`;
+        const reach = st.kind === 'banner' ? Math.max(BUILD_NEAR, bannerRadius(st, now())) : BUILD_NEAR;
+        html += here <= reach ? `<button class="go danger" data-act="st-attack">Attack with ${S.sheet.count} · ${mins(fly.flight)} flight</button>` : `<button class="go" disabled>Walk closer to attack (${metres(here)} away)</button>`;
       }
     }
   }
@@ -1204,11 +1209,12 @@ function structSheet() {
   if (st.kind === 'banner') {
     const life = bannerLife(st, t);
     stats = `<div><b>${Math.round(life * 100)}%</b><small>strength</small></div><div><b>${timeLeft((st.refreshed || st.built) + BANNER.lifeDays * 86400e3 - t)}</b><small>until it fades</small></div>` + stats;
-    body += `<p class="note">${friendly ? 'Walk within 60 m of it to bring it back to full strength. Teammates can too.' : 'It fades unless their team keeps walking past. Plant your own banners nearby to take the ground.'}</p>`;
+    body += `<p class="note">${friendly ? 'Walk within 60 m of it to bring it back to full strength. Teammates can too.' : `It fades unless their team keeps walking past. To take this ground, send birds to knock it down. You can order the attack from anywhere inside its ${Math.round(bannerRadius(st, t))} m area.`}</p>`;
+    if (!friendly) body += structBirds(p, st, here);
   }
   if (st.kind === 'table') {
-    const used = p.tables?.[st.id] === today();
-    body += `<p class="note">${used ? 'You\'ve had your grain from here today. Come back tomorrow.' : `Walk within ${TABLE.reach} m to collect ${TABLE.grain} grain.`}</p>`;
+    const at = p.tables?.[st.id], wait = typeof at === 'number' ? at + (TABLE.refillMins * 60e3) / speed() - now() : 0;
+    body += `<p class="note">${wait > 0 ? `It refills in ${timeLeft(wait)}.` : `Walk within ${TABLE.reach} m to collect ${TABLE.grain} grain.`} It refills every ${TABLE.refillMins} minutes.</p>`;
   }
   if (st.kind === 'waystation') {
     stats = `<div><b>1 mi</b><small>reach</small></div>` + stats;
@@ -1639,7 +1645,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 52;
+const APP_VERSION = 54;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

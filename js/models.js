@@ -1,8 +1,8 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=52';
-import { buildHouses, setHouseNight } from './houses.js?v=52';
+import { EMBLEM } from './art.js?v=54';
+import { buildHouses, setHouseNight } from './houses.js?v=54';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -595,10 +595,10 @@ const BLOOMS = ['#f9a8d4', '#fde047', '#ffffff', '#f87171', '#c4b5fd', '#fb923c'
 const LEAVES = ['#7f9a55', '#8aa65e', '#6e8c4c', '#97ad68', '#5f7e45'].map((c) => new THREE.Color(c));
 
 // Things players build: territory banners, waystations, bird tables, watchtowers and great trees.
-function structModel({ kind, team, color, level = 1, stage = 1 }) {
+function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, rangeM = 0 }) {
   const o = new THREE.Group();
   const wood = mat('#8a5a2b'), dark = mat('#6b4423'), tm = mat(color), stone = mat('#cfc9bf');
-  let spin = null;
+  let spin = null, patrolBirds = null;
   if (kind === 'banner') {
     shadow(o, 9);
     part(g.cyl6, stone, [7, 3, 7], [0, 1.5, 0], o);
@@ -637,6 +637,33 @@ function structModel({ kind, team, color, level = 1, stage = 1 }) {
     for (let i = 0; i < level; i++) part(g.box, mat('#e0a43a'), [2, 2, 0.6], [-6 + i * 3, h - 3, 8.4], o);
     part(g.cyl, dark, [0.5, 10, 0.5], [0, h + 26, 0], o);
     flag(o, team, color, 7, 5, [0, h + 28, 0.6]);
+    // The tower's birds patrol: they circle out as far as the edge of its range, and now and then
+    // come back to land on the platform for a rest before taking off again.
+    const patrol = [];
+    for (let i = 0; i < Math.min(8, birds); i++) {
+      const b = birdModel(team, color); b.group.scale.setScalar(0.9); o.add(b.group);
+      const rnd = (k) => { const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+      const perch = [(rnd(1) - 0.5) * 11, h + 3, (rnd(2) - 0.5) * 11];
+      const P = 46 + rnd(3) * 30, off = rnd(4) * P, rFrac = 0.35 + rnd(5) * 0.65, dir = rnd(6) < 0.5 ? 1 : -1, alt = 55 + rnd(7) * 45, a0 = rnd(8) * Math.PI * 2;
+      const prev = new THREE.Vector3();
+      patrol.push((t, R) => {
+        const u = (t + off) % P, fly = P - 14; // circle, then 4 s down, 6 s resting, 4 s back up
+        const r = R * rFrac, w = (dir * 26) / Math.max(30, r); // a steady speed, whatever the circle size
+        const ang = a0 + w * t, cx = Math.cos(ang) * r, cz = Math.sin(ang) * r, cy = alt + Math.sin(t * 0.7 + i) * 6;
+        const sm = (k) => k * k * (3 - 2 * k);
+        let k = 0; // 0: out circling, 1: on the platform
+        if (u >= fly && u < fly + 4) k = sm((u - fly) / 4); else if (u >= fly + 4 && u < fly + 10) k = 1; else if (u >= fly + 10) k = 1 - sm((u - fly - 10) / 4);
+        const x = cx + (perch[0] - cx) * k, y = cy + (perch[1] - cy) * k + Math.sin(Math.PI * k) * 18 * (k < 1 ? 1 : 0), z = cz + (perch[2] - cz) * k;
+        b.group.position.set(x, y, z);
+        const dx = x - prev.x, dz = z - prev.z;
+        if (k < 0.98 && Math.hypot(dx, dz) > 0.01) b.group.rotation.y = Math.atan2(dx, dz);
+        prev.set(x, y, z);
+        const resting = k >= 0.98;
+        for (const wg of b.wings) wg.rotation.z = resting ? wg.userData.side * -0.15 : wg.userData.side * Math.sin(t * b.flap + i) * b.amp;
+        b.body.rotation.z = resting ? 0 : -dir * 0.25 * (1 - k); // lean into the turn
+      });
+    }
+    patrolBirds = { birds: patrol, rangeM };
   } else if (kind === 'tree') {
     const k = [0, 0.35, 0.6, 0.85, 1.15, 1.45][stage] || 1;
     shadow(o, 34 * k);
@@ -662,7 +689,7 @@ function structModel({ kind, team, color, level = 1, stage = 1 }) {
     r.rotation.x = -Math.PI / 2;
     spin = part(g.octa, mat('#ffe08a', { emissive: '#ffcf4d', emissiveIntensity: 0.8 }), [3, 4.5, 3], [0, 12, 0], o);
   }
-  return { group: o, spin };
+  return { group: o, spin, patrol: patrolBirds };
 }
 
 export class World3D {
@@ -967,6 +994,7 @@ export class World3D {
         if (model.spin) { model.spin.userData.y ??= model.spin.position.y; model.spin.rotation.y = t * 1.4 + phase; model.spin.position.y = model.spin.userData.y + Math.sin(t * 2 + phase) * 2; }
         if (model.sway) model.sway.rotation.y = Math.sin(t * 1.3 + phase) * 0.18;
         if (model.sails) model.sails.rotation.z = t * 0.9;
+        if (model.patrol) { const R = model.patrol.rangeM / (px * size); for (const f of model.patrol.birds) f(t, R); }
         if (model.legs) {
           let d = target - heading; d = Math.atan2(Math.sin(d), Math.cos(d));
           heading += d * 0.15; model.group.rotation.y = heading;

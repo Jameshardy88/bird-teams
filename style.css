@@ -344,3 +344,5 @@ figure.photo { margin-top: -22px; }
 .ov-me { display: block; width: 18px; height: 18px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(37,99,235,.25), 0 2px 4px rgba(0,0,0,.3); }
 .ov-you { z-index: 5; pointer-events: none; }
 .ov-map .maplibregl-ctrl-bottom-right, .ov-map .maplibregl-ctrl-bottom-left { bottom: 0 !important; }
+/* Normal camera: the game handles every finger on the map itself, so the browser mustn't take over one-finger drags as scrolling */
+.cam-locked .maplibregl-canvas-container, .cam-locked .maplibregl-canvas { touch-action: none !important; }

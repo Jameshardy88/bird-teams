@@ -1,13 +1,13 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=52';
+import { distance, MILE } from './rules.js?v=54';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
 export const STRUCTS = {
   banner: {
     name: 'Territory banner', cost: { wood: 60, stone: 20 }, max: 6,
-    does: 'Claims the ground around it for your team. Your team\'s mines inside pay 25% more, and enemy birds flying over it are slowed. Fades over 3 days unless you or a teammate walks past.',
+    does: 'Claims the ground around it for your team. Your team\'s mines inside pay 25% more, and enemy birds flying over it are slowed. Can\'t overlap another banner. Fades over 3 days unless you or a teammate walks past.',
   },
   waystation: {
     name: 'Waystation', cost: { wood: 150, grain: 60, stone: 60 }, max: 3,
@@ -15,7 +15,7 @@ export const STRUCTS = {
   },
   table: {
     name: 'Bird table', cost: { wood: 60, grain: 40 }, max: 3,
-    does: 'Anyone who walks past gets some grain, once a day, whatever their team. More feathers turn up nearby.',
+    does: 'Anyone who walks past gets some grain, every 10 minutes, whatever their team. More feathers turn up nearby.',
   },
   tower: {
     name: 'Watchtower', cost: { wood: 150, stone: 100 }, birds: 3, max: 3,
@@ -39,7 +39,7 @@ export function bannerLife(b, t) { return Math.max(0, 1 - (t - (b.refreshed || b
 export function bannerRadius(b, t) { const k = bannerLife(b, t); return k <= 0 ? 0 : BANNER.radius * (0.35 + 0.65 * k); }
 
 // Bird tables
-export const TABLE = { grain: 25, reach: 40, featherRange: 150 };
+export const TABLE = { grain: 25, reach: 40, featherRange: 150, refillMins: 10 }; // grain again every 10 minutes
 
 // Watchtowers
 export const TOWER = {
