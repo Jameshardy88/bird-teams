@@ -1,8 +1,8 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=45';
-import { buildHouses, setHouseNight } from './houses.js?v=45';
+import { EMBLEM } from './art.js?v=46';
+import { buildHouses, setHouseNight } from './houses.js?v=46';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -745,7 +745,7 @@ export class World3D {
       const m = new THREE.InstancedMesh(geom, new THREE.MeshLambertMaterial({ color, flatShading: true }), Math.max(1, n));
       m.count = n; m.frustumCulled = false; this.scene.add(m); this.critterMeshes.push(m); return m;
     };
-    const d = ducks.map((p) => { const [x, z] = this.local(p.lat, p.lng); return { x, z, r: p.r, white: p.r > 0.7 }; });
+    const d = ducks.map((p) => { const [x, z] = this.local(p.lat, p.lng); return { x, z, r: p.r, j: p.j || 0, white: (p.c ?? p.r) > 0.7 }; });
     const g = pigeons.map((p) => { const [x, z] = this.local(p.lat, p.lng); return { x, z, r: p.r }; });
     const parts = {
       dBody: mk(CRIT.ball, '#ffffff', d.length), dHead: mk(CRIT.ball, '#ffffff', d.length), dBeak: mk(CRIT.box, '#f59e0b', d.length),
@@ -762,7 +762,9 @@ export class World3D {
     const put = (mesh, i, x, y, z, sx, sy, sz) => { L.compose(v.set(x, y, z), I, sc.set(sx, sy, sz)); M.multiplyMatrices(B, L); mesh.setMatrixAt(i, M); };
     c.d.forEach((k, i) => {
       // paddle slowly round a small circle, bobbing on the water
-      const sp = 0.05 + k.r * 0.05, a = t * sp * (k.r > 0.5 ? 1 : -1) + k.r * 40, rad = 1 + k.r * 2;
+      // a family shares one circle, each duck about 7 m behind (a duck is about 6 m long at this size) the one in front, so they never bump
+      const rad = 5 + k.r * 2, dir0 = k.r > 0.5 ? 1 : -1, sp = (0.4 + k.r * 0.3) / rad;
+      const a = (t * sp + k.r * 40) * dir0 - dir0 * k.j * (7 / rad);
       const dir = k.r > 0.5 ? 1 : -1, x = k.x + Math.cos(a) * rad, z = k.z + Math.sin(a) * rad, yaw = Math.atan2(-dir * Math.sin(a), dir * Math.cos(a));
       B.compose(v.set(x, Math.sin(t * 2 + k.r * 9) * 0.06, z), q.setFromAxisAngle(up, yaw), sc.setScalar(3));
       put(c.parts.dBody, i, 0, 0.3, 0, 0.55, 0.38, 0.85);

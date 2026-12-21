@@ -3,14 +3,14 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=45';
-import { makeStore } from './store.js?v=45';
-import { placesAround } from './places.js?v=45';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=45';
-import { photoFor } from './photos.js?v=45';
-import { GameMap } from './gamemap.js?v=45';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=45';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=45';
+} from './rules.js?v=46';
+import { makeStore } from './store.js?v=46';
+import { placesAround } from './places.js?v=46';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=46';
+import { photoFor } from './photos.js?v=46';
+import { GameMap } from './gamemap.js?v=46';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=46';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=46';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -1195,7 +1195,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 45;
+const APP_VERSION = 46;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

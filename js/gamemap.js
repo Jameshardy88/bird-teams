@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=45';
+import { World3D, REF_ZOOM } from './models.js?v=46';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A warm, cosy storybook palette: sandy paths, sage grass, golden fields and soft teal water.
@@ -360,19 +360,20 @@ export class GameMap {
 
     // Ducks paddling on ponds, lakes and rivers (only where there's room for their little circle).
     const ducks = [];
-    const DSTEP = 22;
+    const DSTEP = 40, MAX_DUCKS = 36;
     for (const [x0, y0, x1, y1, poly] of water) {
       const a0 = Math.max(x0, bw), b0 = Math.max(y0, bs), a1 = Math.min(x1, be), b1 = Math.min(y1, bn);
-      if (a0 > a1 || b0 > b1 || ducks.length > 80) continue;
+      if (a0 > a1 || b0 > b1 || ducks.length >= MAX_DUCKS) continue;
       const dLat = DSTEP / 110540, dLng = DSTEP / KX;
       for (let gy = Math.floor(b0 / dLat); gy <= b1 / dLat; gy++) for (let gx = Math.floor(a0 / dLng); gx <= a1 / dLng; gx++) {
-        if (hash2(gx * 19, gy * 37) > 0.45) continue;
-        const lng = (gx + hash2(gy, gx * 5)) * dLng, lat = (gy + hash2(gx * 3, gy)) * dLat;
-        const room = [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].every(([dx, dy]) => inPoly(lng + dx / KX, lat + dy / 110540, poly));
-        if (!room || inClearing(lng, lat, 4)) continue;
-        // a pair or a little family
-        const n = 1 + Math.floor(hash2(gx * 5, gy * 3) * 3);
-        for (let j = 0; j < n; j++) ducks.push({ lat: lat + (j * 1.6) / 110540, lng: lng + (j * 1.1) / KX, r: hash2(gx * 7 + j, gy * 13) });
+        if (ducks.length >= MAX_DUCKS || hash2(gx * 19, gy * 37) > 0.3) continue;
+        // kept to the middle of each grid square, so neighbouring groups never paddle into each other
+        const lng = (gx + 0.3 + 0.4 * hash2(gy, gx * 5)) * dLng, lat = (gy + 0.3 + 0.4 * hash2(gx * 3, gy)) * dLat;
+        const room = [[0, 0], [10, 0], [-10, 0], [0, 10], [0, -10]].every(([dx, dy]) => inPoly(lng + dx / KX, lat + dy / 110540, poly));
+        if (!room || inClearing(lng, lat, 10)) continue;
+        // one duck, a pair or a little family, swimming in a line round the same circle
+        const n = 1 + Math.floor(hash2(gx * 5, gy * 3) * 3), r = hash2(gx * 7, gy * 13);
+        for (let j = 0; j < n; j++) ducks.push({ lat, lng, r, j, c: hash2(gx * 7 + j, gy * 11) });
       }
     }
     this.world.setCritters(ducks, pigeons);
