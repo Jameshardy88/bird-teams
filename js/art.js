@@ -75,12 +75,12 @@ export function personSvg(color) {
 }
 
 // Face for the profile badge.
-export function faceSvg(color, size = 46) {
+export function faceSvg(color, size = 46, look = {}) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 46 46" aria-hidden="true">
   <circle cx="23" cy="23" r="23" fill="#9fd3f5"/>
   <path d="M6 46 Q8 33 23 32 Q38 33 40 46 Z" fill="${color}"/>
-  <circle cx="23" cy="20" r="10" fill="#f2c29b"/>
-  <path d="M12 18 Q12 7 23 7 Q35 7 34 19 Q31 12 23 13 Q17 12 12 18 Z" fill="#7a4a22"/>
+  <circle cx="23" cy="20" r="10" fill="${look?.skin || '#f2c29b'}"/>
+  <path d="M12 18 Q12 7 23 7 Q35 7 34 19 Q31 12 23 13 Q17 12 12 18 Z" fill="${look?.hair || '#7a4a22'}"/>
   <circle cx="19" cy="21" r="1.4" fill="#1f2937"/><circle cx="27" cy="21" r="1.4" fill="#1f2937"/>
   <path d="M19.5 25.5 Q23 28 26.5 25.5" stroke="#9a3412" stroke-width="1.4" fill="none" stroke-linecap="round"/>
   </svg>`;

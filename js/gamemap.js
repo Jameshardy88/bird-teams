@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=72';
+import { World3D, REF_ZOOM } from './models.js?v=74';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A warm, cosy storybook palette: sandy paths, sage grass, golden fields and soft teal water.

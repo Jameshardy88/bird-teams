@@ -1,10 +1,10 @@
-// Expeditions from the Signal Tree: send a flock on a long trip to a real place, then come back later to
-// see how it went. Routes unlock as the Signal Tree levels up. More (or stronger) birds raise the odds.
+// Expeditions from the Migration Tree: send a flock on a long trip to a real place, then come back later to
+// see how it went. Routes unlock as the Migration Tree levels up. More (or stronger) birds raise the odds.
 // A failed trip brings nothing back: some birds come home empty-handed and some are lost.
-import { hash, seeded } from './rules.js?v=72';
+import { hash, seeded } from './rules.js?v=74';
 
 // Regions of the world, each with famous real places (as [lat, lng]), its own goods and five keepsakes.
-// Farther regions open at higher Signal Tree levels and take longer.
+// Farther regions open at higher Migration Tree levels and take longer.
 export const ROUTES = [
   {
     id: 'europe', name: 'Europe', color: '#2f6db0', unlock: 1, hours: [6, 10, 16], res: { grain: 1, wood: 0.5 },
@@ -95,7 +95,7 @@ export function chanceFor(strength, need) {
 export function lossShare(hours) { return hours <= 8 ? 0.1 : hours <= 16 ? 1 / 7 : hours <= 30 ? 0.2 : 1 / 3; }
 export const lostOnFail = (count, hours) => Math.min(count, Math.max(1, Math.round(count * lossShare(hours))));
 
-// How many expeditions a nest can have out at once, by its Signal Tree level.
+// How many expeditions a nest can have out at once, by its Migration Tree level.
 export const slotsFor = (signalLevel) => 1 + (signalLevel >= 4 ? 1 : 0) + (signalLevel >= 7 ? 1 : 0);
 export const routeOpen = (r, signalLevel) => signalLevel >= r.unlock;
 

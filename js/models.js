@@ -1,8 +1,8 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=72';
-import { buildHouses, setHouseNight } from './houses.js?v=72';
+import { EMBLEM } from './art.js?v=74';
+import { buildHouses, setHouseNight } from './houses.js?v=74';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -684,12 +684,22 @@ function bit(geom, m, scale, pos, parent) {
   if (Array.isArray(scale)) x.scale.set(...scale); else x.scale.setScalar(scale);
   x.position.set(...pos); parent.add(x); return x;
 }
-export function personModel(color) {
+// Choices for how your character looks (set on your profile page).
+export const LOOKS = {
+  skin: ['#f6d2b4', '#f1c19a', '#d9a07a', '#b97850', '#8d5a3b', '#5e3b26'],
+  hair: ['#2b1d14', '#5a3418', '#8a5a2b', '#c98a3c', '#e8c27a', '#b04a2a', '#9aa0a6', '#f2f2f2'],
+  legs: ['#3d5a80', '#2f3640', '#6b4f3a', '#5a6e3a', '#8a8f98', '#b4573a'],
+  hat: ['cap', 'none', 'beanie', 'sunhat'],
+  pack: ['brown', 'none', 'green', 'red'],
+};
+const PACK_COL = { brown: '#8a5a2b', green: '#4f7a3a', red: '#b4473a' };
+export function personModel(color, look = {}) {
   const o = new THREE.Group();
   shadow(o, 12);
   const body = new THREE.Group(); o.add(body);
-  const skin = soft('#f1c19a'), jeans = soft('#3d5a80'), shoeM = soft('#f4efe6'), sole = soft('#5b4636');
-  const top = soft(color), trim = soft(shade(color, 0.75)), hairM = soft('#5a3418'), eye = soft('#2b211a'), white = soft('#ffffff');
+  const skin = soft(look.skin || '#f1c19a'), jeans = soft(look.legs || '#3d5a80'), shoeM = soft('#f4efe6'), sole = soft('#5b4636');
+  const top = soft(color), trim = soft(shade(color, 0.75)), hairM = soft(look.hair || '#5a3418'), eye = soft('#2b211a'), white = soft('#ffffff');
+  const hat = look.hat || 'cap', pack = look.pack || 'brown';
   const legs = [], knees = [], arms = [], elbows = [];
   for (const x of [-3.6, 3.6]) {
     const hip = new THREE.Group(); hip.position.set(x, 24, 0); body.add(hip);
@@ -706,9 +716,12 @@ export function personModel(color) {
   bit(pg.hips, trim, [6.9, 1.6, 5.4], [0, 1.4, 0], chest);              // hoodie hem
   bit(pg.hips, trim, [4.5, 2.6, 1.2], [0, 5, 4.7], chest);              // front pocket
   bit(pg.hips, top, [5.2, 3, 3.2], [0, 15.5, -3.6], chest);             // hood
-  bit(pg.pack, soft('#8a5a2b'), [1, 1, 0.55], [0, 8.5, -6.4], chest);   // backpack
-  bit(pg.hips, soft('#6b4423'), [4.6, 1.2, 1.4], [0, 5.5, -9], chest);
-  for (const x of [-3.2, 3.2]) bit(pg.neck, soft('#6b4423'), [0.7, 11, 0.7], [x, 9, 5.3], chest); // straps
+  if (pack !== 'none') {
+    const pc = PACK_COL[pack] || PACK_COL.brown;
+    bit(pg.pack, soft(pc), [1, 1, 0.55], [0, 8.5, -6.4], chest);   // backpack
+    bit(pg.hips, soft(shade(pc, 0.75)), [4.6, 1.2, 1.4], [0, 5.5, -9], chest);
+    for (const x of [-3.2, 3.2]) bit(pg.neck, soft('#6b4423'), [0.7, 11, 0.7], [x, 9, 5.3], chest); // straps
+  }
   for (const x of [-8.4, 8.4]) {
     const sh = new THREE.Group(); sh.position.set(x, 14.5, 0); chest.add(sh);
     sh.rotation.z = x < 0 ? -0.12 : 0.12;
@@ -729,10 +742,20 @@ export function personModel(color) {
     bit(pg.ball, hairM, [1.6, 0.4, 0.5], [x, 4.2, 6.6], head);
   }
   bit(pg.ball, soft('#d98c6a'), [1.6, 0.5, 0.6], [0, -2.6, 6.8], head); // smile
-  bit(pg.capTop, white, [7.9, 6.2, 7.8], [0, 4.5, -0.3], head);
-  bit(pg.capTop, top, [8, 3, 7.9], [0, 4.4, -0.3], head);
-  bit(pg.brim, top, [7, 0.7, 7.5], [0, 4.6, 2.6], head).rotation.x = 0.12;
-  bit(pg.ball, soft('#e0a43a'), 1, [0, 10.6, -0.3], head);
+  if (hat === 'cap') {
+    bit(pg.capTop, white, [7.9, 6.2, 7.8], [0, 4.5, -0.3], head);
+    bit(pg.capTop, top, [8, 3, 7.9], [0, 4.4, -0.3], head);
+    bit(pg.brim, top, [7, 0.7, 7.5], [0, 4.6, 2.6], head).rotation.x = 0.12;
+    bit(pg.ball, soft('#e0a43a'), 1, [0, 10.6, -0.3], head);
+  } else if (hat === 'beanie') {
+    bit(pg.capTop, top, [8.1, 7, 8], [0, 4.2, -0.3], head);
+    bit(pg.hips, trim, [8.3, 1.8, 8.2], [0, 4.6, -0.3], head);
+    bit(pg.ball, soft('#fbf1dc'), 1.9, [0, 11.4, -0.3], head);
+  } else if (hat === 'sunhat') {
+    bit(pg.capTop, soft('#e8cf8a'), [7.9, 5.6, 7.8], [0, 4.6, -0.3], head);
+    bit(g.cyl, soft('#e8cf8a'), [13, 0.5, 13], [0, 4.8, -0.3], head);
+    bit(pg.hips, top, [8, 1.2, 7.9], [0, 5.2, -0.3], head);
+  }
   return { group: o, body, chest, head, legs, knees, arms, elbows };
 }
 
@@ -1126,7 +1149,7 @@ export class World3D {
   }
   add(kind, opts, [lat, lng]) {
     const self = this;
-    const model = kind === 'person' ? personModel(opts.color) : kind === 'castle' ? castleModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
+    const model = kind === 'person' ? personModel(opts.color, opts.look) : kind === 'castle' ? castleModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
     const root = new THREE.Group(); root.add(model.group); this.scene.add(root);
     root.traverse((o) => { if (o.isMesh && o.material !== shadowMat) o.castShadow = true; });
     let heading = 0, target = 0, walking = false, walkAmt = 0, phase = Math.random() * 6;
@@ -1186,6 +1209,51 @@ export class World3D {
   }
 }
 export { g as GEOM, mat, part, flag, shadowMat };
+
+// Your character up close, for the profile page: turns slowly, drag to spin it round.
+export class PersonView {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    this.r.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+    this.scene = new THREE.Scene();
+    this.scene.add(new THREE.HemisphereLight(0xfff3dc, 0x8a8a5a, 1.8));
+    const sun = new THREE.DirectionalLight(0xfff4e0, 1.9); sun.position.set(-0.6, 1, 0.9); this.scene.add(sun);
+    this.cam = new THREE.PerspectiveCamera(30, 1, 1, 1000);
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(22, 40).rotateX(-Math.PI / 2), mat('#b7c98a')); this.scene.add(ground);
+    this.spin = 0.5; this.vel = 0.25; this.t0 = performance.now();
+    let last = null;
+    canvas.addEventListener('pointerdown', (e) => { last = e.clientX; canvas.setPointerCapture(e.pointerId); this.vel = 0; });
+    canvas.addEventListener('pointermove', (e) => { if (last == null) return; const dx = e.clientX - last; last = e.clientX; this.spin += dx * 0.012; this.vel = dx * 0.6; });
+    const up = () => { last = null; };
+    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+    this.running = true;
+    const loop = () => { if (!this.running) return; this.frame(); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
+  show(color, look) {
+    if (this.model) this.scene.remove(this.model.group);
+    this.model = personModel(color, look);
+    this.scene.add(this.model.group);
+  }
+  frame() {
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    if (w && (this.canvas.width !== Math.round(w * this.r.getPixelRatio()) || this.canvas.height !== Math.round(h * this.r.getPixelRatio()))) {
+      this.r.setSize(w, h, false); this.cam.aspect = w / Math.max(1, h); this.cam.updateProjectionMatrix();
+    }
+    const t = (performance.now() - this.t0) / 1000;
+    this.vel *= 0.94; this.spin += (0.004 + this.vel * 0.002);
+    if (this.model) {
+      this.model.group.rotation.y = this.spin;
+      this.model.body.position.y = Math.sin(t * 2) * 0.4;                // breathing
+      for (const [i, a] of this.model.arms.entries()) a.rotation.x = Math.sin(t * 1.5 + i * Math.PI) * 0.08;
+      this.model.head.rotation.y = Math.sin(t * 0.7) * 0.25;
+    }
+    this.cam.position.set(0, 34, 165); this.cam.lookAt(0, 20, 0);
+    this.r.render(this.scene, this.cam);
+  }
+  destroy() { this.running = false; this.r.dispose(); this.r.forceContextLoss?.(); }
+}
 
 // Small pictures of structures for menus, drawn once from the real 3D models and kept.
 const thumbCache = new Map();

@@ -1,7 +1,7 @@
 // Your nest as its own little place: a 3D clearing with the nest in the middle and each building
 // around it. Buildings change look as they level up (levels 1, 4, 7 and 10), and your birds sit on the roost.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part, castleModel, birdModel } from './models.js?v=72';
+import { GEOM as g, mat, part, castleModel, birdModel } from './models.js?v=74';
 
 // Which look a level gets: 0 for levels 1 to 3, 1 for 4 to 6, 2 for 7 to 9, 3 for level 10.
 export const stageOf = (lvl) => (lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0);
@@ -105,7 +105,7 @@ const BUILD = {
     part(g.ball, LANTERN, [2, 2.4, 2], [0, H + 3, 0], o);
     return { o, top: H + 24 };
   },
-  // The signal tree: a big tree hung with lanterns, crowned with a beacon at the top level.
+  // The migration tree: a big tree hung with lanterns, crowned with a beacon at the top level.
   signal(stage) {
     const o = new THREE.Group();
     const s = 1 + stage * 0.18;
@@ -157,7 +157,7 @@ function keepsakeShelf(rows) {
   roof(o, W + 8, D + 8, 7, H + 3.2, '#8a5a35');
   return { o, top: H - 4 };
 }
-const SHELF_AT = 150, SHELF_R = 100; // at the back, between the Storehouse and the Signal Tree, facing the front
+const SHELF_AT = 150, SHELF_R = 100; // at the back, between the Storehouse and the Migration Tree, facing the front
 const SPOTS = { roost: -52, perch: 52, storehouse: 118, lookout: -122, signal: 180 };
 const RING = 88;
 
@@ -364,7 +364,7 @@ export class NestScene {
       const hit = ray.intersectObject(p.o, true)[0];
       if (hit && hit.distance < bestD) { best = k; bestD = hit.distance; }
     }
-    if (best) this.onPick(best);
+    this.onPick(best || null); // tapping open ground closes the card
   }
   start() {
     if (this.running) return;
