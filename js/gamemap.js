@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=60';
+import { World3D, REF_ZOOM } from './models.js?v=61';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A warm, cosy storybook palette: sandy paths, sage grass, golden fields and soft teal water.
@@ -185,7 +185,38 @@ export class GameMap {
     this.map = new maplibregl.Map({
       container: el, style: STYLE, center: [-0.09, 51.505], zoom: 16.5, pitch: 55, bearing: 0,
       maxPitch: 80, minZoom: 12, maxZoom: 18.5, attributionControl: { compact: true }, dragRotate: true, pitchWithRotate: true,
+      pixelRatio: Math.min(devicePixelRatio || 1, 2), // sharp enough; very sharp phone screens cost a lot to draw
     });
+    // Labels (bird counts, feathers, forage) move when the map is actually drawn, not before, so they can never
+    // run ahead of the scenery or swing round on their own when drawing is slow.
+    this.mks = new Set();
+    {
+      let camKey = '';
+      this.map.on('render', () => {
+        const t = this.map.transform;
+        const k = [t.center.lng, t.center.lat, t.zoom, t.bearing, t.pitch, t.width, t.height, t.padding?.top].join();
+        if (k === camKey) return;
+        camKey = k;
+        for (const u of this.mks) u();
+      });
+    }
+    // If frames get slow, lower the drawing quality step by step to keep the map moving.
+    {
+      let last = 0, slow = 0, n = 0, step = 0, coolUntil = 0;
+      this.map.on('render', () => {
+        const now = performance.now(), dt = now - last; last = now;
+        if (document.hidden || dt > 1000 || now < coolUntil) return; // ignore pauses and settling after a change
+        n++; if (dt > 60) slow++;
+        if (n < 40) return;
+        if (slow > 24 && step < 3) {
+          step++; coolUntil = now + 3000;
+          if (step === 1) this.onSlow?.('shadows');
+          if (step === 2) this.map.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+          if (step === 3) this.map.setPixelRatio(1);
+        }
+        n = 0; slow = 0;
+      });
+    }
     this.map.on('styleimagemissing', (e) => {
       if (['grass', 'lawn', 'forest', 'wall', 'wheat'].includes(e.id) && !this.map.hasImage(e.id)) this.map.addImage(e.id, pattern(e.id));
     });
@@ -577,13 +608,15 @@ export class GameMap {
     const el = document.createElement('div');
     el.className = 'mk ' + className;
     el.innerHTML = html || '';
+    const mks = this.mks;
     if (onClick) el.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
     const m = new maplibregl.Marker({ element: el, anchor, pitchAlignment: 'viewport', rotationAlignment: 'viewport' }).setLngLat([lng, lat]).addTo(this.map);
+    if (m._update) { this.map.off('move', m._update); this.map.off('moveend', m._update); this.mks.add(m._update); } // see 'Labels move when the map is drawn'
     return {
       el,
       setLatLng([la, ln]) { m.setLngLat([ln, la]); },
       setHtml(h) { el.innerHTML = h; },
-      remove() { m.remove(); },
+      remove() { mks.delete(m._update); m.remove(); },
     };
   }
   async setFlights(lines) {

@@ -3,20 +3,20 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=60';
-import { makeStore } from './store.js?v=60';
-import { placesAround } from './places.js?v=60';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=60';
-import { photoFor } from './photos.js?v=60';
-import { GameMap } from './gamemap.js?v=60';
-import { Overview, OV_RADIUS } from './overview.js?v=60';
-import { NestScene, stageOf } from './nestscene.js?v=60';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=60';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=60';
+} from './rules.js?v=61';
+import { makeStore } from './store.js?v=61';
+import { placesAround } from './places.js?v=61';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=61';
+import { photoFor } from './photos.js?v=61';
+import { GameMap } from './gamemap.js?v=61';
+import { Overview, OV_RADIUS } from './overview.js?v=61';
+import { NestScene, stageOf } from './nestscene.js?v=61';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=61';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=61';
 import {
   STRUCTS, BUILDABLE, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=60';
+} from './structures.js?v=61';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -53,6 +53,12 @@ function saveSettings() { try { localStorage.setItem('bt-settings', JSON.stringi
 // ---------- map ----------
 const map = new GameMap('map');
 map.world?.setShadows(S.settings?.shadows !== false);
+// The map was drawing slowly: turn shadows off (saved, and can be turned back on in Settings).
+map.onSlow = () => {
+  if (S.settings.shadows === false) return;
+  S.settings.shadows = false; saveSettings(); map.world.setShadows(false); nestScene?.setShadows(false);
+  toast('Your phone was struggling, so shadows are off. You can turn them back on in Settings.');
+};
 // The nest view follows the same daylight and weather as the map.
 let lastLight = null, nestScene = null;
 { const set = map.world.setLighting.bind(map.world); map.world.setLighting = (o) => { set(o); lastLight = o; nestScene?.setLighting(o); }; }
@@ -1652,7 +1658,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 60;
+const APP_VERSION = 61;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
