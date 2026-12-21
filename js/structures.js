@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=80';
+import { distance, MILE } from './rules.js?v=81';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
@@ -11,7 +11,7 @@ export const STRUCTS = {
   },
   waystation: {
     name: 'Waystation', cost: { wood: 150, grain: 60, stone: 60 }, max: Infinity,
-    does: 'A resting stop for your whole team: your team\'s birds can reach anywhere within a mile of it. Waystations chain outwards. One per team within a mile. Enemies can knock it down.',
+    does: 'A resting stop for your whole team: your team\'s birds can reach anywhere within a mile of it, and rest there on long flights. Waystations chain outwards: one links up if its mile reaches your range. One per team within a mile. Fades if no birds rest there for a week. Other teams only see it up close, and beating it knocks it out for 48 hours.',
   },
   table: {
     name: 'Bird table', cost: { wood: 60, grain: 40 }, max: Infinity,
@@ -77,26 +77,62 @@ export const birdsAt = (s) => Object.values(s.birds || {}).reduce((a, b) => a + 
 export const today = () => new Date().toISOString().slice(0, 10);
 
 // Everyone's structures. Faded banners are left out.
-export function allStructures(structs, t) {
-  return Object.values(structs || {}).filter((s) => s && !(s.kind === 'banner' && bannerLife(s, t) <= 0) && !(s.kind === 'table' && tableLeft(s, t) <= 0));
+// Waystations: kept alive by use, knocked out (not destroyed) when beaten.
+export const WAY = { fadeDays: 7, outHours: 48, seeRange: 100, restMins: 1, repairCost: { wood: 40, stone: 20 } };
+export const wayLastUsed = (s) => s.used || s.built || 0;
+export const wayFadesIn = (s, t, speed = 1) => wayLastUsed(s) + (WAY.fadeDays * 86400e3) / speed - t;
+export const wayOut = (s, t) => (s.disabledUntil || 0) > t;
+
+export function allStructures(structs, t, speed = 1) {
+  return Object.values(structs || {}).filter((s) => s && !(s.kind === 'banner' && bannerLife(s, t) <= 0) && !(s.kind === 'table' && tableLeft(s, t) <= 0) && !(s.kind === 'waystation' && wayFadesIn(s, t, speed) <= 0));
 }
 
-// Can your birds reach a spot? Within 2 miles of a nest, or a mile of a waystation that is itself in reach
-// (they chain), or a mile of one of your team's great trees.
-export function reachSources(p, all) {
-  const src = (p.nests || []).map((n) => ({ lat: n.lat, lng: n.lng, r: REACH.nest }));
-  const ways = all.filter((s) => s.team === p.team && s.kind === 'waystation'); // shared by the whole team
-  for (const tr of all.filter((s) => s.kind === 'tree' && s.team === p.team)) src.push({ lat: tr.lat, lng: tr.lng, r: REACH.waystation });
+// Can your birds reach a spot? Within 2 miles of a nest, or a mile of one of your team's great trees, or a mile of
+// one of your team's waystations that links up: its mile touches a nest's, tree's or linked waystation's area.
+// Knocked-out waystations don't count until they recover or are repaired.
+export function reachSources(p, all, t = Date.now()) {
+  const src = (p.nests || []).map((n) => ({ lat: n.lat, lng: n.lng, r: REACH.nest, kind: 'nest', id: n.id }));
+  const ways = all.filter((s) => s.team === p.team && s.kind === 'waystation' && !wayOut(s, t)); // shared by the whole team
+  for (const tr of all.filter((s) => s.kind === 'tree' && s.team === p.team)) src.push({ lat: tr.lat, lng: tr.lng, r: REACH.waystation, kind: 'tree', id: tr.id });
   let added = true;
   const used = new Set();
   while (added) {
     added = false;
     for (const w of ways) {
       if (used.has(w.id)) continue;
-      if (src.some((s) => distance(s, w) <= s.r)) { used.add(w.id); src.push({ lat: w.lat, lng: w.lng, r: REACH.waystation }); added = true; }
+      if (src.some((s) => distance(s, w) <= s.r + REACH.waystation)) { used.add(w.id); src.push({ lat: w.lat, lng: w.lng, r: REACH.waystation, kind: 'waystation', id: w.id }); added = true; }
     }
   }
   return src;
+}
+// Would a new waystation here link up with your range?
+export const wayLinks = (p, all, pos, t) => reachSources(p, all, t).some((s) => distance(s, pos) <= s.r + REACH.waystation);
+// The resting stops birds use on the way from a nest to a spot: the shortest chain of linked areas
+// (nests, great trees, waystations) that ends in one covering the spot. [] means fly straight there.
+export function routeVia(p, all, from, to, t = Date.now()) {
+  if (distance(from, to) <= REACH.nest) return [];
+  const nodes = [{ lat: from.lat, lng: from.lng, r: REACH.nest, start: true }, ...reachSources(p, all, t)];
+  const dist = nodes.map(() => Infinity), prev = nodes.map(() => -1), done = nodes.map(() => false);
+  dist[0] = 0;
+  let best = -1, bestCost = Infinity;
+  for (;;) {
+    let u = -1;
+    for (let i = 0; i < nodes.length; i++) if (!done[i] && dist[i] < Infinity && (u < 0 || dist[i] < dist[u])) u = i;
+    if (u < 0 || dist[u] >= bestCost) break;
+    done[u] = true;
+    const toEnd = distance(nodes[u], to);
+    if (toEnd <= nodes[u].r && dist[u] + toEnd < bestCost) { bestCost = dist[u] + toEnd; best = u; }
+    for (let v = 0; v < nodes.length; v++) {
+      if (done[v]) continue;
+      const d = distance(nodes[u], nodes[v]);
+      if (d <= nodes[u].r + nodes[v].r && dist[u] + d < dist[v]) { dist[v] = dist[u] + d; prev[v] = u; }
+    }
+  }
+  if (best < 0) return null;
+  const stops = [];
+  for (let i = best; i > 0; i = prev[i]) stops.unshift(nodes[i]);
+  // Skip stops that are the nest the birds set off from.
+  return stops.filter((x) => distance(x, from) > 30).map((x) => ({ lat: x.lat, lng: x.lng, kind: x.kind, id: x.id }));
 }
 export const inReach = (sources, pos) => sources.some((s) => distance(s, pos) <= s.r);
 

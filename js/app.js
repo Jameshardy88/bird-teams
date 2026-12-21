@@ -3,23 +3,23 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=80';
-import { makeStore, cellOf } from './store.js?v=80';
-import { placesAround } from './places.js?v=80';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=80';
-import { photoFor } from './photos.js?v=80';
-import { GameMap } from './gamemap.js?v=80';
-import { Overview, OV_RADIUS } from './overview.js?v=80';
-import { NestScene, stageOf } from './nestscene.js?v=80';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=80';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=80';
+} from './rules.js?v=81';
+import { makeStore, cellOf } from './store.js?v=81';
+import { placesAround } from './places.js?v=81';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=81';
+import { photoFor } from './photos.js?v=81';
+import { GameMap } from './gamemap.js?v=81';
+import { Overview, OV_RADIUS } from './overview.js?v=81';
+import { NestScene, stageOf } from './nestscene.js?v=81';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=81';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=81';
 import {
   STRUCTS, BUILDABLE, AREA, areaClash, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
-  birdsAt, today, allStructures, reachSources, inReach, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=80';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=80';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=80';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=80';
+  birdsAt, today, allStructures, reachSources, inReach, WAY, wayLastUsed, wayFadesIn, wayOut, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
+} from './structures.js?v=81';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=81';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=81';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=81';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -65,7 +65,7 @@ map.onSlow = () => {
 // The nest view follows the same daylight and weather as the map.
 let lastLight = null, nestScene = null;
 { const set = map.world.setLighting.bind(map.world); map.world.setLighting = (o) => { set(o); lastLight = o; nestScene?.setLighting(o); }; }
-if (new URLSearchParams(location.search).has('debug')) { window.btMap = map; window.btState = S; }
+if (new URLSearchParams(location.search).has('debug')) { window.btMap = map; window.btState = S; window.btSetPos = (q) => setPos(q); }
 // Time of day and local weather, shown on the map and as a little chip at the top.
 const sky = new Sky(map, (w) => {
   const el = $('#wx'); if (!el) return;
@@ -139,11 +139,12 @@ function renderMarkers() {
   }
   // Structures: everyone's banners, waystations, bird tables, watchtowers and great trees.
   for (const st of structList()) {
+    if (!wayVisible(st)) continue;
     const key = 's' + st.id, color = TEAMS[st.team]?.color || '#333', n = birdsAt(st);
     seen.add(key);
     clear.push({ lat: st.lat, lng: st.lng, r: st.kind === 'tree' ? 10 + 6 * (st.stage || 1) : 8 });
     placeModel(key, 'struct', { kind: st.kind, team: st.team, color, level: st.level || 1, stage: st.stage || 1, size: 1.25, ...(st.kind === 'tower' ? { birds: n, rangeM: TOWER.range(st.level || 1) } : {}) }, [st.lat, st.lng]);
-    const tag = st.kind === 'tower' || st.kind === 'tree' ? `<span class="count" style="background:${color}">${n}</span>` : '';
+    const tag = st.kind === 'tower' || st.kind === 'tree' ? `<span class="count" style="background:${color}">${n}</span>` : st.kind === 'waystation' && wayOut(st, now()) ? '<span class="count" style="background:#64748b">Knocked out</span>' : '';
     const html = `<span class="hit" data-sid="${esc(st.id)}"></span>${tag}`;
     let m = markers.get(key);
     if (!m) { m = map.marker([st.lat, st.lng], { className: 'pin struct', onClick: () => openSheet('struct', { id: st.id }) }); markers.set(key, m); }
@@ -162,13 +163,15 @@ function renderMarkers() {
   renderTerritory();
 }
 // ---------- structures ----------
-const structList = () => allStructures(S.structs, now());
+const structList = () => allStructures(S.structs, now(), speed());
+// Other teams' waystations only show when you walk close to one.
+const wayVisible = (st) => st.kind !== 'waystation' || st.team === me()?.team || (S.pos && distance(S.pos, st) <= WAY.seeRange);
 const territory = () => territorySources(structList(), now());
 function renderTerritory() {
   map.setTerritory(territory().map((c) => ({ lat: c.lat, lng: c.lng, r: c.r, color: TEAMS[c.team]?.color || '#333', k: Math.min(1, c.w / 1.5) })));
 }
 // Where your birds can fly: 2 miles from a nest, a mile from your waystations (they chain) and your team's great trees.
-const canReach = (p, pos) => inReach(reachSources(p, structList()), pos);
+const canReach = (p, pos) => inReach(reachSources(p, structList(), now()), pos);
 const tooFarNote = 'Too far for your birds. They can fly 2 miles from a nest, or a mile from one of your waystations or your team\'s great trees.';
 // Your team's great trees whose reach covers a spot.
 const teamTreesAt = (team, pos) => structList().filter((t) => t.kind === 'tree' && t.team === team && distance(t, pos) <= TREE.radius(t.stage || 1));
@@ -252,12 +255,11 @@ function renderFlights() {
   const pg = pigeonFlights();
   const flights = [...(p?.flights || []), ...pg];
   const color = p ? TEAMS[p.team].color : '#7a5232';
-  map.setFlights(flights.map((f) => ({ from: f.from, to: f.toPos, color: f.pigeon ? '#c0392b' : color })));
+  map.setFlights(flights.map((f) => ({ pts: [f.from, ...(f.stops || []), f.toPos], color: f.pigeon ? '#c0392b' : color })));
   const ids = new Set();
   for (const f of flights) {
     ids.add(f.id);
-    const t = Math.min(1, Math.max(0, (now() - f.depart) / (f.arrive - f.depart)));
-    const ll = [f.from.lat + (f.toPos.lat - f.from.lat) * t, f.from.lng + (f.toPos.lng - f.from.lng) * t];
+    const at = flightAt(f, now()), ll = [at.lat, at.lng];
     let m = flightMarkers.get(f.id);
     if (!m) {
       m = f.pigeon
@@ -266,7 +268,7 @@ function renderFlights() {
       m.model = f.pigeon
         ? map.world.add('birds', { team: 'pigeon', color: PIGEON_COLOR, count: f.count, size: 1.5 }, [f.from.lat, f.from.lng])
         : map.world.add('birds', { team: p.team, color, count: f.count, size: 1.7 }, [f.from.lat, f.from.lng]);
-      m.model.fly([f.from.lat, f.from.lng], [f.toPos.lat, f.toPos.lng], f.depart, f.arrive);
+      m.model.fly([f.from.lat, f.from.lng], [f.toPos.lat, f.toPos.lng], f.depart, f.arrive, f.stops);
       flightMarkers.set(f.id, m);
     }
     m.setLatLng(ll);
@@ -287,6 +289,9 @@ function setPos(pos) {
   const prev = S.pos;
   S.pos = pos;
   S.store.setArea(pos);
+  // Other teams' waystations appear and disappear as you walk near them.
+  const seeSig = structList().filter((x) => x.kind === 'waystation' && wayVisible(x)).map((x) => x.id).join();
+  if (seeSig !== S.waySeen) { S.waySeen = seeSig; if (me()) renderMarkers(); }
   sky.setPosition(pos.lat, pos.lng);
   const ll = [pos.lat, pos.lng], at = shownPos(pos);
   const color = me() ? TEAMS[me().team].color : '#7a5232';
@@ -546,19 +551,49 @@ function launchNest(p, toPos, want) {
 }
 // Flight time: slower over another team's territory.
 function flightMinutes(p, from, toPos) {
-  return travelMinutes(distance(from, toPos)) * (1 + BANNER.slow * enemyShare(territory(), from, toPos, p.team));
+  const t = now(); return ((planFlight(p, from, toPos, t).arrive - t) * speed()) / 60e3;
+}
+// Plan a flight: rest stops at waystations (and trees or nests) on the way, and when it reaches each.
+function planFlight(p, from, toPos, depart = now()) {
+  const stops = routeVia(p, structList(), from, toPos, now()) || [];
+  const pts = [from, ...stops, toPos];
+  const legs = pts.slice(1).map((b, i) => distance(pts[i], b)), total = legs.reduce((a, d) => a + d, 0) || 1;
+  const slow = pts.slice(1).reduce((a, b, i) => a + legs[i] * enemyShare(territory(), pts[i], b, p.team), 0) / total;
+  const flyMs = (travelMinutes(total) * (1 + BANNER.slow * slow) * 60e3) / speed(), rest = (WAY.restMins * 60e3) / speed();
+  let t = depart;
+  const out = stops.map((x, i) => { t += flyMs * (legs[i] / total); const arr = t; t += rest; return { lat: x.lat, lng: x.lng, kind: x.kind, id: x.id, arr, dep: t }; });
+  t += flyMs * (legs[legs.length - 1] / total);
+  return { stops: out, arrive: t };
+}
+// Where a flight is now, allowing for its rest stops. up is 0 when resting on the ground.
+function flightAt(f, t) {
+  const pts = [{ lat: f.from.lat, lng: f.from.lng, dep: f.depart }, ...(f.stops || []), { lat: f.toPos.lat, lng: f.toPos.lng, arr: f.arrive }];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    if (t < b.arr) { const k = Math.min(1, Math.max(0, (t - a.dep) / Math.max(1, b.arr - a.dep))); return { lat: a.lat + (b.lat - a.lat) * k, lng: a.lng + (b.lng - a.lng) * k, k }; }
+    if (b.dep != null && t < b.dep) return { lat: b.lat, lng: b.lng, k: 0, resting: true };
+  }
+  return { lat: f.toPos.lat, lng: f.toPos.lng, k: 1 };
+}
+// Waystations birds rest at are kept alive by it.
+function useWaystations(stops) {
+  for (const x of stops) if (x.kind === 'waystation') {
+    const st = S.structs[x.id]; if (!st || now() - wayLastUsed(st) < HOUR / speed()) continue;
+    S.store.txStruct(x.id, (cur) => (cur ? { ...cur, used: now() } : undefined)).catch(() => {});
+  }
 }
 function sendFlight(purpose, target, toPos, count, fromNest) {
   const p = me();
   const from = fromNest || launchNest(p, toPos);
   count = Math.min(count, from.birds);
   if (count < 1) return;
-  const mins = flightMinutes(p, from, toPos);
+  const plan = planFlight(p, from, toPos);
   from.birds -= count;
   const tRec = target?.type === 'outpost' ? S.outposts[target.id] : target?.type === 'struct' ? S.structs[target.id] : null;
-  count = intercept(p, from, toPos, count, target, purpose === 'attack' && tRec?.owner ? tRec.team : null);
+  count = intercept(p, [from, ...plan.stops, toPos], count, target, purpose === 'attack' && tRec?.owner ? tRec.team : null);
   if (count < 1) { savePlayer(true); renderHud(); return; }
-  const fl = { id: uid(), purpose, target, from: { lat: from.lat, lng: from.lng }, fromId: from.id, str: nestStrength(from), toPos, count, depart: now(), arrive: now() + (mins * 60e3) / speed() };
+  useWaystations(plan.stops);
+  const fl = { id: uid(), purpose, target, from: { lat: from.lat, lng: from.lng }, fromId: from.id, str: nestStrength(from), toPos, count, depart: now(), arrive: plan.arrive, stops: plan.stops };
   p.flights = [...(p.flights || []), fl];
   watchCell(toPos);
   // Let the defenders see it coming: the attack is noted on the thing being attacked.
@@ -589,14 +624,16 @@ function readMail(m) {
   savePlayer(); renderHud();
 }
 // Enemy watchtowers whose range the flight passes through send their birds out to stop it.
-function intercept(p, from, toPos, count, target, targetTeam) {
+function intercept(p, pts, count, target, targetTeam) {
+  const toPos = pts[pts.length - 1];
+  const near = (st) => Math.min(...pts.slice(1).map((b, i) => distToPath(st, pts[i], b)));
   for (const st of structList()) {
     if (count < 1) break;
     if (st.kind !== 'tower' || st.team === p.team || st.id === target?.id) continue;
     // A tower whose own team's target is in its range joins that fight instead of catching birds on the way.
     if (st.team === targetTeam && distance(st, toPos) <= TOWER.range(st.level || 1)) continue;
     const have = birdsAt(st);
-    if (!have || distToPath(st, from, toPos) > TOWER.range(st.level || 1)) continue;
+    if (!have || near(st) > TOWER.range(st.level || 1)) continue;
     const caught = Math.min(count, Math.ceil(have * TOWER.catchShare));
     const hurt = Math.min(have, Math.ceil(caught * TOWER.lossShare));
     count -= caught;
@@ -616,8 +653,17 @@ function returnHome(count, fromPos, nestId) {
   if (count <= 0) return;
   const p = me();
   const home = p.nests.find((n) => n.id === nestId) || nearestNest(p, fromPos).nest;
-  const mins = travelMinutes(distance(fromPos, home));
-  p.flights = [...(p.flights || []), { id: uid(), purpose: 'return', target: { type: 'nest', id: home.id }, from: fromPos, toPos: { lat: home.lat, lng: home.lng }, count, depart: now(), arrive: now() + (mins * 60e3) / speed() }];
+  // Same stops as the way out, in reverse.
+  const out = planFlight(p, home, fromPos), back = out.stops.slice().reverse();
+  const plan = back.length ? (() => {
+    const pts = [fromPos, ...back, home], legs = pts.slice(1).map((b, i) => distance(pts[i], b)), total = legs.reduce((a, d) => a + d, 0) || 1;
+    const flyMs = (travelMinutes(total) * 60e3) / speed(), rest = (WAY.restMins * 60e3) / speed();
+    let t = now();
+    const stops = back.map((x, i) => { t += flyMs * (legs[i] / total); const arr = t; t += rest; return { ...x, arr, dep: t }; });
+    return { stops, arrive: t + flyMs * (legs[legs.length - 1] / total) };
+  })() : { stops: [], arrive: now() + (travelMinutes(distance(fromPos, home)) * 60e3) / speed() };
+  useWaystations(plan.stops);
+  p.flights = [...(p.flights || []), { id: uid(), purpose: 'return', target: { type: 'nest', id: home.id }, from: fromPos, toPos: { lat: home.lat, lng: home.lng }, count, depart: now(), arrive: plan.arrive, stops: plan.stops }];
 }
 
 async function landFlight(f) {
@@ -707,7 +753,7 @@ async function landStruct(f) {
       out = { type: 'stationed', n, back: f.count - n };
       return n > 0 ? cur : undefined;
     }
-    if (f.purpose !== 'attack') { out = { type: 'gone' }; return undefined; }
+    if (f.purpose !== 'attack' || (cur.kind === 'waystation' && wayOut(cur, now()))) { out = { type: 'gone' }; return undefined; }
     const defenders = Object.entries(cur.birds).filter(([, n]) => n > 0);
     const k = cur.kind === 'tree' ? treeFight(cur.team, cur) : 1;
     helpers = towerHelpers(cur.team, cur, cur.id);
@@ -721,6 +767,8 @@ async function landStruct(f) {
       const gold = Math.round((cur.kind === 'tree' ? TREE.gold(stage) : 10 + 2 * defenders.reduce((a, [, n]) => a + n, 0)) * Math.max(0.4, r.lootShare));
       out = { type: 'won', survivors, goneHome, gold, st: { ...cur }, down: cur.kind === 'tree' && stage > 1 };
       if (out.down) return { ...cur, stage: stage - 1, visits: 0, birds: {} };
+      // Waystations aren't destroyed: they're knocked out for a while.
+      if (cur.kind === 'waystation') { out.knocked = true; return { ...cur, disabledUntil: now() + (WAY.outHours * HOUR) / speed(), birds: {} }; }
       return null;
     }
     const lost = lose(f.count, r.loserLossShare);
@@ -743,12 +791,12 @@ async function landStruct(f) {
   if (out.type === 'won') {
     p.res.gold += out.gold; gainXp(60); bump('raid');
     returnHome(out.survivors, f.toPos, f.fromId);
-    log(out.down ? `You knocked ${name} down to a ${STAGE_NAMES[out.st.stage - 1].toLowerCase()}! +${out.gold} gold.` : `You knocked down ${name}! +${out.gold} gold.`);
+    log(out.down ? `You knocked ${name} down to a ${STAGE_NAMES[out.st.stage - 1].toLowerCase()}! +${out.gold} gold.` : out.knocked ? `You knocked out ${name} for ${WAY.outHours} hours! +${out.gold} gold.` : `You knocked down ${name}! +${out.gold} gold.`);
     const owners = new Set([out.st.owner, ...out.goneHome.map(([pid]) => pid)]);
     for (const pid of owners) {
       if (pid === p.id) continue;
       const back = out.goneHome.find(([q]) => q === pid)?.[1] || 0;
-      notify(pid, { birds: back, lat: out.st.lat, lng: out.st.lng, text: `${p.name} ${out.down ? 'knocked back' : 'knocked down'} ${name}.${back > 0 ? ` ${back} of your birds flew home.` : ''}` });
+      notify(pid, { birds: back, lat: out.st.lat, lng: out.st.lng, text: out.knocked ? `${p.name} knocked out your team's waystation. It recovers in ${WAY.outHours} hours, or a teammate can walk there and repair it.` : `${p.name} ${out.down ? 'knocked back' : 'knocked down'} ${name}.${back > 0 ? ` ${back} of your birds flew home.` : ''}` });
     }
     return;
   }
@@ -1658,7 +1706,7 @@ function buildSheet() {
     return `<div class="bld build-row" data-k="${k}"><span class="ico" aria-hidden="true">${thumbs[k] ? `<img src="${thumbs[k]}" alt="">` : BUILD_ICON[k]}</span><span class="txt"><b>${d.name}</b><span class="have">${Number.isFinite(d.max) ? `${have} of ${d.max} built` : `${have} built`}</span></span>
       <p class="does">${d.does}</p>
       <p class="cost">Costs ${costText(d.cost)}${d.birds ? ` + ${d.birds} birds` : ''}</p>
-      ${k === 'waystation' && !why && !canReach(p, S.pos) ? `<p class="why">⚠ This spot is outside your flight range, so a waystation here won't link up and won't extend your range on its own. It starts working once your range reaches it (from a nest, a great tree or another waystation).</p>` : ''}
+      ${k === 'waystation' && !why && !wayLinks(p, structList(), S.pos, now()) ? `<p class="why">⚠ This spot is too far out to link up with your range, so a waystation here won't extend it on its own. Build within a mile of your range's edge for it to link. It starts working once your range reaches it.</p>` : ''}
       ${why ? `<p class="why">${esc(why)}${clash ? ` <button class="link" data-act="stgo-${esc(clash.id)}">See it</button>` : ''}</p>` : `<button data-act="build-${k}">Build here</button>`}</div>`;
   }).join('');
   const list = mine.length ? `<ul class="olist">${mine.map((x) => `<li class="ok"><span class="ot"><button class="link" data-act="stgo-${esc(x.id)}">${esc(STRUCTS[x.kind].name)}</button><small>${x.kind === 'tree' ? STAGE_NAMES[x.stage || 1] : x.kind === 'tower' ? `Level ${x.level || 1} · ${birdsAt(x)} of ${towerCap(x)} birds` : x.kind === 'banner' ? `${Math.round(bannerLife(x, now()) * 100)}% strength` : x.kind === 'table' ? `${timeLeft(tableLeft(x, now()))} left` : ''}${S.pos ? ' · ' + metres(distance(x, S.pos)) + ' away' : ''}</small></span></li>`).join('')}</ul>` : '<p class="note">You haven\'t built anything yet.</p>';
@@ -1731,8 +1779,14 @@ function structSheet() {
     body += `<p class="note">${wait > 0 ? `It refills in ${timeLeft(wait)}.` : `Walk within ${TABLE.reach} m to collect ${TABLE.grain} grain.`} It refills every ${TABLE.refillMins} minutes, and is gone ${TABLE.lifeHours} hours after it was built.</p>`;
   }
   if (st.kind === 'waystation') {
+    const out = wayOut(st, t), used = wayLastUsed(st);
     stats = `<div><b>1 mi</b><small>reach</small></div>` + stats;
-    body += friendly ? '' : structBirds(p, st, here);
+    if (out) {
+      body += `<p class="note alarm-note">Knocked out. It doesn't work until it recovers in ${timeLeft(st.disabledUntil - t)}${friendly ? ', or a teammate repairs it' : ''}.</p>`;
+      if (friendly) body += here > BUILD_NEAR ? `<button class="go" disabled>Walk within ${BUILD_NEAR} m to repair it (${metres(here)} away)</button>` : `<button class="go" data-act="st-repair" ${afford(p.res, WAY.repairCost) ? '' : 'disabled'}>Repair it now · ${costText(WAY.repairCost)}</button>`;
+    }
+    if (friendly) body += `<p class="note">Birds last rested here ${timeLeft(t - used)} ago. It fades if none rest here for ${WAY.fadeDays} days (${timeLeft(wayFadesIn(st, t, speed()))} left). Your team's birds rest here on flights that pass through.</p>`;
+    else if (!out) body += `<p class="note">Beating it knocks it out for ${WAY.outHours} hours, cutting their reach.</p>` + structBirds(p, st, here);
   }
   if (st.kind === 'tower') {
     const L = st.level || 1, wait = (st.upgradedAt || st.built) + (TOWER.cooldownH * HOUR) / speed() - t, c = TOWER.upgradeCost(L);
@@ -1913,8 +1967,8 @@ async function onAct(e) {
     const src = launchNest(p, S.pos);
     if (d.birds && src.birds < d.birds) return;
     if (areaClash(k, p.team, S.pos, structList())) return toast(`Too close to another ${d.name.toLowerCase()}.`);
-    if (k === 'waystation' && !canReach(p, S.pos)) {
-      const ok = await askChoice({ title: 'Outside your flight range', text: "A waystation here won't link to your range, so on its own it won't let your birds fly any further. It starts working once your range reaches it. Build it anyway?", buttons: [{ label: 'Build anyway', value: true, cls: 'go' }, { label: 'Cancel', value: false }] });
+    if (k === 'waystation' && !wayLinks(p, structList(), S.pos, now())) {
+      const ok = await askChoice({ title: 'Too far out to link', text: "A waystation here won't link to your range, so on its own it won't let your birds fly any further. Build within a mile of your range's edge for it to link. It starts working once your range reaches it. Build it anyway?", buttons: [{ label: 'Build anyway', value: true, cls: 'go' }, { label: 'Cancel', value: false }] });
       if (!ok) return;
     }
     const id = uid(), rec = { id, kind: k, owner: p.id, ownerName: p.name, team: p.team, lat: S.pos.lat, lng: S.pos.lng, built: now(), refreshed: now(), level: 1, birds: d.birds ? { [p.id]: d.birds } : {} };
@@ -1958,6 +2012,13 @@ async function onAct(e) {
       const birds = { ...cur.birds }; delete birds[p.id]; return { ...cur, birds };
     });
     if (n) { returnHome(n, { lat: st.lat, lng: st.lng }); log(`${n} birds leaving ${structName(st)}.`); savePlayer(true); }
+    return refreshSheet();
+  }
+  if (act === 'st-repair') {
+    const st = S.structs[s.id]; if (!st || !afford(p.res, WAY.repairCost) || !S.pos || distance(S.pos, st) > BUILD_NEAR) return;
+    let ok = false;
+    await S.store.txStruct(s.id, (cur) => { ok = false; if (!cur || cur.team !== p.team || !wayOut(cur, now())) return undefined; ok = true; return { ...cur, disabledUntil: 0, used: now() }; });
+    if (ok) { spend(p.res, WAY.repairCost); gainXp(15); savePlayer(true); renderHud(); renderMarkers(); log('Waystation repaired. Your team\'s birds can use it again.'); toast('Waystation repaired'); }
     return refreshSheet();
   }
   if (act === 'st-upgrade') {
@@ -2164,7 +2225,7 @@ function townData() {
     nests: p.nests.map((n, i) => ({ id: n.id, lat: n.lat, lng: n.lng, name: esc(nestName(n, i)), color: TEAMS[p.team].color })),
     outposts, structs,
     territory: territory().map((c) => ({ lat: c.lat, lng: c.lng, r: c.r, color: TEAMS[c.team]?.color || '#333', k: Math.min(1, c.w / 1.5) })),
-    range: reachSources(p, structList()),
+    range: reachSources(p, structList(), now()),
   };
 }
 // Compass: turns with the camera so the red needle always points north. Tap it to face north.
@@ -2253,7 +2314,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 80;
+const APP_VERSION = 81;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

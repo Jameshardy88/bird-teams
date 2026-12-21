@@ -1,9 +1,9 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=80';
-import { EMBLEM } from './art.js?v=80';
-import { buildHouses, setHouseNight } from './houses.js?v=80';
+import { buildCharacter, animateCharacter } from './character.js?v=81';
+import { EMBLEM } from './art.js?v=81';
+import { buildHouses, setHouseNight } from './houses.js?v=81';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1176,21 +1176,33 @@ export class World3D {
       },
       setWalking(v) { walking = v; },
       // Birds: fly from one spot to another between two times (ms), arcing up and down.
-      fly(from, to, depart, arrive) {
-        const a = self.local(from[0], from[1]), b = self.local(to[0], to[1]);
-        model.route = { a, b, depart, arrive };
-        target = heading = Math.atan2(b[0] - a[0], b[1] - a[1]);
+      // With stops, the flock lands at each one briefly (between its arr and dep times) before flying on.
+      fly(from, to, depart, arrive, stops = []) {
+        const pts = [{ p: self.local(from[0], from[1]), dep: depart }, ...stops.map((x) => ({ p: self.local(x.lat, x.lng), arr: x.arr, dep: x.dep })), { p: self.local(to[0], to[1]), arr: arrive }];
+        model.route = { legs: pts.slice(1).map((b, i) => ({ a: pts[i].p, b: b.p, depart: pts[i].dep, arrive: b.arr, restTo: b.dep })) };
+        const l0 = model.route.legs[0];
+        target = heading = Math.atan2(l0.b[0] - l0.a[0], l0.b[1] - l0.a[1]);
         model.group.rotation.y = heading;
       },
       remove() { gone = true; self.scene.remove(root); self.items.delete(it); },
       frame(px, t) {
         root.scale.setScalar(px * size);
         if (model.route) {
-          const r = model.route, k = Math.min(1, Math.max(0, (Date.now() - r.depart) / Math.max(1, r.arrive - r.depart)));
-          root.position.set(r.a[0] + (r.b[0] - r.a[0]) * k, (55 + Math.sin(Math.PI * k) * 45) * px * size, r.a[1] + (r.b[1] - r.a[1]) * k);
+          const now = Date.now(), legs = model.route.legs;
+          let r = legs[legs.length - 1], k = 1, rest = false;
+          for (const l of legs) {
+            if (now < l.arrive) { r = l; k = Math.min(1, Math.max(0, (now - l.depart) / Math.max(1, l.arrive - l.depart))); break; }
+            if (l.restTo != null && now < l.restTo) { r = l; k = 1; rest = true; break; }
+          }
+          // Take off and land: low at each end of a leg, high in the middle. Resting birds sit on the ground.
+          const up = rest ? 0 : Math.min(1, Math.sin(Math.PI * k) * 3);
+          root.position.set(r.a[0] + (r.b[0] - r.a[0]) * k, (rest ? 4 : 10 + up * (45 + Math.sin(Math.PI * k) * 45)) * px * size, r.a[1] + (r.b[1] - r.a[1]) * k);
+          const want = Math.atan2(r.b[0] - r.a[0], r.b[1] - r.a[1]);
+          if (!rest) { let d = want - heading; d = Math.atan2(Math.sin(d), Math.cos(d)); heading += d * 0.1; model.group.rotation.y = heading; }
+          model.resting = rest;
         }
         if (model.flock) for (const bd of model.flock) {
-          for (const w of bd.wings) w.rotation.z = w.userData.side * Math.sin(t * bd.flap + bd.ph) * bd.amp;
+          for (const w of bd.wings) w.rotation.z = model.resting ? w.userData.side * 0.15 : w.userData.side * Math.sin(t * bd.flap + bd.ph) * bd.amp;
           bd.body.position.y = Math.sin(t * bd.flap + bd.ph) * -1.2;
         }
         if (model.spin) { model.spin.userData.y ??= model.spin.position.y; model.spin.rotation.y = t * 1.4 + phase; model.spin.position.y = model.spin.userData.y + Math.sin(t * 2 + phase) * 2; }

@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=80';
+import { World3D, REF_ZOOM } from './models.js?v=81';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A warm, cosy storybook palette: sandy paths, sage grass, golden fields and soft teal water.
@@ -652,7 +652,7 @@ export class GameMap {
   }
   async setFlights(lines) {
     await this.ready;
-    this.map.getSource('flights').setData({ type: 'FeatureCollection', features: lines.map((l) => ({ type: 'Feature', properties: { color: l.color }, geometry: { type: 'LineString', coordinates: [[l.from.lng, l.from.lat], [l.to.lng, l.to.lat]] } })) });
+    this.map.getSource('flights').setData({ type: 'FeatureCollection', features: lines.map((l) => ({ type: 'Feature', properties: { color: l.color }, geometry: { type: 'LineString', coordinates: (l.pts || [l.from, l.to]).map((q) => [q.lng, q.lat]) } })) });
   }
   // circles: [{lat, lng, r, color, k}] where k (0 to 1) is how strong the colour is.
   async setTerritory(circles) {
