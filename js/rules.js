@@ -36,7 +36,7 @@ export const OUTPOST_UPGRADES = {
   hut: { name: "Gatherers' hut", does: 'This mine pays 50% more.', cost: { wood: 100, grain: 100, stone: 40 }, only: 'mine' },
 };
 // How much harder birds fight at an outpost: defence posts and towers both help.
-export function outpostDefence(o) { return (o?.kind === 'defence' ? 1.5 : 1) * (o?.upgrades?.tower ? 1.5 : 1); }
+export function outpostDefence(o) { return o?.upgrades?.tower ? 1.5 : 1; }
 // What a mine pays an hour, with its upgrades.
 export function outpostRate(metres, o) { return mineRatePerHour(metres, o.res) * (o.upgrades?.hut ? 1.5 : 1); }
 
@@ -81,6 +81,7 @@ export function birdCap(p) { return (p.nests || []).reduce((a, n) => a + nestCap
 export function nestStrength(n) { return 1 + 0.15 * ((n?.buildings?.perch || 1) - 1); }
 // Birds out at outposts fight at the strength of your best Training Perch.
 export function birdStrength(p) {
+  if (p?.card) return p.str || 1;   // another player's public card
   return Math.max(1, ...(p?.nests || []).map(nestStrength));
 }
 // The share of your resources a nest's Storehouse keeps safe when that nest is raided.

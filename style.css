@@ -496,3 +496,10 @@ body.in-nest .compass { display: none; }
 .lopts button.word { width: auto; height: 36px; border-radius: 999px; padding: 0 14px; background: #fff; font: 900 13px Nunito, sans-serif; color: var(--ink); }
 .lopts button.word.on { background: #fff4d6; }
 .who { cursor: pointer; }
+
+/* Sign-in screen and account box */
+#signin .card input { font: inherit; font-size: 16px; padding: 12px 14px; border-radius: 14px; border: 2px solid #cbd5e1; width: 100%; box-sizing: border-box; }
+#siEmailBox { display: flex; flex-direction: column; gap: 8px; }
+#siEmailBox[hidden] { display: none; }
+.acct { display: flex; flex-direction: column; gap: 6px; background: #f1f5f9; border-radius: 16px; padding: 12px; margin-bottom: 10px; }
+.acct small { color: var(--soft); font-weight: 700; }

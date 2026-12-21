@@ -9,7 +9,7 @@ This is an early test version to see how the rules feel.
 - **Start:** pick a name and a team, then build your main nest where you're standing.
 - **Outposts** are real places from OpenStreetMap (parks, churches, statues, playgrounds), plus "wild spots" where real places are thin. Grey ones are held by pigeons.
 - **Attack:** walk within about 60 m of an outpost, tap it, choose how many birds and attack. Your birds fly from your nearest nest, so there's travel time. Bigger total strength wins.
-- **When you win** an outpost, choose what it becomes: a **mine** (wood or grain each hour, more the farther it is from your nearest nest) or a **defence post** (stronger defenders, and it helps protect your nests within a mile). The choice is locked until another team captures it.
+- **When you win** an outpost it becomes your **mine**, paying wood, grain, stone or diamonds each hour (more the farther it is from your nearest nest). Upgrades such as a defence tower, scarecrow or gatherers' hut make it stronger or pay more.
 - **Resources:** wood (parks, woods), grain (playgrounds, allotments, many others), stone (all churches and memorials, a few wild spots; mines slower), diamonds (a few rare outposts; very slow). **Gold** only comes from winning attacks, including knocking down rival structures.
 - **Raid another player's nest** from anywhere within a quarter of a mile. How much you take depends on how clear the win is. Their Storehouse keeps part of their stuff safe. A main nest can never be captured.
 - **Pigeons push back:** if you don't top up an outpost for a day, pigeons may attack it. Station more birds there to keep it.
@@ -30,21 +30,40 @@ On its own, the game is **solo**: your progress stays on your phone.
 
 ## Playing together (shared world)
 
-To play in the same world as friends, the game needs a small online database. Firebase's free plan is plenty.
+To play in the same world as other people, the game needs a free Firebase project (Google's online database and sign-in). Do this once, on a computer. It takes about 10 minutes.
 
-1. Go to <https://console.firebase.google.com> and sign in with a Google account.
-2. **Create a project** (any name, e.g. "bird-teams"). You can turn Google Analytics off.
-3. In the left menu, open **Build → Realtime Database** and click **Create Database**. Pick the location nearest you (e.g. Belgium for the UK), then choose **Start in test mode**.
-4. Go to **Project settings** (the cog, top left) → **Your apps** → click the **</>** (web) icon. Give it a nickname and click **Register app**. You don't need Firebase Hosting.
-5. Firebase shows a block of code with `const firebaseConfig = { ... }`. Copy just the part in curly brackets.
-6. Open `config.js` in this repository and replace `null` with what you copied, so it looks like the example in that file. Make sure it includes the `databaseURL` line. If it's missing, copy the address shown at the top of the Realtime Database page.
-7. Save (commit) the change. GitHub Pages updates in about a minute, and everyone who opens the link plays in the same world.
+**Part 1: make the project**
+1. Go to <https://console.firebase.google.com> and sign in with your Google account.
+2. Click **Create a project**. Call it `bird-teams`. Turn **Google Analytics off**, then click **Create project**.
+
+**Part 2: the database**
+3. In the left menu, open **Build**, then **Realtime Database**, then click **Create Database**.
+4. For the location, pick **Belgium (europe-west1)**. Choose **Start in locked mode**, then **Enable**.
+5. Open the **Rules** tab at the top of the database page. Delete everything in the box, paste in the whole of the file `database.rules.json` from this repository, and click **Publish**.
+
+**Part 3: signing in**
+6. In the left menu, open **Build**, then **Authentication**, then click **Get started**.
+7. On the **Sign-in method** tab, turn on these three:
+   - **Google**: switch it on, choose your email as the support email, and click **Save**.
+   - **Email/Password**: leave the first switch off, turn on only the second switch, **Email link (passwordless sign-in)**, and click **Save**.
+   - **Anonymous**: switch it on and click **Save**. This is the "Just play" guest option.
+8. Still in Authentication, open the **Settings** tab, then **Authorized domains**, click **Add domain**, and type `jameshardy88.github.io`.
+
+**Part 4: connect the game**
+9. Click the cog (top left), then **Project settings**. Scroll down to **Your apps** and click the **</>** icon.
+10. Nickname: `bird-teams`. Leave Firebase Hosting unticked. Click **Register app**.
+11. Firebase shows some code with `const firebaseConfig = { ... }`. Copy the part between the curly brackets and send it to Claude, who will put it in `config.js`.
+
+Once that's live, everyone who opens the game's link signs in and plays in the same world.
 
 **Good to know:**
-- The Firebase settings in `config.js` are not a password. They're normal for web apps to show publicly.
-- "Test mode" means anyone who finds the database address could change the data, and Firebase switches it off after 30 days. That's fine for testing with friends. Before sharing more widely, the database rules need locking down. Ask Claude to help with that.
-- In a shared world, other players can see where your nests are on the map. Most people put their main nest at home.
-- Starting over in Settings removes your player but leaves the shared world as it is.
+- The settings in `config.js` are not a password. Every web app shows them publicly. The database rules are what keep things safe.
+- Your save, including where your nests are, is private: only you can read it. Other players only see your name, team, level and bird strength.
+- Phones only download the area around them (squares about 2 km across), plus squares where they have birds or builds.
+- Messages to other players ("Bob took Christ's Pieces") go into a private inbox that only they can read.
+- Outposts and built things are shared, so a determined cheater could still change them. Fully stopping that needs Firebase's paid server functions. That can come later if needed.
+- Solo progress on a phone moves into the shared world the first time that phone signs in. Birds left at solo outposts come home.
+- The test switches (test walk, fast time, rich mode, unlimited resources) are hidden in the shared world, since they'd be cheating.
 
 ## Files
 
@@ -60,5 +79,7 @@ To play in the same world as friends, the game needs a small online database. Fi
 - `vendor/`: copies of MapLibre GL 4.7.1 (BSD licence, `vendor/LICENSE.txt`) and three.js r170 (MIT licence, `vendor/THREE-LICENSE.txt`).
 - `js/store.js`: saving, solo or shared.
 - `config.js`: the Firebase settings for a shared world.
+- `database.rules.json`: who may read and write what in the shared world. Paste it into the Realtime Database Rules tab.
+- `vendor/firebase/`: Firebase 10.12.2 web SDK (Apache-2.0 licence).
 
 Map tiles © OpenFreeMap, © OpenMapTiles. Map data © OpenStreetMap contributors.

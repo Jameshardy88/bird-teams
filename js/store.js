@@ -1,17 +1,28 @@
-// Where game data lives. Solo: this phone only. Shared: a Firebase Realtime Database.
+// Where game data lives.
+// Solo: this phone only. Shared: a Firebase Realtime Database that everyone playing signs in to.
+//
+// Shared layout (the server's rules in database.rules.json enforce who can read and write what):
+//   private/{uid}        your full save: nests (often your home), resources, birds. Only you can read or write it.
+//   public/{uid}         your player card: name, team, level, bird strength. Any signed-in player can read it.
+//   teams/{team}/{uid}   true, so team sizes can be counted without reading anyone's save.
+//   inbox/{uid}/{id}     notes other players leave you ("3 of your birds flew home"). Only you can read them.
+//   cells/{cell}/o/{id}  outposts, and cells/{cell}/s/{id} things players built, in squares about 2 km across.
+//                        Each phone only listens to the squares around it, plus squares where it has birds or builds.
 import { FIREBASE_CONFIG } from '../config.js';
 
-const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
-
-function loadScript(src) {
-  return new Promise((ok, fail) => {
-    const s = document.createElement('script');
-    s.src = src; s.onload = ok; s.onerror = () => fail(new Error('Could not load ' + src));
-    document.head.appendChild(s);
-  });
-}
-
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
+// Firebase drops empty lists and objects, so saves and map records are stored as JSON text inside a small wrapper.
+const pack = (v) => (v == null ? null : { lat: v.lat ?? null, lng: v.lng ?? null, j: JSON.stringify(v) });
+const unpack = (w) => { if (w == null) return null; if (typeof w.j !== 'string') return w; try { return JSON.parse(w.j); } catch { return null; } };
+
+// Squares about 2.2 km tall and 2 km wide in Britain.
+const CELL_LAT = 0.02, CELL_LNG = 0.03;
+export const cellOf = (lat, lng) => `${Math.floor(lat / CELL_LAT)}_${Math.floor(lng / CELL_LNG)}`;
+function cellsAround(lat, lng) {
+  const y = Math.floor(lat / CELL_LAT), x = Math.floor(lng / CELL_LNG), out = [];
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) out.push(`${y + dy}_${x + dx}`);
+  return out;
+}
 
 class LocalStore {
   constructor() {
@@ -19,6 +30,8 @@ class LocalStore {
     this.players = this.read('bt-players') || {};
     this.outposts = this.read('bt-outposts') || {};
     this.structs = this.read('bt-structs') || {};
+    this.inbox = this.read('bt-inbox') || {};
+    this.mailFn = () => {};
   }
   read(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
   write() {
@@ -26,11 +39,29 @@ class LocalStore {
       localStorage.setItem('bt-players', JSON.stringify(this.players));
       localStorage.setItem('bt-outposts', JSON.stringify(this.outposts));
       localStorage.setItem('bt-structs', JSON.stringify(this.structs));
+      localStorage.setItem('bt-inbox', JSON.stringify(this.inbox));
     } catch { /* storage full or blocked */ }
   }
   async start(onPlayers, onOutposts, onStructs) {
     this.onPlayers = onPlayers; this.onOutposts = onOutposts; this.onStructs = onStructs || (() => {});
     onPlayers(clone(this.players)); onOutposts(clone(this.outposts)); this.onStructs(clone(this.structs));
+  }
+  setMe(id) {
+    this.meId = id;
+    const box = this.inbox[id]; if (!box?.length) return;
+    delete this.inbox[id]; this.write();
+    for (const m of box) this.mailFn(m);
+  }
+  onMail(fn) { this.mailFn = fn; }
+  mail(pid, msg) {
+    if (pid === this.meId) return this.mailFn(msg);
+    (this.inbox[pid] ||= []).push(msg); this.write();
+  }
+  setArea() {}
+  watchCells() {}
+  needCards() {}
+  async teamCounts() {
+    const c = {}; for (const p of Object.values(this.players)) c[p.team] = (c[p.team] || 0) + 1; return c;
   }
   async savePlayer(p) { this.players[p.id] = clone(p); this.write(); }
   async txPlayer(id, fn) {
@@ -56,41 +87,202 @@ class LocalStore {
     return { committed: true, value: clone(next) };
   }
   async reset() {
-    this.players = {}; this.outposts = {}; this.structs = {}; this.write();
+    this.players = {}; this.outposts = {}; this.structs = {}; this.inbox = {}; this.write();
   }
+}
+
+// Practice server on this computer, for testing: only when the page itself is on this computer.
+const EMULATOR = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('emu');
+const EMU_CONFIG = { apiKey: 'demo-key', authDomain: 'demo-bird.firebaseapp.com', projectId: 'demo-bird', databaseURL: 'http://127.0.0.1:9000?ns=demo-bird-default-rtdb', appId: 'demo' };
+
+function loadScript(src) {
+  return new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = ok; s.onerror = () => fail(new Error('Could not load ' + src));
+    document.head.appendChild(s);
+  });
 }
 
 class FirebaseStore {
-  constructor() { this.shared = true; }
+  constructor() {
+    this.shared = true;
+    this.me = null; this.cards = {}; this.cardRefs = new Map();
+    this.cells = new Map();      // cell -> { ref, o: {}, s: {} }
+    this.idCell = {};            // outpost or struct id -> cell
+    this.area = []; this.extra = [];
+    this.mailFn = () => {};
+  }
   async start(onPlayers, onOutposts, onStructs) {
-    await loadScript(SDK + 'firebase-app-compat.js');
-    await loadScript(SDK + 'firebase-database-compat.js');
-    const app = window.firebase.initializeApp(FIREBASE_CONFIG);
-    this.db = app.database();
-    // resolve once both lists have arrived, so we know whether this phone already has a player
-    let gotP, gotO;
-    const first = Promise.all([new Promise((r) => (gotP = r)), new Promise((r) => (gotO = r))]);
-    this.db.ref('players').on('value', (s) => { onPlayers(s.val() || {}); gotP(); });
-    this.db.ref('outposts').on('value', (s) => { onOutposts(s.val() || {}); gotO(); });
-    this.db.ref('structs').on('value', (s) => onStructs?.(s.val() || {}));
-    await Promise.race([first, new Promise((_, no) => setTimeout(() => no(new Error('timed out')), 15000))]);
+    this.onPlayers = onPlayers; this.onOutposts = onOutposts; this.onStructs = onStructs || (() => {});
+    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=79`);
+    const fb = window.firebase;
+    this.app = fb.initializeApp(EMULATOR ? EMU_CONFIG : FIREBASE_CONFIG);
+    this.auth = this.app.auth();
+    this.db = this.app.database();
+    if (EMULATOR) { this.auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); this.db.useEmulator('127.0.0.1', 9000); }
+    // Coming back from an email sign-in link?
+    await this.finishEmailLink().catch((e) => { this.linkError = e; });
+    const user = await new Promise((ok) => { const off = this.auth.onAuthStateChanged((u) => { off(); ok(u); }); });
+    if (user) await this.begin(user);
   }
-  async savePlayer(p) { await this.db.ref('players/' + p.id).set(clone(p)); }
+  get uid() { return this.user?.uid || null; }
+  // Who you're signed in as: guest (no account yet), google or email.
+  account() {
+    const u = this.auth?.currentUser; if (!u) return null;
+    const prov = u.providerData.map((d) => d.providerId);
+    return { kind: u.isAnonymous ? 'guest' : prov.includes('google.com') ? 'google' : 'email', email: u.email || '' };
+  }
+  async begin(user) {
+    if (this.user) { this.db.ref('private/' + this.user.uid).off(); this.db.ref('inbox/' + this.user.uid).off(); }
+    this.user = user;
+    const snap = await this.db.ref('private/' + user.uid).get();
+    this.me = unpack(snap.val());
+    if (this.me) this.me.id = user.uid;
+    this.db.ref('private/' + user.uid).on('value', (s) => { const v = unpack(s.val()); if (v) { this.me = v; this.me.id = user.uid; this.emitPlayers(); } });
+    this.db.ref('inbox/' + user.uid).on('child_added', (s) => {
+      const m = s.val(); s.ref.remove();
+      try { this.mailFn(m); } catch (e) { console.warn('mail', e); }
+    });
+    this.emitPlayers();
+  }
+  setMe() {}
+  onMail(fn) { this.mailFn = fn; }
+  mail(pid, msg) { if (pid && pid !== 'pigeons') this.db.ref('inbox/' + pid).push({ ...msg, from: this.uid }); }
+  emitPlayers() {
+    const out = { ...clone(this.cards) };
+    if (this.me) out[this.uid] = clone(this.me);
+    this.onPlayers(out);
+  }
+  // Fetch the public cards of players we come across (owners and defenders of things nearby).
+  needCards(ids) {
+    for (const id of ids) {
+      if (!id || id === this.uid || id === 'pigeons' || this.cardRefs.has(id)) continue;
+      const ref = this.db.ref('public/' + id); this.cardRefs.set(id, ref);
+      ref.on('value', (s) => { const v = s.val(); if (v) { this.cards[id] = { ...v, id, card: true }; this.soon('players'); } });
+    }
+  }
+  // Listen to the squares around you, plus any squares with your birds or builds in.
+  setArea(pos) {
+    if (!pos) return;
+    const want = cellsAround(pos.lat, pos.lng);
+    if (want.join() === this.area.join()) return;
+    this.area = want; this.syncCells();
+  }
+  watchCells(list) { this.extra = [...new Set(list || [])]; this.syncCells(); }
+  syncCells() {
+    if (!this.db || !this.uid) return;
+    const want = new Set([...this.area, ...this.extra]);
+    for (const [c, x] of this.cells) if (!want.has(c)) { x.ref.off(); this.cells.delete(c); }
+    for (const c of want) {
+      if (this.cells.has(c)) continue;
+      const x = { ref: this.db.ref('cells/' + c), o: {}, s: {} };
+      this.cells.set(c, x);
+      const open = (m) => Object.fromEntries(Object.entries(m || {}).map(([k, w]) => [k, unpack(w)]).filter(([, v]) => v));
+      x.ref.on('value', (s) => { const v = s.val() || {}; x.o = open(v.o); x.s = open(v.s); this.soon('cells'); });
+    }
+    this.soon('cells');
+  }
+  soon(what) {
+    (this.pending ||= new Set()).add(what);
+    if (this.timer) return;
+    this.timer = setTimeout(() => {
+      this.timer = null; const p = this.pending; this.pending = new Set();
+      if (p.has('cells')) {
+        const o = {}, s = {};
+        for (const [c, x] of this.cells) {
+          for (const [id, v] of Object.entries(x.o)) { o[id] = v; this.idCell[id] = c; }
+          for (const [id, v] of Object.entries(x.s)) { s[id] = { ...v, id }; this.idCell[id] = c; }
+        }
+        this.onOutposts(o); this.onStructs(s);
+      }
+      if (p.has('players')) this.emitPlayers();
+    }, 50);
+  }
+  async teamCounts() {
+    const v = (await this.db.ref('teams').get()).val() || {}, c = {};
+    for (const [t, ids] of Object.entries(v)) c[t] = Object.keys(ids || {}).length;
+    return c;
+  }
+  async savePlayer(p, card) {
+    if (!this.uid) return;
+    const save = clone(p); save.id = this.uid;
+    await this.db.ref('private/' + this.uid).set(pack(save));
+    if (card) {
+      const sig = JSON.stringify(card);
+      if (sig !== this.cardSig) { this.cardSig = sig; await this.db.ref('public/' + this.uid).set(card); }
+      if (this.teamSaved !== p.team) {
+        if (this.teamSaved) await this.db.ref(`teams/${this.teamSaved}/${this.uid}`).remove();
+        await this.db.ref(`teams/${p.team}/${this.uid}`).set(true); this.teamSaved = p.team;
+      }
+    }
+  }
+  // Only your own save: other players are told things through their inbox.
   async txPlayer(id, fn) {
-    const r = await this.db.ref('players/' + id).transaction((cur) => fn(cur ?? null));
-    return { committed: r.committed, value: r.snapshot.val() };
+    if (id !== this.uid) return { committed: false };
+    const next = fn(clone(this.me) ?? null);
+    if (next === undefined) return { committed: false };
+    if (next === null) {
+      await this.db.ref('private/' + id).remove(); await this.db.ref('public/' + id).remove();
+      if (this.teamSaved) await this.db.ref(`teams/${this.teamSaved}/${id}`).remove();
+      this.me = null; this.teamSaved = null; this.cardSig = null;
+    } else { await this.db.ref('private/' + id).set(pack(next)); this.me = next; }
+    this.emitPlayers();
+    return { committed: true, value: clone(next) };
   }
-  async txOutpost(id, fn) {
-    const r = await this.db.ref('outposts/' + id).transaction((cur) => fn(cur ?? null));
-    return { committed: r.committed, value: r.snapshot.val() };
+  // Records sit in the square they're in. A brand new one is placed by the position it is given.
+  async tx(kind, id, fn) {
+    let cell = this.idCell[id];
+    if (!cell) {
+      const probe = fn(null);
+      if (!probe || probe.lat == null) return { committed: false };
+      cell = this.idCell[id] = cellOf(probe.lat, probe.lng);
+    }
+    const r = await this.db.ref(`cells/${cell}/${kind}/${id}`).transaction((cur) => { const v = fn(unpack(cur)); return v === undefined ? undefined : pack(v); });
+    return { committed: r.committed, value: unpack(r.snapshot.val()) };
   }
-  async txStruct(id, fn) {
-    const r = await this.db.ref('structs/' + id).transaction((cur) => fn(cur ?? null));
-    return { committed: r.committed, value: r.snapshot.val() };
+  txOutpost(id, fn) { return this.tx('o', id, fn); }
+  txStruct(id, fn) { return this.tx('s', id, (cur) => { const v = fn(cur ? { ...cur, id } : null); if (v) delete v.id; return v; }).then((r) => ({ ...r, value: r.value ? { ...r.value, id } : r.value })); }
+  async reset() { /* shared world: only your own player is removed, by txPlayer */ }
+
+  // ---- signing in ----
+  async signInGuest() { const r = await this.auth.signInAnonymously(); await this.begin(r.user); }
+  async signInGoogle() {
+    const prov = new window.firebase.auth.GoogleAuthProvider();
+    const cur = this.auth.currentUser;
+    if (cur?.isAnonymous) {
+      try { const r = await cur.linkWithPopup(prov); await this.begin(r.user); return 'linked'; } catch (e) {
+        if (e.code !== 'auth/credential-already-in-use') throw e;
+        const r = await this.auth.signInWithCredential(e.credential); this.reload(); await this.begin(r.user); return 'switched';
+      }
+    }
+    const r = await this.auth.signInWithPopup(prov); await this.begin(r.user); return 'signed-in';
   }
-  async reset() { /* shared world: only your own player is removed */ }
+  async sendEmailLink(email) {
+    const url = location.origin + location.pathname + (EMULATOR ? '?emu' : '');
+    await this.auth.sendSignInLinkToEmail(email, { url, handleCodeInApp: true });
+    localStorage.setItem('bt-email', email);
+  }
+  async finishEmailLink() {
+    const href = location.href;
+    if (!this.auth.isSignInWithEmailLink(href)) return;
+    let email = localStorage.getItem('bt-email');
+    if (!email) email = prompt('To finish signing in, type the email address you used:');
+    if (!email) return;
+    const cur = await new Promise((ok) => { const off = this.auth.onAuthStateChanged((u) => { off(); ok(u); }); });
+    if (cur?.isAnonymous) {
+      const cred = window.firebase.auth.EmailAuthProvider.credentialWithLink(email, href);
+      try { await cur.linkWithCredential(cred); } catch (e) {
+        if (e.code !== 'auth/credential-already-in-use' && e.code !== 'auth/email-already-in-use') throw e;
+        await this.auth.signInWithEmailLink(email, href);
+      }
+    } else await this.auth.signInWithEmailLink(email, href);
+    localStorage.removeItem('bt-email');
+    history.replaceState(null, '', location.pathname + (EMULATOR ? '?emu' : ''));
+  }
+  reload() { this.me = null; this.cards = {}; for (const r of this.cardRefs.values()) r.off(); this.cardRefs.clear(); }
+  async signOut() { await this.auth.signOut(); location.reload(); }
 }
 
 export function makeStore() {
-  return FIREBASE_CONFIG ? new FirebaseStore() : new LocalStore();
+  return FIREBASE_CONFIG || EMULATOR ? new FirebaseStore() : new LocalStore();
 }

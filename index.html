@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=78">
+<link rel="stylesheet" href="style.css?v=79">
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -88,6 +88,21 @@
   </section>
 </div>
 
+<div id="signin" class="onboard" hidden>
+  <div class="card">
+    <h1 class="logo">Bird Teams<small>Explore. Walk. Fight.</small></h1>
+    <p>Play with everyone near you. Sign in so your birds and nests are kept safe, even if you change phones.</p>
+    <button type="button" class="go" id="siGoogle">Sign in with Google</button>
+    <button type="button" class="ghost" id="siEmailShow">Sign in with email</button>
+    <div id="siEmailBox" hidden>
+      <label for="siEmail">Your email</label>
+      <input id="siEmail" type="email" autocomplete="email" placeholder="you@example.com">
+      <button type="button" class="go" id="siEmailSend">Send me a sign-in link</button>
+    </div>
+    <button type="button" class="ghost" id="siGuest">Just play (guest)</button>
+    <p class="small">Guests can sign in later and keep their progress. Other players only ever see your name, team and level, never your email or where your nests are.</p>
+  </div>
+</div>
 <div id="onboard" class="onboard" hidden>
   <form id="onboardForm" class="card">
     <h1 class="logo">Bird Teams<small>Explore. Walk. Fight.</small></h1>
@@ -99,11 +114,11 @@
     <label class="toggle"><input type="checkbox" id="walkStart"><span><b>Test walk</b><small>Tap the map to move instead of walking</small></span></label>
     <button type="button" id="locate" class="ghost">Find me</button>
     <button type="submit" class="go">Build my nest here</button>
-    <p class="small">Your main nest goes where you are now. Other players in a shared world will see it on the map.</p>
+    <p class="small">Your main nest goes where you are now. Only you can see your nests.</p>
   </form>
 </div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=78"></script>
+<script type="module" src="js/app.js?v=79"></script>
 </body>
 </html>

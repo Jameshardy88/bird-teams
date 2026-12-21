@@ -1,9 +1,9 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=78';
-import { EMBLEM } from './art.js?v=78';
-import { buildHouses, setHouseNight } from './houses.js?v=78';
+import { buildCharacter, animateCharacter } from './character.js?v=79';
+import { EMBLEM } from './art.js?v=79';
+import { buildHouses, setHouseNight } from './houses.js?v=79';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -975,7 +975,7 @@ export class World3D {
     if (s?.base) {
       const c = new THREE.Color();
       s.base.forEach((col, i) => s.crowns.setColorAt(i, c.copy(col).lerp(SNOW, k * 0.65)));
-      s.crowns.instanceColor.needsUpdate = true;
+      if (s.crowns.instanceColor) s.crowns.instanceColor.needsUpdate = true;
     }
   }
   setFoliage(pts) {
@@ -1002,7 +1002,7 @@ export class World3D {
       sway.push({ i, x, z, y: w * 0.55, w, hgt: w * 0.7, ph: p.r * 6 });
       crowns.setColorAt(i, LEAVES[(Math.floor(p.r * 571) + 2) % LEAVES.length]);
     });
-    crowns.instanceColor.needsUpdate = true;
+    if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
     const base = [];
     for (let i = 0; i < trees.length + bushes.length; i++) { const c = new THREE.Color(); crowns.getColorAt(i, c); base.push(c); }
     this.sway = { crowns, sway, base };
