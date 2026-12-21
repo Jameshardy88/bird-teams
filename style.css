@@ -317,8 +317,16 @@ figure.photo { margin-top: -22px; }
 /* Build button and structure cards */
 .build-btn { position: fixed; left: 12px; bottom: calc(env(safe-area-inset-bottom) + 112px); z-index: 500; height: 50px; padding: 0 14px 0 10px; border-radius: 25px; border: 2px solid var(--amber); background: linear-gradient(var(--bark2), var(--bark)); color: #ffd36b; display: flex; align-items: center; gap: 6px; font: 900 14px Nunito, sans-serif; box-shadow: 0 3px 8px rgba(0,0,0,.3); }
 .in-nest .build-btn { display: none; }
-.build-row button { min-width: 112px; }
-.build-row .lv { font-size: 12px; }
+.build-row { display: grid; grid-template-columns: 48px 1fr; align-items: center; gap: 4px 12px; padding: 14px; }
+.build-row .ico { width: 48px; height: 48px; border-radius: 14px; background: #f3ead6; display: grid; place-items: center; font-size: 26px; }
+.build-row .txt b { font-size: 17px; }
+.build-row .have { font-size: 12px; font-weight: 800; color: var(--soft); }
+.build-row .does, .build-row .cost, .build-row .why, .build-row button { grid-column: 1 / -1; margin: 0; }
+.build-row .does { font-size: 14px; line-height: 1.4; color: var(--ink); font-weight: 600; margin-top: 6px; }
+.build-row .cost { font-size: 13px; font-weight: 800; color: #7a5232; }
+.build-row .why { font-size: 13px; font-weight: 800; color: #8a5a00; background: #fdf3dc; border-radius: 10px; padding: 8px 10px; margin-top: 4px; }
+.build-row .why.tip { color: #2f6b2f; background: #eaf5e4; }
+.build-row button { width: 100%; min-height: 46px; margin-top: 4px; font-size: 15px; }
 .pin.struct .hit, .pin.seed .hit { width: 44px; height: 44px; }
 
 /* Town map */

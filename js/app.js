@@ -3,22 +3,22 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=69';
-import { makeStore } from './store.js?v=69';
-import { placesAround } from './places.js?v=69';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=69';
-import { photoFor } from './photos.js?v=69';
-import { GameMap } from './gamemap.js?v=69';
-import { Overview, OV_RADIUS } from './overview.js?v=69';
-import { NestScene, stageOf } from './nestscene.js?v=69';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=69';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=69';
+} from './rules.js?v=70';
+import { makeStore } from './store.js?v=70';
+import { placesAround } from './places.js?v=70';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=70';
+import { photoFor } from './photos.js?v=70';
+import { GameMap } from './gamemap.js?v=70';
+import { Overview, OV_RADIUS } from './overview.js?v=70';
+import { NestScene, stageOf } from './nestscene.js?v=70';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=70';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=70';
 import {
   STRUCTS, BUILDABLE, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=69';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=69';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=69';
+} from './structures.js?v=70';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=70';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=70';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -1435,6 +1435,7 @@ function birdsSheet() {
 
 // ---------- build menu and structure cards ----------
 const metres = (m) => (m === Infinity ? '?' : m < 1000 ? Math.round(m) + ' m' : (m / MILE).toFixed(1) + ' mi');
+const BUILD_ICON = { banner: '🚩', waystation: '🛖', table: '🌾', tower: '🗼', tree: '🌳' };
 function buildSheet() {
   const p = me(), mine = structList().filter((x) => x.owner === p.id);
   const nearNest = S.pos ? Math.min(...p.nests.map((n) => distance(n, S.pos))) : 0;
@@ -1454,14 +1455,17 @@ function buildSheet() {
     else if (k !== 'table' && !canReach(p, S.pos)) why = 'Too far from your nests and waystations';
     else if (d.birds && (src?.birds || 0) < d.birds) why = `Needs ${d.birds} birds at home`;
     else if (!afford(p.res, d.cost)) why = 'Not enough resources';
-    return `<div class="bld build-row"><span class="lv">${have}/${d.max}</span><span class="txt"><b>${d.name}</b><small>${d.does}</small></span>
-      <button data-act="build-${k}" ${why ? 'disabled' : ''}>${why ? esc(why) : 'Build here'}<small>${costText(d.cost)}${d.birds ? ` + ${d.birds} birds` : ''}</small></button></div>`;
+    return `<div class="bld build-row"><span class="ico" aria-hidden="true">${BUILD_ICON[k]}</span><span class="txt"><b>${d.name}</b><span class="have">${have} of ${d.max} built</span></span>
+      <p class="does">${d.does}</p>
+      <p class="cost">Costs ${costText(d.cost)}${d.birds ? ` + ${d.birds} birds` : ''}</p>
+      ${why ? `<p class="why">${esc(why)}</p>` : `<button data-act="build-${k}">Build here</button>`}</div>`;
   }).join('');
   const trees = structList().filter((x) => x.kind === 'tree' && x.owner === p.id).length;
   const list = mine.length ? `<ul class="olist">${mine.map((x) => `<li class="ok"><span class="ot"><button class="link" data-act="stgo-${esc(x.id)}">${esc(STRUCTS[x.kind].name)}</button><small>${x.kind === 'tree' ? STAGE_NAMES[x.stage || 1] : x.kind === 'tower' ? `Level ${x.level || 1} · ${birdsAt(x)} of ${towerCap(x)} birds` : x.kind === 'banner' ? `${Math.round(bannerLife(x, now()) * 100)}% strength` : ''}${S.pos ? ' · ' + metres(distance(x, S.pos)) + ' away' : ''}</small></span></li>`).join('')}</ul>` : '<p class="note">You haven\'t built anything yet.</p>';
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Build</h2><p>Builds go where you're standing, at least ${AWAY_FROM_NEST} m from your nests</p></div>
   ${bannerNote}${rows}
-  <div class="bld build-row"><span class="lv">${trees}/${STRUCTS.tree.max}</span><span class="txt"><b>${STRUCTS.tree.name}</b><small>${STRUCTS.tree.does} Walk into a park: glowing seed spots show where one can grow.</small></span></div>
+  <div class="bld build-row"><span class="ico" aria-hidden="true">${BUILD_ICON.tree}</span><span class="txt"><b>${STRUCTS.tree.name}</b><span class="have">${trees} of ${STRUCTS.tree.max} planted</span></span>
+    <p class="does">${STRUCTS.tree.does}</p><p class="why tip">Walk into a park: glowing seed spots show where one can grow.</p></div>
   <h3>Yours</h3>${list}`;
 }
 // Send birds, attack or call birds home from a watchtower or great tree.
@@ -1980,7 +1984,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 69;
+const APP_VERSION = 70;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
