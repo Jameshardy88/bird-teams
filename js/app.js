@@ -3,23 +3,23 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=81';
-import { makeStore, cellOf } from './store.js?v=81';
-import { placesAround } from './places.js?v=81';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=81';
-import { photoFor } from './photos.js?v=81';
-import { GameMap } from './gamemap.js?v=81';
-import { Overview, OV_RADIUS } from './overview.js?v=81';
-import { NestScene, stageOf } from './nestscene.js?v=81';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=81';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=81';
+} from './rules.js?v=82';
+import { makeStore, cellOf } from './store.js?v=82';
+import { placesAround } from './places.js?v=82';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=82';
+import { photoFor } from './photos.js?v=82';
+import { GameMap } from './gamemap.js?v=82';
+import { Overview, OV_RADIUS } from './overview.js?v=82';
+import { NestScene, stageOf } from './nestscene.js?v=82';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=82';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=82';
 import {
   STRUCTS, BUILDABLE, AREA, areaClash, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, wayLastUsed, wayFadesIn, wayOut, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=81';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=81';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=81';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=81';
+} from './structures.js?v=82';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=82';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=82';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=82';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -575,6 +575,9 @@ function flightAt(f, t) {
   }
   return { lat: f.toPos.lat, lng: f.toPos.lng, k: 1 };
 }
+// Can birds fly from one of your nests to another? Only along a connected chain of your nests, great trees and
+// waystations (any length). The other nest counts as linked ground, so the chain only has to reach its 2 miles.
+const nestLinked = (p, a, b) => routeVia(p, structList(), a, b, now()) != null;
 // Waystations birds rest at are kept alive by it.
 function useWaystations(stops) {
   for (const x of stops) if (x.kind === 'waystation') {
@@ -1556,8 +1559,9 @@ function nestSheet() {
     const to = p.nests.find((x) => x.id === s.to), room = Math.max(0, nestCap(to) - to.birds - incomingTo(p, to));
     const max = Math.min(n.birds, room);
     move = `<h3>Move birds to another nest</h3>
-      <label class="fly-from"><span>Move to</span><select id="moveTo">${others.map((x) => `<option value="${x.id}" ${x === to ? 'selected' : ''}>${esc(nestName(x, p.nests.indexOf(x)))} · room for ${Math.max(0, nestCap(x) - x.birds - incomingTo(p, x))} · ${mins(travelMinutes(distance(n, x)) / speed())}</option>`).join('')}</select></label>
-      ${max > 0 ? `${countPicker(max)}<button class="go" data-act="migrate">Move ${s.count} bird${s.count === 1 ? '' : 's'} · ${mins(travelMinutes(distance(n, to)) / speed())} flight</button>` : `<p class="note">${n.birds < 1 ? 'No birds at home here to move.' : 'No room in that nest.'}</p>`}
+      <label class="fly-from"><span>Move to</span><select id="moveTo">${others.map((x) => `<option value="${x.id}" ${x === to ? 'selected' : ''}>${esc(nestName(x, p.nests.indexOf(x)))} · ${nestLinked(p, n, x) ? `room for ${Math.max(0, nestCap(x) - x.birds - incomingTo(p, x))} · ${mins(flightMinutes(p, n, x) / speed())}` : 'not connected'}</option>`).join('')}</select></label>
+      ${!nestLinked(p, n, to) ? `<p class="note">Your birds can't fly there yet: these nests aren't connected. Each nest covers 2 miles. Link them with a chain of waystations (each covers a mile), then birds can move along it, however far.</p>`
+        : max > 0 ? `${countPicker(max)}<button class="go" data-act="migrate">Move ${s.count} bird${s.count === 1 ? '' : 's'} · ${mins(flightMinutes(p, n, to) / speed())} flight</button>` : `<p class="note">${n.birds < 1 ? 'No birds at home here to move.' : 'No room in that nest.'}</p>`}
       <p class="note">Only birds at home can move. Birds at outposts come home first.</p>`;
   }
   const d = S.pos ? distance(S.pos, p.nests[0]) : 0;
@@ -2128,7 +2132,7 @@ async function onAct(e) {
   if (act.startsWith('pick-nest-')) { s.nest = act.slice(10); s.count = null; if (S.nv) S.nv.nest = s.nest; return refreshSheet(); }
   if (act === 'migrate') {
     const from = selNest(p), to = p.nests.find((x) => x.id === s.to);
-    if (!to || to === from) return;
+    if (!to || to === from || !nestLinked(p, from, to)) return;
     const n = Math.min(s.count || 0, from.birds, nestCap(to) - to.birds - incomingTo(p, to));
     if (n < 1) return;
     sendFlight('migrate', { type: 'nest', id: to.id }, { lat: to.lat, lng: to.lng }, n, from);
@@ -2314,7 +2318,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 81;
+const APP_VERSION = 82;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
