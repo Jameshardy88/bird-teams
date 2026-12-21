@@ -1,8 +1,9 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=75';
-import { buildHouses, setHouseNight } from './houses.js?v=75';
+import { buildCharacter, animateCharacter } from './character.js?v=76';
+import { EMBLEM } from './art.js?v=76';
+import { buildHouses, setHouseNight } from './houses.js?v=76';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -691,6 +692,10 @@ export const LOOKS = {
   legs: ['#3d5a80', '#2f3640', '#6b4f3a', '#5a6e3a', '#8a8f98', '#b4573a'],
   hat: ['cap', 'none', 'beanie', 'sunhat'],
   pack: ['brown', 'none', 'green', 'red'],
+  body: ['m', 'f'],
+  hairStyle: ['short', 'buzzed', 'long', 'buns'],
+  hood: ['up', 'down'],
+  beard: [false, true],
 };
 const PACK_COL = { brown: '#8a5a2b', green: '#4f7a3a', red: '#b4473a' };
 export function personModel(color, look = {}) {
@@ -1152,7 +1157,15 @@ export class World3D {
     const model = kind === 'person' ? personModel(opts.color, opts.look) : kind === 'castle' ? castleModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
     const root = new THREE.Group(); root.add(model.group); this.scene.add(root);
     root.traverse((o) => { if (o.isMesh && o.material !== shadowMat) o.castShadow = true; });
-    let heading = 0, target = 0, walking = false, walkAmt = 0, phase = Math.random() * 6;
+    let heading = 0, target = 0, walking = false, walkAmt = 0, phase = Math.random() * 6, lastT = null, gone = false;
+    // People: the simple figure shows straight away, then the proper character takes over once it has loaded.
+    if (kind === 'person') {
+      model.person = true;
+      buildCharacter(opts.color, opts.look).then((ch) => {
+        if (gone) return;
+        model.group.remove(model.body); model.group.add(ch.group); model.char = ch; self.dirty = true;
+      }).catch((e) => console.warn('Character did not load, keeping the simple one', e));
+    }
     const size = opts.size || 1;
     const it = {
       setLatLng([la, ln]) { const [x, z] = self.local(la, ln); root.position.set(x, 0, z); },
@@ -1169,7 +1182,7 @@ export class World3D {
         target = heading = Math.atan2(b[0] - a[0], b[1] - a[1]);
         model.group.rotation.y = heading;
       },
-      remove() { self.scene.remove(root); self.items.delete(it); },
+      remove() { gone = true; self.scene.remove(root); self.items.delete(it); },
       frame(px, t) {
         root.scale.setScalar(px * size);
         if (model.route) {
@@ -1184,7 +1197,13 @@ export class World3D {
         if (model.sway) model.sway.rotation.y = Math.sin(t * 1.3 + phase) * 0.18;
         if (model.sails) model.sails.rotation.z = t * 0.9;
         if (model.patrol) { const R = model.patrol.rangeM / (px * size); for (const f of model.patrol.birds) f(t, R); }
-        if (model.legs) {
+        const dt = lastT == null ? 0 : Math.max(0, t - lastT); lastT = t;
+        if (model.char) {
+          let d = target - heading; d = Math.atan2(Math.sin(d), Math.cos(d));
+          heading += d * 0.15; model.group.rotation.y = heading;
+          walkAmt += ((walking ? 1 : 0) - walkAmt) * 0.12;
+          animateCharacter(model.char, dt, walkAmt);
+        } else if (model.legs) {
           let d = target - heading; d = Math.atan2(Math.sin(d), Math.cos(d));
           heading += d * 0.15; model.group.rotation.y = heading;
           walkAmt += ((walking ? 1 : 0) - walkAmt) * 0.12;
@@ -1235,6 +1254,11 @@ export class PersonView {
     if (this.model) this.scene.remove(this.model.group);
     this.model = personModel(color, look);
     this.scene.add(this.model.group);
+    const ask = (this.ask = {});
+    buildCharacter(color, look).then((ch) => {
+      if (ask !== this.ask || !this.running) return;
+      this.model.group.remove(this.model.body); this.model.group.add(ch.group); this.model.char = ch;
+    }).catch(() => {});
   }
   frame() {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
@@ -1242,14 +1266,18 @@ export class PersonView {
       this.r.setSize(w, h, false); this.cam.aspect = w / Math.max(1, h); this.cam.updateProjectionMatrix();
     }
     const t = (performance.now() - this.t0) / 1000;
+    const dt = Math.min(0.1, t - (this.prevT ?? t)); this.prevT = t;
     this.vel *= 0.94; this.spin += (0.004 + this.vel * 0.002);
-    if (this.model) {
+    if (this.model?.char) {
+      this.model.group.rotation.y = this.spin;
+      animateCharacter(this.model.char, dt, 0);
+    } else if (this.model) {
       this.model.group.rotation.y = this.spin;
       this.model.body.position.y = Math.sin(t * 2) * 0.4;                // breathing
       for (const [i, a] of this.model.arms.entries()) a.rotation.x = Math.sin(t * 1.5 + i * Math.PI) * 0.08;
       this.model.head.rotation.y = Math.sin(t * 0.7) * 0.25;
     }
-    this.cam.position.set(0, 34, 165); this.cam.lookAt(0, 20, 0);
+    if (this.model?.char) { this.cam.position.set(0, 34, 150); this.cam.lookAt(0, 25, 0); } else { this.cam.position.set(0, 34, 165); this.cam.lookAt(0, 20, 0); }
     this.r.render(this.scene, this.cam);
   }
   destroy() { this.running = false; this.r.dispose(); this.r.forceContextLoss?.(); }

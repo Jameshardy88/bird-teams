@@ -1,0 +1,5 @@
+Characters, outfits, hairstyles and animations by Quaternius (quaternius.com), released under CC0 1.0 (public domain):
+- Universal Base Characters (Standard)
+- Modular Character Outfits - Fantasy (Standard), Ranger outfit
+- Universal Animation Library (Standard): Idle, Walk, Look Around, Jog, Celebration
+Files were slimmed down for phones (smaller textures, fewer keyframes). Stand-ins until custom characters are made.

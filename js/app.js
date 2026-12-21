@@ -3,23 +3,23 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=75';
-import { makeStore } from './store.js?v=75';
-import { placesAround } from './places.js?v=75';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=75';
-import { photoFor } from './photos.js?v=75';
-import { GameMap } from './gamemap.js?v=75';
-import { Overview, OV_RADIUS } from './overview.js?v=75';
-import { NestScene, stageOf } from './nestscene.js?v=75';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=75';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=75';
+} from './rules.js?v=76';
+import { makeStore } from './store.js?v=76';
+import { placesAround } from './places.js?v=76';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=76';
+import { photoFor } from './photos.js?v=76';
+import { GameMap } from './gamemap.js?v=76';
+import { Overview, OV_RADIUS } from './overview.js?v=76';
+import { NestScene, stageOf } from './nestscene.js?v=76';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=76';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=76';
 import {
   STRUCTS, BUILDABLE, AREA, areaClash, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=75';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=75';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=75';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=75';
+} from './structures.js?v=76';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=76';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=76';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=76';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -992,7 +992,8 @@ function closeProfile() {
   personView?.destroy(); personView = null;
   const c = $('#profile canvas'); c.replaceWith(c.cloneNode(false)); // a fresh canvas next time
 }
-const LOOK_NAMES = { skin: 'Skin', hair: 'Hair', legs: 'Trousers', hat: 'Hat', pack: 'Backpack' };
+const LOOK_NAMES = { body: 'Character', skin: 'Skin', hair: 'Hair colour', hairStyle: 'Hairstyle', beard: 'Beard', legs: 'Trousers', hood: 'Hood', hat: 'Hat', pack: 'Backpack' };
+const WORDS = { body: { m: 'Man', f: 'Woman' }, hairStyle: { short: 'Short', buzzed: 'Buzzed', long: 'Long', buns: 'Buns' }, hood: { up: 'Up', down: 'Down' }, beard: { false: 'None', true: 'Beard' } };
 const HAT_NAMES = { cap: 'Cap', none: 'None', beanie: 'Beanie', sunhat: 'Sun hat' };
 const PACK_NAMES = { brown: 'Brown', none: 'None', green: 'Green', red: 'Red' };
 function profileStats(p) {
@@ -1036,13 +1037,16 @@ function profileProgress(p) {
 function profileLook(p) {
   const look = p.look || {};
   const row = (k, opts, label = (v) => '') => `<div class="lrow"><b>${LOOK_NAMES[k]}</b><div class="lopts">${opts.map((v, i) => {
-    const on = (look[k] || (k === 'skin' ? '#f1c19a' : k === 'hair' ? '#5a3418' : k === 'legs' ? '#3d5a80' : opts[0])) === v;
+    const dflt = k === 'skin' ? '#f1c19a' : k === 'hair' ? '#5a3418' : k === 'legs' ? '#3d5a80' : k === 'hairStyle' ? (look.body === 'f' ? 'long' : 'short') : opts[0];
+    const on = (look[k] ?? dflt) === v;
     const txt = label(v);
     return `<button class="${on ? 'on' : ''} ${txt ? 'word' : ''}" data-act="look-${k}-${i}" ${txt ? '' : `style="background:${v}"`} aria-label="${LOOK_NAMES[k]} ${txt || i + 1}">${txt}</button>`;
   }).join('')}</div></div>`;
-  return `<p class="note">Your hoodie and cap are always your team's colour.</p>
-    ${row('skin', LOOKS.skin)}${row('hair', LOOKS.hair)}${row('legs', LOOKS.legs)}
-    ${row('hat', LOOKS.hat, (v) => HAT_NAMES[v])}${row('pack', LOOKS.pack, (v) => PACK_NAMES[v])}`;
+  const w = (k) => (v) => WORDS[k][v];
+  return `<p class="note">Your hood and tunic are always your team's colour.</p>
+    ${row('body', LOOKS.body, w('body'))}${row('skin', LOOKS.skin)}${row('hairStyle', LOOKS.hairStyle, w('hairStyle'))}${row('hair', LOOKS.hair)}
+    ${look.body === 'f' ? '' : row('beard', LOOKS.beard, w('beard'))}${row('legs', LOOKS.legs)}
+    ${row('hood', LOOKS.hood, w('hood'))}${row('pack', LOOKS.pack, (v) => PACK_NAMES[v])}`;
 }
 function renderProfile() {
   const p = me(), x = S.prof; if (!p || !x) return;
@@ -2143,7 +2147,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 75;
+const APP_VERSION = 76;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
