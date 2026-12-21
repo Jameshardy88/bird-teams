@@ -1455,7 +1455,7 @@ function buildSheet() {
     else if (k !== 'table' && !canReach(p, S.pos)) why = 'Too far from your nests and waystations';
     else if (d.birds && (src?.birds || 0) < d.birds) why = `Needs ${d.birds} birds at home`;
     else if (!afford(p.res, d.cost)) why = 'Not enough resources';
-    return `<div class="bld build-row"><span class="ico" aria-hidden="true">${BUILD_ICON[k]}</span><span class="txt"><b>${d.name}</b><span class="have">${have} of ${d.max} built</span></span>
+    return `<div class="bld build-row" data-k="${k}"><span class="ico" aria-hidden="true">${BUILD_ICON[k]}</span><span class="txt"><b>${d.name}</b><span class="have">${have} of ${d.max} built</span></span>
       <p class="does">${d.does}</p>
       <p class="cost">Costs ${costText(d.cost)}${d.birds ? ` + ${d.birds} birds` : ''}</p>
       ${why ? `<p class="why">${esc(why)}</p>` : `<button data-act="build-${k}">Build here</button>`}</div>`;
