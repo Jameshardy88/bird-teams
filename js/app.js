@@ -3,20 +3,20 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=51';
-import { makeStore } from './store.js?v=51';
-import { placesAround } from './places.js?v=51';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=51';
-import { photoFor } from './photos.js?v=51';
-import { GameMap } from './gamemap.js?v=51';
-import { Overview, OV_RADIUS } from './overview.js?v=51';
-import { NestScene, stageOf } from './nestscene.js?v=51';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=51';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=51';
+} from './rules.js?v=52';
+import { makeStore } from './store.js?v=52';
+import { placesAround } from './places.js?v=52';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=52';
+import { photoFor } from './photos.js?v=52';
+import { GameMap } from './gamemap.js?v=52';
+import { Overview, OV_RADIUS } from './overview.js?v=52';
+import { NestScene, stageOf } from './nestscene.js?v=52';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=52';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=52';
 import {
   STRUCTS, BUILDABLE, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=51';
+} from './structures.js?v=52';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -1639,7 +1639,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 51;
+const APP_VERSION = 52;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

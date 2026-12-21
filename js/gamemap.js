@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=51';
+import { World3D, REF_ZOOM } from './models.js?v=52';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A warm, cosy storybook palette: sandy paths, sage grass, golden fields and soft teal water.
@@ -166,7 +166,12 @@ function pattern(name) {
   return g.getImageData(0, 0, size, size);
 }
 
-const LOCK_MIN_ZOOM = 16, LOCK_MAX_PITCH = 60; // keeps the far-off map out of view, so less has to load
+const LOCK_MIN_ZOOM = 16, LOCK_MAX_ZOOM = 18.5, LOCK_MAX_PITCH = 62; // keeps the far-off map out of view, so less has to load
+// Like other walk-around map games, zoom and tilt go together: zoomed out you look down on the map,
+// zoomed in the camera drops lower towards the horizon.
+const pitchForZoom = (z) => 38 + (Math.min(LOCK_MAX_ZOOM, Math.max(LOCK_MIN_ZOOM, z)) - LOCK_MIN_ZOOM) / (LOCK_MAX_ZOOM - LOCK_MIN_ZOOM) * (LOCK_MAX_PITCH - 38);
+// You stand a little below the middle of the screen, so you see more of what's ahead.
+const lockPadding = () => ({ top: Math.round(innerHeight * 0.22), bottom: 0, left: 0, right: 0 });
 export class GameMap {
   constructor(el) {
     this.map = new maplibregl.Map({
@@ -453,34 +458,49 @@ export class GameMap {
     this.locked = !!on;
     document.body.classList.toggle('cam-locked', this.locked);
     if (this.locked) {
-      m.dragPan.disable(); m.doubleClickZoom.disable(); m.keyboard.disable();
-      m.scrollZoom.enable({ around: 'center' }); m.touchZoomRotate.enable({ around: 'center' });
+      m.dragPan.disable(); m.doubleClickZoom.disable(); m.keyboard.disable(); m.touchPitch.disable(); m.dragRotate.disable();
+      m.scrollZoom.enable({ around: 'center' }); m.touchZoomRotate.enable({ around: 'center' }); m.touchZoomRotate.enableRotation(); // two fingers: pinch to zoom, twist to turn
       m.setMinZoom(LOCK_MIN_ZOOM); m.setMaxPitch(LOCK_MAX_PITCH);
-      if (this.lockAt) m.jumpTo({ center: this.lockAt });
+      m.setPadding(lockPadding());
+      m.jumpTo({ center: this.lockAt || m.getCenter(), pitch: pitchForZoom(m.getZoom()) });
     } else {
-      m.dragPan.enable(); m.doubleClickZoom.enable(); m.keyboard.enable();
-      m.scrollZoom.enable(); m.touchZoomRotate.enable();
+      m.dragPan.enable(); m.doubleClickZoom.enable(); m.keyboard.enable(); m.touchPitch.enable(); m.dragRotate.enable();
+      m.scrollZoom.enable(); m.touchZoomRotate.enable(); m.touchZoomRotate.enableRotation();
+      m.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
       m.setMinZoom(13.5); m.setMaxPitch(65); // still free, but not so far out that phones run out of graphics memory
     }
     if (this.orbitBound) return;
     this.orbitBound = true;
+    // zooming also tilts the camera (see pitchForZoom)
+    m.on('zoom', () => { if (this.locked) { const p = pitchForZoom(m.getZoom()); if (Math.abs(m.getPitch() - p) > 0.2) m.setPitch(p); } });
+    addEventListener('resize', () => { if (this.locked) m.setPadding(lockPadding()); });
     // after a zoom, settle back onto you if the zoom drifted the view
     m.on('moveend', () => {
       if (!this.locked || !this.lockAt || m.isEasing?.()) return;
       const c = m.getCenter();
       if (Math.abs(c.lng - this.lockAt[0]) + Math.abs(c.lat - this.lockAt[1]) > 2e-6) m.easeTo({ center: this.lockAt, duration: 250 });
     });
-    // Grab the scenery anywhere (not a marker) and drag: the spot under your finger turns round you, like
-    // turning a table top. Moving your finger towards or away from you tilts the view. A flick keeps it spinning.
+    // Drag one finger anywhere on the ground (not on something you can tap): the spot under your finger
+    // turns round you, like turning a table top. A flick keeps it spinning, slowing down.
+    // Double-tap and hold, then slide up or down: zoom with one hand. Two fingers pinch to zoom and twist to turn.
     const el = m.getCanvasContainer(), pts = new Map();
-    let grab = null, spin = 0, spinFrame = null;
-    const pend = { turn: 0, tilt: 0, frame: null };
+    let grab = null, spin = 0, spinFrame = null, lastTap = null;
+    const pend = { turn: 0, zoom: 0, frame: null };
     const stopSpin = () => { spin = 0; if (spinFrame) cancelAnimationFrame(spinFrame); spinFrame = null; };
     const coast = () => {
       spin *= 0.9;
       if (!this.locked || Math.abs(spin) < 0.05) return stopSpin();
       m.jumpTo({ center: this.lockAt || m.getCenter(), bearing: m.getBearing() + spin });
       spinFrame = requestAnimationFrame(coast);
+    };
+    const apply = () => {
+      if (pend.frame) return;
+      pend.frame = requestAnimationFrame(() => {
+        pend.frame = null;
+        const z = Math.min(LOCK_MAX_ZOOM, Math.max(LOCK_MIN_ZOOM, m.getZoom() + pend.zoom));
+        m.jumpTo({ center: this.lockAt || m.getCenter(), bearing: m.getBearing() + pend.turn, zoom: z, pitch: pitchForZoom(z) });
+        pend.turn = 0; pend.zoom = 0;
+      });
     };
     const polar = (x, y) => {
       const r = el.getBoundingClientRect(), c = m.project(this.lockAt || m.getCenter());
@@ -491,14 +511,20 @@ export class GameMap {
       if (!this.locked || e.target.closest?.('.mk')) return;
       pts.set(e.pointerId, [e.clientX, e.clientY]);
       stopSpin();
-      if (pts.size === 1) { grab = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, ...polar(e.clientX, e.clientY), moved: false, v: 0, t: performance.now() }; try { el.setPointerCapture(e.pointerId); } catch { /* */ } }
-      else grab = null; // two fingers: MapLibre zooms
+      if (pts.size !== 1) { grab = null; return; } // two fingers: pinch zoom
+      const t = performance.now();
+      const zoomMode = lastTap && t - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40;
+      grab = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, ...polar(e.clientX, e.clientY), moved: false, v: 0, t, zoomMode };
+      try { el.setPointerCapture(e.pointerId); } catch { /* */ }
     });
     const end = (e) => {
       if (!pts.delete(e.pointerId)) return;
-      if (grab && grab.id === e.pointerId && grab.moved) {
-        this.justDragged = performance.now();
-        if (Math.abs(grab.v) > 2 && performance.now() - grab.t < 220) { spin = Math.max(-8, Math.min(8, grab.v)); spinFrame = requestAnimationFrame(coast); }
+      if (grab && grab.id === e.pointerId) {
+        const t = performance.now();
+        if (grab.moved) {
+          this.justDragged = t; lastTap = null;
+          if (!grab.zoomMode && Math.abs(grab.v) > 2 && t - grab.t < 220) { spin = Math.max(-8, Math.min(8, grab.v)); spinFrame = requestAnimationFrame(coast); }
+        } else lastTap = grab.zoomMode ? null : { t, x: e.clientX, y: e.clientY };
       }
       grab = null;
     };
@@ -507,20 +533,18 @@ export class GameMap {
       if (!this.locked || !grab || grab.id !== e.pointerId || pts.size !== 1) return;
       if (!grab.moved && Math.hypot(e.clientX - grab.x0, e.clientY - grab.y0) < 8) return; // a tap, not a drag
       grab.moved = true;
-      const now = performance.now(), q = polar(e.clientX, e.clientY);
+      const now = performance.now();
+      if (grab.zoomMode) {
+        pend.zoom += (e.clientY - grab.y) * 0.012; // slide down to zoom in, up to zoom out
+        grab.y = e.clientY; return apply();
+      }
+      const q = polar(e.clientX, e.clientY);
       let da = q.a - grab.a; da = Math.atan2(Math.sin(da), Math.cos(da));
       // right next to you the angle jumps about, so fall back to plain side-to-side dragging
       const turn = q.r > 50 && grab.r > 50 ? -(da * 180) / Math.PI : -(e.clientX - grab.x) * 0.35;
-      const tilt = (q.r - grab.r) * 0.22; // push the ground away from you to look further ahead, pull it in to look down
       grab.v = turn; grab.t = now;
       grab.a = q.a; grab.r = q.r; grab.x = e.clientX; grab.y = e.clientY;
-      // apply once per screen refresh, so the labels and the scenery move together
-      pend.turn += turn; pend.tilt += tilt;
-      if (!pend.frame) pend.frame = requestAnimationFrame(() => {
-        pend.frame = null;
-        m.jumpTo({ center: this.lockAt || m.getCenter(), bearing: m.getBearing() + pend.turn, pitch: Math.min(LOCK_MAX_PITCH, Math.max(15, m.getPitch() + pend.tilt)) });
-        pend.turn = 0; pend.tilt = 0;
-      });
+      pend.turn += turn; apply();
     });
   }
   marker([lat, lng], { html, className = '', anchor = 'bottom', onClick } = {}) {
