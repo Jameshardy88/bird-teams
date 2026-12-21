@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=46';
+import { World3D, REF_ZOOM } from './models.js?v=47';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A warm, cosy storybook palette: sandy paths, sage grass, golden fields and soft teal water.
@@ -16,7 +16,11 @@ const WALL_H = ['max', 4, ['*', 0.55, ['min', ['coalesce', ['get', 'render_heigh
 const STYLE = {
   version: 8,
   sky: { 'sky-color': '#9cc6d2', 'horizon-color': '#f3ead2', 'fog-color': '#efe4c8', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.75 },
-  sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors' } },
+  sources: {
+    omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors' },
+    'water-soft': { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, buffer: 0, tolerance: 0.1 },
+    'water-soft-edge': { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, buffer: 0, tolerance: 0.1 },
+  },
   layers: [
     { id: 'bg', type: 'background', paint: { 'background-pattern': 'grass' } },
     { id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover',
@@ -28,9 +32,11 @@ const STYLE = {
     { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-pattern': 'lawn' } },
     // Snow lying on the grass and parks (set by sky.js).
     { id: 'snow', type: 'background', paint: { 'background-color': '#f3f6f9', 'background-opacity': 0 } },
-    { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-pattern': 'water-anim', 'fill-outline-color': C.waterEdge } },
+    // The map's own water has hard straight edges. It's hidden once our rounded copy (below) is ready.
+    { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-pattern': 'water-anim', 'fill-opacity': 1 } },
+    { id: 'water-soft', type: 'fill', source: 'water-soft', paint: { 'fill-pattern': 'water-anim', 'fill-antialias': true } },
     // a pale band of foam where water meets land
-    { id: 'water-foam', type: 'line', source: 'omt', 'source-layer': 'water', paint: { 'line-color': C.waterEdge, 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 1, 16, 3, 18, 7], 'line-blur': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 18, 2.5], 'line-opacity': 0.85 } },
+    { id: 'water-foam', type: 'line', source: 'water-soft-edge', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': C.waterEdge, 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 1, 16, 3, 18, 7], 'line-blur': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 18, 2.5], 'line-opacity': 0.85 } },
     { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway', paint: { 'line-pattern': 'water-anim', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1, 18, 8] } },
     { id: 'road-edge', type: 'line', source: 'omt', 'source-layer': 'transportation',
       filter: ['all', ['==', ['geometry-type'], 'LineString'], ['!', ['in', ['get', 'class'], ['literal', ['rail', 'transit', 'path', 'ferry']]]]],
@@ -191,6 +197,10 @@ export class GameMap {
       if (key !== last) { last = key; this.scatter(); }
     });
     this.ready.then(() => this.map.addLayer(this.world.layer));
+    // Round off water's hard corners whenever new map pieces arrive.
+    let wt = null;
+    this.map.on('sourcedata', (e) => { if (e.sourceId === 'omt' && e.tile) { clearTimeout(wt); wt = setTimeout(() => this.softenWater(), 120); } });
+    this.map.on('moveend', () => { clearTimeout(wt); wt = setTimeout(() => this.softenWater(), 60); });
   }
   // Spots where our own models stand: map buildings and trees there are hidden so they don't clash.
   setClearings(list) {
@@ -215,6 +225,53 @@ export class GameMap {
     if (snow > 0.5) m.setPaintProperty('roofs', 'fill-extrusion-color', '#f1f4f7');
     else m.setPaintProperty('roofs', 'fill-extrusion-color', ['match', ['%', ['floor', ['/', ['to-number', ['id'], 0], 10]], 6],
       0, '#a4472e', 1, '#9b5333', 2, '#8e3f2a', 3, '#b0583a', 4, '#714638', '#6d7378']);
+  }
+  // The map's water shapes have sharp corners and long straight sides. We redraw them with every corner
+  // rounded off (cutting each corner a few times, by up to 14 m, then 7 m, then 3.5 m).
+  softenWater() {
+    const m = this.map; if (!m.getSource('water-soft')) return;
+    const feats = m.querySourceFeatures('omt', { sourceLayer: 'water' });
+    const KXm = 111320 * Math.cos((m.getCenter().lat * Math.PI) / 180), KYm = 110540;
+    const cut = (ring, cap) => {
+      const out = [], n = ring.length - 1; // rings repeat their first point at the end
+      if (n < 3) return ring;
+      for (let i = 0; i < n; i++) {
+        const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % n];
+        const L = Math.hypot((bx - ax) * KXm, (by - ay) * KYm) || 1, k = Math.min(0.25, cap / L);
+        out.push([ax + (bx - ax) * k, ay + (by - ay) * k], [bx - (bx - ax) * k, by - (by - ay) * k]);
+      }
+      out.push(out[0]);
+      return out;
+    };
+    const soften = (ring) => cut(cut(cut(ring, 14), 7), 3.5);
+    const tileBox = (f) => {
+      if (f._z == null) return null;
+      const n = 2 ** f._z, lng = (x) => (x / n) * 360 - 180, lat = (y) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) * 180) / Math.PI;
+      return [lng(f._x), lat(f._y + 1), lng(f._x + 1), lat(f._y)];
+    };
+    const polys = [], lines = [];
+    for (const f of feats) {
+      const g = f.geometry, list = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+      const tb = tileBox(f);
+      for (const poly of list) {
+        const rings = poly.map(soften);
+        polys.push({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: rings } });
+        // Foam only along real shores: skip the straight cuts where the map is split into squares.
+        for (const r of rings) {
+          let run = [];
+          for (let i = 0; i < r.length - 1; i++) {
+            const mx = (r[i][0] + r[i + 1][0]) / 2, my = (r[i][1] + r[i + 1][1]) / 2;
+            const inside = !tb || (mx > tb[0] && mx < tb[2] && my > tb[1] && my < tb[3]);
+            if (inside) { if (!run.length) run.push(r[i]); run.push(r[i + 1]); }
+            else if (run.length) { lines.push(run); run = []; }
+          }
+          if (run.length) lines.push(run);
+        }
+      }
+    }
+    m.getSource('water-soft').setData({ type: 'FeatureCollection', features: polys });
+    m.getSource('water-soft-edge').setData({ type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: lines } });
+    if (!this.waterSoft && polys.length) { this.waterSoft = true; m.setPaintProperty('water', 'fill-opacity', 0); }
   }
   scatter() {
     const z = this.map.getZoom();
