@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=55';
+import { World3D, REF_ZOOM } from './models.js?v=57';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A warm, cosy storybook palette: sandy paths, sage grass, golden fields and soft teal water.
@@ -471,6 +471,21 @@ export class GameMap {
     }
     if (this.orbitBound) return;
     this.orbitBound = true;
+    // Watchdog: if the camera moves but the map hasn't drawn since, the scenery is stuck while labels keep
+    // moving. Try to restart drawing; if that keeps failing, tell the game (it saves and reloads).
+    {
+      let lastDraw = performance.now(), lastMove = 0, fails = 0;
+      m.on('render', () => { lastDraw = performance.now(); fails = 0; });
+      m.on('move', () => { lastMove = performance.now(); });
+      setInterval(() => {
+        const now = performance.now();
+        if (document.hidden || lastMove <= lastDraw || now - lastDraw < 700) return; // moved, but nothing drawn for a while
+        let err = null;
+        try { m._frameRequest?.abort?.(); m._frameRequest = null; m.redraw(); } catch (e) { err = e; }
+        if (performance.now() - lastDraw > 50 && ++fails >= 3) this.onStall?.(err?.message || 'the map stopped drawing');
+        else if (err) console.error(err);
+      }, 1000);
+    }
     // zooming also tilts the camera (see pitchForZoom)
     m.on('zoom', () => { if (this.locked) { const p = pitchForZoom(m.getZoom()); if (Math.abs(m.getPitch() - p) > 0.2) m.setPitch(p); } });
     addEventListener('resize', () => { if (this.locked) m.setPadding(lockPadding()); });
@@ -491,6 +506,7 @@ export class GameMap {
       spin *= 0.9;
       if (!this.locked || Math.abs(spin) < 0.05) return stopSpin();
       m.jumpTo({ center: this.lockAt || m.getCenter(), bearing: m.getBearing() + spin });
+      m.redraw(); // draw the scenery now, in step with the labels
       spinFrame = requestAnimationFrame(coast);
     };
     const apply = () => {
@@ -499,6 +515,7 @@ export class GameMap {
         pend.frame = null;
         const z = Math.min(LOCK_MAX_ZOOM, Math.max(LOCK_MIN_ZOOM, m.getZoom() + pend.zoom));
         m.jumpTo({ center: this.lockAt || m.getCenter(), bearing: m.getBearing() + pend.turn, zoom: z, pitch: pitchForZoom(z) });
+        m.redraw(); // draw the scenery now, in step with the labels (they move straight away)
         pend.turn = 0; pend.zoom = 0;
       });
     };

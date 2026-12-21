@@ -3,20 +3,20 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=55';
-import { makeStore } from './store.js?v=55';
-import { placesAround } from './places.js?v=55';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=55';
-import { photoFor } from './photos.js?v=55';
-import { GameMap } from './gamemap.js?v=55';
-import { Overview, OV_RADIUS } from './overview.js?v=55';
-import { NestScene, stageOf } from './nestscene.js?v=55';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=55';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=55';
+} from './rules.js?v=57';
+import { makeStore } from './store.js?v=57';
+import { placesAround } from './places.js?v=57';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=57';
+import { photoFor } from './photos.js?v=57';
+import { GameMap } from './gamemap.js?v=57';
+import { Overview, OV_RADIUS } from './overview.js?v=57';
+import { NestScene, stageOf } from './nestscene.js?v=57';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=57';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=57';
 import {
   STRUCTS, BUILDABLE, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=55';
+} from './structures.js?v=57';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -1603,6 +1603,13 @@ map.world.onError = showErr;
     savePlayer(true);
     clearTimeout(back); back = setTimeout(() => location.reload(), 2500);
   });
+  let stalled = false;
+  map.onStall = (msg) => {
+    if (stalled) return; stalled = true;
+    toast('The map got stuck (' + String(msg).slice(0, 100) + '). Restarting it…');
+    savePlayer(true);
+    setTimeout(() => location.reload(), 3500);
+  };
   cv.addEventListener('webglcontextrestored', () => { clearTimeout(back); location.reload(); });
 }
 
@@ -1645,7 +1652,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 55;
+const APP_VERSION = 57;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
