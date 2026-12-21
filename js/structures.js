@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=82';
+import { distance, MILE } from './rules.js?v=83';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
@@ -78,7 +78,7 @@ export const today = () => new Date().toISOString().slice(0, 10);
 
 // Everyone's structures. Faded banners are left out.
 // Waystations: kept alive by use, knocked out (not destroyed) when beaten.
-export const WAY = { fadeDays: 7, outHours: 48, seeRange: 100, restMins: 1, repairCost: { wood: 40, stone: 20 } };
+export const WAY = { fadeDays: 7, outHours: 48, seeRange: 100, restMins: 1, repairCost: { wood: 40, stone: 20, diamonds: 1 } };
 export const wayLastUsed = (s) => s.used || s.built || 0;
 export const wayFadesIn = (s, t, speed = 1) => wayLastUsed(s) + (WAY.fadeDays * 86400e3) / speed - t;
 export const wayOut = (s, t) => (s.disabledUntil || 0) > t;
