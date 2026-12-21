@@ -53,6 +53,10 @@ class LocalStore {
     for (const m of box) this.mailFn(m);
   }
   onMail(fn) { this.mailFn = fn; }
+  // Calls for help go to everyone on a team. Playing solo there's nobody else, so they only reach you.
+  postAlert(team, a) { if (this.alertTeam === team) this.alertFn?.({ ...a, id: a.id || String(Math.random()).slice(2) }); }
+  onAlerts(team, fn) { this.alertTeam = team; this.alertFn = fn; }
+  dropAlert() {}
   mail(pid, msg) {
     if (pid === this.meId) return this.mailFn(msg);
     (this.inbox[pid] ||= []).push(msg); this.write();
@@ -114,7 +118,7 @@ class FirebaseStore {
   }
   async start(onPlayers, onOutposts, onStructs) {
     this.onPlayers = onPlayers; this.onOutposts = onOutposts; this.onStructs = onStructs || (() => {});
-    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=85`);
+    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=86`);
     const fb = window.firebase;
     this.app = fb.initializeApp(EMULATOR ? EMU_CONFIG : FIREBASE_CONFIG);
     this.auth = this.app.auth();
@@ -147,6 +151,17 @@ class FirebaseStore {
   }
   setMe() {}
   onMail(fn) { this.mailFn = fn; }
+  // Calls for help: a short list per team of attacks on the way. Teammates who can get there in time are told.
+  postAlert(team, a) { if (team && this.uid) this.db.ref('alerts/' + team).push({ ...a, from: this.uid }).catch(() => {}); }
+  onAlerts(team, fn) {
+    if (this.alertRef) this.alertRef.off();
+    this.alertRef = null; if (!team) return;
+    this.alertRef = this.db.ref('alerts/' + team).limitToLast(40);
+    const ref = this.alertRef;
+    // Refused until our team membership is saved (new players): try again shortly.
+    ref.on('child_added', (s) => { try { fn({ ...s.val(), id: s.key }); } catch (e) { console.warn('alert', e); } }, () => setTimeout(() => { if (this.alertRef === ref) this.onAlerts(team, fn); }, 5000));
+  }
+  dropAlert(team, id) { this.db.ref(`alerts/${team}/${id}`).remove().catch(() => {}); }
   mail(pid, msg) { if (pid && pid !== 'pigeons') this.db.ref('inbox/' + pid).push({ ...msg, from: this.uid }); }
   emitPlayers() {
     const out = { ...clone(this.cards) };

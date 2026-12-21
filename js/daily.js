@@ -1,5 +1,5 @@
 // Feathers and forage spots you find while walking, daily challenges, daily streaks and outpost badges.
-import { hash, seeded } from './rules.js?v=85';
+import { hash, seeded } from './rules.js?v=86';
 
 // ---------- feathers ----------
 // Feathers appear in "spawns" around you, like wild creatures in other walking games.
@@ -92,6 +92,7 @@ export const CHALLENGES = [
   { id: 'forage4', stat: 'forage', goal: 4, text: 'Gather from 4 forage spots', reward: { gold: 6, feathers: 2 } },
   { id: 'forage8', stat: 'forage', goal: 8, text: 'Gather from 8 forage spots', reward: { gold: 12, stone: 40 } },
   { id: 'raid1', stat: 'raid', goal: 1, text: 'Knock down a rival team\'s structure', reward: { gold: 15, diamonds: 1 } },
+  { id: 'help1', stat: 'help', goal: 1, text: 'Answer a call for help: help a teammate hold off an attack', reward: { gold: 12, feathers: 3 } },
 ];
 // Finishing all three in a day earns this too.
 export const ALL_THREE = { feathers: 5, diamonds: 1 };
@@ -120,7 +121,7 @@ export function dayBefore(day) {
 // Today's three challenges for a player: random, but the same all day, and never two of the same kind.
 export function pickChallenges(playerId, day, solo = false) {
   const rnd = seeded(hash(`d:${playerId}:${day}`));
-  const pool = CHALLENGES.filter((c) => !(solo && c.stat === 'raid')), out = []; // no rival structures when playing solo
+  const pool = CHALLENGES.filter((c) => !(solo && (c.stat === 'raid' || c.stat === 'help'))), out = []; // no rivals or teammates when playing solo
   while (out.length < 3 && pool.length) {
     const c = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
     if (!out.some((id) => CHALLENGES.find((x) => x.id === id).stat === c.stat)) out.push(c.id);

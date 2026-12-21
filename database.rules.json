@@ -13,8 +13,12 @@
         ".read": "auth != null",
         ".write": "auth != null && auth.uid === $uid",
         ".validate": "newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 20 && newData.child('team').val().matches(/^(eagle|owl|robin|flamingo)$/)",
-        "level": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 200" },
-        "str": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5" }
+        "level": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 200"
+        },
+        "str": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5"
+        }
       }
     },
     "teams": {
@@ -48,6 +52,15 @@
             ".write": "auth != null",
             ".validate": "newData.child('lat').isNumber() && newData.child('lng').isNumber()"
           }
+        }
+      }
+    },
+    "alerts": {
+      "$team": {
+        ".read": "auth != null && root.child('teams').child($team).child(auth.uid).exists()",
+        "$id": {
+          ".write": "auth != null && (!data.exists() || (!newData.exists() && root.child('teams').child($team).child(auth.uid).exists()))",
+          ".validate": "$team.matches(/^(eagle|owl|robin|flamingo)$/) && newData.child('lat').isNumber() && newData.child('lng').isNumber() && newData.child('at').isNumber() && newData.child('from').val() === auth.uid"
         }
       }
     }
