@@ -3,23 +3,23 @@ import {
   upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=71';
-import { makeStore } from './store.js?v=71';
-import { placesAround } from './places.js?v=71';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=71';
-import { photoFor } from './photos.js?v=71';
-import { GameMap } from './gamemap.js?v=71';
-import { Overview, OV_RADIUS } from './overview.js?v=71';
-import { NestScene, stageOf } from './nestscene.js?v=71';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=71';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=71';
+} from './rules.js?v=72';
+import { makeStore } from './store.js?v=72';
+import { placesAround } from './places.js?v=72';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=72';
+import { photoFor } from './photos.js?v=72';
+import { GameMap } from './gamemap.js?v=72';
+import { Overview, OV_RADIUS } from './overview.js?v=72';
+import { NestScene, stageOf } from './nestscene.js?v=72';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=72';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=72';
 import {
   STRUCTS, BUILDABLE, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=71';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=71';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=71';
-import { structThumbs, structThumbsReady } from './models.js?v=71';
+} from './structures.js?v=72';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=72';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=72';
+import { structThumbs, structThumbsReady } from './models.js?v=72';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -947,7 +947,7 @@ function closeNestView() {
   if (!S.nv) return;
   S.nv = null; $('#nestView').hidden = true; document.body.classList.remove('in-nest'); nestScene?.destroy(); nestScene = null; map.world.paused = false; map.map.triggerRepaint();
 }
-const NV_NAMES = { nest: 'Nest', ...Object.fromEntries(Object.entries(BUILDINGS).map(([k, b]) => [k, b.name])) };
+const NV_NAMES = { nest: 'Nest', ...Object.fromEntries(Object.entries(BUILDINGS).map(([k, b]) => [k, b.name])), shelf: 'Keepsakes' };
 // ---------- expeditions (Signal Tree) ----------
 const expOf = (p, n) => (p.expeditions || []).filter((e) => e.nest === n.id);
 function expCard(p, n) {
@@ -1182,8 +1182,10 @@ $('#expClose').onclick = closeExp;
 function renderNestView() {
   if (!S.nv || !nestScene) return;
   const p = me(), n = selNest(p), i = p.nests.indexOf(n), team = TEAMS[p.team], sel = S.nv.sel;
-  nestScene.show(n, { team: p.team, color: team.color }); nestScene.select(sel);
-  const lv = (k) => (k === 'nest' ? n.level : n.buildings[k]);
+  const own = p.keepsakes || {}, keepTotal = ROUTES.reduce((a, r) => a + r.keepsakes.length, 0), keepHave = ROUTES.reduce((a, r) => a + r.keepsakes.filter(([id]) => own[id]).length, 0);
+  const shelf = ROUTES.map((r) => ({ color: r.color, items: r.keepsakes.map(([id, , icon]) => (own[id] ? icon : '')) }));
+  nestScene.show(n, { team: p.team, color: team.color, shelf }); nestScene.select(sel);
+  const lv = (k) => (k === 'nest' ? n.level : k === 'shelf' ? `${keepHave}/${keepTotal}` : n.buildings[k]);
   const labels = Object.keys(NV_NAMES).map((k) => `<button class="nv-label" data-k="${k}" data-act="nv-${k}"><b>${NV_NAMES[k]}</b><i>${lv(k)}</i></button>`).join('');
   const lab = $('#nestView .nv-labels'); if (lab._html !== labels) { lab.innerHTML = labels; lab._html = labels; }
   const tabs = p.nests.length > 1 ? `<div class="nest-tabs">${p.nests.map((x, j) => `<button class="${x === n ? 'on' : ''}" data-act="pick-nest-${x.id}">${esc(nestName(x, j))}${x.main ? ' ★' : ''}<small>${x.birds} birds</small></button>`).join('')}</div>` : '';
@@ -1192,7 +1194,12 @@ function renderNestView() {
   const tp = $('#nestView .nv-top'); if (tp._html !== top) { tp.innerHTML = top; tp._html = top; }
   let card;
   const nextLook = (l) => { const at = [4, 7, 10].find((x) => x > l); return at ? `New look at level ${at}.` : 'Top look reached.'; };
-  if (sel === 'nest') {
+  if (sel === 'shelf') {
+    card = `<h3>Keepsake shelf <small>${keepHave} of ${keepTotal} found</small></h3>
+      <p class="note">Keepsakes are rare finds from expeditions. Send flocks out from the Signal Tree to fill every shelf.</p>
+      <div class="ks-rows">${ROUTES.map((r) => `<div class="ks-row" style="--c:${r.color}"><b>${esc(r.name)}</b><span>${r.keepsakes.map(([id, name, icon]) => (own[id] ? `<i title="${esc(name)}">${icon}</i>` : '<i class="gap">?</i>')).join('')}</span></div>`).join('')}</div>
+      <button class="ghost" data-act="nv-signal">Go to the Signal Tree</button>`;
+  } else if (sel === 'nest') {
     const total = birdsTotal(p), cap = birdCap(p);
     card = `<h3>${esc(nestName(n, i))} <small>Level ${n.level} of ${MAX_LEVEL}</small></h3>
       <p class="note">Each level: room for 5 more birds, and buildings can go a level higher. ${nextLook(n.level)}</p>
@@ -2000,7 +2007,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 71;
+const APP_VERSION = 72;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

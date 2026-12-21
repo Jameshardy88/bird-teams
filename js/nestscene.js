@@ -1,7 +1,7 @@
 // Your nest as its own little place: a 3D clearing with the nest in the middle and each building
 // around it. Buildings change look as they level up (levels 1, 4, 7 and 10), and your birds sit on the roost.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part, castleModel, birdModel } from './models.js?v=71';
+import { GEOM as g, mat, part, castleModel, birdModel } from './models.js?v=72';
 
 // Which look a level gets: 0 for levels 1 to 3, 1 for 4 to 6, 2 for 7 to 9, 3 for level 10.
 export const stageOf = (lvl) => (lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0);
@@ -124,6 +124,40 @@ const BUILD = {
 };
 
 // Where each building stands around the nest (angle from the front, in degrees).
+// The keepsake shelf: a wooden dresser with a shelf for each region of the world.
+// Keepsakes you've found sit on it; empty spots wait for the rest.
+const emojiTex = new Map();
+function emojiMat(ch) {
+  if (!emojiTex.has(ch)) {
+    const c = document.createElement('canvas'); c.width = c.height = 96;
+    const x = c.getContext('2d'); x.font = '72px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(ch, 48, 54);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    emojiTex.set(ch, new THREE.SpriteMaterial({ map: t, transparent: true }));
+  }
+  return emojiTex.get(ch);
+}
+function keepsakeShelf(rows) {
+  const o = new THREE.Group(), wood = mat(WOOD), dark = mat(DARKWOOD);
+  const W = 40, D = 9, rowH = 9, H = 6 + rows.length * rowH;
+  part(g.box, mat('#b89a6a'), [W + 8, 1.6, D + 8], [0, 0.8, 0], o);
+  part(g.box, dark, [W + 2, H, 1.4], [0, H / 2 + 1.6, -D / 2], o);
+  for (const x of [-W / 2, W / 2]) part(g.box, wood, [1.8, H, D], [x, H / 2 + 1.6, 0], o);
+  rows.forEach((r, i) => {
+    const y = 3 + i * rowH;
+    part(g.box, wood, [W, 1.2, D], [0, y, 0], o);
+    part(g.box, mat(r.color), [W, 1.4, 0.6], [0, y, D / 2], o); // a coloured edge for each region
+    r.items.forEach((ch, j) => {
+      const x = -W / 2 + 4 + j * ((W - 8) / Math.max(1, r.items.length - 1));
+      if (ch) { const sp = new THREE.Sprite(emojiMat(ch)); sp.scale.set(6.5, 6.5, 1); sp.position.set(x, y + 4, 0.5); o.add(sp); }
+      else part(g.cyl, mat('#d8c39a'), [1.6, 0.4, 1.6], [x, y + 0.8, 0.5], o); // an empty stand
+    });
+  });
+  part(g.box, dark, [W + 4, 1.6, D + 3], [0, H + 2.4, 0], o);
+  roof(o, W + 8, D + 8, 7, H + 3.2, '#8a5a35');
+  return { o, top: H - 4 };
+}
+const SHELF_AT = 150, SHELF_R = 100; // at the back, between the Storehouse and the Signal Tree, facing the front
 const SPOTS = { roost: -52, perch: 52, storehouse: 118, lookout: -122, signal: 180 };
 const RING = 88;
 
@@ -213,7 +247,7 @@ export class NestScene {
     o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   }
   // Show a nest: n has level, birds, buildings. Only parts whose look changed are rebuilt.
-  show(n, { team, color }) {
+  show(n, { team, color, shelf }) {
     const key = (k, lvl) => `${k}:${stageOf(lvl)}:${team}`;
     const place = (k, built, pos, rot) => {
       const old = this.parts[k];
@@ -248,6 +282,17 @@ export class NestScene {
         if (prev && prev.lvl < lvl) this.celebrate(k);
       } else if (prev && prev.lvl < lvl) this.celebrate(k);
       this.parts[k].lvl = lvl;
+    }
+    // the keepsake shelf, rebuilt only when a new keepsake arrives
+    if (shelf) {
+      const sk = 'shelf:' + JSON.stringify(shelf);
+      if (this.parts.shelf?.key !== sk) {
+        const grew = !!this.parts.shelf;
+        const a = (SHELF_AT * Math.PI) / 180;
+        place('shelf', { ...keepsakeShelf(shelf), key: sk }, [Math.sin(a) * SHELF_R, 0, Math.cos(a) * SHELF_R], a + Math.PI);
+        this.parts.shelf.key = sk;
+        if (grew) this.celebrate('shelf');
+      }
     }
     this.perchBirds(n.birds, team, color);
     this.team = team;
