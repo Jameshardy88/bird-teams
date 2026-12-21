@@ -1,5 +1,5 @@
 // Feathers and forage spots you find while walking, daily challenges, daily streaks and outpost badges.
-import { hash, seeded } from './rules.js?v=48';
+import { hash, seeded } from './rules.js?v=49';
 
 // ---------- feathers ----------
 // Feathers appear in "spawns" around you, like wild creatures in other walking games.
@@ -63,10 +63,10 @@ export const FORAGE = {
   ],
   bumperChance: 0.08,   // now and then a big find, worth 3 times as much
 };
-export function forageNear(pos, t) {
+export function forageNear(pos, t, { rich = false } = {}) { // rich: near a great tree, more turns up
   return spawnsNear(pos, t, { cell: FORAGE.cell, windowMins: FORAGE.windowMins, seed: 'g' }, (rnd) => {
     const roll = rnd(), pick = rnd(), amt = rnd(), bumper = rnd() < FORAGE.bumperChance;
-    if (roll > FORAGE.chance) return null;
+    if (roll > FORAGE.chance * (rich ? 1.6 : 1)) return null;
     let acc = 0; const k = FORAGE.kinds.find((x) => (acc += x.weight) >= pick) || FORAGE.kinds[0];
     const n = Math.round(k.min + amt * (k.max - k.min)) * (bumper ? 3 : 1);
     return { res: k.res, name: bumper ? `Big pile of ${k.name.toLowerCase()}` : k.name, worth: n, bumper };
@@ -91,7 +91,7 @@ export const CHALLENGES = [
   { id: 'defend1', stat: 'defend', goal: 1, text: 'Fight off a pigeon attack', reward: { gold: 8, grain: 60 } },
   { id: 'forage4', stat: 'forage', goal: 4, text: 'Gather from 4 forage spots', reward: { gold: 6, feathers: 2 } },
   { id: 'forage8', stat: 'forage', goal: 8, text: 'Gather from 8 forage spots', reward: { gold: 12, stone: 40 } },
-  { id: 'raid1', stat: 'raid', goal: 1, text: 'Win a raid on a rival nest', reward: { gold: 15, diamonds: 1 } },
+  { id: 'raid1', stat: 'raid', goal: 1, text: 'Knock down a rival team\'s structure', reward: { gold: 15, diamonds: 1 } },
 ];
 // Finishing all three in a day earns this too.
 export const ALL_THREE = { feathers: 5, diamonds: 1 };
@@ -120,7 +120,7 @@ export function dayBefore(day) {
 // Today's three challenges for a player: random, but the same all day, and never two of the same kind.
 export function pickChallenges(playerId, day, solo = false) {
   const rnd = seeded(hash(`d:${playerId}:${day}`));
-  const pool = CHALLENGES.filter((c) => !(solo && c.stat === 'raid')), out = []; // no rival nests to raid when playing solo
+  const pool = CHALLENGES.filter((c) => !(solo && c.stat === 'raid')), out = []; // no rival structures when playing solo
   while (out.length < 3 && pool.length) {
     const c = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
     if (!out.some((id) => CHALLENGES.find((x) => x.id === id).stat === c.stat)) out.push(c.id);

@@ -43,8 +43,8 @@ export function outpostRate(metres, o) { return mineRatePerHour(metres, o.res) *
 export const BUILDINGS = {
   roost: { name: 'Roost', does: 'Houses birds. +3 bird cap a level.' },
   perch: { name: 'Training Perch', does: 'Birds 15% stronger a level.' },
-  storehouse: { name: 'Storehouse', does: 'Keeps a share of resources and gold safe from raids.' },
-  lookout: { name: 'Lookout Tower', does: 'Spots incoming raids sooner. (Not working yet.)' },
+  storehouse: { name: 'Storehouse', does: 'Raises how much wood, grain and stone you can hold.' },
+  lookout: { name: 'Lookout Tower', does: 'You see attacks coming 10 minutes sooner for each level.' },
   signal: { name: 'Signal Tree', does: 'Sends flares farther. (Not working yet.)' },
 };
 
@@ -87,6 +87,10 @@ export function birdStrength(p) {
 export function protectedShare(n) {
   return Math.min(0.8, 0.3 + 0.1 * (n?.buildings?.storehouse || 1));
 }
+// How much wood, grain and stone you can hold: every nest's Storehouse adds to it.
+export function storageCap(p) { return (p?.nests || []).reduce((a, n) => a + 600 + 400 * (n.buildings?.storehouse || 1), 0); }
+// Extra warning of attacks from your best Lookout Tower: 10 minutes a level above 1.
+export function lookoutMinutes(p) { return 10 * (Math.max(1, ...(p?.nests || []).map((n) => n.buildings?.lookout || 1)) - 1); }
 export const homeBirds = (p) => (p.nests || []).reduce((a, n) => a + (n.birds || 0), 0);
 
 // Travel time on a curve: short hops take minutes, 10 miles about an hour.

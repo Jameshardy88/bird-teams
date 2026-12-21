@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=48';
+import { World3D, REF_ZOOM } from './models.js?v=49';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A warm, cosy storybook palette: sandy paths, sage grass, golden fields and soft teal water.
@@ -20,6 +20,7 @@ const STYLE = {
     omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors' },
     'water-soft': { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, buffer: 0, tolerance: 0.1 },
     'water-soft-edge': { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, buffer: 0, tolerance: 0.1 },
+    territory: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
   },
   layers: [
     { id: 'bg', type: 'background', paint: { 'background-pattern': 'grass' } },
@@ -66,6 +67,9 @@ const STYLE = {
         'fill-extrusion-height': ['+', WALL_H, 1.6],
         'fill-extrusion-opacity': 1,
       } },
+    // Team territory from banners and great trees: a soft wash of team colour with a dashed edge.
+    { id: 'territory-fill', type: 'fill', source: 'territory', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['*', 0.16, ['get', 'k']] } },
+    { id: 'territory-line', type: 'line', source: 'territory', paint: { 'line-color': ['get', 'color'], 'line-width': 2, 'line-opacity': ['*', 0.55, ['get', 'k']], 'line-dasharray': [2, 2] } },
     // Time of day and weather: a see-through colour over the map (set by sky.js).
     { id: 'tint', type: 'background', paint: { 'background-color': '#000000', 'background-opacity': 0 } },
     { id: 'flights', type: 'line', source: 'flights', layout: { 'line-cap': 'round' },
@@ -493,6 +497,24 @@ export class GameMap {
   async setFlights(lines) {
     await this.ready;
     this.map.getSource('flights').setData({ type: 'FeatureCollection', features: lines.map((l) => ({ type: 'Feature', properties: { color: l.color }, geometry: { type: 'LineString', coordinates: [[l.from.lng, l.from.lat], [l.to.lng, l.to.lat]] } })) });
+  }
+  // circles: [{lat, lng, r, color, k}] where k (0 to 1) is how strong the colour is.
+  async setTerritory(circles) {
+    await this.ready;
+    this.map.getSource('territory')?.setData({ type: 'FeatureCollection', features: circles.map((c) => ({ type: 'Feature', properties: { color: c.color, k: c.k ?? 1 }, geometry: { type: 'Polygon', coordinates: [circle(c.lat, c.lng, c.r)] } })) });
+  }
+  // Park outlines near the middle of the map (outer rings of [lng, lat]), for great tree spots.
+  parks() {
+    const out = [];
+    const polys = (f) => (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []);
+    for (const l of ['park', 'landcover', 'landuse']) {
+      for (const f of this.map.querySourceFeatures('omt', { sourceLayer: l })) {
+        const c = f.properties.class, sc = f.properties.subclass;
+        if (l === 'park' ? false : !(c === 'park' || sc === 'park' || sc === 'recreation_ground' || sc === 'village_green' || c === 'recreation_ground')) continue;
+        for (const poly of polys(f)) out.push(poly[0]);
+      }
+    }
+    return out;
   }
   async setRange(lat, lng, metres, color) {
     await this.ready;

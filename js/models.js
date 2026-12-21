@@ -1,8 +1,8 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { EMBLEM } from './art.js?v=48';
-import { buildHouses, setHouseNight } from './houses.js?v=48';
+import { EMBLEM } from './art.js?v=49';
+import { buildHouses, setHouseNight } from './houses.js?v=49';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -594,6 +594,77 @@ function hash1(n) { let h = Math.imul(n ^ 0x5bd1e995, 2654435761); h ^= h >>> 15
 const BLOOMS = ['#f9a8d4', '#fde047', '#ffffff', '#f87171', '#c4b5fd', '#fb923c'].map((c) => new THREE.Color(c));
 const LEAVES = ['#7f9a55', '#8aa65e', '#6e8c4c', '#97ad68', '#5f7e45'].map((c) => new THREE.Color(c));
 
+// Things players build: territory banners, waystations, bird tables, watchtowers and great trees.
+function structModel({ kind, team, color, level = 1, stage = 1 }) {
+  const o = new THREE.Group();
+  const wood = mat('#8a5a2b'), dark = mat('#6b4423'), tm = mat(color), stone = mat('#cfc9bf');
+  let spin = null;
+  if (kind === 'banner') {
+    shadow(o, 9);
+    part(g.cyl6, stone, [7, 3, 7], [0, 1.5, 0], o);
+    part(g.cyl, dark, [1.1, 56, 1.1], [0, 28, 0], o);
+    part(g.box, dark, [22, 1.6, 1.6], [0, 54, 0], o);
+    part(g.ball, mat('#e0a43a'), [2.2, 2.2, 2.2], [0, 57.5, 0], o);
+    flag(o, team, color, 20, 28, [0, 39, 2.6]);
+  } else if (kind === 'waystation') {
+    shadow(o, 16);
+    for (const [x, z] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) part(g.box, dark, [1.6, 22, 1.6], [x, 11, z], o);
+    part(g.box, wood, [20, 2, 20], [0, 22, 0], o);
+    part(prism, mat('#7a5232'), [24, 9, 24], [0, 34, 0], o);
+    for (const z of [-5, 0, 5]) part(g.cyl, mat('#b07a42'), [0.7, 16, 0.7], [0, 25, z], o).rotation.z = Math.PI / 2;
+    for (const [x, z] of [[-4, -5], [3, 0], [-1, 5]]) { const b = birdModel(team, color).group; b.scale.setScalar(0.32); b.position.set(x, 25.5, z); b.rotation.y = x; o.add(b); }
+    part(g.cyl, dark, [0.6, 18, 0.6], [9, 46, 9], o);
+    flag(o, team, color, 8, 6, [9, 52, 9.6]);
+  } else if (kind === 'table') {
+    shadow(o, 9);
+    part(g.box, dark, [2, 20, 2], [0, 10, 0], o);
+    for (const a of [0, Math.PI / 2]) { const f = part(g.box, dark, [9, 1.2, 1.2], [0, 1, 0], o); f.rotation.y = a; }
+    part(g.box, wood, [15, 1.4, 15], [0, 20.5, 0], o);
+    for (const [x, z, w, d] of [[0, 7, 15, 1], [0, -7, 15, 1], [7, 0, 1, 15], [-7, 0, 1, 15]]) part(g.box, dark, [w, 1.6, d], [x, 21.8, z], o);
+    for (const [x, z] of [[-6, -6], [6, 6]]) part(g.box, dark, [1, 9, 1], [x, 25.5, z], o);
+    part(prism, tm, [18, 5, 18], [0, 30, 0], o);
+    for (let i = 0; i < 14; i++) part(g.ball, mat(i % 2 ? '#e6c25a' : '#c99a3e'), [0.8, 0.5, 0.8], [((i * 37) % 11) - 5, 21.6, ((i * 53) % 11) - 5], o);
+    const b = birdModel(team, color).group; b.scale.setScalar(0.32); b.position.set(3, 21.6, -2); b.rotation.y = 2; o.add(b);
+  } else if (kind === 'tower') {
+    const h = 34 + 7 * level;
+    shadow(o, 14);
+    for (const [x, z] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) { const l = part(g.box, dark, [2, h, 2], [x * 0.8, h / 2, z * 0.8], o); l.rotation.z = -x * 0.012; l.rotation.x = z * 0.012; }
+    for (let y = 10; y < h - 4; y += 12) for (const a of [0, Math.PI / 2]) { const r = part(g.box, wood, [13, 1, 1], [0, y, 0], o); r.rotation.y = a; }
+    part(g.box, wood, [18, 2, 18], [0, h, 0], o);
+    for (const [x, z, w, d] of [[0, 8.5, 18, 1], [0, -8.5, 18, 1], [8.5, 0, 1, 18], [-8.5, 0, 1, 18]]) part(g.box, wood, [w, 4, d], [x, h + 3, z], o);
+    for (const [x, z] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) part(g.box, dark, [1.2, 11, 1.2], [x, h + 6.5, z], o);
+    part(g.cone, tm, [15, 10, 15], [0, h + 17, 0], o).rotation.y = Math.PI / 8;
+    for (let i = 0; i < level; i++) part(g.box, mat('#e0a43a'), [2, 2, 0.6], [-6 + i * 3, h - 3, 8.4], o);
+    part(g.cyl, dark, [0.5, 10, 0.5], [0, h + 26, 0], o);
+    flag(o, team, color, 7, 5, [0, h + 28, 0.6]);
+  } else if (kind === 'tree') {
+    const k = [0, 0.35, 0.6, 0.85, 1.15, 1.45][stage] || 1;
+    shadow(o, 34 * k);
+    const bark = mat(stage >= 5 ? '#5b4129' : '#6b4a2b');
+    if (stage === 1) {
+      part(g.cone, mat('#7a5232'), [10, 3, 10], [0, 1.5, 0], o);
+      part(g.cyl, bark, [0.8, 10, 0.8], [0, 6, 0], o);
+      for (const s of [-1, 1]) { const l = part(g.ball, mat('#7fb24f'), [4, 1, 2.2], [s * 3.5, 10, 0], o); l.rotation.z = s * 0.5; }
+      spin = part(g.octa, mat('#ffe08a', { emissive: '#ffcf4d', emissiveIntensity: 0.6 }), [1.6, 2.4, 1.6], [0, 17, 0], o);
+    } else {
+      const trunk = 40 * k;
+      part(g.cyl6, bark, [7 * k, trunk, 7 * k], [0, trunk / 2, 0], o);
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2, r = part(g.cone, bark, [4 * k, 10 * k, 4 * k], [Math.cos(a) * 6 * k, 3 * k, Math.sin(a) * 6 * k], o); r.rotation.z = Math.cos(a) * 0.9; r.rotation.x = -Math.sin(a) * 0.9; }
+      const leaf = [mat('#6e8c4c'), mat('#7f9a55'), mat('#8aa65e')];
+      const blobs = [[0, 1.05, 0, 1], [0.6, 0.9, 0.2, 0.75], [-0.55, 0.92, -0.25, 0.78], [0.15, 0.88, -0.65, 0.7], [-0.2, 0.86, 0.62, 0.72], [0, 1.4, 0, 0.7]];
+      blobs.forEach(([x, y, z, r], i) => part(g.ball, leaf[i % 3], [26 * k * r, 22 * k * r, 26 * k * r], [x * 26 * k, trunk * y + 10 * k, z * 26 * k], o));
+      part(g.cyl, tm, [7.4 * k, 3, 7.4 * k], [0, trunk * 0.35, 0], o);
+      if (stage >= 4) for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; part(g.ball, mat('#ffe08a', { emissive: '#ffcf4d', emissiveIntensity: 0.7 }), [1.6, 1.6, 1.6], [Math.cos(a) * 24 * k, trunk * 0.85, Math.sin(a) * 24 * k], o); }
+      if (stage >= 5) part(g.ball, mat('#f5d0e6'), [14 * k, 8 * k, 14 * k], [0, trunk * 1.55 + 10 * k, 0], o);
+    }
+  } else if (kind === 'seed') {
+    const r = part(g.disc, mat('#ffe08a', { emissive: '#ffcf4d', emissiveIntensity: 0.8, transparent: true, opacity: 0.7, side: THREE.DoubleSide }), [12, 12, 1], [0, 0.6, 0], o);
+    r.rotation.x = -Math.PI / 2;
+    spin = part(g.octa, mat('#ffe08a', { emissive: '#ffcf4d', emissiveIntensity: 0.8 }), [3, 4.5, 3], [0, 12, 0], o);
+  }
+  return { group: o, spin };
+}
+
 export class World3D {
   constructor(map) {
     this.map = map;
@@ -854,7 +925,7 @@ export class World3D {
   }
   add(kind, opts, [lat, lng]) {
     const self = this;
-    const model = kind === 'person' ? personModel(opts.color) : kind === 'castle' ? castleModel(opts) : kind === 'birds' ? flockModel(opts) : bannerModel(opts);
+    const model = kind === 'person' ? personModel(opts.color) : kind === 'castle' ? castleModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
     const root = new THREE.Group(); root.add(model.group); this.scene.add(root);
     root.traverse((o) => { if (o.isMesh && o.material !== shadowMat) o.castShadow = true; });
     let heading = 0, target = 0, walking = false, walkAmt = 0, phase = Math.random() * 6;

@@ -312,3 +312,11 @@ figure.photo { margin-top: -22px; }
 .nv-card .go { margin-top: 6px; }
 .nv-hint { margin: 6px 0 0; font-size: 11px; color: #8a7a68; text-align: center; }
 .cam-locked .centre { display: none; }
+.pill.full b { color: #ffb36b; } .pill.full::after { content: 'full'; font: 900 9px Nunito, sans-serif; color: #ffb36b; margin-left: 2px; }
+
+/* Build button and structure cards */
+.build-btn { position: fixed; left: 12px; bottom: calc(env(safe-area-inset-bottom) + 112px); z-index: 500; height: 50px; padding: 0 14px 0 10px; border-radius: 25px; border: 2px solid var(--amber); background: linear-gradient(var(--bark2), var(--bark)); color: #ffd36b; display: flex; align-items: center; gap: 6px; font: 900 14px Nunito, sans-serif; box-shadow: 0 3px 8px rgba(0,0,0,.3); }
+.in-nest .build-btn { display: none; }
+.build-row button { min-width: 112px; }
+.build-row .lv { font-size: 12px; }
+.pin.struct .hit, .pin.seed .hit { width: 44px; height: 44px; }

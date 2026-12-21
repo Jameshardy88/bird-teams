@@ -10,7 +10,7 @@ This is an early test version to see how the rules feel.
 - **Outposts** are real places from OpenStreetMap (parks, churches, statues, playgrounds), plus "wild spots" where real places are thin. Grey ones are held by pigeons.
 - **Attack:** walk within about 60 m of an outpost, tap it, choose how many birds and attack. Your birds fly from your nearest nest, so there's travel time. Bigger total strength wins.
 - **When you win** an outpost, choose what it becomes: a **mine** (wood or grain each hour, more the farther it is from your nearest nest) or a **defence post** (stronger defenders, and it helps protect your nests within a mile). The choice is locked until another team captures it.
-- **Resources:** wood (parks, woods), grain (playgrounds, allotments, many others), stone (all churches and memorials, a few wild spots; mines slower), diamonds (a few rare outposts; very slow). **Gold** only comes from winning raids and attacks.
+- **Resources:** wood (parks, woods), grain (playgrounds, allotments, many others), stone (all churches and memorials, a few wild spots; mines slower), diamonds (a few rare outposts; very slow). **Gold** only comes from winning attacks, including knocking down rival structures.
 - **Raid another player's nest** from anywhere within a quarter of a mile. How much you take depends on how clear the win is. Their Storehouse keeps part of their stuff safe. A main nest can never be captured.
 - **Pigeons push back:** if you don't top up an outpost for a day, pigeons may attack it. Station more birds there to keep it.
 - **Nest button:** upgrade your nest and buildings, or build an extra nest (at least 3 miles from your first).
@@ -52,6 +52,7 @@ To play in the same world as friends, the game needs a small online database. Fi
 - `js/rules.js`: all the game numbers (costs, travel times, fight maths). Change balance here.
 - `js/app.js`: the game itself.
 - `js/places.js`: finds outposts from OpenStreetMap.
+- `js/structures.js`: things players build (banners, waystations, bird tables, watchtowers, great trees), flight range and territory.
 - `js/gamemap.js`: the tilted game map (MapLibre with OpenFreeMap tiles).
 - `js/models.js`: the 3D models on the map (you, outposts, nests), built with three.js.
 - `js/art.js`: flat drawings: team emblems, flags and icons.
