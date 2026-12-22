@@ -1,26 +1,26 @@
-import { ADMIN_IDS } from '../config.js?v=114';
+import { ADMIN_IDS } from '../config.js?v=115';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=114';
-import { makeStore, cellOf } from './store.js?v=114';
-import { placesAround } from './places.js?v=114';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=114';
-import { photoFor } from './photos.js?v=114';
-import { GameMap } from './gamemap.js?v=114';
-import { Overview, OV_RADIUS } from './overview.js?v=114';
-import { NestScene, stageOf } from './nestscene.js?v=114';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=114';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=114';
+} from './rules.js?v=115';
+import { makeStore, cellOf } from './store.js?v=115';
+import { placesAround } from './places.js?v=115';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=115';
+import { photoFor } from './photos.js?v=115';
+import { GameMap } from './gamemap.js?v=115';
+import { Overview, OV_RADIUS } from './overview.js?v=115';
+import { NestScene, stageOf } from './nestscene.js?v=115';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=115';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=115';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=114';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=114';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=114';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=114';
+} from './structures.js?v=115';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=115';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=115';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=115';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -411,11 +411,12 @@ function setPos(pos) {
   if (!meMarker) {
     meMarker = map.world.add('person', { color, look: me()?.look, size: 1.1 }, [at.lat, at.lng]);
     meMarker._color = lookSig;
-    if (!prev) map.setView(ll, 17);
+    if (!prev) map.setView([at.lat, at.lng], 17);
   } else {
     walkTo(shownPos(prev), at);
   }
-  if (followMe || map.locked) map.panTo(ll);
+  if (map.locked) { if (!walkAnim) map.follow([at.lat, at.lng]); } // the camera stays on your character as drawn, not the GPS point
+  else if (followMe) map.panTo([at.lat, at.lng]);
   if (me()) walked(prev, pos);
   if (!S.look) {
     map.setRange(pos.lat, pos.lng, RANGE.outpostAttack, color);
@@ -427,15 +428,17 @@ function setPos(pos) {
 }
 function walkTo(from, to) {
   if (!from || distance(from, to) < 1.5) { meMarker.setLatLng([to.lat, to.lng]); return; }
+  const cam = () => map.locked && !S.look;
   meMarker.faceToward([to.lat, to.lng]);
   meMarker.setWalking(true);
   cancelAnimationFrame(walkAnim); clearTimeout(walkStop);
   const ms = Math.min(2500, Math.max(600, distance(from, to) * 60)), start = performance.now();
   const step = (t) => {
     const k = Math.min(1, (t - start) / ms);
-    meMarker.setLatLng([from.lat + (to.lat - from.lat) * k, from.lng + (to.lng - from.lng) * k]);
+    const at = [from.lat + (to.lat - from.lat) * k, from.lng + (to.lng - from.lng) * k];
+    meMarker.setLatLng(at); if (cam()) map.follow(at);
     if (k < 1) walkAnim = requestAnimationFrame(step);
-    else walkStop = setTimeout(() => meMarker.setWalking(false), 300);
+    else { walkAnim = null; } if (k >= 1) walkStop = setTimeout(() => meMarker.setWalking(false), 300);
   };
   walkAnim = requestAnimationFrame(step);
 }
@@ -1413,7 +1416,7 @@ function endLookout() {
   document.body.classList.remove('in-look'); $('#lookBar').hidden = true;
   map.setLocked(!dbg('freeCam')); followMe = true;
   if (S.pos) {
-    map.setView([S.pos.lat, S.pos.lng], 17);
+    { const a = shownPos(S.pos); map.setView([a.lat, a.lng], 17); }
     map.setRange(S.pos.lat, S.pos.lng, RANGE.outpostAttack, me() ? TEAMS[me().team].color : '#7a5232');
     S.store.setArea(S.pos);
     if (!S.placesCentre || distance(S.placesCentre, S.pos) > 1000) loadPlaces(S.pos);
@@ -2518,7 +2521,7 @@ $('#sheetBody').addEventListener('change', (e) => {
     return;
   }
   if (e.target.id === 'setWalk') { S.settings.testWalk = e.target.checked; saveSettings(); startGps(); renderHud(); }
-  if (e.target.id === 'setFreeCam') { S.settings.freeCam = e.target.checked; saveSettings(); map.setLocked(!dbg('freeCam')); if (!dbg('freeCam') && S.pos) { followMe = true; map.panTo([S.pos.lat, S.pos.lng]); } }
+  if (e.target.id === 'setFreeCam') { S.settings.freeCam = e.target.checked; saveSettings(); map.setLocked(!dbg('freeCam')); if (!dbg('freeCam') && S.pos) { followMe = true; const a = shownPos(S.pos); map.panTo([a.lat, a.lng]); } }
   if (e.target.id === 'setShadows') { S.settings.shadows = e.target.checked; saveSettings(); map.world.setShadows(S.settings.shadows); nestScene?.setShadows(S.settings.shadows); }
   if (e.target.id === 'setFast') { S.settings.fast = e.target.checked; saveSettings(); renderHud(); }
   if (e.target.id === 'setSkyTime' || e.target.id === 'setSkyWeather') {
@@ -2886,7 +2889,7 @@ async function onAct(e) {
     return;
   }
   if (act === 'copy-id') { try { await navigator.clipboard.writeText(S.store.uid); toast('Player ID copied.'); } catch { toast('Could not copy. Press and hold the ID to copy it.'); } return; }
-  if (act === 'recentre') { followMe = true; if (S.pos) map.setView([S.pos.lat, S.pos.lng]); return closeSheet(); }
+  if (act === 'recentre') { followMe = true; if (S.pos) { const a = shownPos(S.pos); map.setView([a.lat, a.lng]); } return closeSheet(); }
   if (act === 'reset') {
     // Three separate checks, each in a different place with the buttons in a different order, so it can't happen by accident.
     const one = await askChoice({ at: 'top', title: 'Start over?', text: 'This deletes your whole game: nests, birds, resources, badges and everything you have built. It cannot be undone.', buttons: [{ label: 'Keep my game', value: false, cls: 'go' }, { label: 'I want to start over', value: true, cls: 'danger' }] });
@@ -2933,7 +2936,7 @@ $('#teamsBtn').onclick = () => { closeProfile(); openSheet('teams'); };
 $('#tabs').onclick = (e) => {
   const b = e.target.closest('button[data-tab]'); if (!b) return;
   const t = b.dataset.tab;
-  if (t === 'map') { closeNestView(); closeSheet(); followMe = true; if (S.pos) map.panTo([S.pos.lat, S.pos.lng]); }
+  if (t === 'map') { closeNestView(); closeSheet(); followMe = true; if (S.pos) { const a = shownPos(S.pos); map.panTo([a.lat, a.lng]); } }
   else if (t === 'nest') openNest();
   else openSheet(t);
 };
@@ -2946,7 +2949,7 @@ $('#alertChip').onclick = () => {
   openOutpost(a.id);
 };
 document.querySelectorAll('.tabs .ic').forEach((el) => { el.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON[el.dataset.ic]}</svg>`; });
-$('#centreBtn').onclick = () => { followMe = true; if (S.pos) map.panTo([S.pos.lat, S.pos.lng]); };
+$('#centreBtn').onclick = () => { followMe = true; if (S.pos) { const a = shownPos(S.pos); map.panTo([a.lat, a.lng]); } };
 $('#buildBtn').onclick = () => openSheet('build');
 // ---------- town map ----------
 const overview = new Overview($('#overview'), {
@@ -3082,7 +3085,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 114;
+const APP_VERSION = 115;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

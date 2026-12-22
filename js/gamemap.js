@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=114';
+import { World3D, REF_ZOOM } from './models.js?v=115';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A bright, cheery pastel palette: fresh green grass, sunny paths, buttery fields and clear turquoise water.
@@ -570,6 +570,8 @@ export class GameMap {
     else if (type === 'dragstart') this.map.on('dragstart', cb);
   }
   setView([lat, lng], zoom) { this.lockAt = [lng, lat]; this.map.jumpTo({ center: [lng, lat], zoom: zoom ?? this.map.getZoom() }); }
+  // Keep the camera on a moving point (your character as it walks), without easing, so it never lags or leads.
+  follow([lat, lng]) { this.lockAt = [lng, lat]; if (!this.map.isEasing?.()) this.map.jumpTo({ center: this.lockAt }); }
   panTo([lat, lng]) { this.lockAt = [lng, lat]; this.map.easeTo({ center: [lng, lat], duration: 600 }); }
   // The normal camera stays on you: one finger spins the view round you and tilts it, two fingers zoom,
   // and you can't zoom out as far. The free camera (a testing option) lets you pan anywhere.
