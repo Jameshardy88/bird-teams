@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=103';
+import { distance, MILE } from './rules.js?v=104';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
@@ -19,7 +19,7 @@ export const STRUCTS = {
   },
   tower: {
     name: 'Watchtower', cost: { wood: 150, stone: 100 }, birds: 3, max: Infinity,
-    does: 'Your team\'s birds fly out and attack enemy birds passing within range, and thin out pigeon attacks nearby. Upgrade it by walking past, up to level 5. One per team within 300 m.',
+    does: 'Your team\'s birds fly out and attack enemy birds passing within range, and thin out pigeon attacks nearby. Upgrade it by walking past, up to level 5. One per team within 300 m, and none within 500 m of another team\'s watchtower.',
   },
   post: {
     name: 'Lookout post', cost: { wood: 100, stone: 60, gold: 5 }, max: Infinity,
@@ -37,6 +37,11 @@ export const POST = { view: (L) => 200 + 100 * (L || 1), maxLevel: 5, upgradeCos
 
 // Area limits: how close another one may be. team: only your own team's count; otherwise every team's do.
 export const AREA = { waystation: { r: MILE, team: true, near: 'within a mile' }, table: { r: 250, team: false, near: 'within 250 m' }, tower: { r: 300, team: true, near: 'within 300 m' } };
+// Watchtowers also can't go within 500 m of another team's watchtower, so rival towers' areas don't overlap.
+export const RIVAL_TOWER_GAP = 500;
+export function rivalTowerClash(team, pos, all) {
+  return all.filter((x) => x.kind === 'tower' && x.team !== team && distance(x, pos) < RIVAL_TOWER_GAP).sort((x, y) => distance(x, pos) - distance(y, pos))[0] || null;
+}
 export function areaClash(kind, team, pos, all) {
   const a = AREA[kind]; if (!a) return null;
   return all.filter((x) => x.kind === kind && (!a.team || x.team === team) && distance(x, pos) < a.r).sort((x, y) => distance(x, pos) - distance(y, pos))[0] || null;
