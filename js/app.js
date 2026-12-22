@@ -3,23 +3,23 @@ import {
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=92';
-import { makeStore, cellOf } from './store.js?v=92';
-import { placesAround } from './places.js?v=92';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=92';
-import { photoFor } from './photos.js?v=92';
-import { GameMap } from './gamemap.js?v=92';
-import { Overview, OV_RADIUS } from './overview.js?v=92';
-import { NestScene, stageOf } from './nestscene.js?v=92';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=92';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=92';
+} from './rules.js?v=93';
+import { makeStore, cellOf } from './store.js?v=93';
+import { placesAround } from './places.js?v=93';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=93';
+import { photoFor } from './photos.js?v=93';
+import { GameMap } from './gamemap.js?v=93';
+import { Overview, OV_RADIUS } from './overview.js?v=93';
+import { NestScene, stageOf } from './nestscene.js?v=93';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=93';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=93';
 import {
   STRUCTS, BUILDABLE, POST, AREA, areaClash, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=92';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=92';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=92';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=92';
+} from './structures.js?v=93';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=93';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=93';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=93';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -563,6 +563,12 @@ function mineCut(p, o) {
   return cutCache.map.get(o.id);
 }
 const cutPay = (p, o) => (mineCut(p, o) ? CUT_PAY : 1);
+// Stationing: you can top up or call home birds at an outpost you already have birds at from anywhere, but your
+// first birds there need you within 60 m, like attacking (answering a call for help is the one exception).
+function firstStationOK(p, o) { return !!o && ((o.birds?.[p.id] || 0) > 0 || (S.pos && distance(S.pos, o) <= RANGE.outpostAttack)); }
+// Birds there only to help hold off an attack don't earn from the mine; they fly home once it's over.
+function helpingAt(p, oid) { return (p.helping || []).filter((h) => h.tid === oid).reduce((a, h) => a + h.count, 0); }
+const earnsAt = (p, o) => !!o.owner && (o.birds?.[p.id] || 0) - helpingAt(p, o.id) > 0;
 function notePostFrom(p, oid, nestId, fresh) {
   const n = p.nests.find((x) => x.id === nestId), o = S.outposts[oid] || outpostView(oid);
   if (!n || !o) return;
@@ -624,17 +630,21 @@ function sendFlight(purpose, target, toPos, count, fromNest) {
   if (count < 1) return;
   if (!canFlyFrom(p, from, toPos)) { toast('No route from that nest. Birds need a chain of waystations to fly that far.'); return; }
   const plan = planFlight(p, from, toPos);
-  from.birds -= count;
   const tRec = target?.type === 'outpost' ? S.outposts[target.id] : target?.type === 'struct' ? S.structs[target.id] : null;
+  // Going to a teammate's place that's under attack, and landing in time: that's answering a call for help.
+  let help = null;
+  if (purpose === 'station' && tRec?.owner && tRec.owner !== p.id && tRec.team === p.team) {
+    const due = threatAt(tRec, target.type);
+    if (due && plan.arrive < due) help = { at: due, miles: (planDistance(from, plan.stops, toPos) / MILE) };
+  }
+  // Your first birds at an outpost need you there in person (answering a call for help aside).
+  if (purpose === 'station' && target?.type === 'outpost' && !firstStationOK(p, tRec || outpostView(target.id)) && !help) { toast(`Walk within ${RANGE.outpostAttack} m to station your first birds here.`); return; }
+  from.birds -= count;
   count = intercept(p, [from, ...plan.stops, toPos], count, target, purpose === 'attack' && tRec?.owner ? tRec.team : null);
   if (count < 1) { savePlayer(true); renderHud(); return; }
   useWaystations(plan.stops);
   const fl = { id: uid(), purpose, target, from: { lat: from.lat, lng: from.lng }, fromId: from.id, str: nestStrength(from), toPos, count, depart: now(), arrive: plan.arrive, stops: plan.stops };
-  // Going to a teammate's place that's under attack, and landing in time: that's answering a call for help.
-  if (purpose === 'station' && tRec?.owner && tRec.owner !== p.id && tRec.team === p.team) {
-    const due = threatAt(tRec, target.type);
-    if (due && plan.arrive < due) fl.help = { at: due, miles: (planDistance(from, plan.stops, toPos) / MILE) };
-  }
+  if (help) fl.help = help;
   p.flights = [...(p.flights || []), fl];
   watchCell(toPos);
   // Let the defenders see it coming: the attack is noted on the thing being attacked.
@@ -913,7 +923,7 @@ async function tick() {
   }
   // mines: everyone stationed gets their own full share
   for (const o of Object.values(S.outposts)) {
-    if (o.owner && o.birds?.[p.id] > 0) {
+    if (earnsAt(p, o)) {
       const rate = outpostRate(mineDist(p, o), o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o);
       gain(p, o.res, (rate * rich() * dt * speed()) / HOUR);
     }
@@ -1602,7 +1612,10 @@ function outpostSheet() {
   if (homeBirds(p) > 0 && !canReach(p, o)) actions += `<h3>${friendly ? 'Station birds' : 'Attack'}</h3><p class="note">${tooFarNote}</p>`;
   else if (homeBirds(p) > 0) {
     if (friendly) {
-      actions += `<h3>Station birds</h3>${fly.html}${countPicker(fly.from.birds)}<button class="go" data-act="station">Send ${S.sheet.count} to station · ${mins(flight)}</button>`;
+      const due = o.owner !== p.id ? threatAt(o, 'outpost') : null, inTime = due && now() + flight * 60e3 < due;
+      if (inTime && !mineHere) actions += `<h3>Help defend it</h3><p class="note">An attack lands in ${timeLeft(due - now())}. Answer the call from anywhere: birds that land in time help hold it, earn gold if it holds, then fly home.</p>${fly.html}${countPicker(fly.from.birds)}<button class="go" data-act="station">Send ${S.sheet.count} to help · ${mins(flight)}</button>`;
+      else if (!firstStationOK(p, o)) actions += `<h3>Station birds</h3><p class="note">You have no birds here yet. Walk within ${RANGE.outpostAttack} m to station your first ones; after that you can top them up or call them home from anywhere.</p><button class="go" disabled>Walk closer to station birds (${metres(here)} away)</button>`;
+      else actions += `<h3>Station birds</h3>${fly.html}${countPicker(fly.from.birds)}<button class="go" data-act="station">Send ${S.sheet.count} to station · ${mins(flight)}</button>`;
     } else {
       const inRange = here <= RANGE.outpostAttack;
       actions += `<h3>Attack</h3>${fly.html}${countPicker(fly.from.birds)}`;
@@ -1744,10 +1757,10 @@ function helpWantedHtml(p) {
 }
 // Your birds got there before the attack: remember, so they can be thanked (and sent home) once it's over.
 function noteHelp(f, place) {
-  if (!f.help || now() > f.help.at) return;
-  const p = me();
-  p.helping = [...(p.helping || []), { id: uid(), type: f.target.type, tid: f.target.id, name: place.name, lat: place.lat, lng: place.lng, at: f.help.at, count: f.count, fromId: f.fromId, miles: f.help.miles || 0 }];
-  log(`Your ${f.count} bird${f.count > 1 ? 's' : ''} got to ${place.name} in time to help defend it.`);
+  if (!f.help) return;
+  const p = me(), late = now() > f.help.at;
+  p.helping = [...(p.helping || []), { id: uid(), type: f.target.type, tid: f.target.id, name: place.name, lat: place.lat, lng: place.lng, at: late ? now() - 4000 : f.help.at, count: f.count, fromId: f.fromId, miles: f.help.miles || 0, late }];
+  if (!late) log(`Your ${f.count} bird${f.count > 1 ? 's' : ''} got to ${place.name} in time to help defend it.`);
 }
 // After the attack: thank helpers who held it, and send their birds home.
 async function settleHelp() {
@@ -1766,6 +1779,7 @@ async function settleHelp() {
     const r = await (isStruct ? S.store.txStruct(h.tid, take) : S.store.txOutpost(h.tid, take)).catch(() => null);
     if (r?.committed) returnHome(k, { lat: h.lat, lng: h.lng }, h.fromId);
     if (pending) { log(`The attack on ${h.name} hasn't happened yet, so your birds are flying home.`); continue; }
+    if (h.late) { log(`Your birds got to ${h.name} too late to help, so they're flying home.`); continue; }
     const gold = Math.round(h.count * (HELP.goldPerBird + HELP.goldPerBirdMile * Math.min(HELP.maxMiles, h.miles)));
     p.res.gold += gold; gainXp(HELP.xpPerBird * h.count); bump('help');
     log(`You helped hold ${h.name}! +${gold} gold. ${k} bird${k > 1 ? 's are' : ' is'} flying home.`);
@@ -1857,7 +1871,7 @@ function birdsSheet() {
   }).join('') || '<li>None</li>';
   // what your mines bring in each hour, for each resource
   const rate = Object.fromEntries(RESOURCES.map((k) => [k, 0]));
-  for (const o of Object.values(S.outposts)) if (o.owner && o.birds?.[p.id] > 0) rate[o.res] += outpostRate(mineDist(p, o), o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich();
+  for (const o of Object.values(S.outposts)) if (earnsAt(p, o)) rate[o.res] += outpostRate(mineDist(p, o), o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich();
   const income = `<div class="income">${RESOURCES.filter((k) => k !== 'gold').map((k) => `<span class="${rate[k] ? '' : 'none'}">${resIcon(k, 22)}<b>${rate[k] ? '+' + rateText(rate[k]) : '0'}</b><small>/hour</small></span>`).join('')}</div>
     <p class="note">${Object.values(rate).some(Boolean) ? 'What your mines bring in each hour, even while the game is closed.' : 'No mines yet. Take an outpost and make it a mine to start earning.'} Gold comes from winning fights.</p>`;
   const nestRows = p.nests.map((n, i) => `<div class="nest-birds"><span><b>${esc(nestName(n, i))}</b><small>${n.birds} of ${nestCap(n)} at home</small></span>
@@ -2622,7 +2636,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 92;
+const APP_VERSION = 93;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
