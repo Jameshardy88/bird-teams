@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=109';
+import { World3D, REF_ZOOM } from './models.js?v=110';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A bright, cheery pastel palette: fresh green grass, sunny paths, buttery fields and clear turquoise water.
@@ -342,7 +342,7 @@ export class GameMap {
   }
   scatter() {
     const z = this.map.getZoom();
-    if (z < 14.5) { this.world.setFoliage([]); this.world.setBuildings([]); this.world.setCritters([], []); this.houseCache = new Map(); this.houseKey = ''; return; }
+    if (z < 14.5) { this.world.setFoliage([]); this.world.setBuildings([]); this.world.setCritters([], []); this.houseCache = new Map(); this.fakeAt = new Map(); this.houseKey = ''; return; }
     const cl = this.clearings || [];
     const inClearing = (x, y, pad = 4) => cl.some((c) => metresBetween(c.lng, c.lat, x, y) < c.r + pad);
     const bounds = this.map.getBounds();
@@ -355,7 +355,7 @@ export class GameMap {
     // Once a building has been seen it stays: zooming or the map reloading its pieces never makes
     // buildings vanish and come back. Only ones well out of range (over 900 m away) are let go.
     const blds = [], cache = (this.houseCache ||= new Map()), mid = this.map.getCenter();
-    let added = 0;
+    let added = 0, dropped = 0;
     for (const f of this.map.querySourceFeatures('omt', { sourceLayer: 'building' })) {
       const rh = f.properties.render_height ?? 6;
       for (const poly of polysOf(f)) {
@@ -367,16 +367,6 @@ export class GameMap {
         cache.set(k, { ring: poly[0], x: x0, y: y0, h: Math.max(4, 0.55 * Math.min(rh, 24)), seed: Math.floor(hash2(Math.round(x0 * 1e5), Math.round(y0 * 1e5)) * 4096) });
         added++;
       }
-    }
-    let dropped = 0;
-    for (const [k, b] of cache) if (metresBetween(mid.lng, mid.lat, b.x, b.y) > 900) { cache.delete(k); dropped++; }
-    // rebuild only when something actually changed (new buildings, old ones let go, or our models moved)
-    const key = cache.size + ':' + (this.clearKey || '');
-    if (z >= HOUSE_ZOOM && (added || dropped || key !== this.houseKey)) {
-      this.houseKey = key;
-      let houses = [...cache.values()].filter((b) => !cl.some((c) => nearPoly(c, [b.ring])));
-      if (houses.length > 3000) houses = houses.map((b) => [metresBetween(mid.lng, mid.lat, b.x, b.y), b]).sort((a, b) => a[0] - b[0]).slice(0, 3000).map((x) => x[1]);
-      this.world.setBuildings(houses);
     }
     const onBuilding = (x, y) => blds.some(([x0, y0, x1, y1, poly]) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && inPoly(x, y, poly));
 
@@ -407,6 +397,68 @@ export class GameMap {
     for (const f of this.map.querySourceFeatures('omt', { sourceLayer: 'water' })) for (const poly of polysOf(f)) water.push([...box(poly[0]), poly]);
     const onWater = (x, y) => water.some(([x0, y0, x1, y1, poly]) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && inPoly(x, y, poly));
     const blocked = (lng, lat, pad) => onRoad(lng, lat) || onBuilding(lng, lat) || onWater(lng, lat) || inClearing(lng, lat, pad);
+
+    // Made-up houses: where the map marks an area as housing but nobody has drawn its buildings yet,
+    // line houses along the streets ourselves. They're kept like real ones, and give way as soon as
+    // a real building turns up nearby.
+    if (z >= HOUSE_ZOOM) {
+      const fakeAt = (this.fakeAt ||= new Map()), FC = 9;
+      const fcell = (px, py) => Math.floor(px / FC) + ',' + Math.floor(py / FC);
+      // real buildings in a 25 m grid, to check quickly whether a spot already has houses
+      const realGrid = new Map();
+      for (const b of blds) {
+        const cx = Math.floor(((b[0] + b[2]) / 2) * KX / 25), cy = Math.floor(((b[1] + b[3]) / 2) * KY / 25);
+        const k = cx + ',' + cy; if (!realGrid.has(k)) realGrid.set(k, []); realGrid.get(k).push(b);
+      }
+      const nearReal = (lng, lat, r) => {
+        const px = lng * KX, py = lat * KY, cx = Math.floor(px / 25), cy = Math.floor(py / 25);
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const b of realGrid.get((cx + i) + ',' + (cy + j)) || []) {
+          const dx = Math.max(b[0] * KX - px, 0, px - b[2] * KX), dy = Math.max(b[1] * KY - py, 0, py - b[3] * KY);
+          if (dx * dx + dy * dy < r * r) return true;
+        }
+        return false;
+      };
+      // a real building has appeared near a made-up one: the made-up one goes
+      for (const [k, b] of cache) if (b.fake && nearReal(b.cx, b.cy, 8)) { cache.delete(k); fakeAt.delete(b.cell); dropped++; }
+      const housing = [];
+      for (const f of this.map.querySourceFeatures('omt', { sourceLayer: 'landuse' })) if (f.properties.class === 'residential') for (const poly of polysOf(f)) housing.push([...box(poly[0]), poly]);
+      const inHousing = (x, y) => housing.some(([x0, y0, x1, y1, poly]) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && inPoly(x, y, poly));
+      const SPACE = 10, WID = 8, DEP = 8.5;
+      if (housing.length) for (const sg of lines) {
+        if (sg.cls !== 'minor') continue;
+        const L = Math.hypot(sg.bx - sg.ax, sg.by - sg.ay); if (L < SPACE) continue;
+        const ux = (sg.bx - sg.ax) / L, uy = (sg.by - sg.ay) / L, nx = -uy, ny = ux;
+        for (let d = SPACE / 2; d < L - SPACE / 2; d += SPACE) for (const side of [1, -1]) {
+          const off = sg.w + 5 + DEP / 2;
+          const px = sg.ax + ux * d + nx * off * side, py = sg.ay + uy * d + ny * off * side;
+          const lng = px / KX, lat = py / KY;
+          if (metresBetween(mid.lng, mid.lat, lng, lat) > 600) continue;
+          const cell = fcell(px, py); if (fakeAt.has(cell)) continue;
+          const [ci, cj] = cell.split(',').map(Number);
+          let crowded = false;
+          for (let i = -1; i <= 1 && !crowded; i++) for (let j = -1; j <= 1; j++) { const q = fakeAt.get((ci + i) + ',' + (cj + j)); if (q && Math.hypot(q[0] - px, q[1] - py) < 9) { crowded = true; break; } }
+          if (crowded || hash2(Math.round(px / 4), Math.round(py / 4)) < 0.12) continue; // the odd gap, like a real street
+          if (!inHousing(lng, lat) || nearReal(lng, lat, 14)) continue;
+          const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, c]) => [px + ux * a * WID / 2 + nx * c * DEP / 2, py + uy * a * WID / 2 + ny * c * DEP / 2]);
+          if (corners.some(([x, y]) => onRoad(x / KX, y / KY, 1) || onWater(x / KX, y / KY))) continue;
+          const ring = corners.map(([x, y]) => [x / KX, y / KY]); ring.push(ring[0]);
+          const seed = Math.floor(hash2(Math.round(px), Math.round(py)) * 4096);
+          const rec = { ring, x: ring[0][0], y: ring[0][1], cx: lng, cy: lat, h: 4 + (seed % 3) * 0.6, seed, fake: true, cell };
+          cache.set('f' + cell, rec); fakeAt.set(cell, [px, py]); added++;
+          const xs = ring.map((q) => q[0]), ys = ring.map((q) => q[1]);
+          blds.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), [ring]]);
+        }
+      }
+    }
+    for (const [k, b] of cache) if (metresBetween(mid.lng, mid.lat, b.x, b.y) > 900) { cache.delete(k); if (b.fake) this.fakeAt?.delete(b.cell); dropped++; }
+    // rebuild only when something actually changed (new buildings, old ones let go, or our models moved)
+    const key = cache.size + ':' + (this.clearKey || '');
+    if (z >= HOUSE_ZOOM && (added || dropped || key !== this.houseKey)) {
+      this.houseKey = key;
+      let houses = [...cache.values()].filter((b) => !cl.some((c) => nearPoly(c, [b.ring])));
+      if (houses.length > 3000) houses = houses.map((b) => [metresBetween(mid.lng, mid.lat, b.x, b.y), b]).sort((a, b) => a[0] - b[0]).slice(0, 3000).map((x) => x[1]);
+      this.world.setBuildings(houses);
+    }
 
     // Trees, bushes, flowers and rocks in parks, woods and gardens.
     const STEP = 14; // metres between possible plant spots
