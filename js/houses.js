@@ -1,6 +1,7 @@
 // Map buildings drawn in the game's own style: plaster or brick walls with windows, and sloping roofs.
 // Input: outlines in local metres ([x, z] points, outer ring only) with a wall height and a seed.
 import * as THREE from '../vendor/three.module.min.js';
+import { hazy } from './haze.js?v=137';
 
 // Cream and plaster walls, the odd brick one; mostly terracotta roofs with a few slate ones.
 const WALLS = ['#fff4e2', '#fde8cf', '#fbeed9', '#fff8ee', '#f4a98a', '#fbe0e6', '#e2f0f8'].map((c) => new THREE.Color(c));
@@ -67,9 +68,9 @@ let nightGlow = 0; // kept, so houses that arrive after dark have their lights o
 function wallMat(kind) {
   if (MATS[kind]) return MATS[kind];
   const x = makeTex(kind);
-  return (MATS[kind] = new THREE.MeshLambertMaterial({ vertexColors: true, map: x.t, emissiveMap: x.te, emissive: '#ffffff', emissiveIntensity: nightGlow, side: THREE.DoubleSide }));
+  return (MATS[kind] = hazy(new THREE.MeshLambertMaterial({ vertexColors: true, map: x.t, emissiveMap: x.te, emissive: '#ffffff', emissiveIntensity: nightGlow, side: THREE.DoubleSide }), { merged: true }));
 }
-const ROOF_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
+const ROOF_MAT = hazy(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), { merged: true });
 // 0 in daylight, 1 at night: windows glow warm yellow.
 export function setHouseNight(k) { nightGlow = Math.max(0, k - 0.25) * 1.1; for (const m of Object.values(MATS)) m.emissiveIntensity = nightGlow; }
 
@@ -132,8 +133,8 @@ function roofShape(r, sign) {
 }
 
 export function buildHouses(list) {
-  const W = { ground: { p: [], u: [], c: [] }, upper: { p: [], u: [], c: [] }, timber: { p: [], u: [], c: [] } };
-  const rp = [], rc = [];
+  const W = { ground: { p: [], u: [], c: [], m: [] }, upper: { p: [], u: [], c: [], m: [] }, timber: { p: [], u: [], c: [], m: [] } };
+  const rp = [], rc = [], rm = []; // rm, and m in each wall: the middle of the house each corner belongs to (for the distance haze)
   const tri = (P, C, a, b, c, col) => { P.push(...a, ...b, ...c); for (let k = 0; k < 3; k++) C.push(col.r, col.g, col.b); };
   // one band of wall, from height y0 to y1, using a texture
   const band = (r, y0, y1, kind, col) => {
@@ -191,17 +192,20 @@ export function buildHouses(list) {
         tri(rp, rc, [flat[a][0], fy, flat[a][1]], [flat[bb][0], fy, flat[bb][1]], [flat[c][0], fy, flat[c][1]], shade);
       }
     }
+    const mx = r.reduce((t, p) => t + p[0], 0) / r.length, mz = r.reduce((t, p) => t + p[1], 0) / r.length;
+    for (const [p, m] of [[rp, rm], ...Object.values(W).map((w) => [w.p, w.m])]) while (m.length / 2 < p.length / 3) m.push(mx, mz);
   }
-  const mesh = (pos, col, uv, material) => {
+  const mesh = (pos, col, uv, mid, material) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setAttribute('mid', new THREE.Float32BufferAttribute(mid, 2));
     if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.computeVertexNormals();
     const m = new THREE.Mesh(g, material); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true;
     return m;
   };
-  const out = ['ground', 'upper', 'timber'].filter((k) => W[k].p.length).map((k) => mesh(W[k].p, W[k].c, W[k].u, wallMat(k)));
-  const roofs = mesh(rp, rc, null, ROOF_MAT); roofs.userData.roof = true;
+  const out = ['ground', 'upper', 'timber'].filter((k) => W[k].p.length).map((k) => mesh(W[k].p, W[k].c, W[k].u, W[k].m, wallMat(k)));
+  const roofs = mesh(rp, rc, null, rm, ROOF_MAT); roofs.userData.roof = true;
   return [...out, roofs];
 }

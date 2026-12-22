@@ -120,6 +120,8 @@ export class Sky {
     // The ground stops a little short of the horizon, so whatever is behind the map shows in the gap: keep it sky-coloured.
     map.getContainer().style.background = css(horizon);
     try { map.setSky({ 'sky-color': css(top), 'horizon-color': css(horizon), 'fog-color': css(horizon), 'sky-horizon-blend': 0.6, 'horizon-fog-blend': wx.kind === 'fog' ? 0.95 : 0.6, 'fog-ground-blend': wx.kind === 'fog' ? 0.2 : 0.5 }); } catch { /* older map version */ }
+    // Mist in the distance, the same colour as the bottom of the sky: light on clear days, thicker in bad weather, but thin enough that landmarks still stand on visible land.
+    this.gm.world.setHaze?.(horizon, { clear: 0.62, cloudy: 0.7, fog: 0.95 }[wx.kind] || 0.75);
     // 3D models: dimmer at night, warmer at sunset, lamps glowing in the dark
     // Floodlights on nests, outposts and buildings: on in the dark, and in bad weather whatever the time.
     const flood = Math.max(night, { rain: 0.6, snow: 0.6, storm: 0.75, fog: 1 }[wx.kind] || 0);

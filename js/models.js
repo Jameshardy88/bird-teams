@@ -1,9 +1,10 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=136';
-import { EMBLEM } from './art.js?v=136';
-import { buildHouses, setHouseNight } from './houses.js?v=136';
+import { buildCharacter, animateCharacter } from './character.js?v=137';
+import { EMBLEM } from './art.js?v=137';
+import { buildHouses, setHouseNight } from './houses.js?v=137';
+import { hazy, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=137';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -791,9 +792,9 @@ const PROP = {
   bloom: new THREE.IcosahedronGeometry(0.4, 0),
   rock: new THREE.DodecahedronGeometry(1, 0),
 };
-const LAMP_MAT = new THREE.MeshLambertMaterial({ color: '#fff3c4', emissive: '#ffd36b', emissiveIntensity: 0.55 });
-const PUDDLE_MAT = new THREE.MeshLambertMaterial({ color: '#7d97ad', emissive: '#9fb4c8', emissiveIntensity: 0.2, transparent: true, opacity: 0, depthWrite: false });
-const RIPPLE_MAT = new THREE.MeshBasicMaterial({ color: '#dfeaf4', transparent: true, opacity: 0, depthWrite: false });
+const LAMP_MAT = hazy(new THREE.MeshLambertMaterial({ color: '#fff3c4', emissive: '#ffd36b', emissiveIntensity: 0.55 }));
+const PUDDLE_MAT = hazy(new THREE.MeshLambertMaterial({ color: '#7d97ad', emissive: '#9fb4c8', emissiveIntensity: 0.2, transparent: true, opacity: 0, depthWrite: false }));
+const RIPPLE_MAT = hazy(new THREE.MeshBasicMaterial({ color: '#dfeaf4', transparent: true, opacity: 0, depthWrite: false }));
 const PUDDLE = { disc: new THREE.CircleGeometry(1, 18).rotateX(-Math.PI / 2), ring: new THREE.RingGeometry(0.82, 1, 20).rotateX(-Math.PI / 2) };
 const SNOW = new THREE.Color('#f2f6fa');
 const CRIT = { ball: new THREE.SphereGeometry(1, 10, 7), box: new THREE.BoxGeometry(1, 1, 1) };
@@ -1114,6 +1115,7 @@ export class World3D {
     this.groundMat = new THREE.ShadowMaterial({ color: 0x4a3420, opacity: 0.36, depthWrite: false });
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.groundMat);
     this.ground.receiveShadow = true; this.ground.renderOrder = -2; this.ground.frustumCulled = false; this.scene.add(this.ground);
+    this.haze = new HazeSheet(this.scene); this.hazeOn = false;
     this.wind = 1; this.windT = 0; this.lastT = 0;
     this.camera = new THREE.Camera();
     this.clock = new THREE.Clock();
@@ -1155,6 +1157,7 @@ export class World3D {
         // Sizes are designed in screen pixels at zoom 17, the normal walking view.
         const px = 0.8 / (512 * 2 ** REF_ZOOM * s);
         const t = self.clock.getElapsedTime();
+        { const c = self.map.getCenter(), [hx, hz] = self.local(c.lat, c.lng); self.haze.frame(hx, hz, self.hazeOn ? 1 : 0, t - self.lastT); }
         self.windT += (t - self.lastT) * self.wind; self.lastT = t;
         WIND.value = self.windT; twinkle(t);
         for (const it of self.items) it.frame(px, t);
@@ -1179,6 +1182,9 @@ export class World3D {
     if (roof) this.roofBase = roof.array.slice();
     this.applySnow();
   }
+  // Distance haze: its colour comes from the sky, and it closes in where a dense city runs out of houses sooner.
+  setHaze(col, ground) { setHaze(col, ground); }
+  setHazeEdge(metres) { setHazeEdge(metres); }
   // Rain: puddles show, with little ripples while it's still raining. Snow: white roofs and trees.
   setWeather({ wet, snow, raining }) {
     this.wet = wet; this.raining = raining;
@@ -1208,8 +1214,8 @@ export class World3D {
     if (!pts.length) return;
     this.setProps(pts);
     const trees = pts.filter((p) => p.kind === 'tree'), bushes = pts.filter((p) => p.kind === 'bush');
-    const wood = new THREE.MeshLambertMaterial({ color: '#7a4f2b', flatShading: true });
-    const leaf = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true });
+    const wood = hazy(new THREE.MeshLambertMaterial({ color: '#7a4f2b', flatShading: true }));
+    const leaf = hazy(new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true }));
     const mk = (geom, mat, n) => { const m = new THREE.InstancedMesh(geom, mat, n); m.frustumCulled = false; m.castShadow = true; this.scene.add(m); this.foliage.push(m); return m; };
     const trunks = mk(TREE.trunk, wood, trees.length), crowns = mk(TREE.crown, leaf, trees.length + bushes.length);
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
@@ -1272,7 +1278,7 @@ export class World3D {
     this.critterMeshes = []; this.critters = null;
     if (!ducks.length && !pigeons.length) return;
     const mk = (geom, color, n) => {
-      const m = new THREE.InstancedMesh(geom, new THREE.MeshLambertMaterial({ color, flatShading: true }), Math.max(1, n));
+      const m = new THREE.InstancedMesh(geom, hazy(new THREE.MeshLambertMaterial({ color, flatShading: true })), Math.max(1, n));
       m.count = n; m.frustumCulled = false; this.scene.add(m); this.critterMeshes.push(m); return m;
     };
     const d = ducks.map((p) => { const [x, z] = this.local(p.lat, p.lng); return { x, z, r: p.r, j: p.j || 0, white: (p.c ?? p.r) > 0.7 }; });
@@ -1333,14 +1339,14 @@ export class World3D {
     const lamps = pts.filter((p) => p.kind === 'lamp'), flowers = pts.filter((p) => p.kind === 'flower'), rocks = pts.filter((p) => p.kind === 'rock');
     const mk = (geom, mat, n) => { const m = new THREE.InstancedMesh(geom, mat, Math.max(1, n)); m.count = n; m.frustumCulled = false; m.castShadow = true; this.scene.add(m); this.foliage.push(m); return m; };
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), e = new THREE.Euler();
-    const poles = mk(PROP.pole, new THREE.MeshLambertMaterial({ color: '#3b4048' }), lamps.length);
+    const poles = mk(PROP.pole, hazy(new THREE.MeshLambertMaterial({ color: '#3b4048' })), lamps.length);
     const heads = mk(PROP.head, LAMP_MAT, lamps.length);
     lamps.forEach((p, i) => {
       const [x, z] = this.local(p.lat, p.lng);
       M.compose(v.set(x, 0, z), q.identity(), sc.set(1, 1, 1)); poles.setMatrixAt(i, M);
       M.compose(v.set(x, 5.6, z), q.identity(), sc.set(1, 1, 1)); heads.setMatrixAt(i, M);
     });
-    const petals = mk(PROP.bloom, new THREE.MeshLambertMaterial({ color: '#ffffff' }), flowers.length * 5);
+    const petals = mk(PROP.bloom, hazy(new THREE.MeshLambertMaterial({ color: '#ffffff' })), flowers.length * 5);
     let n = 0;
     flowers.forEach((p) => {
       const [x, z] = this.local(p.lat, p.lng);
@@ -1351,7 +1357,7 @@ export class World3D {
       }
     });
     if (petals.instanceColor) petals.instanceColor.needsUpdate = true;
-    const stones = mk(PROP.rock, new THREE.MeshLambertMaterial({ color: '#9aa3ad', flatShading: true }), rocks.length);
+    const stones = mk(PROP.rock, hazy(new THREE.MeshLambertMaterial({ color: '#9aa3ad', flatShading: true })), rocks.length);
     rocks.forEach((p, i) => {
       const [x, z] = this.local(p.lat, p.lng), s = 0.8 + p.r * 1.4;
       M.compose(v.set(x, s * 0.35, z), q.setFromEuler(e.set(p.r * 3, p.r * 7, p.r * 5)), sc.set(s * 1.3, s * 0.8, s)); stones.setMatrixAt(i, M);

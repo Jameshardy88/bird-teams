@@ -1,5 +1,5 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=136';
+import { World3D, REF_ZOOM } from './models.js?v=137';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A bright, cheery pastel palette: fresh green grass, sunny paths, buttery fields and clear turquoise water.
@@ -458,7 +458,12 @@ export class GameMap {
     if (z >= HOUSE_ZOOM && (added || dropped || key !== this.houseKey)) {
       this.houseKey = key;
       let houses = [...cache.values()].filter((b) => !cl.some((c) => nearPoly(c, [b.ring])));
-      if (houses.length > 3000) houses = houses.map((b) => [metresBetween(mid.lng, mid.lat, b.x, b.y), b]).sort((a, b) => a[0] - b[0]).slice(0, 3000).map((x) => x[1]);
+      let edge = 600;
+      if (houses.length > 3000) {
+        const near = houses.map((b) => [metresBetween(mid.lng, mid.lat, b.x, b.y), b]).sort((a, b) => a[0] - b[0]).slice(0, 3000);
+        edge = near[near.length - 1][0]; houses = near.map((x) => x[1]);
+      }
+      this.world.setHazeEdge(edge);
       this.world.setBuildings(houses);
     }
 
@@ -580,6 +585,7 @@ export class GameMap {
   setLocked(on) {
     const m = this.map;
     this.locked = !!on;
+    this.world.hazeOn = this.locked; // no haze in the free camera or lookout views: there you're meant to see far
     document.body.classList.toggle('cam-locked', this.locked);
     if (this.locked) {
       m.dragPan.disable(); m.doubleClickZoom.disable(); m.keyboard.disable(); m.touchPitch.disable(); m.dragRotate.disable();
