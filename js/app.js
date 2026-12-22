@@ -1,26 +1,26 @@
-import { ADMIN_IDS } from '../config.js?v=133';
+import { ADMIN_IDS } from '../config.js?v=134';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=133';
-import { makeStore, cellOf } from './store.js?v=133';
-import { placesAround } from './places.js?v=133';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=133';
-import { photoFor } from './photos.js?v=133';
-import { GameMap } from './gamemap.js?v=133';
-import { Overview, OV_RADIUS } from './overview.js?v=133';
-import { NestScene, stageOf } from './nestscene.js?v=133';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=133';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=133';
+} from './rules.js?v=134';
+import { makeStore, cellOf } from './store.js?v=134';
+import { placesAround } from './places.js?v=134';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=134';
+import { photoFor } from './photos.js?v=134';
+import { GameMap } from './gamemap.js?v=134';
+import { Overview, OV_RADIUS } from './overview.js?v=134';
+import { NestScene, stageOf } from './nestscene.js?v=134';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=134';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=134';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=133';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=133';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=133';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=133';
+} from './structures.js?v=134';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=134';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=134';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=134';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -72,7 +72,7 @@ map.onSlow = () => {
 // The nest view follows the same daylight and weather as the map.
 let lastLight = null, nestScene = null;
 { const set = map.world.setLighting.bind(map.world); map.world.setLighting = (o) => { set(o); lastLight = o; nestScene?.setLighting(o); }; }
-if (new URLSearchParams(location.search).has('debug')) { window.btMap = map; window.btState = S; window.btMe = () => meMarker; window.btPhotos = () => photos; window.btBump = (k, n) => bump(k, n); window.btDaily = () => dailyFor(me()); window.btChallenges = CHALLENGES; window.btSetPos = (q) => setPos(q); window.btGainXp = (n) => gainXp(n); }
+if (new URLSearchParams(location.search).has('debug')) { window.btMap = map; window.btState = S; window.btMe = () => meMarker; window.btPhotos = () => photos; window.btBump = (k, n) => bump(k, n); window.btDaily = () => dailyFor(me()); window.btChallenges = CHALLENGES; window.btPop = (x) => pop(x); window.btQuick = (t, i) => quick(t, i); window.btFeather = (a, b) => featherIcon(a, b); window.btSetPos = (q) => setPos(q); window.btGainXp = (n) => gainXp(n); }
 // Time of day and local weather, shown on the map and as a little chip at the top.
 const sky = new Sky(map, (w) => {
   const el = $('#wx'); if (!el) return;
@@ -542,7 +542,8 @@ function checkTableBuff(p) {
     if (x.kind !== 'table' || x.owner !== p.id || (p.tableBuff || {})[x.id]) continue;
     if (distance(x, S.pos) > TABLE.boostRange) {
       p.tableBuff = { ...Object.fromEntries(Object.entries(p.tableBuff || {}).filter(([, u]) => u > Date.now() - 864e5)), [x.id]: Date.now() + TABLE.ownerHours * 3600e3 };
-      log(`🌾 You've left your bird table's area: for the next hour you find twice as many feathers and forage wherever you go.`);
+      log(`🌾 You've left your bird table's area: for the next hour you find twice as many feathers and forage wherever you go.`, true);
+      pop({ title: 'Bonus hour!', sub: 'For the next hour you find twice as many feathers and forage wherever you go.', icon: featherIcon(34) });
       savePlayer(true);
     }
   }
@@ -575,7 +576,7 @@ function collectFeather(id, auto = false) {
   p.feathersTaken[f.id] = f.until;
   p.feathers = (p.feathers || 0) + f.worth;
   gainXp(f.golden ? 10 : 2);
-  toast(`${f.golden ? 'A golden feather! ' : ''}+${f.worth} feather${f.worth > 1 ? 's' : ''} (${p.feathers} now)`);
+  quick(`${f.golden ? 'Golden feather! ' : ''}+${f.worth} feather${f.worth > 1 ? 's' : ''}`, featherIcon(18, f.golden));
   bump('feathers', f.worth);
   savePlayer(); renderFeathers(); renderHud();
   if (S.sheet?.kind === 'birds') refreshSheet();
@@ -591,7 +592,7 @@ function gatherForage(id, auto = false) {
   p.forageTaken[f.id] = f.until;
   if (gain(p, f.res, f.worth) < f.worth) toast('Your storehouses are full. Upgrade a Storehouse to hold more.');
   gainXp(f.bumper ? 8 : 3);
-  toast(`${f.name}: +${f.worth} ${f.res}`);
+  quick(`+${f.worth} ${f.res}`, resIcon(f.res, 18));
   bump('forage');
   savePlayer(); renderFeathers(); renderHud();
 }
@@ -606,25 +607,42 @@ function giveReward(r, title, sub, icon) {
   }
   if (title) rewardPop(title, sub, r, icon);
 }
-// Reward pop-ups: slide in at the top, one after another, and go by themselves (or tap to dismiss).
+// Pop-ups: slide in at the top, one after another, and go by themselves (tap to open what they're about).
+//   pop({ title, sub, r: rewards, icon, warn: red style, tap: () => open something })
+//   quick(text, icon): a small tick that's gone in about a second, for "got it" moments
 const popQueue = [];
-function rewardPop(title, sub, r, icon = '⭐') {
-  popQueue.push({ title, sub, r, icon });
+function rewardPop(title, sub, r, icon = '⭐', tap = null) { pop({ title, sub, r, icon, tap }); }
+function pop(x) {
+  popQueue.push(x);
   if (popQueue.length === 1) nextPop();
 }
 function nextPop() {
   const x = popQueue[0]; if (!x) return;
   const el = document.createElement('div');
-  el.className = 'rpop'; el.setAttribute('role', 'status');
-  el.innerHTML = `<span class="rpop-ic">${x.icon}</span><div class="rpop-body"><b>${esc(x.title)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}
-    <div class="rpop-rew">${Object.entries(x.r).map(([k, v]) => `<span>${k === 'feathers' ? featherIcon(18) : resIcon(k, 18)}<i>+${fmt(v)}</i></span>`).join('')}</div></div>`;
+  el.className = 'rpop' + (x.warn ? ' warn' : '') + (x.tap ? ' taps' : ''); el.setAttribute('role', x.warn ? 'alert' : 'status');
+  const rew = Object.entries(x.r || {}).filter(([, v]) => v > 0);
+  el.innerHTML = `<span class="rpop-ic">${x.icon || (x.warn ? '⚠️' : '⭐')}</span><div class="rpop-body"><b>${esc(x.title)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}
+    ${rew.length ? `<div class="rpop-rew">${rew.map(([k, v]) => `<span>${k === 'feathers' ? featherIcon(18) : k === 'xp' ? '<em>XP</em>' : resIcon(k, 18)}<i>+${fmt(Math.round(v))}</i></span>`).join('')}</div>` : ''}</div>${x.tap ? '<span class="rpop-go">›</span>' : ''}`;
   document.body.appendChild(el);
-  try { navigator.vibrate?.(40); } catch { /* */ }
+  try { navigator.vibrate?.(x.warn ? [200, 100, 200] : 40); } catch { /* */ }
   let gone = false;
   const done = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => { el.remove(); popQueue.shift(); nextPop(); }, 300); };
-  el.addEventListener('click', done);
-  setTimeout(done, 4200);
+  el.addEventListener('click', () => { done(); try { x.tap?.(); } catch { /* it may have gone */ } });
+  setTimeout(done, x.warn ? 6500 : 4500);
 }
+let quickEl = null, quickT = 0;
+function quick(text, icon = '✓') {
+  quickEl?.remove(); clearTimeout(quickT);
+  const el = quickEl = document.createElement('div');
+  el.className = 'qpop'; el.setAttribute('role', 'status');
+  el.innerHTML = `<span>${icon}</span>${esc(text)}`;
+  document.body.appendChild(el);
+  quickT = setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 250); }, 1100);
+}
+// what tapping a pop-up opens
+const tapOutpost = (id) => () => { closeProfile?.(); openOutpost(id); };
+const tapStruct = (id) => () => { if (S.structs[id]) openSheet('struct', { id }); };
+const tapBirds = () => openSheet('birds');
 // Outpost badges: points for what you do at each outpost, kept even if you lose it.
 function badgePoints(o, n) {
   const p = me(); if (!p || !o || n <= 0) return;
@@ -633,7 +651,7 @@ function badgePoints(o, n) {
   const before = badgeTier(b.pts).i;
   b.pts += n; b.name = o.name;
   const after = badgeTier(b.pts).i;
-  if (after > before) { gainXp([50, 150, 400][after]); log(`${BADGE_TIERS[after].name} badge for ${o.name}! Mines there pay you ${Math.round(BADGE_TIERS[after].bonus * 100)}% more.`); }
+  if (after > before) { gainXp([50, 150, 400][after]); log(`${BADGE_TIERS[after].name} badge for ${o.name}! Mines there pay you ${Math.round(BADGE_TIERS[after].bonus * 100)}% more.`, true); pop({ title: `${BADGE_TIERS[after].name} badge!`, sub: `${o.name}: its mine now pays you ${Math.round(BADGE_TIERS[after].bonus * 100)}% more.`, r: { xp: [50, 150, 400][after] }, icon: badgeSvg(after, 34), tap: tapOutpost(o.id) }); }
 }
 const badgeBoost = (p, o) => 1 + (badgeTier(p.badges?.[o.id]?.pts).tier?.bonus || 0);
 // Lifetime totals for the profile page (counted from when this was added).
@@ -687,7 +705,7 @@ function walked(prev, pos) {
     if (st.kind === 'table' && m <= TABLE.reach && !p.tables[st.id]) {
       p.tables[st.id] = now();
       const got = gain(p, 'grain', TABLE.grain);
-      toast(got ? `Bird table: +${got} grain` : 'Bird table: your storehouses are full.');
+      if (got) quick(`Bird table: +${got} grain`, resIcon('grain', 18)); else toast('Bird table: your storehouses are full.');
       savePlayer(); renderHud();
     }
   }
@@ -875,7 +893,11 @@ function readMail(m) {
     const keep = []; for (const f of p.flights || []) { if (f.fire === m.cancelFire && f.depart > now()) { const n = p.nests.find((x) => x.id === f.fromId) || p.nests[0]; n.birds += f.count; } else keep.push(f); }
     p.flights = keep; renderFlights();
   }
-  if (m.text) { p.log = [{ at: m.at || now(), text: m.text }, ...(p.log || [])].slice(0, 40); toast(m.text); }
+  if (m.text) {
+    p.log = [{ at: m.at || now(), text: m.text }, ...(p.log || [])].slice(0, 40);
+    if (m.pop) pop({ warn: m.pop === 'warn', title: m.title || m.text, sub: m.title ? m.text : '', r: m.gold > 0 ? { gold: Math.min(200, m.gold) } : null, icon: m.icon, tap: m.oid ? tapOutpost(m.oid) : m.sid ? tapStruct(m.sid) : null });
+    else toast(m.text);
+  }
   savePlayer(); renderHud();
 }
 // Enemy watchtowers whose range the flight passes through send their birds out to stop it.
@@ -898,7 +920,7 @@ function intercept(p, pts, count, target, targetTeam) {
       for (const pid of Object.keys(birds)) { const k = Math.min(left, birds[pid]); birds[pid] -= k; left -= k; if (!birds[pid]) delete birds[pid]; }
       return { ...cur, birds };
     });
-    notify(st.owner, { text: `Your watchtower stopped ${caught} of ${p.name}'s birds${hurt ? `, losing ${hurt}` : ''}.` });
+    notify(st.owner, { pop: 'good', icon: '🗼', title: 'Your watchtower caught some birds', sid: st.id, text: `Your watchtower stopped ${caught} of ${p.name}'s birds${hurt ? `, losing ${hurt}` : ''}.` });
     log(`${TEAMS[st.team].name} watchtower birds stopped ${caught} of your birds on the way.${count ? ` ${count} fly on.` : ''}`);
   }
   return count;
@@ -999,20 +1021,22 @@ async function landFlight(f) {
   else if (outcome.type === 'wave') {
     p.res.gold += outcome.gold; gainXp(20); stat('birdsLost', f.count - outcome.survivors);
     returnHome(outcome.survivors, f.toPos, f.fromId);
-    log(`You beat a wave of defenders at ${place.name}! +${outcome.gold} gold. ${outcome.reserves} reserve bird${outcome.reserves > 1 ? 's' : ''} still hold it (about ${outcome.waves} more wave${outcome.waves > 1 ? 's' : ''}). Your ${outcome.survivors} birds are flying home.`);
+    log(`You beat a wave of defenders at ${place.name}! +${outcome.gold} gold. ${outcome.reserves} reserve bird${outcome.reserves > 1 ? 's' : ''} still hold it (about ${outcome.waves} more wave${outcome.waves > 1 ? 's' : ''}). Your ${outcome.survivors} birds are flying home.`, true);
+    pop({ title: `Wave beaten at ${place.name}!`, sub: `${outcome.reserves} reserve bird${outcome.reserves > 1 ? 's' : ''} still hold it, about ${outcome.waves} more wave${outcome.waves === 1 ? '' : 's'} to go.`, r: { gold: outcome.gold }, icon: '⚔️', tap: tapOutpost(id) });
     for (const [pid, n] of outcome.goneHome) {
       const lost = (outcome.defenders[pid] || 0) - n;
-      notify(pid, { birds: Math.max(0, n), lat: place.lat, lng: place.lng, text: `${p.name} beat a wave of defenders at ${place.name}.${lost > 0 ? ` ${lost} of your birds were lost` : ''}${n > 0 ? `${lost > 0 ? ' and' : ''} ${n} flew home` : ''}. ${outcome.reserves} reserve birds still hold it.` });
+      notify(pid, { birds: Math.max(0, n), lat: place.lat, lng: place.lng, pop: 'warn', icon: '⚔️', title: `A wave was beaten at ${place.name}`, oid: id, text: `${p.name} beat a wave of defenders at ${place.name}.${lost > 0 ? ` ${lost} of your birds were lost` : ''}${n > 0 ? `${lost > 0 ? ' and' : ''} ${n} flew home` : ''}. ${outcome.reserves} reserve birds still hold it.` });
     }
   }
   else if (outcome.type === 'lost-it') { returnHome(f.count, f.toPos, f.fromId); log(`${place.name} changed hands before your birds arrived. They're flying home.`); }
   else if (outcome.type === 'won') {
     p.res.gold += outcome.gold; gainXp(50); bump('take');
-    log(`You took ${place.name}! ${outcome.keep} bird${outcome.keep === 1 ? '' : 's'} hold it. +${outcome.gold} gold. Its ${RES_NAME[place.res] || 'grain'} mine is now yours.`);
+    log(`You took ${place.name}! ${outcome.keep} bird${outcome.keep === 1 ? '' : 's'} hold it. +${outcome.gold} gold. Its ${RES_NAME[place.res] || 'grain'} mine is now yours.`, true);
+    pop({ title: `You took ${place.name}!`, sub: `Its ${(RES_NAME[place.res] || 'grain').toLowerCase()} mine is now yours. ${outcome.keep} bird${outcome.keep === 1 ? '' : 's'} hold it.`, r: { gold: outcome.gold }, icon: '🚩', tap: tapOutpost(id) });
     for (const [pid, n] of outcome.goneHome) {
       if (pid === p.id) continue;
       const lost = (outcome.defenders?.[pid] || n) - n;
-      notify(pid, { birds: Math.max(0, n), lat: place.lat, lng: place.lng, text: `${p.name} took ${place.name}. ` + (n > 0 ? `${n} of your birds there flew home.` : `Your birds there were beaten${lost > 0 ? ` (${lost} lost)` : ''}.`) });
+      notify(pid, { birds: Math.max(0, n), lat: place.lat, lng: place.lng, pop: 'warn', icon: '🚩', title: `You lost ${place.name}`, oid: id, text: `${p.name} took ${place.name}. ` + (n > 0 ? `${n} of your birds there flew home.` : `Your birds there were beaten${lost > 0 ? ` (${lost} lost)` : ''}.`) });
     }
     openOutpost(id);
   } else {
@@ -1088,17 +1112,19 @@ async function landStruct(f) {
     returnHome(out.survivors, f.toPos, f.fromId);
     if (out.rook) {
       const lost = out.hit.reduce((a, [, , l]) => a + l, 0);
-      log(`You destroyed a hidden rookery! ${lost} enemy birds were lost there and the rest fled home. +${out.gold} gold.`);
-      for (const [pid, back, l] of out.hit) notify(pid, { birds: back, lat: out.st.lat, lng: out.st.lng, text: `${p.name} found and destroyed your team's rookery. ${l} of your birds there were lost${back > 0 ? ` and ${back} flew home` : ''}.` });
+      log(`You destroyed a hidden rookery! ${lost} enemy birds were lost there and the rest fled home. +${out.gold} gold.`, true);
+      pop({ title: 'Rookery destroyed!', sub: `${lost} enemy birds were lost there and the rest fled home.`, r: { gold: out.gold }, icon: '💥' });
+      for (const [pid, back, l] of out.hit) notify(pid, { birds: back, lat: out.st.lat, lng: out.st.lng, pop: 'warn', icon: '💥', title: 'Your rookery was destroyed', text: `${p.name} found and destroyed your team's rookery. ${l} of your birds there were lost${back > 0 ? ` and ${back} flew home` : ''}.` });
       return;
     }
-    log(out.down ? `You knocked ${name} down to a ${STAGE_NAMES[out.st.stage - 1].toLowerCase()}! +${out.gold} gold.` : out.knocked ? `You knocked out ${name} for ${WAY.outHours} hours! +${out.gold} gold.` : `You knocked down ${name}! +${out.gold} gold.`);
-    if (out.st.kind === 'fire') for (const pid of Object.keys(out.st.joined || {})) notify(pid, { cancelFire: out.st.id, text: `${p.name} put out your team's signal fire, so the strike on ${out.st.plan?.tname || 'its target'} is off. Birds still waiting stay at home.` });
+    log(out.down ? `You knocked ${name} down to a ${STAGE_NAMES[out.st.stage - 1].toLowerCase()}! +${out.gold} gold.` : out.knocked ? `You knocked out ${name} for ${WAY.outHours} hours! +${out.gold} gold.` : `You knocked down ${name}! +${out.gold} gold.`, true);
+    pop({ title: out.down ? `${name} knocked down a stage!` : out.knocked ? `${name} knocked out!` : `${name} knocked down!`, sub: out.down ? `It's now a ${STAGE_NAMES[out.st.stage - 1].toLowerCase()}.` : out.knocked ? `It's out of action for ${WAY.outHours} hours.` : 'Their team will have to build it again.', r: { gold: out.gold }, icon: '💥', tap: out.down || out.knocked ? tapStruct(out.st.id) : null });
+    if (out.st.kind === 'fire') for (const pid of Object.keys(out.st.joined || {})) notify(pid, { cancelFire: out.st.id, pop: 'warn', icon: '🔥', title: 'Your signal fire was put out', text: `${p.name} put out your team's signal fire, so the strike on ${out.st.plan?.tname || 'its target'} is off. Birds still waiting stay at home.` });
     const owners = new Set([out.st.owner, ...out.goneHome.map(([pid]) => pid)]);
     for (const pid of owners) {
       if (pid === p.id) continue;
       const back = out.goneHome.find(([q]) => q === pid)?.[1] || 0;
-      notify(pid, { birds: back, lat: out.st.lat, lng: out.st.lng, text: out.knocked ? `${p.name} knocked out your team's waystation. It recovers in ${WAY.outHours} hours, or a teammate can walk there and repair it.` : `${p.name} ${out.down ? 'knocked back' : 'knocked down'} ${name}.${back > 0 ? ` ${back} of your birds flew home.` : ''}` });
+      notify(pid, { birds: back, lat: out.st.lat, lng: out.st.lng, pop: 'warn', icon: '💥', title: out.knocked ? `Your ${name} was knocked out` : out.down ? `Your ${name} was knocked down a stage` : `Your ${name} was knocked down`, sid: out.knocked || out.down ? out.st.id : null, text: out.knocked ? `${p.name} knocked out your team's waystation. It recovers in ${WAY.outHours} hours, or a teammate can walk there and repair it.` : `${p.name} ${out.down ? 'knocked back' : 'knocked down'} ${name}.${back > 0 ? ` ${back} of your birds flew home.` : ''}` });
     }
     return;
   }
@@ -1132,7 +1158,7 @@ function towerAfter(helpers, share, where, won, attacker) {
       for (const pid of Object.keys(birds)) { const k = Math.min(left, birds[pid]); birds[pid] -= k; left -= k; if (!birds[pid]) delete birds[pid]; }
       return { ...cur, birds };
     });
-    notify(h.st.owner, { text: `${h.n} birds from your watchtower helped defend ${where} against ${attacker}. ${won ? 'They held it' : 'It still fell'}${hurt ? `, losing ${hurt}` : ''}.` });
+    notify(h.st.owner, { pop: 'good', icon: '🗼', title: 'Your watchtower joined a fight', sid: h.st.id, text: `${h.n} birds from your watchtower helped defend ${where} against ${attacker}. ${won ? 'They held it' : 'It still fell'}${hurt ? `, losing ${hurt}` : ''}.` });
   }
 }
 
@@ -1164,7 +1190,7 @@ async function tick() {
   // Your lookout posts: pay the week's upkeep when it runs out, if you have a diamond.
   if (Math.floor(t / 60000) !== Math.floor((t - 1000) / 60000)) for (const st of structList()) {
     if (st.kind !== 'post' || st.owner !== p.id || postPaid(st, t)) continue;
-    if (!afford(p.res, POST.upkeep)) { if (!st.warned) { S.store.txStruct(st.id, (cur) => (cur ? { ...cur, warned: true } : undefined)); log(`You need ${costText(POST.upkeep)} for the upkeep on ${postName(st)}. It's stopped working, and it's taken down in ${POST.graceDays} days unless you pay.`); } continue; }
+    if (!afford(p.res, POST.upkeep)) { if (!st.warned) { S.store.txStruct(st.id, (cur) => (cur ? { ...cur, warned: true } : undefined)); log(`You need ${costText(POST.upkeep)} for the upkeep on ${postName(st)}. It's stopped working, and it's taken down in ${POST.graceDays} days unless you pay.`, true); pop({ warn: true, title: 'Lookout post stopped', sub: `You need ${costText(POST.upkeep)} for its weekly upkeep.`, icon: '🔭', tap: tapStruct(st.id) }); } continue; }
     spend(p.res, POST.upkeep);
     S.store.txStruct(st.id, (cur) => (cur ? { ...cur, paidUntil: Math.max(t, postPaidUntil(cur)) + POST.upkeepDays * 86400e3, warned: false } : undefined));
     log(`Paid ${costText(POST.upkeep)} for another week of ${postName(st)}.`);
@@ -1186,7 +1212,7 @@ async function tick() {
     }
   }
   // expeditions that have come back
-  for (const e of p.expeditions || []) if (!e.told && t >= e.end) { e.told = true; toast(`Your flock is back from ${destOf(e.dest)?.name || 'its expedition'}. Open the Migration Tree to see how it went.`); savePlayer(); }
+  for (const e of p.expeditions || []) if (!e.told && t >= e.end) { e.told = true; pop({ title: `Your flock is back from ${destOf(e.dest)?.name || 'its expedition'}!`, sub: 'Tap to open the Migration Tree and see how it went.', icon: '🧭', tap: () => openExp(e.nest || selNest(p).id) }); savePlayer(); }
   if (S.exp) renderExp(true);
   // badge points for time spent holding outposts
   for (const o of Object.values(S.outposts)) if (o.birds?.[p.id] > 0) badgePoints(o, (BADGE_POINTS.perHour * dt * speed()) / HOUR);
@@ -1264,20 +1290,19 @@ async function pigeonCheck(o, t) {
     });
   } finally { pigeonPending.delete(o.id); }
   if (outcome?.type === 'warn' && outcome.at > now()) S.store.postAlert(outcome.team, { kind: 'outpost', tid: o.id, name: o.name, lat: o.lat, lng: o.lng, at: outcome.at, who: 'Pigeons', count: outcome.pigeons, owner: me().id });
-  if (outcome?.type === 'lost') for (const [pid, n, had] of outcome.others) notify(pid, { birds: Math.max(0, n), lat: o.lat, lng: o.lng, text: `Pigeons took back ${o.name}. ` + (n > 0 ? `${n} of your birds there flew home.` : `Your ${had} birds there were beaten.`) });
+  if (outcome?.type === 'lost') for (const [pid, n, had] of outcome.others) notify(pid, { birds: Math.max(0, n), lat: o.lat, lng: o.lng, pop: 'warn', icon: '🐦', title: `Pigeons took back ${o.name}`, oid: o.id, text: `Pigeons took back ${o.name}. ` + (n > 0 ? `${n} of your birds there flew home.` : `Your ${had} birds there were beaten.`) });
   if (outcome?.type === 'warn') {
     const m = Math.max(1, Math.round((outcome.at - now()) / 60000));
-    log(`${outcome.pigeons} pigeons are heading for ${o.name}! They attack in about ${m} min. Send birds to help.`);
+    log(`${outcome.pigeons} pigeons are heading for ${o.name}! They attack in about ${m} min. Send birds to help.`, true);
     if (outcome.at > now()) {
-      toast(`⚠ ${outcome.pigeons} pigeons are flying at ${o.name}! Tap the warning at the top to defend it.`);
-      try { navigator.vibrate?.([200, 100, 200]); } catch { /* not supported */ }
+      // the pop-up comes from the incoming-attack watcher in renderHud
     }
     renderFlights(); renderMarkers();
   }
   if (outcome?.type === 'lost') stat('outpostsLost');
-  if (outcome?.type === 'lost') { returnHome(outcome.back, { lat: o.lat, lng: o.lng }); log(`Pigeons took back ${o.name}! ${outcome.back} of your birds are flying home.`); savePlayer(true); }
+  if (outcome?.type === 'lost') { returnHome(outcome.back, { lat: o.lat, lng: o.lng }); log(`Pigeons took back ${o.name}! ${outcome.back} of your birds are flying home.`, true); pop({ warn: true, title: `Pigeons took back ${o.name}`, sub: `${outcome.back} of your birds are flying home.`, icon: '🐦', tap: tapOutpost(o.id) }); savePlayer(true); }
   if (outcome?.type === 'held') { bump('defend'); badgePoints(o, BADGE_POINTS.defend); }
-  if (outcome?.type === 'held') log(`Your birds at ${o.name} fought off ${outcome.pigeons} pigeons. Top it up to keep it safe.`);
+  if (outcome?.type === 'held') { log(`Your birds at ${o.name} fought off ${outcome.pigeons} pigeons. Top it up to keep it safe.`, true); pop({ title: 'Pigeons fought off!', sub: `Your birds held ${o.name} against ${outcome.pigeons} pigeons.`, icon: '🛡️', tap: tapOutpost(o.id) }); }
 }
 
 // ---------- HUD ----------
@@ -1343,6 +1368,15 @@ function renderHud() {
   const dd = dailyFor(p), left = dd.picks.length - dd.done.length;
   $('#journalBadge').textContent = left > 0 ? left : '';
   const inc = incoming(), al = $('#alertChip');
+  // a pop-up the first time each attack on you is seen (pigeons or players), tap to open what's under attack
+  S.seenInc = S.seenInc || new Set();
+  for (const a of inc) {
+    const k = `${a.id}:${a.at}`; if (S.seenInc.has(k)) continue; S.seenInc.add(k);
+    const who = a.who === 'Pigeons' ? `${a.count} pigeons` : `${a.count} of ${a.who}'s birds`;
+    pop({ warn: true, title: `Attack on ${a.name}!`, sub: `${who} land in ${timeLeft(a.at - now())}. Send birds to help defend it.`, icon: '⚠️', tap: a.kind === 'struct' ? tapStruct(a.id) : tapOutpost(a.id) });
+  }
+  // new daily challenges: once a day, the first time the game is open after midnight
+  { const d = dailyFor(p); if (p.popDay !== d.day) { const first = !p.popDay; p.popDay = d.day; if (!first) pop({ title: 'New daily challenges!', sub: 'Three new challenges are ready. Tap to see them.', icon: '📖', tap: () => openSheet('journal') }); } }
   const atext = inc.length ? `⚠ ${inc.length} attack${inc.length > 1 ? 's' : ''} incoming · ${timeLeft(inc[0].at - now())}` : '';
   if (al.textContent !== atext) al.textContent = atext;
   al.hidden = !inc.length;
@@ -2087,21 +2121,21 @@ function gotAlert(a) {
   if (a.at <= now() || a.owner === p.id || S.alerts[a.id]) return;
   S.alerts[a.id] = a;
   if (a.kind === 'fire') {
-    if (a.by !== p.id) { log(`🔥 ${a.who} lit a signal fire: a team strike on ${a.name} at ${clock(a.at)}. Open Help wanted on the Birds page to join.`); try { navigator.vibrate?.([120, 60, 120]); } catch { /* */ } }
+    if (a.by !== p.id) { log(`🔥 ${a.who} lit a signal fire: a team strike on ${a.name} at ${clock(a.at)}. Open Help wanted on the Birds page to join.`, true); pop({ title: `${a.who} lit a signal fire`, sub: `Team strike on ${a.name} at ${clock(a.at)}. Tap to join.`, icon: '🔥', tap: () => openSheet('birds', { tab: 'all' }) }); }
     if (S.sheet?.kind === 'birds') refreshSheet(true);
     return;
   }
   if (a.kind === 'muster') {
-    log(`⚠ ${a.who} birds are gathering at a hidden rookery somewhere near ${a.name}, ready to attack within about a mile. A scouting tower nearby can help you find it before they set off.`);
-    try { navigator.vibrate?.([200, 100, 200]); } catch { /* */ }
+    log(`⚠ ${a.who} birds are gathering at a hidden rookery somewhere near ${a.name}, ready to attack within about a mile. A scouting tower nearby can help you find it before they set off.`, true);
+    pop({ warn: true, title: `${a.who} birds are gathering`, sub: `At a hidden rookery near ${a.name}, ready to attack within about a mile.`, icon: '🐦‍⬛', tap: tapBirds });
     if (S.sheet?.kind === 'birds') refreshSheet(true);
     return;
   }
   const opt = helpOption(p, a);
   if (opt) {
     const what = a.who === 'Pigeons' ? `${a.count} pigeons` : `${a.count} of ${a.who}'s birds`;
-    log(`🤝 Your team needs help at ${a.name}: ${what} land in ${timeLeft(a.at - now())}. Your birds can get there in time. Open Birds to send help.`);
-    try { navigator.vibrate?.([120, 80, 120]); } catch { /* not supported */ }
+    log(`🤝 Your team needs help at ${a.name}: ${what} land in ${timeLeft(a.at - now())}. Your birds can get there in time. Open Birds to send help.`, true);
+    pop({ warn: true, title: `Help needed at ${a.name}`, sub: `${what} land in ${timeLeft(a.at - now())}. Your birds can get there in time.`, icon: '🤝', tap: () => openSheet('birds', { tab: 'all' }) });
   }
   if (S.sheet?.kind === 'birds') refreshSheet(true);
 }
@@ -2141,7 +2175,7 @@ async function settleHelp() {
     if (pending && !tooLong) continue; // the fight hasn't happened yet (its attacker or owner may be offline)
     p.helping = p.helping.filter((x) => x.id !== h.id);
     const have = rec?.team === p.team ? rec.birds?.[p.id] || 0 : 0;
-    if (!have) { log(`${h.name} fell to the attack despite your help.`); continue; }
+    if (!have) { log(`${h.name} fell to the attack despite your help.`, true); pop({ warn: true, title: `${h.name} fell`, sub: 'It fell to the attack despite your help.', tap: tapOutpost(h.tid) }); continue; }
     const k = Math.min(h.count, have);
     const take = (cur) => { if (!cur || !(cur.birds?.[p.id] > 0)) return undefined; const birds = { ...cur.birds }; birds[p.id] -= Math.min(k, birds[p.id]); if (!birds[p.id]) delete birds[p.id]; return { ...cur, birds }; };
     const r = await (isStruct ? S.store.txStruct(h.tid, take) : S.store.txOutpost(h.tid, take)).catch(() => null);
@@ -2150,8 +2184,9 @@ async function settleHelp() {
     if (h.late) { log(`Your birds got to ${h.name} too late to help, so they're flying home.`); continue; }
     const gold = Math.round(h.count * (HELP.goldPerBird + HELP.goldPerBirdMile * Math.min(HELP.maxMiles, h.miles)));
     p.res.gold += gold; gainXp(HELP.xpPerBird * h.count); bump('help');
-    log(`You helped hold ${h.name}! +${gold} gold. ${k} bird${k > 1 ? 's are' : ' is'} flying home.`);
-    notify(rec.owner, { gold: HELP.ownerGoldPerBird * h.count, text: `${p.name} helped you hold ${h.name} with ${h.count} bird${h.count > 1 ? 's' : ''}. +${HELP.ownerGoldPerBird * h.count} gold team bonus.` });
+    log(`You helped hold ${h.name}! +${gold} gold. ${k} bird${k > 1 ? 's are' : ' is'} flying home.`, true);
+    pop({ title: `You helped hold ${h.name}!`, sub: `${k} bird${k > 1 ? 's are' : ' is'} flying home.`, r: { gold }, icon: '🤝', tap: tapOutpost(h.tid) });
+    notify(rec.owner, { gold: HELP.ownerGoldPerBird * h.count, pop: 'good', icon: '🤝', title: `${p.name} helped you hold ${h.name}`, oid: h.tid, text: `${p.name} helped you hold ${h.name} with ${h.count} bird${h.count > 1 ? 's' : ''}. +${HELP.ownerGoldPerBird * h.count} gold team bonus.` });
   }
   savePlayer();
 }
@@ -2364,7 +2399,7 @@ function huntTick() {
   if (d <= HUNT_FOUND) {
     S.hunt = null; c.classList.remove('hunting', 'lost');
     S.showSeeds = true; updateSeeds(S.pos, true); S.showSeeds = false;
-    toast('🌳 You found a great tree spot!'); try { navigator.vibrate?.([80, 60, 80, 60, 160]); } catch { /* */ }
+    pop({ title: 'You found a great tree spot!', sub: 'Plant a great tree here for your team.', icon: '🌳' });
     return openSheet('seed', { lat: t.lat, lng: t.lng });
   }
   c.classList.add('hunting'); c.classList.remove('lost');
@@ -2692,7 +2727,7 @@ async function onAct(e) {
     const o = outpostView(s.id);
     sendFlight(act, { type: 'outpost', id: o.id, name: o.name, res: o.res }, { lat: o.lat, lng: o.lng }, s.count, p.nests.find((n) => n.id === s.from));
     if (act === 'station') bump('topup');
-    log(`${s.count} birds on their way to ${o.name}.`); s.count = null; return refreshSheet(); // stay on the card
+    log(`${s.count} birds on their way to ${o.name}.`, true); quick(`Birds on their way to ${o.name}`, '🐦'); s.count = null; return refreshSheet(); // stay on the card
   }
 
   if (act === 'post-look' || act.startsWith('postlook-')) {
@@ -2816,7 +2851,7 @@ async function onAct(e) {
     const name = structName(st), n = s.count; // the sheet can redraw while the birds leave
     closeSheet();
     sendFlight(act === 'st-attack' ? 'attack' : 'station', { type: 'struct', id: st.id, name }, { lat: st.lat, lng: st.lng }, n, p.nests.find((x) => x.id === s.from));
-    log(`${n} birds on their way to ${name}.`); return;
+    log(`${n} birds on their way to ${name}.`, true); quick(`Birds on their way to ${name}`, '🐦'); return;
   }
   if (act === 'st-recall') {
     const st = S.structs[s.id]; let n = 0;
@@ -2866,7 +2901,7 @@ async function onAct(e) {
     });
     if (ok) {
       helpTree(p, st.id); spend(p.res, c); gainXp(grew ? 80 : 15); bump('build'); savePlayer(true); renderHud();
-      log(grew ? `The tree grew into a ${STAGE_NAMES[grew].toLowerCase()}!` : 'You tended the great tree.');
+      if (grew) { log(`The tree grew into a ${STAGE_NAMES[grew].toLowerCase()}!`, true); pop({ title: 'The tree grew!', sub: `It's now a ${STAGE_NAMES[grew].toLowerCase()}.`, r: { xp: 80 }, icon: '🌳' }); } else quick('You tended the great tree', '🌱');
     }
     return refreshSheet();
   }
@@ -2934,7 +2969,7 @@ async function onAct(e) {
     if (diff > 0) {
       const from = p.nests.find((n) => n.id === s.from) || launchNest(p, o);
       sendFlight('station', { type: 'outpost', id: o.id, name: o.name, res: o.res }, { lat: o.lat, lng: o.lng }, Math.min(diff, from.birds), from);
-      bump('topup'); log(`${Math.min(diff, from.birds)} more birds on their way to ${o.name}.`);
+      bump('topup'); log(`${Math.min(diff, from.birds)} more birds on their way to ${o.name}.`, true); quick(`Birds on their way to ${o.name}`, '🐦');
       s.want = null; return refreshSheet();
     }
     s.recall = -diff; s.want = null;
@@ -3016,7 +3051,7 @@ async function onAct(e) {
     const o = outpostView(act.slice(6)); const n = Math.min(Number(btn.dataset.n) || 1, o ? launchNest(p, o).birds : 0);
     if (!o || n < 1) return;
     sendFlight('station', { type: 'outpost', id: o.id, name: o.name, res: o.res }, { lat: o.lat, lng: o.lng }, n); bump('topup');
-    log(`${n} bird${n > 1 ? 's' : ''} on their way to ${o.name}.`); toast(`${n} bird${n > 1 ? 's' : ''} flying to ${o.name}`); return refreshSheet();
+    log(`${n} bird${n > 1 ? 's' : ''} on their way to ${o.name}.`, true); quick(`${n} bird${n > 1 ? 's' : ''} flying to ${o.name}`, '🐦'); return refreshSheet();
   }
   if (act === 'op-all') { openSheet('birds', { tab: 'outposts' }); $('#sheet .panel').scrollTop = 0; return; }
   if (act === 'op-prev' || act === 'op-next') { stepOutpost(act === 'op-next' ? 1 : -1); return; }
@@ -3028,7 +3063,7 @@ async function onAct(e) {
     const n = Math.min(Number(btn.dataset.n) || 1, opt.nest.birds);
     const target = a.kind === 'struct' ? { type: 'struct', id: a.tid, name: a.name } : { type: 'outpost', id: a.tid, name: a.name, res: (S.outposts[a.tid] || outpostView(a.tid))?.res };
     sendFlight('station', target, { lat: a.lat, lng: a.lng }, n, opt.nest);
-    log(`${n} bird${n > 1 ? 's' : ''} flying to help at ${a.name}. They land in ${timeLeft(opt.arrive - now())}, before the attack.`); return refreshSheet();
+    log(`${n} bird${n > 1 ? 's' : ''} flying to help at ${a.name}. They land in ${timeLeft(opt.arrive - now())}, before the attack.`, true); quick(`${n} bird${n > 1 ? 's' : ''} flying to help`, '🐦'); return refreshSheet();
   }
   if (act.startsWith('goto-')) { const o = outpostView(act.slice(5)); if (o) { if (!map.locked) { followMe = false; map.setView([o.lat, o.lng]); } openOutpost(o.id); } return; }
   if (act === 'install-app') {
@@ -3242,7 +3277,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 133;
+const APP_VERSION = 134;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
