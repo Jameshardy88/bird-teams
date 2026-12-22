@@ -10,7 +10,7 @@ export const HAIR_STYLES = ['short', 'buzzed', 'long', 'buns'];
 const loader = new GLTFLoader();
 const cache = new Map();
 const load = (f) => {
-  if (!cache.has(f)) cache.set(f, new Promise((ok, no) => loader.load(DIR + f + '.glb?v=134', ok, null, no)).catch((e) => { cache.delete(f); throw e; }));
+  if (!cache.has(f)) cache.set(f, new Promise((ok, no) => loader.load(DIR + f + '.glb?v=135', ok, null, no)).catch((e) => { cache.delete(f); throw e; }));
   return cache.get(f);
 };
 export const preloadCharacter = (body = 'm') => Promise.all([load('body_' + body), load('outfit_' + body), load('anims')]).catch(() => null);
@@ -40,6 +40,19 @@ function teamColours(m, team, legs) {
   };
   m.customProgramCacheKey = () => 'team';
   return u;
+}
+// The clothes are painted very dark, so they are lifted a little by day (lift below 1 brightens the dark parts most),
+// and at night the person gets a soft light of their own so they stand out from the dark ground.
+function brighten(m, lift, glow) {
+  const before = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (sh, r) => {
+    before.call(m, sh, r);
+    sh.uniforms.uSelf = glow;
+    sh.fragmentShader = 'uniform float uSelf;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(${lift.toFixed(2)}));
+      totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.9, 0.74) * uSelf * (0.65 + 0.35 * normal.y + 0.25 * normal.z);`);
+  };
+  m.customProgramCacheKey = () => 'bright' + lift.toFixed(2) + key;
 }
 const SKIN_BASE = new THREE.Color('#d9a07a');
 
@@ -77,12 +90,17 @@ export async function buildCharacter(color, look = {}) {
     if (/Hood/.test(o.name) && look.hood === 'down') o.visible = false;
   });
   if (look.pack && look.pack !== 'none') addPack(root, bones, look.pack);
+  const glow = { value: 0 }, done = new Set(); // glow: 0 by day, up to 1 at night (set by the map)
+  root.traverse((o) => {
+    if (!o.isMesh || done.has(o.material)) return;
+    done.add(o.material); brighten(o.material, o.material.name === 'MI_Ranger' ? 0.78 : 0.92, glow);
+  });
   const group = new THREE.Group(); root.scale.setScalar(SCALE); group.add(root);
   const mixer = new THREE.AnimationMixer(root);
   const act = (name) => { const c = anims.find((a) => a.name === name); return c ? mixer.clipAction(c) : null; };
   const walk = act('Walk_Loop'), idle = act('Idle_Loop'), wave = act('Celebration');
   for (const a of [walk, idle]) if (a) { a.play(); a.setEffectiveWeight(a === idle ? 1 : 0); }
-  return { group, mixer, walk, idle, wave, team };
+  return { group, mixer, walk, idle, wave, team, glow };
 }
 
 const PACK_COL = { brown: '#8a5a2b', green: '#4f7a3a', red: '#b4473a' };

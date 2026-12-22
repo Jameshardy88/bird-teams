@@ -117,6 +117,8 @@ export class Sky {
     const dayTop = wx.kind === 'clear' ? hex('#a8dcf2') : hex('#aab3b6');
     const top = mix(mix(dayTop, hex('#f29a5e'), golden * 0.6), hex('#0e1638'), night);
     const horizon = mix(mix(wx.kind === 'fog' ? hex('#eef2f4') : hex('#fff4dc'), hex('#ffc58a'), golden * 0.7), hex('#2a2f5e'), night);
+    // The ground stops a little short of the horizon, so whatever is behind the map shows in the gap: keep it sky-coloured.
+    map.getContainer().style.background = css(horizon);
     try { map.setSky({ 'sky-color': css(top), 'horizon-color': css(horizon), 'fog-color': css(horizon), 'sky-horizon-blend': 0.6, 'horizon-fog-blend': wx.kind === 'fog' ? 0.95 : 0.6, 'fog-ground-blend': wx.kind === 'fog' ? 0.2 : 0.5 }); } catch { /* older map version */ }
     // 3D models: dimmer at night, warmer at sunset, lamps glowing in the dark
     // Floodlights on nests, outposts and buildings: on in the dark, and in bad weather whatever the time.

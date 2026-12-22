@@ -1,9 +1,9 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=134';
-import { EMBLEM } from './art.js?v=134';
-import { buildHouses, setHouseNight } from './houses.js?v=134';
+import { buildCharacter, animateCharacter } from './character.js?v=135';
+import { EMBLEM } from './art.js?v=135';
+import { buildHouses, setHouseNight } from './houses.js?v=135';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1251,7 +1251,7 @@ export class World3D {
   setShadows(on) { this.shadows = !!on; this.shadowKey = null; }
   // Daylight, sunset warmth, night-time lamps and wind strength (from sky.js).
   setLighting({ light, warm, night, wind, flood = night }) {
-    FLOOD.value = flood;
+    FLOOD.value = flood; this.night = night;
     // in daylight the pool needs to be stronger and more golden to show against the bright ground
     const pool = floodPool(), day = 1 - night;
     pool.opacity = Math.min(1, flood * (0.4 + 0.5 * day)); pool.color.set('#ffffff').lerp(new THREE.Color('#ffdc96'), day);
@@ -1445,6 +1445,7 @@ export class World3D {
         if (model.patrol) { const R = model.patrol.rangeM / (px * size); for (const f of model.patrol.birds) f(t, R); }
         const dt = lastT == null ? 0 : Math.max(0, t - lastT); lastT = t;
         if (model.char) {
+          model.char.glow.value = self.night || 0;
           let d = target - heading; d = Math.atan2(Math.sin(d), Math.cos(d));
           heading += d * 0.15; model.group.rotation.y = heading;
           walkAmt += ((walking ? 1 : 0) - walkAmt) * 0.12;
