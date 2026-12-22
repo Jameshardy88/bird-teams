@@ -1,6 +1,7 @@
 // The town map: a flat, top-down map of the area around you (about 2 km each way), with switches to show
 // or hide outposts by resource and holder, the things players have built, territory and how far your birds reach.
-import { resIcon } from './art.js?v=139';
+import { resIcon } from './art.js?v=140';
+import { trailLayers, trailFeatures } from './trails.js?v=140';
 
 export const OV_RADIUS = 2000; // metres around you
 
@@ -23,7 +24,7 @@ export const OV_FILTERS = [
   { group: 'Resources', items: [['wood', 'Wood'], ['grain', 'Grain'], ['stone', 'Stone'], ['diamonds', 'Diamonds']] },
   { group: 'Held by', items: [['mine', 'You'], ['team', 'Your team'], ['enemy', 'Other teams'], ['pigeon', 'Pigeons']] },
   { group: 'Built', items: [['tree', 'Great trees'], ['tower', 'Watchtowers'], ['waystation', 'Waystations'], ['banner', 'Banners'], ['table', 'Bird tables']] },
-  { group: 'Show', items: [['territory', 'Territory'], ['range', 'Bird range']] },
+  { group: 'Show', items: [['territory', 'Territory'], ['range', 'Bird range'], ['scouted', 'Scouted']] },
 ];
 
 function circle(lat, lng, r, n = 48) {
@@ -41,7 +42,7 @@ export class Overview {
       const b = e.target.closest('button[data-f]'); if (!b) return;
       this.on[b.dataset.f] = !this.on[b.dataset.f];
       this.onFilters?.(this.on);
-      this.draw();
+      this.draw(); this.drawScouts();
     });
   }
   open(data) {
@@ -50,6 +51,12 @@ export class Overview {
     const centre = [data.me.lng, data.me.lat];
     const kx = 111320 * Math.cos((data.me.lat * Math.PI) / 180), ky = 110540, R = OV_RADIUS * 1.6;
     const bounds = [[centre[0] - R / kx, centre[1] - R / ky], [centre[0] + R / kx, centre[1] + R / ky]];
+    // stretch it to take in everywhere your scouts have been, with room round the edges
+    for (const [lng, lat] of trailFeatures(data.trails).features.flatMap((f) => (f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates))) {
+      const pad = 600;
+      bounds[0] = [Math.min(bounds[0][0], lng - pad / kx), Math.min(bounds[0][1], lat - pad / ky)];
+      bounds[1] = [Math.max(bounds[1][0], lng + pad / kx), Math.max(bounds[1][1], lat + pad / ky)];
+    }
     if (!this.map) {
       this.map = new maplibregl.Map({ container: this.el.querySelector('.ov-map'), style: STYLE, center: centre, zoom: 13.6, minZoom: 12.5, maxZoom: 17, pitchWithRotate: false, dragRotate: false, attributionControl: { compact: true } });
       this.map.touchZoomRotate.disableRotation();
@@ -59,17 +66,36 @@ export class Overview {
         this.map.addSource('areas', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         this.map.addLayer({ id: 'areas-fill', type: 'fill', source: 'areas', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['get', 'op'] } });
         this.map.addLayer({ id: 'areas-line', type: 'line', source: 'areas', paint: { 'line-color': ['get', 'color'], 'line-width': 1.5, 'line-opacity': ['*', 3, ['get', 'op']], 'line-dasharray': [2, 2] } });
-        this.loaded = true; this.draw();
+        this.map.addSource('trails', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        for (const l of trailLayers('trails')) this.map.addLayer(l);
+        this.loaded = true; this.draw(); this.drawScouts();
       });
     } else {
       this.map.resize();
       this.map.jumpTo({ center: centre, zoom: 13.6 });
     }
     this.map.setMaxBounds(bounds);
-    this.draw();
+    this.draw(); this.drawScouts();
     this.map.resize(); // the switches below the map have just been drawn, so its size has changed
   }
   close() { this.el.hidden = true; }
+  // Your scouts as they fly, and the ground they've covered. Called every second while the map is open.
+  setScouts(scouts, trails) { if (this.data && !this.el.hidden) { this.data.scouts = scouts; this.data.trails = trails; this.drawScouts(); } }
+  drawScouts() {
+    const d = this.data; if (!d || !this.map) return;
+    if (this.loaded) this.map.getSource('trails').setData(trailFeatures(this.on.scouted ? d.trails : []));
+    const had = (this.scoutMks ||= new Map()), ids = new Set(d.scouts.map((s) => s.id));
+    for (const [id, m] of had) if (!ids.has(id)) { m.remove(); had.delete(id); }
+    for (const s of d.scouts) {
+      let m = had.get(s.id);
+      if (!m) {
+        const el = document.createElement('button'); el.className = 'ov-mk ov-scout'; el.style.background = s.color; el.textContent = '🔭'; el.setAttribute('aria-label', 'Fly with this scout');
+        el.addEventListener('click', (e) => { e.stopPropagation(); this.onPick('scout', s.id); });
+        m = new maplibregl.Marker({ element: el }).setLngLat([s.lng, s.lat]).addTo(this.map); had.set(s.id, m);
+      }
+      m.setLngLat([s.lng, s.lat]);
+    }
+  }
   draw() {
     const d = this.data; if (!d || !this.map) return;
     const on = this.on;
@@ -104,6 +130,6 @@ export class Overview {
     }
     for (const n of d.nests) add(n.lat, n.lng, `<span class="ov-nest" style="background:${n.color}">${n.name}</span>`, 'ov-n', () => this.onPick('nest', n.id));
     add(d.me.lat, d.me.lng, `<span class="ov-me" style="background:${d.me.color}"></span>`, 'ov-you');
-    this.el.querySelector('.ov-count').textContent = `${shown} shown within ${(OV_RADIUS / 1609).toFixed(1)} miles`;
+    this.el.querySelector('.ov-count').textContent = `${shown} shown within ${(OV_RADIUS / 1609).toFixed(1)} miles${d.trails.length ? ' or scouted' : ''}`;
   }
 }

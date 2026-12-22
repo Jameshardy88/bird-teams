@@ -8,7 +8,7 @@
 //   inbox/{uid}/{id}     notes other players leave you ("3 of your birds flew home"). Only you can read them.
 //   cells/{cell}/o/{id}  outposts, and cells/{cell}/s/{id} things players built, in squares about 2 km across.
 //                        Each phone only listens to the squares around it, plus squares where it has birds or builds.
-import { FIREBASE_CONFIG } from '../config.js?v=139';
+import { FIREBASE_CONFIG } from '../config.js?v=140';
 
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 // Firebase drops empty lists and objects, so saves and map records are stored as JSON text inside a small wrapper.
@@ -63,6 +63,7 @@ class LocalStore {
   }
   setArea() {}
   watchCells() {}
+  cellsReady() { return true; }
   needCards() {}
   async teamCounts() {
     const c = {}; for (const p of Object.values(this.players)) c[p.team] = (c[p.team] || 0) + 1; return c;
@@ -119,7 +120,7 @@ class FirebaseStore {
   }
   async start(onPlayers, onOutposts, onStructs) {
     this.onPlayers = onPlayers; this.onOutposts = onOutposts; this.onStructs = onStructs || (() => {});
-    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=139`);
+    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=140`);
     const fb = window.firebase;
     this.app = fb.initializeApp(EMULATOR ? EMU_CONFIG : FIREBASE_CONFIG);
     this.auth = this.app.auth();
@@ -185,6 +186,8 @@ class FirebaseStore {
     this.area = want; this.syncCells();
   }
   watchCells(list) { this.extra = [...new Set(list || [])]; this.syncCells(); }
+  // Have these squares arrived yet?
+  cellsReady(list) { return (list || []).every((c) => this.cells.get(c)?.got); }
   syncCells() {
     if (!this.db || !this.uid) return;
     const want = new Set([...this.area, ...this.extra]);
@@ -194,7 +197,7 @@ class FirebaseStore {
       const x = { ref: this.db.ref('cells/' + c), o: {}, s: {} };
       this.cells.set(c, x);
       const open = (m) => Object.fromEntries(Object.entries(m || {}).map(([k, w]) => [k, unpack(w)]).filter(([, v]) => v));
-      x.ref.on('value', (s) => { const v = s.val() || {}; x.o = open(v.o); x.s = open(v.s); this.soon('cells'); });
+      x.ref.on('value', (s) => { const v = s.val() || {}; x.o = open(v.o); x.s = open(v.s); x.got = true; this.soon('cells'); });
     }
     this.soon('cells');
   }

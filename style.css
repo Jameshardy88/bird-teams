@@ -517,6 +517,7 @@ body.in-nest .compass { display: none; }
 .look-bar small { font-size: 12px; font-weight: 700; color: #6b6255; line-height: 1.25; }
 .look-bar .go { width: auto; margin: 0; padding: 10px 14px; white-space: nowrap; }
 body.in-look #compass { display: none; }
+body.in-ride .scout-tag { display: none !important; }
 body.in-look #buildBtn, body.in-look #centreBtn, body.in-look #ovBtn { display: none; }
 .look-bar[hidden] { display: none; }
 .nv-sub { margin: 10px 0 6px; font-size: 13px; opacity: .8; }
@@ -696,3 +697,6 @@ body.in-nest #menuBtn, body.in-nest .tabs.fan { display: none !important; }
 .seen-note { background: #eef6ff; border-radius: 10px; padding: 6px 10px; color: #2a5a8a; }
 .scout-row { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 6px 10px; margin: 4px 0; background: #fff8ea; border-radius: 10px; font-size: 13px; font-weight: 700; color: #4a2f1b; }
 .count.scout-tag { white-space: nowrap; padding: 2px 8px; }
+.pin.flying .scout-tag { pointer-events: auto; cursor: pointer; border: 2px solid #fff; }
+.scout-acts { display: flex; gap: 6px; flex: none; }
+.ov-scout { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 3px solid #fff; font-size: 14px; line-height: 1; box-shadow: 0 2px 5px rgba(0,0,0,.35); z-index: 6; }

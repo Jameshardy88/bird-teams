@@ -1,26 +1,27 @@
-import { ADMIN_IDS } from '../config.js?v=139';
+import { ADMIN_IDS } from '../config.js?v=140';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS,
-} from './rules.js?v=139';
-import { makeStore, cellOf } from './store.js?v=139';
-import { placesAround } from './places.js?v=139';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=139';
-import { photoFor } from './photos.js?v=139';
-import { GameMap } from './gamemap.js?v=139';
-import { Overview, OV_RADIUS } from './overview.js?v=139';
-import { NestScene, stageOf } from './nestscene.js?v=139';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=139';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=139';
+} from './rules.js?v=140';
+import { makeStore, cellOf } from './store.js?v=140';
+import { placesAround } from './places.js?v=140';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=140';
+import { photoFor } from './photos.js?v=140';
+import { GameMap } from './gamemap.js?v=140';
+import { Overview, OV_RADIUS } from './overview.js?v=140';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=140';
+import { NestScene, stageOf } from './nestscene.js?v=140';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=140';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=140';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=139';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=139';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=139';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=139';
+} from './structures.js?v=140';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=140';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=140';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=140';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -378,7 +379,7 @@ function renderFlights() {
       m = f.pigeon
         ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count pigeons">⚠ ${f.count} pigeons</span>` })
         : f.purpose === 'scout'
-          ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count scout-tag" style="background:${color}">🔭 Scout</span>` })
+          ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<button class="count scout-tag" style="background:${color}" aria-label="Fly with this scout">🔭 Scout</button>`, onClick: () => startRide(f.id) })
           : map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count" style="background:${color}">${f.count}</span>` });
       m.model = f.pigeon
         ? map.world.add('birds', { team: 'pigeon', color: PIGEON_COLOR, count: f.count, size: 1.5 }, [f.from.lat, f.from.lng])
@@ -386,10 +387,14 @@ function renderFlights() {
       m.model.fly([f.from.lat, f.from.lng], [f.toPos.lat, f.toPos.lng], f.depart, f.arrive, f.stops, { cruise: f.purpose === 'scout' });
       flightMarkers.set(f.id, m);
     }
+    m.flight = f;
     m.setLatLng(ll);
   }
   for (const [id, m] of flightMarkers) if (!ids.has(id)) { m.remove(); m.model?.remove(); flightMarkers.delete(id); }
 }
+
+// The labels move with their birds on every frame, not in one-second jumps.
+map.map.on('render', () => { const t = now(); for (const m of flightMarkers.values()) { const at = flightAt(m.flight, t); m.setLatLng([at.lat, at.lng]); } });
 
 // Where to draw you: if you're standing at a nest, step out in front of it so you aren't hidden inside.
 function shownPos(pos) {
@@ -419,7 +424,7 @@ function setPos(pos) {
   } else {
     walkTo(shownPos(prev), at);
   }
-  if (map.locked) { if (!walkAnim) map.follow([at.lat, at.lng]); } // the camera stays on your character as drawn, not the GPS point
+  if (map.locked) { if (!walkAnim && !S.look) map.follow([at.lat, at.lng]); } // the camera stays on your character as drawn, not the GPS point
   else if (followMe) map.panTo([at.lat, at.lng]);
   if (me()) { walked(prev, pos); checkTableBuff(me()); }
   if (me() && (!S.fogAt || distance(S.fogAt, pos) > 25)) { S.fogAt = pos; renderMarkers(); } // enemy details show as you get close
@@ -456,7 +461,7 @@ function walkTo(from, to) {
 }
 
 let placesRetry = null, placesTries = 0;
-async function loadPlaces(pos, quiet = false) {
+async function loadPlaces(pos, quiet = false, silent = false) { // silent: no messages at all, for looking round far-off places
   clearTimeout(placesRetry);
   S.placesCentre = { lat: pos.lat, lng: pos.lng };
   if (!quiet) toast('Finding outposts nearby…');
@@ -473,11 +478,11 @@ async function loadPlaces(pos, quiet = false) {
   if (error || stale) {
     // Try again quietly: after 1, 2, 4, then every 8 minutes.
     const wait = Math.min(8, 2 ** placesTries++) * 60e3;
-    placesRetry = setTimeout(() => loadPlaces(S.placesCentre, true), wait);
+    placesRetry = setTimeout(() => loadPlaces(S.placesCentre, true, silent), wait);
     if (!quiet) toast(stale ? 'Map data is busy, so these are the places saved last time. Trying again soon.' : 'Map data is busy right now, so only wild spots for the moment. Trying again in a minute.');
   } else {
     placesTries = 0;
-    toast(quiet ? 'Real places have loaded.' : `${places.length} outposts nearby`);
+    if (!silent) toast(quiet ? 'Real places have loaded.' : `${places.length} outposts nearby`);
   }
 }
 
@@ -886,8 +891,10 @@ function announceAttack(p, fl, tRec) {
 function watchCell(pos) {
   const p = me(); if (!p || !pos) return;
   const c = cellOf(pos.lat, pos.lng);
-  if (!p.watch?.[c]) { p.watch = { ...(p.watch || {}), [c]: now() }; S.store.watchCells(Object.keys(p.watch)); }
+  if (!p.watch?.[c]) { p.watch = { ...(p.watch || {}), [c]: now() }; syncWatch(p); }
 }
+// ...and so do the squares your scouts are flying over or have just been to.
+function syncWatch(p) { S.store.watchCells([...Object.keys(p.watch || {}), ...(p.trails || []).flatMap((tr) => tr.cells || [])]); }
 // Tell another player something that happened to their birds or builds (it waits in their inbox).
 function notify(pid, msg) { if (pid && pid !== me()?.id) S.store.mail(pid, { at: now(), ...msg }); }
 function readMail(m) {
@@ -1047,15 +1054,16 @@ function sendScout(n, at, name) {
     depart: plan.depart, arrive: plan.arrive, stops: plan.stops, scout: { lat: at.lat, lng: at.lng, name: name || scoutSpot(at), cFrom: plan.cFrom, cTo: plan.cTo, last: plan.depart } };
   const c = scoutCatch(p, fl); if (c) Object.assign(fl.scout, c);
   p.flights = [...(p.flights || []), fl];
-  watchCell(at);
+  trailOf(p, fl); watchCell(at);
   savePlayer(true); renderFlights(); renderHud();
-  quick(`Scout on its way to ${fl.scout.name}`, '🔭');
+  pop({ title: `Scout on its way to ${fl.scout.name}`, sub: 'Tap to fly with it.', icon: '🔭', tap: () => startRide(fl.id) });
   return fl;
 }
 // Call a scout home early: it turns round where it is and flies straight back the way it came.
 function recallScout(id) {
   const p = me(), f = (p.flights || []).find((x) => x.id === id && x.purpose === 'scout'); if (!f) return;
   const n = p.nests.find((x) => x.id === f.fromId) || nearestNest(p, f.toPos).nest, t = now(), here = flightAt(f, t);
+  { const tr = trailOf(p, f); if (tr) { growTrail(tr, f, t); tr.back = true; } }
   const back = (routeVia(p, structList(), n, here, t) || []).slice().reverse(), mpm = scoutMsPerM();
   let tt = t, prev = here;
   f.stops = back.map((x) => { tt += distance(prev, x) * mpm; prev = x; return { lat: x.lat, lng: x.lng, arr: tt, dep: tt }; });
@@ -1071,8 +1079,9 @@ function scoutStatus(f) {
 // Every second: what each scout of yours can see now (100 m either side on the way, 250 m while circling).
 function scoutTick(p, t) {
   for (const f of [...(p.flights || [])]) {
-    if (f.purpose !== 'scout' || !f.scout) continue;
-    const sc = f.scout, upto = Math.min(t, sc.caughtAt || Infinity, f.arrive);
+    if (f.purpose !== 'scout' || !f.scout || scoutHeld(p, f, t)) continue;
+    const sc = f.scout, upto = Math.min(t, sc.caughtAt || Infinity, f.arrive), tr = trailOf(p, f);
+    if (tr) growTrail(tr, f, upto);
     if (upto > (sc.last || f.depart)) { scoutLook(p, f, sc.last || f.depart, upto); sc.last = upto; }
     if (sc.caughtAt && t >= sc.caughtAt) {
       p.flights = p.flights.filter((x) => x !== f);
@@ -1086,7 +1095,27 @@ function scoutTick(p, t) {
   }
   if (Math.floor(t / 60e3) !== Math.floor((t - 1000) / 60e3) && p.seen) // forget what's too old
     for (const [id, x] of Object.entries(p.seen)) if (now() - x.t > SCOUTS.keepHours * HOUR) delete p.seen[id];
+  const flying = new Set((p.flights || []).map((f) => f.scout?.trail));
+  const keep = (p.trails || []).filter((tr) => flying.has(tr.id) || trailKnown(tr, t));
+  if (keep.length !== (p.trails || []).length) { p.trails = keep; syncWatch(p); }
+  if (S.look && !S.look.pick) map.setTrails(p.trails || []);
+  overview.setScouts(scoutSpots(p), p.trails || []);
+  rideTick(p, t);
 }
+// The strip of ground a scout has flown over: made when it sets off, and kept as long as what it saw stays known.
+function trailOf(p, f) {
+  if (!f.scout) return null;
+  let tr = (p.trails || []).find((x) => x.id === f.scout.trail);
+  if (!tr && !f.scout.trail) {
+    f.scout.trail = uid(); tr = newTrail(f.scout.trail, f);
+    p.trails = [...(p.trails || []), tr].slice(-12); syncWatch(p);
+  }
+  return tr;
+}
+const scoutSpots = (p) => (p.flights || []).filter((f) => f.scout).map((f) => { const at = flightAt(f, now()); return { id: f.id, lat: at.lat, lng: at.lng, color: TEAMS[p.team].color }; });
+// A scout can only report on squares of the map that have loaded, so give them a moment to arrive (at most 20 seconds).
+const openedAt = now();
+const scoutHeld = (p, f, t) => t - Math.max(openedAt, f.depart) < 20e3 && !S.store.cellsReady(trailOf(p, f)?.cells);
 function scoutLook(p, f, t0, t1) {
   const sc = f.scout, step = Math.max(50, 40 * scoutMsPerM()), n = Math.min(400, Math.ceil((t1 - t0) / step));
   const items = [
@@ -1126,7 +1155,8 @@ function scoutPanel(p, n) {
   const more = max < 3 ? ` Room for ${max + 1} at Lookout level ${max === 1 ? 5 : 10}.` : '';
   return `<h4 class="nv-sub">🔭 Scouts · ${have} of ${max}</h4>
     <p class="note">Scouts fly 3 times as fast and show you everything they fly over. They only scout, and each one takes a place in this nest.${more}</p>
-    ${out.map((f) => `<div class="scout-row"><span>${esc(scoutStatus(f))}</span><button class="mini" data-act="scout-home-${f.id}">Call home</button></div>`).join('')}
+    ${out.map((f) => `<div class="scout-row"><span>${esc(scoutStatus(f))}</span><span class="scout-acts"><button class="mini" data-act="scout-ride-${f.id}">Fly with it</button><button class="mini" data-act="scout-home-${f.id}">Call home</button></span></div>`).join('')}
+    ${(p.trails || []).filter((tr) => !out.some((f) => f.scout.trail === tr.id)).slice().reverse().map((tr) => `<div class="scout-row"><span>${esc(tr.name)} · scouted ${ago(tr.t)}</span><button class="mini" data-act="scout-trail-${tr.id}">Look</button></div>`).join('')}
     <div class="nv-acts"><button class="go alt" data-act="scout-pick" ${free > 0 ? '' : 'disabled'}>Send a scout<small>${free} ready · ${costText(SCOUTS.trip)}</small></button>
     <button class="go" data-act="scout-train" ${canTrain ? '' : 'disabled'}>Train a scout<small>${have >= max ? 'Full' : `1 bird + ${costText(SCOUTS.train)}`}</small></button></div>`;
 }
@@ -1134,7 +1164,7 @@ function scoutPanel(p, n) {
 function startScoutPick(nestId) {
   const p = me(), n = p?.nests.find((x) => x.id === nestId); if (!n) return;
   lookFrom(n, nestReach(n) * 3, '🔭 Send a scout', 'this nest');
-  S.look.pick = n.id;
+  S.look.pick = n.id; map.setTrails(p.trails || []);
   $('#lookSub').textContent = 'Tap the spot to scout, or an outpost or build. Drag to look around.';
   map.setView([n.lat, n.lng], 14);
   map.setRange(n.lat, n.lng, nestReach(n), TEAMS[p.team].color);
@@ -1143,7 +1173,7 @@ function scoutSheet() {
   const p = me(), s = S.sheet, at = { lat: s.lat, lng: s.lng }, name = s.name || scoutSpot(at);
   const opt = scoutFrom(p, at, s.nest);
   const head = `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>🔭 Scout ${esc(name)}</h2><p>${metres(S.pos ? distance(S.pos, at) : Infinity)} from you</p></div>`;
-  const about = `<p class="note">Your scout flies there 3 times as fast as other birds, circles ${SCOUTS.laps} times to see everything within ${SCOUTS.circleR} m, then flies home. On the way it sees ${SCOUTS.pathR} m either side. You see it all straight away, your team does too, and it stays known for ${SCOUTS.keepHours} hours. Enemy watchtowers it passes may catch it.</p>`;
+  const about = `<p class="note">Your scout flies there 3 times as fast as other birds, circles ${SCOUTS.laps} times to see everything within ${SPOT_R} m, then flies home. On the way it sees ${SCOUTS.pathR} m either side. You see it all straight away, your team does too, and it stays known for ${SCOUTS.keepHours} hours. Its path also opens up in your Lookout Tower view and on the town map. Enemy watchtowers it passes may catch it.</p>`;
   if (lockedAt('scouts')) return `${head}<p class="note">🔒 Scouts unlock at player level ${lockedAt('scouts')}.</p>`;
   if (!opt.n) return `${head}${about}<button class="go" disabled>${opt.why}</button>`;
   const pl = opt.plan, chips = opt.ok.length > 1 ? `<div class="fchips">${opt.ok.map((x) => `<button class="fchip ${x === opt.n ? 'on' : ''}" data-act="scout-nest-${x.id}">${esc(nestName(x, p.nests.indexOf(x)))}</button>`).join('')}</div>` : '';
@@ -1437,7 +1467,7 @@ async function tick() {
   scoutTick(p, t);
   // flights landing
   if (!S.busy) {
-    const due = (p.flights || []).filter((f) => f.arrive <= t);
+    const due = (p.flights || []).filter((f) => f.arrive <= t && !(f.scout && scoutHeld(p, f, t)));
     if (due.length) {
       S.busy = true;
       try { for (const f of due) await landFlight(f); } finally { S.busy = false; }
@@ -1703,11 +1733,12 @@ function startLookout(nestId) {
   lookFrom(n, lookoutView(n.buildings?.lookout), `Lookout · ${nestName(n, p.nests.indexOf(n))}`, 'this nest');
 }
 function lookFrom(n, r, title, what) {
-  closeNestView(); closeSheet();
+  endRide(); closeNestView(); closeSheet();
   S.look = { centre: { lat: n.lat, lng: n.lng }, r };
   document.body.classList.add('in-look');
   $('#lookTitle').textContent = title;
-  $('#lookSub').textContent = `You can see ${metres(r)} around ${what}. Drag to look around, tap things to see them.`;
+  $('#lookSub').textContent = `You can see ${metres(r)} around ${what}${(me().trails || []).length ? ', and everywhere shaded that your scouts have been' : ''}. Drag to look around, tap things to see them.`;
+  map.setTrails(me().trails || []);
   $('#lookBar').hidden = false;
   followMe = false; map.setLocked(false);
   map.setView([n.lat, n.lng], r > 1500 ? 15 : 16);
@@ -1718,19 +1749,59 @@ function lookFrom(n, r, title, what) {
   renderMarkers();
   if (!lookBound) {
     lookBound = true;
-    // Keep the view within the tower's sight.
+    // Keep the view within the tower's sight, or over ground your scouts have flown over.
     map.map.on('moveend', () => {
-      if (!S.look) return;
+      if (!S.look || S.look.ride) return;
       const c = map.map.getCenter(), at = { lat: c.lat, lng: c.lng }, d = distance(S.look.centre, at);
-      if (d <= S.look.r) return;
-      const k = S.look.r / d, back = { lat: S.look.centre.lat + (at.lat - S.look.centre.lat) * k, lng: S.look.centre.lng + (at.lng - S.look.centre.lng) * k };
+      let gap = d - S.look.r, k = S.look.r / d, back = { lat: S.look.centre.lat + (at.lat - S.look.centre.lat) * k, lng: S.look.centre.lng + (at.lng - S.look.centre.lng) * k };
+      for (const tr of me()?.trails || []) { const g = trailGap(tr, at); if (g.gap < gap) { gap = g.gap; back = g.at; } }
+      if (gap <= 1) { if (S.placesCentre && distance(S.placesCentre, at) > 1500) loadPlaces(at, true, true); return; }
       map.map.easeTo({ center: [back.lng, back.lat], duration: 300 });
     });
   }
 }
 let lookBound = false;
+// Look round where one of your scouts has been.
+function lookTrail(id) {
+  const tr = (me()?.trails || []).find((x) => x.id === id); if (!tr) return toast('That was too long ago: what your scout saw has gone out of date.');
+  lookFrom(trailEnd(tr), tr.full ? SPOT_R : SCOUTS.pathR, `Scouted · ${tr.name}`, 'here');
+}
+// Fly with a scout: the camera stays on it, looking the way it's going, and you see what it sees as it sees it.
+function startRide(id) {
+  const p = me(), f = (p?.flights || []).find((x) => x.id === id && x.scout); if (!f) return toast('That scout is no longer flying.');
+  const tr = trailOf(p, f), at = flightAt(f, now());
+  closeProfile(); closeNestView(); closeSheet();
+  S.look = { centre: { lat: at.lat, lng: at.lng }, r: 0, ride: f.scout.trail };
+  document.body.classList.add('in-look', 'in-ride');
+  $('#lookTitle').textContent = '🔭 Flying with your scout'; $('#lookBar').hidden = false;
+  followMe = false;
+  map.setView([at.lat, at.lng], 17); map.setLocked(true);
+  let last = at;
+  map.ride(() => {
+    const g = S.look?.ride && (me()?.flights || []).find((x) => x.scout?.trail === S.look.ride);
+    if (!g) return last;
+    const t = now(), a = flightAt(g, t), b = flightAt(g, t + 1000 / speed()), ky = 110540, kx = 111320 * Math.cos((a.lat * Math.PI) / 180);
+    const dx = (b.lng - a.lng) * kx, dy = (b.lat - a.lat) * ky;
+    return (last = { lat: a.lat, lng: a.lng, heading: Math.hypot(dx, dy) > 0.5 ? (Math.atan2(dx, dy) * 180) / Math.PI : last.heading });
+  });
+  if (tr) map.setTrails(p.trails);
+  rideTick(p, now());
+}
+function endRide() { if (S.look?.ride) { map.ride(null); document.body.classList.remove('in-ride'); } }
+// Every second while you're flying with a scout: load what's ahead, and come back to you when it's home or caught.
+function rideTick(p, t) {
+  if (!S.look?.ride) return;
+  const f = (p.flights || []).find((x) => x.scout?.trail === S.look.ride);
+  if (!f) return endLookout();
+  const at = flightAt(f, t); S.look.centre = { lat: at.lat, lng: at.lng };
+  $('#lookSub').textContent = `${scoutStatus(f)}. Drag to look round, tap things to see them.`;
+  map.setRange(at.lat, at.lng, t >= f.scout.cFrom && t <= f.scout.cTo ? SCOUTS.circleR : SCOUTS.pathR, '#ffd36b');
+  S.store.setArea(S.look.centre);
+  if (!S.placesCentre || distance(S.placesCentre, at) > 1500) loadPlaces(at, true, true);
+}
 function endLookout() {
   if (!S.look) return;
+  endRide(); map.setTrails([]);
   S.look = null;
   document.body.classList.remove('in-look'); $('#lookBar').hidden = true;
   map.setLocked(!dbg('freeCam')); followMe = true;
@@ -1761,7 +1832,8 @@ function openNest(id) {
 }
 function closeNestView() {
   if (!S.nv) return;
-  S.nv = null; $('#nestView').hidden = true; document.body.classList.remove('in-nest'); nestScene?.destroy(); nestScene = null; $('#nestView .nv-labels')._html = null; // the scene empties the labels, so draw them again next time map.world.paused = false; map.map.triggerRepaint();
+  S.nv = null; $('#nestView').hidden = true; document.body.classList.remove('in-nest'); nestScene?.destroy(); nestScene = null; $('#nestView .nv-labels')._html = null;
+  map.world.paused = false; map.map.triggerRepaint(); // start the map drawing again (above: the scene empties the labels, so they're drawn again next time)
 }
 const NV_NAMES = { nest: 'Nest', ...Object.fromEntries(Object.entries(BUILDINGS).map(([k, b]) => [k, b.name])) }; // keepsakes live on the profile and the Migration Tree, not in the nest
 // ---------- expeditions (Migration Tree) ----------
@@ -2514,7 +2586,7 @@ function birdsSheet() {
     const left = Math.max(0, f.arrive - now());
     const toNest = p.nests.find((n) => n.id === f.target?.id);
     const what = f.purpose === 'scout' ? `🔭 ${esc(scoutStatus(f))}` : f.purpose === 'migrate' ? `Moving to ${esc(toNest ? nestName(toNest, p.nests.indexOf(toNest)) : 'another nest')}` : f.purpose === 'return' ? `Flying home${toNest ? ' to ' + esc(nestName(toNest, p.nests.indexOf(toNest))) : ''}` : f.target?.type === 'struct' ? `${f.purpose === 'attack' ? 'Attacking' : 'Going to'} ${esc(f.target.name || 'a structure')}` : f.purpose === 'attack' ? `Attacking ${esc(outpostView(f.target.id)?.name || 'an outpost')}` : `Going to ${esc(outpostView(f.target.id)?.name || 'an outpost')}`;
-    return `<li>${f.count} · ${what} · <b>${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}</b></li>`;
+    return `<li>${f.count} · ${what} · <b>${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}</b>${f.scout ? ` <button class="mini" data-act="scout-ride-${f.id}">Fly with it</button>` : ''}</li>`;
   }).join('') || '<li>None</li>';
   // what your mines bring in each hour, for each resource
   const rate = Object.fromEntries(RESOURCES.map((k) => [k, 0]));
@@ -3247,6 +3319,8 @@ async function onAct(e) {
     return refreshSheet();
   }
   if (act.startsWith('scout-nest-')) { S.sheet.nest = act.slice(11); return refreshSheet(); }
+  if (act.startsWith('scout-ride-')) return startRide(act.slice(11));
+  if (act.startsWith('scout-trail-')) return lookTrail(act.slice(12));
   if (act.startsWith('scout-home-')) { recallScout(act.slice(11)); return S.nv ? renderNestView() : refreshSheet(); }
   if (act === 'scout-pick') { const id = S.nv?.nest; startScoutPick(id); setTab('map'); return; }
   if (act === 'scout-train') {
@@ -3398,11 +3472,13 @@ const overview = new Overview($('#overview'), {
     if (kind === 'outpost') openOutpost(id);
     else if (kind === 'struct') openSheet('struct', { id });
     else if (kind === 'nest') openNest(id);
+    else if (kind === 'scout') startRide(id);
   },
 });
 function townData() {
   const p = me(), here = S.pos || p.nests[0];
-  const near = (x) => distance(x, here) <= OV_RADIUS * 1.5;
+  const trails = p.trails || [];
+  const near = (x) => distance(x, here) <= OV_RADIUS * 1.5 || trails.some((tr) => trailGap(tr, x).gap <= 0);
   const outposts = [];
   for (const id of allOutpostIds()) {
     const o = outpostView(id);
@@ -3418,6 +3494,7 @@ function townData() {
     outposts, structs,
     territory: territory().map((c) => ({ lat: c.lat, lng: c.lng, r: c.r, color: TEAMS[c.team]?.color || '#333', k: Math.min(1, c.w / 1.5) })),
     range: reachSources(p, structList(), now()),
+    trails, scouts: scoutSpots(p),
   };
 }
 // Compass: turns with the camera so the red needle always points north. Tap it to face north.
@@ -3525,7 +3602,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 139;
+const APP_VERSION = 140;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -3631,7 +3708,7 @@ async function main() {
         const keep = new Set(myCells());
         p.watch = Object.fromEntries(Object.entries(p.watch || {}).filter(([c, t]) => keep.has(c) || now() - t < 3 * 86400000));
         for (const c of keep) p.watch[c] ||= now();
-        S.store.watchCells(Object.keys(p.watch));
+        syncWatch(p);
       }
     } else S.store.setMe(S.meId);
   } catch (e) {
