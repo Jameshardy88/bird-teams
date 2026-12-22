@@ -1,9 +1,9 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=102';
-import { EMBLEM } from './art.js?v=102';
-import { buildHouses, setHouseNight } from './houses.js?v=102';
+import { buildCharacter, animateCharacter } from './character.js?v=103';
+import { EMBLEM } from './art.js?v=103';
+import { buildHouses, setHouseNight } from './houses.js?v=103';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -941,7 +941,17 @@ export class World3D {
         const o = self.origin, s = o.meterInMercatorCoordinateUnits();
         const l = new THREE.Matrix4().makeTranslation(o.x, o.y, o.z).scale(new THREE.Vector3(s, -s, s))
           .multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
-        self.camera.projectionMatrix = new THREE.Matrix4().fromArray(matrix).multiply(l);
+        // Sharper depth for the models: when the camera tilts towards the horizon, the map's own depth range stretches
+        // out to the far distance, which leaves too little precision up close, so parts of a model (like the nest's
+        // turrets) showed through each other. Re-fit the depth range to where the models actually are.
+        const M = new THREE.Matrix4().fromArray(matrix), e = M.elements;
+        const cen = maplibregl.MercatorCoordinate.fromLngLat(self.map.getCenter(), 0);
+        const wc = e[3] * cen.x + e[7] * cen.y + e[15]; // how far the middle of the screen is from the camera
+        if (wc > 0) {
+          const n = wc * 0.15, f = wc * 40, A = (f + n) / (f - n), B = (2 * f * n) / (n - f);
+          for (let c = 0; c < 4; c++) e[c * 4 + 2] = A * e[c * 4 + 3] + (c === 3 ? B : 0);
+        }
+        self.camera.projectionMatrix = M.multiply(l);
         self.camera.projectionMatrixInverse.copy(self.camera.projectionMatrix).invert();
         // Models have a fixed size on the ground, so they shrink when you zoom out and grow when you zoom in.
         // Sizes are designed in screen pixels at zoom 17, the normal walking view.
