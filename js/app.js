@@ -3,23 +3,23 @@ import {
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=93';
-import { makeStore, cellOf } from './store.js?v=93';
-import { placesAround } from './places.js?v=93';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=93';
-import { photoFor } from './photos.js?v=93';
-import { GameMap } from './gamemap.js?v=93';
-import { Overview, OV_RADIUS } from './overview.js?v=93';
-import { NestScene, stageOf } from './nestscene.js?v=93';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=93';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=93';
+} from './rules.js?v=94';
+import { makeStore, cellOf } from './store.js?v=94';
+import { placesAround } from './places.js?v=94';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=94';
+import { photoFor } from './photos.js?v=94';
+import { GameMap } from './gamemap.js?v=94';
+import { Overview, OV_RADIUS } from './overview.js?v=94';
+import { NestScene, stageOf } from './nestscene.js?v=94';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=94';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=94';
 import {
   STRUCTS, BUILDABLE, POST, AREA, areaClash, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=93';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=93';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=93';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=93';
+} from './structures.js?v=94';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=94';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=94';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=94';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -193,7 +193,11 @@ function treesHelping(p) {
 }
 const canHelpTree = (p, id) => treesHelping(p).includes(id) || treesHelping(p).length < TREE.helpMax;
 function helpTree(p, id) { if (!(p.trees || []).includes(id)) p.trees = [...(p.trees || []), id]; }
+// A lookout post's name: the one its owner gave it, else the nearest named place.
+const postName = (st) => st.name || (S.places ? spotName(st).replace(/^Park$/, 'Lookout post') : 'Lookout post');
+const myPosts = (p) => structList().filter((x) => x.kind === 'post' && x.owner === p.id);
 function structName(st) {
+  if (st.kind === 'post' && st.owner === me()?.id) return postName(st);
   const who = st.ownerName ? `${st.ownerName}'s` : 'A';
   return st.kind === 'tree' ? `${TEAMS[st.team]?.name || ''} team ${STAGE_NAMES[st.stage || 1].toLowerCase()}` : `${who} ${STRUCTS[st.kind].name.toLowerCase()}`;
 }
@@ -1555,7 +1559,8 @@ function renderNestView() {
     const up = top ? '<button class="go" disabled>Top level reached</button>' : capped ? `<button class="go" disabled>Needs nest level ${lvl + 1}</button>` : `<button class="go" data-act="up-${sel}" ${afford(p.res, c) ? '' : 'disabled'}>Upgrade<small>${costText(c)}</small></button>`;
     card = `${head(b.name, `Level ${lvl} of ${MAX_LEVEL}`)}
       <p class="note">${b.does}${extra}</p>
-      <div class="nv-acts">${sel === 'signal' ? expButton(p, n) : ''}${sel === 'lookout' ? `<button class="go alt" data-act="nv-look">Look out<small>${metres(lookoutView(lvl))} around</small></button>` : ''}${up}</div>`;
+      <div class="nv-acts">${sel === 'signal' ? expButton(p, n) : ''}${sel === 'lookout' ? `<button class="go alt" data-act="nv-look">Look out<small>${metres(lookoutView(lvl))} around</small></button>` : ''}${up}</div>
+      ${sel === 'lookout' && myPosts(p).length ? `<h4 class="nv-sub">Your lookout posts</h4><div class="nv-posts">${myPosts(p).map((x) => `<button class="ghost" data-act="postlook-${esc(x.id)}">${esc(postName(x))}<small>${metres(POST.view(x.level))} around</small></button>`).join('')}</div>` : ''}`;
   }
   if (!sel) card = `<p class="nv-hint">${S.nvHinted ? 'Tap a building to see it' : 'Tap a building to see it. Drag to look around, pinch to zoom'}</p>`;
   const cd = $('#nvCard'); cd.classList.toggle('empty', !sel); if (cd._html !== card) { cd.innerHTML = card; cd._html = card; }
@@ -2062,7 +2067,9 @@ function structSheet() {
   }
   if (st.kind === 'waystation' && friendly) body += wayRemoval(p, st, here, t);
   else if (st.owner === p.id && Object.keys(st.birds || {}).every((pid) => pid === p.id)) body += `<button class="ghost" data-act="st-remove">Take it down</button>`;
-  return `<div class="head" style="--c:${color}"><h2>${esc(d.name)}</h2><p>${who}</p></div><div class="stats">${stats}</div>${body}`;
+  const title = st.kind === 'post' && st.owner === p.id ? postName(st) : d.name;
+  if (st.kind === 'post' && st.owner === p.id) body = `<label class="post-row">Name <input class="post-name" maxlength="24" value="${esc(st.name || '')}" placeholder="${esc(postName({ ...st, name: '' }))}" aria-label="Name this lookout post"></label>` + body;
+  return `<div class="head" style="--c:${color}"><h2>${esc(title)}</h2><p>${st.kind === 'post' && st.owner === p.id ? 'Your lookout post' : who}</p></div><div class="stats">${stats}</div>${body}`;
 }
 // Extra nests: each one costs 1.6 times the last, and twice as much again for every nest of yours nearby.
 const NEST_CROWD_MI = 3;
@@ -2183,6 +2190,11 @@ function settingsSheet() {
 $('#sheetBody').addEventListener('change', (e) => {
   if (e.target.id === 'flyFrom') { S.sheet.from = e.target.value; S.sheet.count = null; return refreshSheet(); }
   if (e.target.id === 'moveTo') { S.sheet.to = e.target.value; S.sheet.count = null; return refreshSheet(); }
+  if (e.target.classList.contains('post-name')) {
+    const id = S.sheet?.id, name = e.target.value.replace(/\s+/g, ' ').trim().slice(0, 24);
+    S.store.txStruct(id, (cur) => (cur && cur.owner === me().id ? { ...cur, name: name || null } : undefined)).then((r) => { if (r.committed) { toast(name ? `Lookout post renamed to ${name}.` : 'Name reset.'); refreshSheet(); renderMarkers(); } });
+    return;
+  }
   if (e.target.classList.contains('nest-name')) {
     const p = me(), n = p.nests.find((x) => x.id === e.target.dataset.nest); if (!n) return;
     const name = e.target.value.replace(/\s+/g, ' ').trim().slice(0, 24);
@@ -2229,7 +2241,10 @@ async function onAct(e) {
     log(`${s.count} birds on their way to ${o.name}.`); closeSheet(); return;
   }
 
-  if (act === 'post-look') { const st = S.structs[s.id]; if (st?.owner === p.id) lookFrom(st, POST.view(st.level), 'Lookout post', 'your post'); return; }
+  if (act === 'post-look' || act.startsWith('postlook-')) {
+    const st = S.structs[act === 'post-look' ? s.id : act.slice(9)]; if (st?.owner !== p.id) return;
+    lookFrom(st, POST.view(st.level), postName(st), 'your post'); setTab('map'); return;
+  }
   if (act === 'post-up') {
     const st = S.structs[s.id]; if (!st || st.owner !== p.id || !S.pos || distance(S.pos, st) > BUILD_NEAR) return;
     const L = st.level || 1, c = POST.upgradeCost(L); if (L >= POST.maxLevel || !afford(p.res, c)) return;
@@ -2636,7 +2651,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 93;
+const APP_VERSION = 94;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

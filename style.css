@@ -519,3 +519,9 @@ body.in-nest .compass { display: none; }
 body.in-look #compass { display: none; }
 body.in-look #buildBtn, body.in-look #centreBtn, body.in-look #ovBtn { display: none; }
 .look-bar[hidden] { display: none; }
+.nv-sub { margin: 10px 0 6px; font-size: 13px; opacity: .8; }
+.nv-posts { display: flex; flex-wrap: wrap; gap: 6px; }
+.nv-posts button { flex: 1 1 45%; display: flex; flex-direction: column; align-items: center; padding: 8px; }
+.nv-posts small { font-size: 11px; opacity: .75; }
+.post-row { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-weight: 700; }
+.post-row input { flex: 1; padding: 8px 10px; border-radius: 10px; border: 2px solid #e2d6bd; font: inherit; }
