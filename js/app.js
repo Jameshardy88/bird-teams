@@ -1,26 +1,26 @@
-import { ADMIN_IDS } from '../config.js?v=116';
+import { ADMIN_IDS } from '../config.js?v=117';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=116';
-import { makeStore, cellOf } from './store.js?v=116';
-import { placesAround } from './places.js?v=116';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=116';
-import { photoFor } from './photos.js?v=116';
-import { GameMap } from './gamemap.js?v=116';
-import { Overview, OV_RADIUS } from './overview.js?v=116';
-import { NestScene, stageOf } from './nestscene.js?v=116';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=116';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=116';
+} from './rules.js?v=117';
+import { makeStore, cellOf } from './store.js?v=117';
+import { placesAround } from './places.js?v=117';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=117';
+import { photoFor } from './photos.js?v=117';
+import { GameMap } from './gamemap.js?v=117';
+import { Overview, OV_RADIUS } from './overview.js?v=117';
+import { NestScene, stageOf } from './nestscene.js?v=117';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=117';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=117';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=116';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=116';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=116';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=116';
+} from './structures.js?v=117';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=117';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=117';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=117';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -417,7 +417,7 @@ function setPos(pos) {
   }
   if (map.locked) { if (!walkAnim) map.follow([at.lat, at.lng]); } // the camera stays on your character as drawn, not the GPS point
   else if (followMe) map.panTo([at.lat, at.lng]);
-  if (me()) walked(prev, pos);
+  if (me()) { walked(prev, pos); checkTableBuff(me()); }
   if (!S.look) {
     map.setRange(pos.lat, pos.lng, RANGE.outpostAttack, color);
     if (!S.placesCentre || distance(S.placesCentre, pos) > 1000) loadPlaces(pos);
@@ -502,13 +502,32 @@ const FEATHER_SVG = (gold) => `<svg width="34" height="40" viewBox="0 0 34 40" a
 function featherList() {
   const p = me(); if (!p || !S.pos) return [];
   const t = now(), taken = p.feathersTaken || {};
-  const table = structList().some((x) => (x.kind === 'table' && distance(x, S.pos) <= TABLE.featherRange) || (x.kind === 'tree' && x.team === p.team && distance(x, S.pos) <= TREE.radius(x.stage || 1)));
-  return feathersNear(S.pos, t, { low: birdsTotal(p) < FEATHER.comebackBelow || table }).filter((f) => !taken[f.id]);
+  const tree = structList().some((x) => x.kind === 'tree' && x.team === p.team && distance(x, S.pos) <= TREE.radius(x.stage || 1));
+  return feathersNear(S.pos, t, { low: birdsTotal(p) < FEATHER.comebackBelow || tree, mult: spawnBoost(p).mult }).filter((f) => !taken[f.id]);
 }
 function forageList() {
   const p = me(); if (!p || !S.pos) return [];
   const taken = p.forageTaken || {};
-  return forageNear(S.pos, now(), { rich: bestTree(p.team, S.pos) > 0 }).filter((f) => !taken[f.id]);
+  return forageNear(S.pos, now(), { rich: bestTree(p.team, S.pos) > 0, mult: spawnBoost(p).mult }).filter((f) => !taken[f.id]);
+}
+// Bird tables: everyone within 500 m finds 3 times the feathers and forage. Whoever built one also gets
+// twice as many everywhere else for an hour, starting when they first walk out of its area.
+function spawnBoost(p) {
+  const t = Date.now(), tables = structList().filter((x) => x.kind === 'table');
+  if (S.pos && tables.some((x) => distance(x, S.pos) <= TABLE.boostRange)) return { mult: TABLE.boost, why: 'table' };
+  const until = Math.max(0, ...Object.values(p.tableBuff || {}));
+  return until > t ? { mult: TABLE.ownerBoost, why: 'owner', until } : { mult: 1 };
+}
+function checkTableBuff(p) {
+  if (!S.pos) return;
+  for (const x of structList()) {
+    if (x.kind !== 'table' || x.owner !== p.id || (p.tableBuff || {})[x.id]) continue;
+    if (distance(x, S.pos) > TABLE.boostRange) {
+      p.tableBuff = { ...Object.fromEntries(Object.entries(p.tableBuff || {}).filter(([, u]) => u > Date.now() - 864e5)), [x.id]: Date.now() + TABLE.ownerHours * 3600e3 };
+      log(`🌾 You've left your bird table's area: for the next hour you find twice as many feathers and forage wherever you go.`);
+      savePlayer(true);
+    }
+  }
 }
 function renderFeathers() {
   const seen = new Set();
@@ -1288,6 +1307,9 @@ function renderHud() {
   if (al.textContent !== atext) al.textContent = atext;
   al.hidden = !inc.length;
   $('#birdsBadge').classList.toggle('alarm', inc.length > 0);
+  const bo = spawnBoost(p), bc = $('#boostChip'), btxt = bo.mult > 1 ? (bo.why === 'table' ? `🪶 ×${bo.mult} near a bird table` : `🪶 ×${bo.mult} for ${timeLeft(bo.until - Date.now())}`) : '';
+  if (bc.textContent !== btxt) bc.textContent = btxt;
+  bc.hidden = !btxt;
   const flags = [dbg('fast') && 'fast time', dbg('rich') && 'rich', dbg('unlimited') && 'unlimited'].filter(Boolean);
   $('#mode').textContent = 'Test: ' + flags.join(' · '); $('#mode').hidden = !flags.length; // only shown while a test switch is on
   // the menu button carries the most urgent badge: attacks first, then today's challenges
@@ -2321,7 +2343,8 @@ function structSheet() {
   if (st.kind === 'table') {
     const at = p.tables?.[st.id], wait = typeof at === 'number' ? at + (TABLE.refillMins * 60e3) / speed() - now() : 0;
     stats = `<div><b>${timeLeft(tableLeft(st, t))}</b><small>left</small></div>` + stats;
-    body += `<p class="note">${wait > 0 ? `It refills in ${timeLeft(wait)}.` : `Walk within ${TABLE.reach} m to collect ${TABLE.grain} grain.`} It refills every ${TABLE.refillMins} minutes, and is gone ${TABLE.lifeHours} hours after it was built.</p>`;
+    body += `<p class="note">${wait > 0 ? `It refills in ${timeLeft(wait)}.` : `Walk within ${TABLE.reach} m to collect ${TABLE.grain} grain.`} It refills every ${TABLE.refillMins} minutes, and is gone ${TABLE.lifeHours} hours after it was built.</p>
+      <p class="note">🪶 Everyone within ${TABLE.boostRange} m finds <b>${TABLE.boost} times</b> as many feathers and forage spots.${st.owner === p.id ? (p.tableBuff?.[st.id] ? (p.tableBuff[st.id] > Date.now() ? ` Your bonus hour away from it is running: ${timeLeft(p.tableBuff[st.id] - Date.now())} left.` : ' You\'ve had your bonus hour from this one.') : ` When you walk out of its area, you'll find ${TABLE.ownerBoost} times as many wherever you go, for an hour.`) : ''}</p>`;
   }
   if (st.kind === 'waystation') {
     const out = wayOut(st, t), used = wayLastUsed(st);
@@ -3116,7 +3139,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 116;
+const APP_VERSION = 117;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

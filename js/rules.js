@@ -9,7 +9,7 @@ export const TEAMS = {
 export const PIGEON_COLOR = '#64748b';
 
 export const MILE = 1609.34;
-export const START = { wood: 300, grain: 250, stone: 120, gold: 0, diamonds: 0, birds: 10 };
+export const START = { wood: 300, grain: 250, stone: 120, gold: 0, diamonds: 0, birds: 30 };
 
 export const RESOURCES = ['wood', 'grain', 'stone', 'gold', 'diamonds'];
 export const RES_NAME = { wood: 'Wood', grain: 'Grain', stone: 'Stone', gold: 'Gold', diamonds: 'Diamonds' };
@@ -85,9 +85,9 @@ export function normaliseNests(p) {
   delete p.birdsHome; delete p.buildings; delete p.nestLevel;
   return p;
 }
-// How many birds a nest can house. The main nest starts with room for 25, extra nests 15.
+// How many birds a nest can house. The main nest starts with room for 50, extra nests 15.
 export function nestCap(n) {
-  return (n.main ? 25 : 15) + 3 * ((n.buildings?.roost || 1) - 1) + 5 * ((n.level || 1) - 1);
+  return (n.main ? 50 : 15) + 3 * ((n.buildings?.roost || 1) - 1) + 5 * ((n.level || 1) - 1);
 }
 // Your total bird cap: all your nests added up.
 export function birdCap(p) { return (p.nests || []).reduce((a, n) => a + nestCap(n), 0); }

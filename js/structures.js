@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=116';
+import { distance, MILE } from './rules.js?v=117';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
@@ -15,7 +15,7 @@ export const STRUCTS = {
   },
   table: {
     name: 'Bird table', cost: { wood: 60, grain: 40 }, max: Infinity,
-    does: 'Anyone who walks past gets some grain, every 10 minutes, whatever their team. More feathers turn up nearby. Lasts 3 hours, then it\'s gone. Only one bird table (from any team) within 250 m.',
+    does: 'Anyone who walks past gets some grain, every 10 minutes, whatever their team. Everyone within 500 m finds 3 times as many feathers and forage spots. When you walk out of its area, you find twice as many wherever you go for an hour. Lasts 3 hours, then it\'s gone. Only one bird table (from any team) within 250 m.',
   },
   tower: {
     name: 'Watchtower', cost: { wood: 150, stone: 100 }, birds: 3, max: Infinity,
@@ -97,7 +97,7 @@ export function bannerLife(b, t) { return Math.max(0, 1 - (t - (b.refreshed || b
 export function bannerRadius(b, t) { const k = bannerLife(b, t); return k <= 0 ? 0 : BANNER.radius * (0.35 + 0.65 * k); }
 
 // Bird tables
-export const TABLE = { grain: 25, reach: 40, featherRange: 150, refillMins: 10, lifeHours: 3 }; // grain again every 10 minutes; gone after 3 hours
+export const TABLE = { grain: 25, reach: 40, boostRange: 500, boost: 3, ownerBoost: 2, ownerHours: 1, refillMins: 10, lifeHours: 3 }; // grain again every 10 minutes; gone after 3 hours
 export function tableLeft(s, t) { return (s.built || 0) + TABLE.lifeHours * 3600e3 - t; }
 
 // Watchtowers

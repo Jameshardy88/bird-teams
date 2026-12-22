@@ -1,5 +1,5 @@
 // Feathers and forage spots you find while walking, daily challenges, daily streaks and outpost badges.
-import { hash, seeded } from './rules.js?v=116';
+import { hash, seeded } from './rules.js?v=117';
 
 // ---------- feathers ----------
 // Feathers appear in "spawns" around you, like wild creatures in other walking games.
@@ -24,29 +24,34 @@ const mLng = (lat) => 111320 * Math.cos((lat * Math.PI) / 180);
 
 // Spawns on a grid of squares: each square, in each time window, may hold one thing at a spot
 // worked out from the square and the time. make(rnd) decides what's there (or null for nothing).
-function spawnsNear(pos, t, { cell, windowMins, seed }, make) {
+// mult: how many times the normal amount turn up (a bird table nearby gives 3). Each extra "layer" of the
+// square gets its own roll, so 3 times as many things appear on average, not just more often in the same place.
+function spawnsNear(pos, t, { cell, windowMins, seed, mult = 1 }, make) {
   const win = windowMins * 60e3, w = Math.floor(t / win);
   const lat0 = Math.floor(pos.lat) + 0.5, kx = mLng(lat0); // fixed per 1-degree band, so squares don't move
   const cx0 = Math.floor((pos.lng * kx) / cell), cy0 = Math.floor((pos.lat * M_LAT) / cell);
   const reach = Math.ceil(FEATHER.showWithin / cell), out = [];
   for (let dx = -reach; dx <= reach; dx++) for (let dy = -reach; dy <= reach; dy++) {
-    const cx = cx0 + dx, cy = cy0 + dy, rnd = seeded(hash(`${seed}:${cx}:${cy}:${w}`));
-    const fx = rnd(), fy = rnd(), what = make(rnd);
-    if (!what) continue;
-    const lat = ((cy + 0.1 + fy * 0.8) * cell) / M_LAT, lng = ((cx + 0.1 + fx * 0.8) * cell) / kx;
-    const d = Math.hypot((lat - pos.lat) * M_LAT, (lng - pos.lng) * kx);
-    if (d > FEATHER.showWithin) continue;
-    out.push({ id: `${seed}:${cx}:${cy}:${w}`, lat, lng, until: (w + 1) * win, metres: d, ...what });
+    const cx = cx0 + dx, cy = cy0 + dy;
+    for (let k = 0; k < mult; k++) {
+      const key = `${seed}:${cx}:${cy}:${w}${k ? ':' + k : ''}`, rnd = seeded(hash(key));
+      const fx = rnd(), fy = rnd(), what = make(rnd, Math.min(1, mult - k));
+      if (!what) continue;
+      const lat = ((cy + 0.1 + fy * 0.8) * cell) / M_LAT, lng = ((cx + 0.1 + fx * 0.8) * cell) / kx;
+      const d = Math.hypot((lat - pos.lat) * M_LAT, (lng - pos.lng) * kx);
+      if (d > FEATHER.showWithin) continue;
+      out.push({ id: key, lat, lng, until: (w + 1) * win, metres: d, ...what });
+    }
   }
   return out;
 }
 
 // The feathers near a spot right now. Each has id, lat, lng, worth, golden and until (when it goes).
-export function feathersNear(pos, t, { low = false } = {}) {
+export function feathersNear(pos, t, { low = false, mult = 1 } = {}) {
   const chance = low ? FEATHER.comebackChance : FEATHER.chance;
-  return spawnsNear(pos, t, { cell: FEATHER.cell, windowMins: FEATHER.windowMins, seed: 'f' }, (rnd) => {
+  return spawnsNear(pos, t, { cell: FEATHER.cell, windowMins: FEATHER.windowMins, seed: 'f', mult }, (rnd, part) => {
     const roll = rnd(), gold = rnd() < FEATHER.goldenChance, extra = rnd() < 0.3;
-    return roll > chance ? null : { golden: gold, worth: gold ? FEATHER.golden : 1 + (extra ? 1 : 0) };
+    return roll > chance * part ? null : { golden: gold, worth: gold ? FEATHER.golden : 1 + (extra ? 1 : 0) };
   });
 }
 
@@ -63,10 +68,10 @@ export const FORAGE = {
   ],
   bumperChance: 0.08,   // now and then a big find, worth 3 times as much
 };
-export function forageNear(pos, t, { rich = false } = {}) { // rich: near a great tree, more turns up
-  return spawnsNear(pos, t, { cell: FORAGE.cell, windowMins: FORAGE.windowMins, seed: 'g' }, (rnd) => {
+export function forageNear(pos, t, { rich = false, mult = 1 } = {}) { // rich: near a great tree, more turns up
+  return spawnsNear(pos, t, { cell: FORAGE.cell, windowMins: FORAGE.windowMins, seed: 'g', mult }, (rnd, part) => {
     const roll = rnd(), pick = rnd(), amt = rnd(), bumper = rnd() < FORAGE.bumperChance;
-    if (roll > FORAGE.chance * (rich ? 1.6 : 1)) return null;
+    if (roll > FORAGE.chance * (rich ? 1.6 : 1) * part) return null;
     let acc = 0; const k = FORAGE.kinds.find((x) => (acc += x.weight) >= pick) || FORAGE.kinds[0];
     const n = Math.round(k.min + amt * (k.max - k.min)) * (bumper ? 3 : 1);
     return { res: k.res, name: bumper ? `Big pile of ${k.name.toLowerCase()}` : k.name, worth: n, bumper };

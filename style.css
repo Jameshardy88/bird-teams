@@ -621,3 +621,5 @@ body.sheet-open .menu-btn, body.sheet-open .tabs.fan, body.sheet-open .centre { 
 .op-step { display: inline-flex; align-items: center; gap: 6px; }
 .op-step button { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #e2d6bd; background: #fff; font: 900 20px/1 Nunito, sans-serif; color: #5a4022; padding: 0; }
 .op-step small { font: 800 13px Nunito, sans-serif; color: #7a6248; }
+.chips .boost-chip { background: #fff4cf; color: #8a5a00; font-weight: 800; }
+.chips .boost-chip[hidden] { display: none; }
