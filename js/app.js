@@ -1,26 +1,26 @@
-import { ADMIN_IDS } from '../config.js?v=101';
+import { ADMIN_IDS } from '../config.js?v=102';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=101';
-import { makeStore, cellOf } from './store.js?v=101';
-import { placesAround } from './places.js?v=101';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=101';
-import { photoFor } from './photos.js?v=101';
-import { GameMap } from './gamemap.js?v=101';
-import { Overview, OV_RADIUS } from './overview.js?v=101';
-import { NestScene, stageOf } from './nestscene.js?v=101';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=101';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=101';
+} from './rules.js?v=102';
+import { makeStore, cellOf } from './store.js?v=102';
+import { placesAround } from './places.js?v=102';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=102';
+import { photoFor } from './photos.js?v=102';
+import { GameMap } from './gamemap.js?v=102';
+import { Overview, OV_RADIUS } from './overview.js?v=102';
+import { NestScene, stageOf } from './nestscene.js?v=102';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=102';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=102';
 import {
   STRUCTS, BUILDABLE, POST, AREA, areaClash, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=101';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=101';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=101';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=101';
+} from './structures.js?v=102';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=102';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=102';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=102';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -1115,6 +1115,7 @@ function toast(text) {
 // ---------- sheets ----------
 const TAB_FOR = { nest: 'nest', birds: 'birds', journal: 'journal', teams: 'teams' };
 function openSheet(kind, data = {}) {
+  if (!me() && kind !== 'settings') { toast('Build your nest first: tap "Build my nest here" at the top.'); return; }
   if (kind !== 'nest' && kind !== 'settings') closeNestView();
   if (kind === 'teams' && S.store.shared) S.store.teamCounts().then((c) => { S.teamCounts = c; if (S.sheet?.kind === 'teams') refreshSheet(); }).catch(() => {});
   S.sheet = { kind, ...data, count: data.count ?? null }; refreshSheet(); $('#sheet').hidden = false; setTab(TAB_FOR[kind] || 'map');
@@ -2695,11 +2696,27 @@ function showOnboarding() {
     S.settings.testWalk = $('#walkStart').checked; saveSettings(); startGps();
     $('#locate').textContent = 'Finding you…';
   };
+  const ready = () => {
+    if (!$('#name').value.trim()) { toast('Pick a name first.'); return false; }
+    if (!team) { toast('Pick a team.'); return false; }
+    return true;
+  };
+  // Explore first: close this screen and look around the map; a bar at the top builds the nest wherever you are.
+  $('#exploreFirst').onclick = () => {
+    if (!ready()) return;
+    S.settings.testWalk = $('#walkStart').checked; saveSettings();
+    if (!S.pos) startGps();
+    el.hidden = true; $('#nestLater').hidden = false;
+    toast('Have a look around. Build your nest when you get to the right spot.');
+  };
+  $('#nestHere').onclick = () => {
+    if (!S.pos) { startGps(); return toast('Finding you… try again in a moment.'); }
+    $('#onboardForm').requestSubmit();
+  };
   $('#onboardForm').onsubmit = async (e) => {
     e.preventDefault();
+    if (!ready()) return;
     const name = $('#name').value.trim();
-    if (!name) return toast('Pick a name first.');
-    if (!team) return toast('Pick a team.');
     if (!S.pos) return toast('Tap "Find me" first, so your nest goes where you are.');
     const id = S.store.shared ? S.store.uid : uid();
     const p = {
@@ -2711,7 +2728,7 @@ function showOnboarding() {
     S.players[id] = p; S.meId = id;
     try { localStorage.setItem('bt-me', id); } catch { /* */ }
     await S.store.savePlayer(p, publicCard(p));
-    el.hidden = true;
+    el.hidden = true; $('#nestLater').hidden = true;
     if (meMarker) { meMarker.remove(); meMarker = null; setPos(S.pos); }
     renderHud(); renderMarkers();
     toast(`Welcome to the ${TEAMS[team].name} team!`);
@@ -2719,7 +2736,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 101;
+const APP_VERSION = 102;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
