@@ -1,25 +1,26 @@
+import { ADMIN_IDS } from '../config.js?v=97';
 import {
   TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=96';
-import { makeStore, cellOf } from './store.js?v=96';
-import { placesAround } from './places.js?v=96';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=96';
-import { photoFor } from './photos.js?v=96';
-import { GameMap } from './gamemap.js?v=96';
-import { Overview, OV_RADIUS } from './overview.js?v=96';
-import { NestScene, stageOf } from './nestscene.js?v=96';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=96';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=96';
+} from './rules.js?v=97';
+import { makeStore, cellOf } from './store.js?v=97';
+import { placesAround } from './places.js?v=97';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=97';
+import { photoFor } from './photos.js?v=97';
+import { GameMap } from './gamemap.js?v=97';
+import { Overview, OV_RADIUS } from './overview.js?v=97';
+import { NestScene, stageOf } from './nestscene.js?v=97';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=97';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=97';
 import {
   STRUCTS, BUILDABLE, POST, AREA, areaClash, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=96';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=96';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=96';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=96';
+} from './structures.js?v=97';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=97';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=97';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=97';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -44,7 +45,13 @@ const S = {
   busy: false,
 };
 const me = () => S.players[S.meId];
-const speed = () => (S.settings.fast ? 60 : 1);
+// Test switches (test walk, fast time, rich mode, unlimited resources, free camera) are cheats, so in the shared world
+// only the accounts listed in config.js (ADMIN_IDS) get them. Anyone else has them switched off, even if they
+// were turned on before. ?dev only works against the practice database (?emu).
+const QS = new URLSearchParams(location.search);
+const testTools = () => { const st = S.store; if (!st?.shared) return true; if (QS.has('emu') && QS.has('dev')) return true; return !!st.uid && (ADMIN_IDS || []).includes(st.uid); };
+const dbg = (k) => !!S.settings[k] && testTools();
+const speed = () => (dbg('fast') ? 60 : 1);
 const HOUR = 3600e3, DAY = 24 * HOUR;
 
 function loadSettings() {
@@ -76,9 +83,9 @@ sky.setPreview(S.settings.skyTime || 'real', S.settings.skyWeather || 'real');
 const markers = new Map();
 let meMarker = null, followMe = true, walkAnim = null, walkStop = null;
 map.on('dragstart', () => { if (!map.locked) followMe = false; });
-map.setLocked(!S.settings.freeCam);
+map.setLocked(!dbg('freeCam'));
 map.on('click', (e) => {
-  if (S.settings.testWalk && !S.look) setPos({ lat: e.latlng.lat, lng: e.latlng.lng, acc: 5 });
+  if (dbg('testWalk') && !S.look) setPos({ lat: e.latlng.lat, lng: e.latlng.lng, acc: 5 });
 });
 
 function outpostView(id) {
@@ -314,7 +321,7 @@ function setPos(pos) {
     map.setRange(pos.lat, pos.lng, RANGE.outpostAttack, color);
     if (!S.placesCentre || distance(S.placesCentre, pos) > 1000) loadPlaces(pos);
   }
-  $('#gps').textContent = S.settings.testWalk ? 'Test walk: tap the map to move' : `GPS ±${Math.round(pos.acc || 0)} m`;
+  $('#gps').textContent = dbg('testWalk') ? 'Test walk: tap the map to move' : `GPS ±${Math.round(pos.acc || 0)} m`;
   if (S.sheet) refreshSheet();
 }
 function walkTo(from, to) {
@@ -361,7 +368,7 @@ async function loadPlaces(pos, quiet = false) {
 // ---------- GPS ----------
 let watchId = null;
 function startGps() {
-  if (S.settings.testWalk) {
+  if (dbg('testWalk')) {
     if (watchId != null) navigator.geolocation.clearWatch(watchId), (watchId = null);
     if (!S.pos) {
       const n = me()?.nests?.[0];
@@ -501,7 +508,7 @@ function bumpDaily(stat, n = 1) {
 function walked(prev, pos) {
   const p = me(), d = dailyFor(p);
   if (prev) {
-    const m = distance(prev, pos), max = S.settings.testWalk ? 400 : 150; // ignore big GPS jumps
+    const m = distance(prev, pos), max = dbg('testWalk') ? 400 : 150; // ignore big GPS jumps
     if (m >= 3 && m <= max) bump('walk', m);
   }
   for (const id of allOutpostIds()) {
@@ -898,18 +905,18 @@ function lootText(loot) {
 }
 
 // ---------- the clock ----------
-const rich = () => (S.settings.rich ? 100 : 1);
+const rich = () => (dbg('rich') ? 100 : 1);
 // Add wood, grain or stone up to what your Storehouses can hold. Gold and diamonds have no limit.
 function gain(p, k, n) {
   if (!n) return 0;
   const have = p.res[k] || 0;
-  if (!['wood', 'grain', 'stone'].includes(k) || S.settings.unlimited) { p.res[k] = have + n; return n; }
+  if (!['wood', 'grain', 'stone'].includes(k) || dbg('unlimited')) { p.res[k] = have + n; return n; }
   const room = Math.max(0, storageCap(p) - have), got = Math.min(room, n);
   p.res[k] = have + got; return got;
 }
 // Unlimited resources cheat: everything is affordable and nothing is taken.
-const afford = (res, cost) => S.settings.unlimited || canAfford(res, cost);
-const spend = (res, cost) => { if (!S.settings.unlimited) pay(res, cost); };
+const afford = (res, cost) => dbg('unlimited') || canAfford(res, cost);
+const spend = (res, cost) => { if (!dbg('unlimited')) pay(res, cost); };
 async function tick() {
   const p = me();
   if (!p) return;
@@ -1047,7 +1054,7 @@ function renderHud() {
     <span class="who-txt"><b>${esc(p.name)}</b><span class="lv">Lvl. ${L}</span><span class="xp" role="img" aria-label="${pct}% of the way to level ${L + 1}"><i style="width:${pct}%"></i></span></span>`;
   if ($('#who')._html !== html) { $('#who').innerHTML = html; $('#who')._html = html; }
   const capR = storageCap(p);
-  $('#res').innerHTML = RESOURCES.map((k) => `<span class="pill p-${k}${!S.settings.unlimited && ['wood', 'grain', 'stone'].includes(k) && (p.res[k] || 0) >= capR ? ' full' : ''}" aria-label="${RES_NAME[k]} ${fmt(p.res[k] || 0)}">${resIcon(k, 20)}<b>${S.settings.unlimited ? '∞' : fmt(p.res[k] || 0)}</b></span>`).join('');
+  $('#res').innerHTML = RESOURCES.map((k) => `<span class="pill p-${k}${!dbg('unlimited') && ['wood', 'grain', 'stone'].includes(k) && (p.res[k] || 0) >= capR ? ' full' : ''}" aria-label="${RES_NAME[k]} ${fmt(p.res[k] || 0)}">${resIcon(k, 20)}<b>${dbg('unlimited') ? '∞' : fmt(p.res[k] || 0)}</b></span>`).join('');
   $('#birdsBadge').textContent = homeBirds(p);
   const dd = dailyFor(p), left = dd.picks.length - dd.done.length;
   $('#journalBadge').textContent = left > 0 ? left : '';
@@ -1056,7 +1063,7 @@ function renderHud() {
   if (al.textContent !== atext) al.textContent = atext;
   al.hidden = !inc.length;
   $('#birdsBadge').classList.toggle('alarm', inc.length > 0);
-  $('#mode').textContent = (S.store.shared ? 'Shared world' : 'Solo') + (S.settings.fast ? ' · fast time' : '') + (S.settings.rich ? ' · rich' : '') + (S.settings.unlimited ? ' · unlimited' : '');
+  $('#mode').textContent = (S.store.shared ? 'Shared world' : 'Solo') + (dbg('fast') ? ' · fast time' : '') + (dbg('rich') ? ' · rich' : '') + (dbg('unlimited') ? ' · unlimited' : '');
 }
 function setTab(name) {
   document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
@@ -1158,7 +1165,7 @@ function endLookout() {
   if (!S.look) return;
   S.look = null;
   document.body.classList.remove('in-look'); $('#lookBar').hidden = true;
-  map.setLocked(!S.settings.freeCam); followMe = true;
+  map.setLocked(!dbg('freeCam')); followMe = true;
   if (S.pos) {
     map.setView([S.pos.lat, S.pos.lng], 17);
     map.setRange(S.pos.lat, S.pos.lng, RANGE.outpostAttack, me() ? TEAMS[me().team].color : '#7a5232');
@@ -2159,7 +2166,6 @@ function teamsSheet() {
 }
 
 // The test switches (pretend walking, fast time, free resources) are only for solo play: in the shared world they'd be cheating.
-const testTools = () => !S.store.shared || new URLSearchParams(location.search).has('dev');
 function accountBox() {
   const a = S.store.account?.(); if (!a) return '';
   return a.kind === 'guest'
@@ -2168,15 +2174,19 @@ function accountBox() {
     : `<div class="acct"><b>Signed in${a.email ? ' as ' + esc(a.email) : ''}</b><small>Your progress is kept with your ${a.kind === 'google' ? 'Google account' : 'email address'}, on any phone.</small>
        <button class="ghost" data-act="acct-out">Sign out</button></div>`;
 }
+function playerIdBox() {
+  const id = S.store.uid; if (!id) return '';
+  return `<div class="acct"><b>Your player ID</b><small>${testTools() ? 'This account has the test switches.' : 'Send this to whoever runs the game if they need to find your account.'}</small><code class="pid">${esc(id)}</code><button class="ghost" data-act="copy-id">Copy player ID</button></div>`;
+}
 function settingsSheet() {
   const s = S.settings;
   return `<div class="head"><h2>Settings</h2><p>${S.store.shared ? 'Shared world: everyone playing sees the same map.' : 'Solo: progress is kept on this phone only.'}</p></div>
-  ${S.store.shared ? accountBox() : ''}
+  ${S.store.shared ? accountBox() + playerIdBox() : ''}
   ${testTools() ? `<label class="toggle"><input type="checkbox" id="setWalk" ${s.testWalk ? 'checked' : ''}><span><b>Test walk</b><small>Ignore GPS. Tap the map to walk there.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setFast" ${s.fast ? 'checked' : ''}><span><b>Fast time</b><small>Everything runs 60 times faster, for testing.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setRich" ${s.rich ? 'checked' : ''}><span><b>Rich mode</b><small>Mines pay 100 times as much, for testing.</small></span></label>
-  <label class="toggle"><input type="checkbox" id="setUnlimited" ${s.unlimited ? 'checked' : ''}><span><b>Unlimited resources</b><small>Build and upgrade for free, for testing.</small></span></label>` : ''}
-  <label class="toggle"><input type="checkbox" id="setFreeCam" ${s.freeCam ? 'checked' : ''}><span><b>Free camera</b><small>Pan anywhere and zoom far out, for testing. Normally the camera stays on you.</small></span></label>
+  <label class="toggle"><input type="checkbox" id="setUnlimited" ${s.unlimited ? 'checked' : ''}><span><b>Unlimited resources</b><small>Build and upgrade for free, for testing.</small></span></label>
+  <label class="toggle"><input type="checkbox" id="setFreeCam" ${s.freeCam ? 'checked' : ''}><span><b>Free camera</b><small>Pan anywhere and zoom far out, for testing. Normally the camera stays on you.</small></span></label>` : ''}
   <label class="toggle"><input type="checkbox" id="setShadows" ${s.shadows !== false ? 'checked' : ''}><span><b>Shadows</b><small>Soft shadows under buildings and trees. Turn off if the game runs slowly.</small></span></label>
   <label class="toggle pick"><span><b>Time of day</b><small>Follows the real sun where you are. Pick another to preview it.</small></span>
     <select id="setSkyTime">${Object.entries(TIME_PREVIEWS).map(([k, v]) => `<option value="${k}" ${(s.skyTime || 'real') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -2203,7 +2213,7 @@ $('#sheetBody').addEventListener('change', (e) => {
     return;
   }
   if (e.target.id === 'setWalk') { S.settings.testWalk = e.target.checked; saveSettings(); startGps(); renderHud(); }
-  if (e.target.id === 'setFreeCam') { S.settings.freeCam = e.target.checked; saveSettings(); map.setLocked(!S.settings.freeCam); if (!S.settings.freeCam && S.pos) { followMe = true; map.panTo([S.pos.lat, S.pos.lng]); } }
+  if (e.target.id === 'setFreeCam') { S.settings.freeCam = e.target.checked; saveSettings(); map.setLocked(!dbg('freeCam')); if (!dbg('freeCam') && S.pos) { followMe = true; map.panTo([S.pos.lat, S.pos.lng]); } }
   if (e.target.id === 'setShadows') { S.settings.shadows = e.target.checked; saveSettings(); map.world.setShadows(S.settings.shadows); nestScene?.setShadows(S.settings.shadows); }
   if (e.target.id === 'setFast') { S.settings.fast = e.target.checked; saveSettings(); renderHud(); }
   if (e.target.id === 'setSkyTime' || e.target.id === 'setSkyWeather') {
@@ -2487,6 +2497,7 @@ async function onAct(e) {
     log(`${n} bird${n > 1 ? 's' : ''} flying to help at ${a.name}. They land in ${timeLeft(opt.arrive - now())}, before the attack.`); return refreshSheet();
   }
   if (act.startsWith('goto-')) { const o = outpostView(act.slice(5)); if (o) { if (!map.locked) { followMe = false; map.setView([o.lat, o.lng]); } openOutpost(o.id); } return; }
+  if (act === 'copy-id') { try { await navigator.clipboard.writeText(S.store.uid); toast('Player ID copied.'); } catch { toast('Could not copy. Press and hold the ID to copy it.'); } return; }
   if (act === 'recentre') { followMe = true; if (S.pos) map.setView([S.pos.lat, S.pos.lng]); return closeSheet(); }
   if (act === 'reset') {
     if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Tap again to delete your progress'; return; }
@@ -2622,7 +2633,8 @@ function showOnboarding() {
     team = b.dataset.team;
     el.querySelectorAll('.teams button').forEach((x) => x.classList.toggle('on', x === b));
   };
-  $('#walkStart').checked = S.settings.testWalk;
+  $('#walkStart').checked = dbg('testWalk');
+  $('#walkStart').closest('label').hidden = !testTools();
   $('#locate').onclick = () => {
     S.settings.testWalk = $('#walkStart').checked; saveSettings(); startGps();
     $('#locate').textContent = 'Finding you…';
@@ -2651,7 +2663,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 96;
+const APP_VERSION = 97;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -2741,6 +2753,7 @@ async function main() {
       if (S.store.linkError) toast('That sign-in link did not work: ' + (S.store.linkError.message || S.store.linkError.code));
       if (!S.store.uid) await showSignIn();
       S.meId = S.store.uid;
+      map.setLocked(!dbg('freeCam')); startGps();
       if (!me()) {
         const old = soloSave();
         if (old) {
