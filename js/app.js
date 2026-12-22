@@ -1,25 +1,25 @@
 import {
   TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
-  upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
+  lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=90';
-import { makeStore, cellOf } from './store.js?v=90';
-import { placesAround } from './places.js?v=90';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=90';
-import { photoFor } from './photos.js?v=90';
-import { GameMap } from './gamemap.js?v=90';
-import { Overview, OV_RADIUS } from './overview.js?v=90';
-import { NestScene, stageOf } from './nestscene.js?v=90';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=90';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=90';
+} from './rules.js?v=91';
+import { makeStore, cellOf } from './store.js?v=91';
+import { placesAround } from './places.js?v=91';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=91';
+import { photoFor } from './photos.js?v=91';
+import { GameMap } from './gamemap.js?v=91';
+import { Overview, OV_RADIUS } from './overview.js?v=91';
+import { NestScene, stageOf } from './nestscene.js?v=91';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=91';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=91';
 import {
   STRUCTS, BUILDABLE, AREA, areaClash, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=90';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=90';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=90';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=90';
+} from './structures.js?v=91';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=91';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=91';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=91';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -78,7 +78,7 @@ let meMarker = null, followMe = true, walkAnim = null, walkStop = null;
 map.on('dragstart', () => { if (!map.locked) followMe = false; });
 map.setLocked(!S.settings.freeCam);
 map.on('click', (e) => {
-  if (S.settings.testWalk) setPos({ lat: e.latlng.lat, lng: e.latlng.lng, acc: 5 });
+  if (S.settings.testWalk && !S.look) setPos({ lat: e.latlng.lat, lng: e.latlng.lng, acc: 5 });
 });
 
 function outpostView(id) {
@@ -288,7 +288,7 @@ function shownPos(pos) {
 function setPos(pos) {
   const prev = S.pos;
   S.pos = pos;
-  S.store.setArea(pos);
+  S.store.setArea(S.look ? S.look.centre : pos);
   // Other teams' waystations appear and disappear as you walk near them.
   const seeSig = structList().filter((x) => x.kind === 'waystation' && wayVisible(x)).map((x) => x.id).join();
   if (seeSig !== S.waySeen) { S.waySeen = seeSig; if (me()) renderMarkers(); }
@@ -306,8 +306,10 @@ function setPos(pos) {
   }
   if (followMe || map.locked) map.panTo(ll);
   if (me()) walked(prev, pos);
-  map.setRange(pos.lat, pos.lng, RANGE.outpostAttack, color);
-  if (!S.placesCentre || distance(S.placesCentre, pos) > 1000) loadPlaces(pos);
+  if (!S.look) {
+    map.setRange(pos.lat, pos.lng, RANGE.outpostAttack, color);
+    if (!S.placesCentre || distance(S.placesCentre, pos) > 1000) loadPlaces(pos);
+  }
   $('#gps').textContent = S.settings.testWalk ? 'Test walk: tap the map to move' : `GPS ±${Math.round(pos.acc || 0)} m`;
   if (S.sheet) refreshSheet();
 }
@@ -1104,8 +1106,56 @@ function photoBlock(o) {
   return `<div class="photo drawn" style="--c:${color}"><svg viewBox="0 0 320 160" aria-hidden="true"><ellipse cx="160" cy="160" rx="200" ry="40" fill="#8fd88a"/>${art}</svg>${why}</div>`;
 }
 // ---------- the nest as a 3D place ----------
+// ---------- the Lookout Tower's bird's eye view ----------
+// Climbing a nest's Lookout Tower shows the area round that nest from above, wherever you are. Pan anywhere within
+// its view (wider at higher levels) and tap things to see them. Attacking still means walking there yourself.
+function startLookout(nestId) {
+  const p = me(), n = p?.nests.find((x) => x.id === nestId); if (!n) return;
+  const r = lookoutView(n.buildings?.lookout);
+  closeNestView(); closeSheet();
+  S.look = { nest: n.id, centre: { lat: n.lat, lng: n.lng }, r };
+  document.body.classList.add('in-look');
+  $('#lookTitle').textContent = `Lookout · ${nestName(n, p.nests.indexOf(n))}`;
+  $('#lookSub').textContent = `You can see ${metres(r)} around this nest. Drag to look around, tap things to see them.`;
+  $('#lookBar').hidden = false;
+  followMe = false; map.setLocked(false);
+  map.setView([n.lat, n.lng], r > 1500 ? 15 : 16);
+  map.map.easeTo({ pitch: 35, bearing: 0, duration: 700 });
+  map.setRange(n.lat, n.lng, r, '#ffd36b');
+  S.store.setArea(S.look.centre);
+  if (!S.placesCentre || distance(S.placesCentre, n) > 1000) loadPlaces(n);
+  renderMarkers();
+  if (!lookBound) {
+    lookBound = true;
+    // Keep the view within the tower's sight.
+    map.map.on('moveend', () => {
+      if (!S.look) return;
+      const c = map.map.getCenter(), at = { lat: c.lat, lng: c.lng }, d = distance(S.look.centre, at);
+      if (d <= S.look.r) return;
+      const k = S.look.r / d, back = { lat: S.look.centre.lat + (at.lat - S.look.centre.lat) * k, lng: S.look.centre.lng + (at.lng - S.look.centre.lng) * k };
+      map.map.easeTo({ center: [back.lng, back.lat], duration: 300 });
+    });
+  }
+}
+let lookBound = false;
+function endLookout() {
+  if (!S.look) return;
+  S.look = null;
+  document.body.classList.remove('in-look'); $('#lookBar').hidden = true;
+  map.setLocked(!S.settings.freeCam); followMe = true;
+  if (S.pos) {
+    map.setView([S.pos.lat, S.pos.lng], 17);
+    map.setRange(S.pos.lat, S.pos.lng, RANGE.outpostAttack, me() ? TEAMS[me().team].color : '#7a5232');
+    S.store.setArea(S.pos);
+    if (!S.placesCentre || distance(S.placesCentre, S.pos) > 1000) loadPlaces(S.pos);
+  }
+  renderMarkers();
+}
+$('#lookBack').onclick = () => endLookout();
+
 function openNest(id) {
   const p = me(); if (!p) return;
+  endLookout();
   closeSheet();
   const n = p.nests.find((x) => x.id === id) || (S.nv && p.nests.find((x) => x.id === S.nv.nest)) || (S.pos ? nearestNest(p, S.pos).nest : p.nests.find((x) => x.main) || p.nests[0]);
   S.nv = { nest: n.id, sel: S.nv?.sel || null };
@@ -1493,7 +1543,7 @@ function renderNestView() {
     const up = top ? '<button class="go" disabled>Top level reached</button>' : capped ? `<button class="go" disabled>Needs nest level ${lvl + 1}</button>` : `<button class="go" data-act="up-${sel}" ${afford(p.res, c) ? '' : 'disabled'}>Upgrade<small>${costText(c)}</small></button>`;
     card = `${head(b.name, `Level ${lvl} of ${MAX_LEVEL}`)}
       <p class="note">${b.does}${extra}</p>
-      <div class="nv-acts">${sel === 'signal' ? expButton(p, n) : ''}${up}</div>`;
+      <div class="nv-acts">${sel === 'signal' ? expButton(p, n) : ''}${sel === 'lookout' ? `<button class="go alt" data-act="nv-look">Look out<small>${metres(lookoutView(lvl))} around</small></button>` : ''}${up}</div>`;
   }
   if (!sel) card = `<p class="nv-hint">${S.nvHinted ? 'Tap a building to see it' : 'Tap a building to see it. Drag to look around, pinch to zoom'}</p>`;
   const cd = $('#nvCard'); cd.classList.toggle('empty', !sel); if (cd._html !== card) { cd.innerHTML = card; cd._html = card; }
@@ -2138,6 +2188,7 @@ async function onAct(e) {
   if (act.startsWith('nv-')) {
     const k = act.slice(3);
     if (k === 'close') { closeNestView(); setTab('map'); return; }
+    if (k === 'look') { const id = S.nv.nest; startLookout(id); setTab('map'); return; }
     if (k === 'none') { S.nv.sel = null; return renderNestView(); }
     S.nv.sel = k; S.nvHinted = true; return renderNestView();
   }
@@ -2551,7 +2602,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 90;
+const APP_VERSION = 91;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

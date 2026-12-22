@@ -44,7 +44,7 @@ export const BUILDINGS = {
   roost: { name: 'Roost', does: 'Houses birds. +3 bird cap a level.' },
   perch: { name: 'Training Perch', does: 'Birds 15% stronger a level.' },
   storehouse: { name: 'Storehouse', does: 'Raises how much wood, grain and stone you can hold.' },
-  lookout: { name: 'Lookout Tower', does: 'You see attacks coming 10 minutes sooner for each level.' },
+  lookout: { name: 'Lookout Tower', does: 'You see attacks coming 10 minutes sooner for each level. Climb it for a bird\'s eye view of the area round this nest, wider at higher levels.' },
   signal: { name: 'Migration Tree', does: 'Sends flocks on expeditions to faraway places. Higher levels open more of the world and let more expeditions go at once.' },
 };
 
@@ -91,6 +91,8 @@ export function protectedShare(n) {
 // How much wood, grain and stone you can hold: every nest's Storehouse adds to it.
 export function storageCap(p) { return (p?.nests || []).reduce((a, n) => a + 600 + 400 * (n.buildings?.storehouse || 1), 0); }
 // Extra warning of attacks from your best Lookout Tower: 10 minutes a level above 1.
+// How far you can see from a nest's Lookout Tower: 600 m at level 1, up to 2.4 km at level 10.
+export const lookoutView = (level) => 400 + 200 * Math.max(1, level || 1);
 export function lookoutMinutes(p) { return 10 * (Math.max(1, ...(p?.nests || []).map((n) => n.buildings?.lookout || 1)) - 1); }
 export const homeBirds = (p) => (p.nests || []).reduce((a, n) => a + (n.birds || 0), 0);
 

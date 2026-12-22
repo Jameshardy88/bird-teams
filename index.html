@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=90">
+<link rel="stylesheet" href="style.css?v=91">
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -24,6 +24,7 @@
   <div class="chips"><span id="gps" class="gps">Looking for you…</span><span id="mode" class="mode"></span><span id="wx" class="gps" hidden></span><button id="alertChip" class="alert-chip" hidden></button></div>
 </header>
 
+<div id="lookBar" class="look-bar" hidden><span><b id="lookTitle">Lookout</b><small id="lookSub"></small></span><button id="lookBack" class="go">Back to me</button></div>
 <button id="compass" class="compass" aria-label="Compass: tap to face north">
   <svg id="compassDial" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
     <circle cx="17" cy="17" r="15" fill="#fbf1dc" stroke="#e0a43a" stroke-width="1.5"/>
@@ -119,6 +120,6 @@
 </div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=90"></script>
+<script type="module" src="js/app.js?v=91"></script>
 </body>
 </html>

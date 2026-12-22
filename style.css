@@ -510,3 +510,11 @@ body.in-nest .compass { display: none; }
 .bsum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 4px; }
 .bsum button { display: flex; flex-direction: column; align-items: center; gap: 2px; background: #fff; border: 0; border-radius: 14px; padding: 10px 4px; box-shadow: 0 2px 6px rgba(0,0,0,.06); font-family: Nunito, sans-serif; color: var(--ink); }
 .bsum span { font-size: 20px; } .bsum b { font-size: 20px; font-weight: 900; } .bsum small { font-size: 11px; font-weight: 800; color: #6b6255; text-align: center; line-height: 1.15; }
+/* Lookout Tower view: a bar along the bottom while you look around from a nest's tower */
+.look-bar { position: fixed; left: 10px; right: 10px; top: calc(env(safe-area-inset-top) + 132px); z-index: 30; display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #fffaf0; border: 2px solid #e0a43a; border-radius: 18px; box-shadow: 0 6px 20px rgba(0,0,0,.2); font-family: Nunito, sans-serif; }
+.look-bar span { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.look-bar b { font-size: 16px; font-weight: 900; color: var(--bark); }
+.look-bar small { font-size: 12px; font-weight: 700; color: #6b6255; line-height: 1.25; }
+.look-bar .go { width: auto; margin: 0; padding: 10px 14px; white-space: nowrap; }
+body.in-look #compass { display: none; }
+body.in-look #buildBtn, body.in-look #centreBtn, body.in-look #ovBtn { display: none; }
