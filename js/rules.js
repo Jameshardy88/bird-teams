@@ -30,6 +30,20 @@ export const COST = {
 };
 
 // Outpost upgrades: lost when the outpost is captured.
+// Sharing an outpost: up to 5 players from the team, 8 birds each. In a fight only one wave of up to 14 birds
+// defends; the rest wait as reserves and step in after, so a full outpost (40) takes 3 attacks to win.
+export const SHARE = { seats: 5, perPlayer: 8, wave: 14 };
+// Which birds fight this wave: up to SHARE.wave, taken from each player in proportion to what they have there.
+export function waveOf(birds, cap = SHARE.wave) {
+  const list = Object.entries(birds || {}).filter(([, n]) => n > 0), total = list.reduce((a, [, n]) => a + n, 0);
+  if (total <= cap) return Object.fromEntries(list);
+  const out = {}, rem = [];
+  let used = 0;
+  for (const [pid, n] of list) { const x = (n * cap) / total, k = Math.floor(x); out[pid] = k; used += k; rem.push([pid, x - k]); }
+  rem.sort((a, b) => b[1] - a[1]);
+  for (let i = 0; used < cap && i < rem.length; i++, used++) out[rem[i][0]]++;
+  return out;
+}
 export const OUTPOST_UPGRADES = {
   scarecrow: { name: 'Scarecrow', does: 'Pigeons attack half as often.', cost: { wood: 120, grain: 60, stone: 30 } },
   tower: { name: 'Defence tower', does: 'Birds here fight 50% harder, against pigeons and players.', cost: { wood: 150, stone: 100, gold: 10 } },

@@ -526,3 +526,9 @@ body.in-look #buildBtn, body.in-look #centreBtn, body.in-look #ovBtn { display: 
 .post-row { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-weight: 700; }
 .post-row input { flex: 1; padding: 8px 10px; border-radius: 10px; border: 2px solid #e2d6bd; font: inherit; }
 .pid { display: block; margin: 6px 0; padding: 8px; border-radius: 8px; background: rgba(0,0,0,.06); font-size: 12px; word-break: break-all; user-select: all; }
+.holders { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 14px; }
+.holders th { text-align: left; font-size: 12px; opacity: .7; padding: 4px 6px; }
+.holders td { padding: 6px; border-top: 1px solid rgba(0,0,0,.08); }
+.holders td:last-child, .holders th:last-child { text-align: right; width: 70px; }
+.holders tr.me td { background: rgba(255, 211, 107, .25); font-weight: 800; }
+.holders .tag { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: rgba(0,0,0,.08); font-weight: 700; }

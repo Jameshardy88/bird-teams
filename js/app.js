@@ -1,26 +1,26 @@
-import { ADMIN_IDS } from '../config.js?v=97';
+import { ADMIN_IDS } from '../config.js?v=98';
 import {
-  TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
+  SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=97';
-import { makeStore, cellOf } from './store.js?v=97';
-import { placesAround } from './places.js?v=97';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=97';
-import { photoFor } from './photos.js?v=97';
-import { GameMap } from './gamemap.js?v=97';
-import { Overview, OV_RADIUS } from './overview.js?v=97';
-import { NestScene, stageOf } from './nestscene.js?v=97';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=97';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=97';
+} from './rules.js?v=98';
+import { makeStore, cellOf } from './store.js?v=98';
+import { placesAround } from './places.js?v=98';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=98';
+import { photoFor } from './photos.js?v=98';
+import { GameMap } from './gamemap.js?v=98';
+import { Overview, OV_RADIUS } from './overview.js?v=98';
+import { NestScene, stageOf } from './nestscene.js?v=98';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=98';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=98';
 import {
   STRUCTS, BUILDABLE, POST, AREA, areaClash, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=97';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=97';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=97';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=97';
+} from './structures.js?v=98';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=98';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=98';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=98';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -576,6 +576,12 @@ function mineCut(p, o) {
 const cutPay = (p, o) => (mineCut(p, o) ? CUT_PAY : 1);
 // Stationing: you can top up or call home birds at an outpost you already have birds at from anywhere, but your
 // first birds there need you within 60 m, like attacking (answering a call for help is the one exception).
+// How many more birds a player can put at a team outpost: up to 8 each, and only 5 players can have birds there.
+function shareRoom(o, pid) {
+  const birds = o?.birds || {}, have = birds[pid] || 0;
+  if (!have && Object.entries(birds).filter(([q, n]) => n > 0 && q !== pid).length >= SHARE.seats) return 0;
+  return Math.max(0, SHARE.perPlayer - have);
+}
 function firstStationOK(p, o) { return !!o && ((o.birds?.[p.id] || 0) > 0 || (S.pos && distance(S.pos, o) <= RANGE.outpostAttack)); }
 // Birds there only to help hold off an attack don't earn from the mine; they fly home once it's over.
 function helpingAt(p, oid) { return (p.helping || []).filter((h) => h.tid === oid).reduce((a, h) => a + h.count, 0); }
@@ -747,15 +753,20 @@ async function landFlight(f) {
     o.birds = o.birds || {};
     // Friendly: station the birds.
     if (o.owner && o.team === p.team) {
-      o.birds[p.id] = (o.birds[p.id] || 0) + f.count;
+      // Room: 8 birds each, and 5 players at most. Birds answering a call for help get in regardless (they leave after).
+      const n = f.help ? f.count : Math.min(f.count, shareRoom(o, p.id));
+      outcome = { type: 'stationed', n, back: f.count - n };
+      if (!n) return undefined;
+      o.birds[p.id] = (o.birds[p.id] || 0) + n;
       o.lastTopUp = now();
-      outcome = { type: 'stationed' };
       return o;
     }
     if (f.purpose === 'station') { outcome = { type: 'lost-it' }; return undefined; }
     // Attack. It's over once it lands, so take it off the incoming list.
     if (o.inbound?.[f.id]) { o.inbound = { ...o.inbound }; delete o.inbound[f.id]; }
-    const defenders = o.owner ? Object.entries(o.birds) : [['pigeons', o.pigeons || 0]];
+    const wave = o.owner ? waveOf(o.birds) : null; // only one wave defends at a time
+    const reserves = o.owner ? stationedTotal(o) - Object.values(wave).reduce((a, n) => a + n, 0) : 0;
+    const defenders = o.owner ? Object.entries(wave) : [['pigeons', o.pigeons || 0]];
     const defCount = defenders.reduce((a, [, n]) => a + n, 0);
     const postBonus = outpostDefence(o) * (o.team ? treeFight(o.team, o) : 1);
     helpers = o.owner ? towerHelpers(o.team, o, null) : [];
@@ -763,11 +774,24 @@ async function landFlight(f) {
     const attack = f.count * (f.str || birdStrength(p));
     const r = fight(attack, defence);
     fightR = r;
+    if (r.attackerWins && reserves > 0) {
+      // Beat this wave, but reserves are left: the beaten birds are driven off (survivors fly home) and the
+      // reserves hold on. Your birds fly home; come back to fight the next wave.
+      const survivors = f.count - lose(f.count, r.winnerLossShare);
+      const goneHome = defenders.map(([pid, n]) => [pid, n - lose(n, r.loserLossShare)]);
+      const birds = { ...o.birds };
+      for (const [pid, n] of defenders) { birds[pid] = (birds[pid] || 0) - n; if (birds[pid] <= 0) delete birds[pid]; }
+      outcome = { type: 'wave', survivors, goneHome, defenders: Object.fromEntries(defenders), reserves, waves: Math.ceil(reserves / SHARE.wave), gold: Math.round((4 + 2 * defCount) * r.lootShare) };
+      let owner = o.owner;
+      if (!birds[owner]) owner = Object.entries(birds).sort((a, b) => b[1] - a[1])[0][0]; // the owner's birds were all driven off
+      return { ...o, birds, owner };
+    }
     if (r.attackerWins) {
       const survivors = f.count - lose(f.count, r.winnerLossShare);
       const goneHome = defenders.filter(([pid]) => pid !== 'pigeons').map(([pid, n]) => [pid, n - lose(n, r.loserLossShare)]);
       outcome = { type: 'won', r, survivors, defCount, goneHome, defenders: Object.fromEntries(defenders), wasOwner: o.owner, gold: Math.round((6 + 4 * defCount) * r.lootShare) };
-      return { ...o, owner: p.id, team: p.team, kind: 'mine', birds: { [p.id]: Math.max(1, survivors) }, pigeons: 0, lastTopUp: now(), lastPigeonCheck: now(), takenAt: now(), pigeonRaid: null, upgrades: null };
+      outcome.keep = Math.min(SHARE.perPlayer, Math.max(1, survivors));
+      return { ...o, owner: p.id, team: p.team, kind: 'mine', birds: { [p.id]: outcome.keep }, pigeons: 0, lastTopUp: now(), lastPigeonCheck: now(), takenAt: now(), pigeonRaid: null, upgrades: null };
     }
     const lost = lose(f.count, r.loserLossShare);
     outcome = { type: 'lost', r, home: f.count - lost, lost };
@@ -781,15 +805,27 @@ async function landFlight(f) {
     log(`${helpCount(helpers)} birds from ${TEAMS[helpers[0].st.team].name} watchtower${helpers.length > 1 ? 's' : ''} joined the defence of ${place.name}.`);
   }
   if (outcome.type === 'stationed') { gainXp(5); badgePoints(place, BADGE_POINTS.station); notePostFrom(p, id, f.fromId); noteHelp(f, place); }
-  if (outcome.type === 'won') notePostFrom(p, id, f.fromId, true);
+  if (outcome.type === 'won') { notePostFrom(p, id, f.fromId, true); const extra = outcome.survivors - outcome.keep; if (extra > 0) { returnHome(extra, f.toPos, f.fromId); log(`Only ${SHARE.perPlayer} of your birds can stay at ${place.name}, so ${extra} are flying home.`); } }
   if (outcome.type === 'won' || outcome.type === 'lost') badgePoints(place, BADGE_POINTS.attack + (outcome.type === 'won' ? BADGE_POINTS.take : 0));
   if (outcome.type === 'lost') { stat('lost'); stat('birdsLost', outcome.lost || 0); }
   if (outcome.type === 'won') stat('birdsLost', f.count - outcome.survivors);
-  if (outcome.type === 'stationed') log(`${f.count} birds stationed at ${place.name}.`);
+  if (outcome.type === 'stationed') {
+    if (outcome.n) log(`${outcome.n} birds stationed at ${place.name}.`);
+    if (outcome.back) { returnHome(outcome.back, f.toPos, f.fromId); log(`${place.name} only has room for ${SHARE.perPlayer} birds each from ${SHARE.seats} players, so ${outcome.back} bird${outcome.back > 1 ? 's' : ''} flew home.`); }
+  }
+  else if (outcome.type === 'wave') {
+    p.res.gold += outcome.gold; gainXp(20); stat('birdsLost', f.count - outcome.survivors);
+    returnHome(outcome.survivors, f.toPos, f.fromId);
+    log(`You beat a wave of defenders at ${place.name}! +${outcome.gold} gold. ${outcome.reserves} reserve bird${outcome.reserves > 1 ? 's' : ''} still hold it (about ${outcome.waves} more wave${outcome.waves > 1 ? 's' : ''}). Your ${outcome.survivors} birds are flying home.`);
+    for (const [pid, n] of outcome.goneHome) {
+      const lost = (outcome.defenders[pid] || 0) - n;
+      notify(pid, { birds: Math.max(0, n), lat: place.lat, lng: place.lng, text: `${p.name} beat a wave of defenders at ${place.name}.${lost > 0 ? ` ${lost} of your birds were lost` : ''}${n > 0 ? `${lost > 0 ? ' and' : ''} ${n} flew home` : ''}. ${outcome.reserves} reserve birds still hold it.` });
+    }
+  }
   else if (outcome.type === 'lost-it') { returnHome(f.count, f.toPos, f.fromId); log(`${place.name} changed hands before your birds arrived. They're flying home.`); }
   else if (outcome.type === 'won') {
     p.res.gold += outcome.gold; gainXp(50); bump('take');
-    log(`You took ${place.name}! ${outcome.survivors} bird${outcome.survivors === 1 ? '' : 's'} hold it. +${outcome.gold} gold. Its ${RES_NAME[place.res] || 'grain'} mine is now yours.`);
+    log(`You took ${place.name}! ${outcome.keep} bird${outcome.keep === 1 ? '' : 's'} hold it. +${outcome.gold} gold. Its ${RES_NAME[place.res] || 'grain'} mine is now yours.`);
     for (const [pid, n] of outcome.goneHome) {
       if (pid === p.id) continue;
       const lost = (outcome.defenders?.[pid] || n) - n;
@@ -1595,6 +1631,13 @@ function countPicker(max) {
   return `<div class="picker"><button data-act="less" aria-label="Fewer birds">−</button><b>${s.count}</b><button data-act="more" aria-label="More birds">+</button><small>of ${max} at home</small></div>`;
 }
 
+// Who has birds at a team outpost: a small table, owner marked, your row highlighted, and how the waves stack up.
+function holdersTable(o, p) {
+  const rows = Object.entries(o.birds || {}).filter(([, n]) => n > 0).sort((a, b) => (b[0] === o.owner) - (a[0] === o.owner) || b[1] - a[1]);
+  const total = stationedTotal(o), waves = Math.max(1, Math.ceil(total / SHARE.wave)), helping = (q) => (S.players[q]?.helping || []).some((h) => h.tid === o.id);
+  return `<table class="holders"><tr><th>Player</th><th>Birds</th></tr>${rows.map(([q, n]) => `<tr class="${q === p.id ? 'me' : ''}"><td>${esc(S.players[q]?.name || 'someone')}${q === o.owner ? ' <span class="tag">owner</span>' : ''}${q === p.id ? ' <span class="tag">you</span>' : ''}</td><td>${n}${n > SHARE.perPlayer ? ' <small>(helping)</small>' : ''}</td></tr>`).join('')}</table>
+  <p class="note">${rows.length} of ${SHARE.seats} places taken, up to ${SHARE.perPlayer} birds each. ${total > SHARE.wave ? `Attackers face ${waves} waves of up to ${SHARE.wave} birds: the rest wait as reserves.` : `Up to ${SHARE.wave} birds defend at once.`}</p>`;
+}
 function outpostSheet() {
   const p = me(); const o = outpostView(S.sheet.id);
   if (!o) return '<p>That outpost is gone.</p>';
@@ -1627,7 +1670,8 @@ function outpostSheet() {
       const due = o.owner !== p.id ? threatAt(o, 'outpost') : null, inTime = due && now() + flight * 60e3 < due;
       if (inTime && !mineHere) actions += `<h3>Help defend it</h3><p class="note">An attack lands in ${timeLeft(due - now())}. Answer the call from anywhere: birds that land in time help hold it, earn gold if it holds, then fly home.</p>${fly.html}${countPicker(fly.from.birds)}<button class="go" data-act="station">Send ${S.sheet.count} to help · ${mins(flight)}</button>`;
       else if (!firstStationOK(p, o)) actions += `<h3>Station birds</h3><p class="note">You have no birds here yet. Walk within ${RANGE.outpostAttack} m to station your first ones; after that you can top them up or call them home from anywhere.</p><button class="go" disabled>Walk closer to station birds (${metres(here)} away)</button>`;
-      else actions += `<h3>Station birds</h3>${fly.html}${countPicker(fly.from.birds)}<button class="go" data-act="station">Send ${S.sheet.count} to station · ${mins(flight)}</button>`;
+      else if (!shareRoom(o, p.id)) actions += `<h3>Station birds</h3><p class="note">${mineHere ? `You have the most allowed here (${SHARE.perPlayer}).` : `Full: all ${SHARE.seats} places are taken by teammates.`}</p>`;
+      else actions += `<h3>Station birds</h3>${fly.html}${countPicker(Math.min(fly.from.birds, shareRoom(o, p.id)))}<button class="go" data-act="station">Send ${S.sheet.count} to station · ${mins(flight)}</button>`;
     } else {
       const inRange = here <= RANGE.outpostAttack;
       actions += `<h3>Attack</h3>${fly.html}${countPicker(fly.from.birds)}`;
@@ -1647,7 +1691,8 @@ function outpostSheet() {
   return `${photoBlock(o)}<div class="head" style="--c:${color}"><h2>${esc(o.name)}</h2><p>${held}</p></div>
   <div class="stats"><div><b>${o.owner ? stationedTotal(o) : o.pigeons}</b><small>${o.owner ? 'birds here' : 'pigeons (half strength)'}</small></div><div><b>${here === Infinity ? '?' : here < 1000 ? Math.round(here) + ' m' : (here / MILE).toFixed(1) + ' mi'}</b><small>from you</small></div><div><b>${mins(flight)}</b><small>flight from nest</small></div></div>
   ${badgeBlock(p, o)}
-  <p class="note">${kindText}. ${o.owner ? 'Stationed: ' + stationed + '.' : ''}${outpostCover(o) ? ` Protected by ${outpostCover(o) / COVER_BONUS} defence post${outpostCover(o) / COVER_BONUS === 1 ? '' : 's'} nearby.` : ''}</p>${actions}`;
+  ${o.owner ? holdersTable(o, p) : ''}
+  <p class="note">${kindText}. ${o.owner ? (towersHere.length ? `Plus ${helpCount(towersHere)} from ${TEAMS[o.team].name} watchtower${towersHere.length > 1 ? 's' : ''} if attacked.` : '') : 'Stationed: ' + stationed + '.'}${outpostCover(o) ? ` Protected by ${outpostCover(o) / COVER_BONUS} defence post${outpostCover(o) / COVER_BONUS === 1 ? '' : 's'} nearby.` : ''}</p>${actions}`;
 }
 
 function badgeBlock(p, o) {
@@ -2442,6 +2487,8 @@ async function onAct(e) {
       if (have - n > 0) { birds[p.id] = have - n; return { ...cur, birds }; }
       delete birds[p.id];
       if (cur.owner === p.id && Object.values(birds).every((x) => !x)) return { ...cur, owner: null, team: null, kind: null, birds: {}, pigeons: 1, pigeonRaid: null, upgrades: null };
+      // The owner left but teammates are still here: it passes to whoever has the most birds there.
+      if (cur.owner === p.id) return { ...cur, birds, owner: Object.entries(birds).sort((a, b) => b[1] - a[1])[0][0] };
       return { ...cur, birds };
     });
     if (n) { returnHome(n, { lat: o.lat, lng: o.lng }); log(`${n} birds leaving ${o.name}.`); savePlayer(true); }
@@ -2663,7 +2710,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 97;
+const APP_VERSION = 98;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
