@@ -569,3 +569,49 @@ body.in-look #buildBtn, body.in-look #centreBtn, body.in-look #ovBtn { display: 
 .fchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
 .fchip { border: 2px solid #e2d6bd; background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-weight: 700; color: #5a4022; }
 .fchip.on { background: #fff1d6; border-color: #e07a1a; color: #a5460a; }
+
+/* ---------- Tidier main screen ---------- */
+/* No bottom bar any more: pages and map extras sit right at the bottom */
+.sheet { inset: 0; }
+.maplibregl-ctrl-bottom-right { bottom: calc(env(safe-area-inset-bottom) + 4px); right: 84px; }
+.nv-card { bottom: calc(env(safe-area-inset-bottom) + 92px); }
+.centre { right: auto; left: 14px; bottom: calc(env(safe-area-inset-bottom) + 22px); }
+.hud .top { padding-right: 62px; }
+/* Top right: compass, with the weather underneath in the same round style */
+.compass { right: 12px; top: calc(env(safe-area-inset-top) + 10px); width: 52px; height: 52px; }
+.wx-btn { position: fixed; right: 12px; top: calc(env(safe-area-inset-top) + 72px); z-index: 500; width: 52px; height: 52px; border-radius: 50%; padding: 0;
+  border: 2px solid var(--amber); background: linear-gradient(var(--bark2), var(--bark)); box-shadow: 0 3px 8px rgba(0,0,0,.3); display: grid; place-items: center; align-content: center; gap: 0; color: #ffd36b; }
+.wx-btn[hidden] { display: none; }
+.wx-btn .wx-i { font-size: 20px; line-height: 20px; }
+.wx-btn small { font: 900 12px/13px Nunito, sans-serif; color: #fff3d6; }
+body.in-nest .wx-btn { display: none; }
+.chips .gps[hidden], .chips .mode[hidden] { display: none; }
+/* The menu button, bottom right, and the buttons it fans out */
+.menu-btn { position: fixed; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 18px); z-index: 910; width: 64px; height: 64px; border-radius: 50%; padding: 0;
+  border: 3px solid var(--amber); background: linear-gradient(var(--bark2), var(--bark)); box-shadow: 0 4px 12px rgba(0,0,0,.35); display: grid; place-items: center; }
+.menu-btn .mb-ic { display: grid; gap: 5px; width: 26px; }
+.menu-btn .mb-ic i { display: block; height: 4px; border-radius: 2px; background: #f5c400; transition: transform .2s, opacity .2s; }
+.fan-open .menu-btn .mb-ic i:nth-child(1) { transform: translateY(9px) rotate(45deg); }
+.fan-open .menu-btn .mb-ic i:nth-child(2) { opacity: 0; }
+.fan-open .menu-btn .mb-ic i:nth-child(3) { transform: translateY(-9px) rotate(-45deg); }
+.menu-btn .badge { position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: #ef4444; color: #fff; font: 900 12px/22px Nunito, sans-serif; border: 2px solid var(--bark); }
+.menu-btn .badge:empty, .fan-open .menu-btn .badge { display: none; }
+.menu-btn .badge.alarm { background: #f59e0b; animation: pulse 1.4s ease-in-out infinite; }
+.tabs.fan { left: auto; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 92px); top: auto; display: flex; flex-direction: column-reverse; gap: 10px; background: none; border: none; padding: 0; box-shadow: none; pointer-events: none; grid-template-columns: none; }
+.tabs.fan button { width: 52px; height: 52px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid var(--amber); background: linear-gradient(var(--bark2), var(--bark)); box-shadow: 0 3px 8px rgba(0,0,0,.3);
+  display: grid; place-items: center; opacity: 0; transform: translateY(30px) scale(.6); transition: opacity .18s, transform .22s cubic-bezier(.2, 1.4, .4, 1); pointer-events: none; }
+.fan-open .tabs.fan button { opacity: 1; transform: none; pointer-events: auto; }
+.fan-open .tabs.fan button:nth-child(2) { transition-delay: .02s; } .fan-open .tabs.fan button:nth-child(3) { transition-delay: .04s; }
+.fan-open .tabs.fan button:nth-child(4) { transition-delay: .06s; } .fan-open .tabs.fan button:nth-child(5) { transition-delay: .08s; } .fan-open .tabs.fan button:nth-child(6) { transition-delay: .1s; }
+.tabs.fan button.on { background: linear-gradient(var(--bark2), var(--bark)); }
+.tabs.fan .badge { top: -4px; left: auto; right: -6px; margin: 0; }
+/* Back to the map only matters inside the nest; the nest button only outside it */
+.tabs.fan .fan-map { display: none; }
+body.in-nest .tabs.fan .fan-map { display: grid; }
+body.in-nest .tabs.fan .fan-nest, body.in-nest .tabs.fan .fan-build, body.in-nest .tabs.fan .fan-town { display: none; }
+body.sheet-open .menu-btn, body.sheet-open .tabs.fan, body.sheet-open .centre { display: none; }
+/* Settings and Teams on the profile page */
+.prof-link { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 6px 10px; border-radius: 999px; border: 2px solid #e2d6bd; background: #fff; font: 800 13px Nunito, sans-serif; color: #4a2f1b; }
+.prof-link svg { display: block; }
+/* A little handle at the top of each page, to show it can be pulled down */
+.panel::before { content: ''; position: sticky; top: -14px; display: block; width: 44px; height: 5px; margin: -12px auto 10px; border-radius: 3px; background: #d8c8a8; }

@@ -1,26 +1,26 @@
-import { ADMIN_IDS } from '../config.js?v=113';
+import { ADMIN_IDS } from '../config.js?v=114';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=113';
-import { makeStore, cellOf } from './store.js?v=113';
-import { placesAround } from './places.js?v=113';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=113';
-import { photoFor } from './photos.js?v=113';
-import { GameMap } from './gamemap.js?v=113';
-import { Overview, OV_RADIUS } from './overview.js?v=113';
-import { NestScene, stageOf } from './nestscene.js?v=113';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=113';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=113';
+} from './rules.js?v=114';
+import { makeStore, cellOf } from './store.js?v=114';
+import { placesAround } from './places.js?v=114';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=114';
+import { photoFor } from './photos.js?v=114';
+import { GameMap } from './gamemap.js?v=114';
+import { Overview, OV_RADIUS } from './overview.js?v=114';
+import { NestScene, stageOf } from './nestscene.js?v=114';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=114';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=114';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=113';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=113';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=113';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=113';
+} from './structures.js?v=114';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=114';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=114';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=114';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -76,7 +76,8 @@ if (new URLSearchParams(location.search).has('debug')) { window.btMap = map; win
 // Time of day and local weather, shown on the map and as a little chip at the top.
 const sky = new Sky(map, (w) => {
   const el = $('#wx'); if (!el) return;
-  el.textContent = `${w.icon}${w.temp != null ? ' ' + Math.round(w.temp) + '°C' : ''}`;
+  el.innerHTML = `<span class="wx-i">${w.icon}</span>${w.temp != null ? `<small>${Math.round(w.temp)}°</small>` : ''}`;
+  el.setAttribute('aria-label', `Weather: ${w.temp != null ? Math.round(w.temp) + ' degrees' : ''}`);
   el.hidden = false;
 });
 sky.setPreview(S.settings.skyTime || 'real', S.settings.skyWeather || 'real');
@@ -420,7 +421,8 @@ function setPos(pos) {
     map.setRange(pos.lat, pos.lng, RANGE.outpostAttack, color);
     if (!S.placesCentre || distance(S.placesCentre, pos) > 1000) loadPlaces(pos);
   }
-  $('#gps').textContent = dbg('testWalk') ? 'Test walk: tap the map to move' : `GPS ±${Math.round(pos.acc || 0)} m`;
+  $('#gps').textContent = dbg('testWalk') ? 'Test walk: tap the map to move' : (pos.acc || 0) > 30 ? `Weak GPS signal (±${Math.round(pos.acc)} m)` : `GPS ±${Math.round(pos.acc || 0)} m`;
+  $('#gps').hidden = !dbg('testWalk') && (pos.acc || 0) <= 30; // only shown when it matters
   if (S.sheet) refreshSheet();
 }
 function walkTo(from, to) {
@@ -1283,7 +1285,12 @@ function renderHud() {
   if (al.textContent !== atext) al.textContent = atext;
   al.hidden = !inc.length;
   $('#birdsBadge').classList.toggle('alarm', inc.length > 0);
-  $('#mode').textContent = (S.store.shared ? 'Shared world' : 'Solo') + (dbg('fast') ? ' · fast time' : '') + (dbg('rich') ? ' · rich' : '') + (dbg('unlimited') ? ' · unlimited' : '');
+  const flags = [dbg('fast') && 'fast time', dbg('rich') && 'rich', dbg('unlimited') && 'unlimited'].filter(Boolean);
+  $('#mode').textContent = 'Test: ' + flags.join(' · '); $('#mode').hidden = !flags.length; // only shown while a test switch is on
+  // the menu button carries the most urgent badge: attacks first, then today's challenges
+  const mb = $('#menuBadge'), mtxt = inc.length ? '!' : left > 0 ? String(left) : '';
+  if (mb.textContent !== mtxt) mb.textContent = mtxt;
+  mb.classList.toggle('alarm', inc.length > 0);
 }
 function setTab(name) {
   document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
@@ -1302,10 +1309,28 @@ function openSheet(kind, data = {}) {
   if (!me() && kind !== 'settings') { toast('Build your nest first: tap "Build my nest here" at the top.'); return; }
   if (kind !== 'nest' && kind !== 'settings') closeNestView();
   if (kind === 'teams' && S.store.shared) S.store.teamCounts().then((c) => { S.teamCounts = c; if (S.sheet?.kind === 'teams') refreshSheet(); }).catch(() => {});
-  S.sheet = { kind, ...data, count: data.count ?? null }; refreshSheet(); $('#sheet').hidden = false; setTab(TAB_FOR[kind] || 'map');
+  S.sheet = { kind, ...data, count: data.count ?? null }; refreshSheet(); $('#sheet').hidden = false; document.body.classList.add('sheet-open'); setTab(TAB_FOR[kind] || 'map');
 }
-function closeSheet() { S.sheet = null; $('#sheet').hidden = true; setTab(S.nv ? 'nest' : 'map'); if (S.nv) renderNestView(); }
+function closeSheet() { S.sheet = null; $('#sheet').hidden = true; document.body.classList.remove('sheet-open'); setTab(S.nv ? 'nest' : 'map'); if (S.nv) renderNestView(); }
 $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
+// Pull a page down from the top to close it.
+{
+  const panel = $('#sheet .panel'); let pull = null;
+  panel.addEventListener('touchstart', (e) => { pull = panel.scrollTop <= 0 && e.touches.length === 1 && !e.target.closest('input, textarea, .picker') ? { y: e.touches[0].clientY, dy: 0 } : null; }, { passive: true });
+  panel.addEventListener('touchmove', (e) => {
+    if (!pull) return;
+    pull.dy = e.touches[0].clientY - pull.y;
+    if (pull.dy < 0 || panel.scrollTop > 0) { pull = null; panel.style.transform = ''; return; }
+    panel.style.transition = 'none'; panel.style.transform = `translateY(${Math.min(pull.dy, 400) * 0.8}px)`;
+  }, { passive: true });
+  panel.addEventListener('touchend', () => {
+    if (!pull) return;
+    const go = pull.dy > 90; pull = null;
+    panel.style.transition = 'transform .18s ease-out';
+    if (go) { panel.style.transform = 'translateY(100%)'; setTimeout(() => { closeSheet(); panel.style.transition = ''; panel.style.transform = ''; }, 170); }
+    else panel.style.transform = '';
+  });
+}
 
 function refreshSheet(fromTick = false) {
   if (S.nv) renderNestView();
@@ -2899,6 +2924,12 @@ $('#nestView').addEventListener('click', onAct);
 $('#exp').addEventListener('click', onAct);
 
 // ---------- buttons ----------
+// The menu button fans out the other buttons; choosing one (or tapping elsewhere) folds them away.
+const setFan = (open) => { document.body.classList.toggle('fan-open', open); $('#menuBtn').setAttribute('aria-expanded', String(open)); };
+$('#menuBtn').onclick = (e) => { e.stopPropagation(); setFan(!document.body.classList.contains('fan-open')); };
+document.addEventListener('pointerdown', (e) => { if (document.body.classList.contains('fan-open') && !e.target.closest('#tabs, #menuBtn')) setFan(false); }, true);
+$('#tabs').addEventListener('click', () => setFan(false));
+$('#teamsBtn').onclick = () => { closeProfile(); openSheet('teams'); };
 $('#tabs').onclick = (e) => {
   const b = e.target.closest('button[data-tab]'); if (!b) return;
   const t = b.dataset.tab;
@@ -2906,7 +2937,7 @@ $('#tabs').onclick = (e) => {
   else if (t === 'nest') openNest();
   else openSheet(t);
 };
-$('#setBtn').onclick = () => openSheet('settings');
+$('#setBtn').onclick = () => { closeProfile(); openSheet('settings'); };
 // The warning chip opens whatever is about to be attacked, so you can send birds straight away.
 $('#alertChip').onclick = () => {
   const a = incoming()[0];
@@ -3051,7 +3082,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 113;
+const APP_VERSION = 114;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
