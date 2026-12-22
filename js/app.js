@@ -1,26 +1,26 @@
-import { ADMIN_IDS } from '../config.js?v=115';
+import { ADMIN_IDS } from '../config.js?v=116';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=115';
-import { makeStore, cellOf } from './store.js?v=115';
-import { placesAround } from './places.js?v=115';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=115';
-import { photoFor } from './photos.js?v=115';
-import { GameMap } from './gamemap.js?v=115';
-import { Overview, OV_RADIUS } from './overview.js?v=115';
-import { NestScene, stageOf } from './nestscene.js?v=115';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=115';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=115';
+} from './rules.js?v=116';
+import { makeStore, cellOf } from './store.js?v=116';
+import { placesAround } from './places.js?v=116';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=116';
+import { photoFor } from './photos.js?v=116';
+import { GameMap } from './gamemap.js?v=116';
+import { Overview, OV_RADIUS } from './overview.js?v=116';
+import { NestScene, stageOf } from './nestscene.js?v=116';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=116';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=116';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=115';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=115';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=115';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=115';
+} from './structures.js?v=116';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=116';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=116';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=116';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -1319,9 +1319,18 @@ $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') clos
 // Pull a page down from the top to close it.
 {
   const panel = $('#sheet .panel'); let pull = null;
-  panel.addEventListener('touchstart', (e) => { pull = panel.scrollTop <= 0 && e.touches.length === 1 && !e.target.closest('input, textarea, .picker') ? { y: e.touches[0].clientY, dy: 0 } : null; }, { passive: true });
+  let side = null; // swiping sideways between your outposts
+  panel.addEventListener('touchstart', (e) => {
+    side = S.sheet?.kind === 'outpost' && e.touches.length === 1 && !e.target.closest('input, textarea, .picker') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+    pull = panel.scrollTop <= 0 && e.touches.length === 1 && !e.target.closest('input, textarea, .picker') ? { y: e.touches[0].clientY, dy: 0 } : null;
+  }, { passive: true });
+  panel.addEventListener('touchend', (e) => {
+    if (!side) return; const t = e.changedTouches[0], dx = t.clientX - side.x, dy = t.clientY - side.y; side = null;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) { pull = null; panel.style.transform = ''; stepOutpost(dx < 0 ? 1 : -1); }
+  });
   panel.addEventListener('touchmove', (e) => {
     if (!pull) return;
+    if (side && Math.abs(e.touches[0].clientX - side.x) > Math.abs(e.touches[0].clientY - side.y)) { panel.style.transform = ''; return; } // sideways, not a pull
     pull.dy = e.touches[0].clientY - pull.y;
     if (pull.dy < 0 || panel.scrollTop > 0) { pull = null; panel.style.transform = ''; return; }
     panel.style.transition = 'none'; panel.style.transform = `translateY(${Math.min(pull.dy, 400) * 0.8}px)`;
@@ -1903,7 +1912,9 @@ function outpostSheet() {
     actions += `<h3>Call birds home</h3><div class="picker"><button data-act="rless" aria-label="Fewer birds">−</button><b>${s.recall}</b><button data-act="rmore" aria-label="More birds">+</button><small>of ${mineHere} here</small></div>
     <p class="note">${leaveNote}</p><button class="ghost" data-act="recall">Call ${s.recall} bird${s.recall === 1 ? '' : 's'} home</button>`;
   }
-  return `${photoBlock(o)}<div class="head" style="--c:${color}"><h2>${esc(o.name)}</h2><p>${held}</p></div>
+  const ids = myOutposts(p).map((x) => x.o.id), pos = ids.indexOf(o.id);
+  const nav = `<div class="op-nav"><button class="op-back" data-act="op-all">‹ All my outposts</button>${pos >= 0 && ids.length > 1 ? `<span class="op-step"><button data-act="op-prev" aria-label="Previous outpost">‹</button><small>${pos + 1} of ${ids.length}</small><button data-act="op-next" aria-label="Next outpost">›</button></span>` : ''}</div>`;
+  return `${nav}${photoBlock(o)}<div class="head" style="--c:${color}"><h2>${esc(o.name)}</h2><p>${held}</p></div>
   <div class="stats"><div><b>${o.owner ? stationedTotal(o) : o.pigeons}</b><small>${o.owner ? 'birds here' : 'pigeons (half strength)'}</small></div><div><b>${here === Infinity ? '?' : here < 1000 ? Math.round(here) + ' m' : (here / MILE).toFixed(1) + ' mi'}</b><small>from you</small></div><div><b>${mins(flight)}</b><small>flight from nest</small></div></div>
   ${badgeBlock(p, o)}
   ${o.owner ? holdersTable(o, p) : ''}
@@ -2134,14 +2145,32 @@ function outpostStatus(o, p) {
   const safeFor = Math.max((o.lastTopUp || 0) + (PIGEON.graceHours * HOUR) / speed(), (o.takenAt || 0) + (PIGEON.takenDays * 24 * HOUR) / speed()) - t;
   return { level: 'ok', send: 0, need, total, mine, onWay, text: o.owner !== p.id ? "Helping a teammate's outpost." : safeFor > 0 ? `Pigeons leave it alone for ${timeLeft(safeFor)}.` : 'Strong enough to beat any pigeon attack.' };
 }
+// Outposts where you have birds, most at risk first: the Birds page list, and the order you swipe through them.
+function myOutposts(p) {
+  const rank = { bad: 0, low: 1, ok: 2 };
+  return Object.values(S.outposts).filter((o) => o.birds?.[p.id] > 0).map((o) => ({ o, st: outpostStatus(o, p) }))
+    .sort((x, y) => rank[x.st.level] - rank[y.st.level] || x.st.total - y.st.total || (x.o.id < y.o.id ? -1 : 1));
+}
+// Step to the next or previous of your outposts (swipe, or the arrows on the outpost page).
+function stepOutpost(dir) {
+  const p = me(), ids = myOutposts(p).map((x) => x.o.id), i = ids.indexOf(S.sheet?.id);
+  if (i < 0 || ids.length < 2) return false;
+  const id = ids[(i + dir + ids.length) % ids.length];
+  const panel = $('#sheet .panel');
+  panel.style.transition = 'transform .14s ease-in, opacity .14s'; panel.style.transform = `translateX(${-dir * 40}%)`; panel.style.opacity = '0';
+  setTimeout(() => {
+    openOutpost(id); panel.scrollTop = 0;
+    panel.style.transition = 'none'; panel.style.transform = `translateX(${dir * 40}%)`;
+    requestAnimationFrame(() => { panel.style.transition = 'transform .18s ease-out, opacity .18s'; panel.style.transform = ''; panel.style.opacity = ''; });
+  }, 140);
+  return true;
+}
 function birdsSheet() {
   const p = me();
   const cap = birdCap(p), total = birdsTotal(p);
   const inc = incoming();
   const incHtml = inc.length ? `<h3 class="warn-h">Incoming attacks</h3><ul class="olist">${inc.map((a) => `<li class="bad"><span><b>${a.count} ${a.who === 'Pigeons' ? 'pigeons' : `of ${esc(a.who)}'s birds`}</b> → ${a.kind === 'struct' ? `<button class="link" data-act="stgo-${esc(a.id)}">${esc(a.name)}</button>` : `<button class="link" data-act="goto-${esc(a.id)}">${esc(a.name)}</button>`}<small>Lands in ${timeLeft(a.at - now())}</small></span></li>`).join('')}</ul>` : '';
-  const mineOps = Object.values(S.outposts).filter((o) => o.birds?.[p.id] > 0).map((o) => ({ o, st: outpostStatus(o, p) }));
-  const rank = { bad: 0, low: 1, ok: 2 };
-  mineOps.sort((x, y) => rank[x.st.level] - rank[y.st.level] || x.st.total - y.st.total);
+  const mineOps = myOutposts(p);
   const rows = mineOps.map(({ o, st }) => {
     const ups = Object.keys(OUTPOST_UPGRADES).filter((k) => o.upgrades?.[k]).map((k) => OUTPOST_UPGRADES[k].name.toLowerCase());
     const kind = `${RES_NAME[o.res]} mine · ${rateText(outpostRate(mineDist(p, o), o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich())}/h` + (mineCut(p, o) ? ' · cut off, half pay' : '') + (ups.length ? ' · ' + ups.join(', ') : '');
@@ -2149,7 +2178,7 @@ function birdsSheet() {
     const btn = send > 0 ? `<button class="mini${st.send > 0 ? ' hot' : ''}" data-act="topup-${esc(o.id)}" data-n="${send}">Send ${send}</button>` : '';
     const bt = badgeTier(p.badges?.[o.id]?.pts).i;
     return `<li class="${st.level}"><span class="oi">${resIcon(o.res, 26)}</span><span class="ot"><button class="link" data-act="goto-${esc(o.id)}">${esc(o.name)}</button>${bt >= 0 ? `<span class="medal" title="${BADGE_TIERS[bt].name} badge">${badgeSvg(bt, 18)}</span>` : ''}<small>${kind}</small><small class="st">${st.text}</small></span>
-      <span class="on"><b>${st.total}</b><small>${st.total === 1 ? 'bird' : 'birds'} · ${st.need} needed${st.onWay ? ` · +${st.onWay} flying` : ''}</small></span>${btn}</li>`;
+      <span class="on"><b>${o.birds[p.id]}</b><small>yours${st.total > o.birds[p.id] ? ` · ${st.total} in total` : ''} · ${st.need} needed${st.onWay ? ` · +${st.onWay} flying` : ''}</small></span>${btn}</li>`;
   }).join('') || '<li class="ok"><span class="ot">None yet. Walk to an outpost and take it from the pigeons.</span></li>';
   const flights = (p.flights || []).map((f) => {
     const left = Math.max(0, f.arrive - now());
@@ -2865,6 +2894,8 @@ async function onAct(e) {
     sendFlight('station', { type: 'outpost', id: o.id, name: o.name, res: o.res }, { lat: o.lat, lng: o.lng }, n); bump('topup');
     log(`${n} bird${n > 1 ? 's' : ''} on their way to ${o.name}.`); toast(`${n} bird${n > 1 ? 's' : ''} flying to ${o.name}`); return refreshSheet();
   }
+  if (act === 'op-all') { openSheet('birds', { tab: 'outposts' }); $('#sheet .panel').scrollTop = 0; return; }
+  if (act === 'op-prev' || act === 'op-next') { stepOutpost(act === 'op-next' ? 1 : -1); return; }
   if (act.startsWith('btab-')) { S.sheet.tab = act.slice(5); $('#sheetBody').scrollTop = 0; return refreshSheet(); }
   if (act.startsWith('help-') && lockedAt('help')) return toast(`Answering calls for help unlocks at level ${lockedAt('help')}.`);
   if (act.startsWith('help-')) {
@@ -3085,7 +3116,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 115;
+const APP_VERSION = 116;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

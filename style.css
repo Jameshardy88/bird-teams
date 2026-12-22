@@ -615,3 +615,9 @@ body.sheet-open .menu-btn, body.sheet-open .tabs.fan, body.sheet-open .centre { 
 .prof-link svg { display: block; }
 /* A little handle at the top of each page, to show it can be pulled down */
 .panel::before { content: ''; position: sticky; top: -14px; display: block; width: 44px; height: 5px; margin: -12px auto 10px; border-radius: 3px; background: #d8c8a8; }
+/* Outpost page: back to the list, and stepping between your outposts */
+.op-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -6px 44px 10px 0; }
+.op-back { border: none; background: #f0e4cc; color: #5a4022; font: 800 14px Nunito, sans-serif; padding: 7px 12px; border-radius: 999px; }
+.op-step { display: inline-flex; align-items: center; gap: 6px; }
+.op-step button { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #e2d6bd; background: #fff; font: 900 20px/1 Nunito, sans-serif; color: #5a4022; padding: 0; }
+.op-step small { font: 800 13px Nunito, sans-serif; color: #7a6248; }
