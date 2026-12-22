@@ -673,3 +673,19 @@ body.sheet-open .menu-btn, body.sheet-open .tabs.fan, body.sheet-open .centre { 
 .nest-exit { display: none; color: #f4c24a; }
 body.in-nest .nest-exit { display: grid; place-items: center; }
 body.in-nest #menuBtn, body.in-nest .tabs.fan { display: none !important; }
+/* Warning pop-ups are red; pop-ups that open something show a small arrow */
+.rpop.warn { background: #fff1ee; border-color: #d9473a; }
+.rpop.warn .rpop-body b { color: #9b1c13; }
+.rpop.warn .rpop-ic { animation: rpopShake .6s ease-in-out 2; }
+.rpop-ic svg { display: block; }
+.rpop-go { margin-left: auto; font-size: 28px; font-weight: 900; color: #b07a2a; padding-left: 4px; }
+.rpop.warn .rpop-go { color: #c0392b; }
+.rpop-rew em { font-style: normal; font-weight: 900; font-size: 11px; color: #fff; background: #6a4bc4; border-radius: 6px; padding: 1px 4px; }
+@keyframes rpopShake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
+/* Quick tick: a small "got it" for about a second */
+.qpop { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 168px); z-index: 9400; transform: translateX(-50%); display: flex; align-items: center; gap: 6px;
+  padding: 7px 14px 7px 10px; border-radius: 999px; background: rgba(255, 248, 234, .97); border: 2px solid var(--amber, #e0a43a); color: #4a2f1b; font-weight: 800; font-size: 14px;
+  box-shadow: 0 6px 16px rgba(0,0,0,.25); white-space: nowrap; animation: qpopIn .25s cubic-bezier(.2, 1.5, .4, 1); pointer-events: none; }
+.qpop > span { display: inline-flex; font-size: 17px; }
+.qpop.out { opacity: 0; transform: translate(-50%, -8px); transition: opacity .25s, transform .25s; }
+@keyframes qpopIn { from { opacity: 0; transform: translate(-50%, -10px) scale(.8); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
