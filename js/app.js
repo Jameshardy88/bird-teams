@@ -1,26 +1,26 @@
-import { ADMIN_IDS } from '../config.js?v=120';
+import { ADMIN_IDS } from '../config.js?v=122';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=120';
-import { makeStore, cellOf } from './store.js?v=120';
-import { placesAround } from './places.js?v=120';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=120';
-import { photoFor } from './photos.js?v=120';
-import { GameMap } from './gamemap.js?v=120';
-import { Overview, OV_RADIUS } from './overview.js?v=120';
-import { NestScene, stageOf } from './nestscene.js?v=120';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=120';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=120';
+} from './rules.js?v=122';
+import { makeStore, cellOf } from './store.js?v=122';
+import { placesAround } from './places.js?v=122';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=122';
+import { photoFor } from './photos.js?v=122';
+import { GameMap } from './gamemap.js?v=122';
+import { Overview, OV_RADIUS } from './overview.js?v=122';
+import { NestScene, stageOf } from './nestscene.js?v=122';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=122';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=122';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=120';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=120';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=120';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=120';
+} from './structures.js?v=122';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=122';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=122';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=122';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -1475,7 +1475,7 @@ function closeNestView() {
   if (!S.nv) return;
   S.nv = null; $('#nestView').hidden = true; document.body.classList.remove('in-nest'); nestScene?.destroy(); nestScene = null; map.world.paused = false; map.map.triggerRepaint();
 }
-const NV_NAMES = { nest: 'Nest', ...Object.fromEntries(Object.entries(BUILDINGS).map(([k, b]) => [k, b.name])), shelf: 'Keepsakes' };
+const NV_NAMES = { nest: 'Nest', ...Object.fromEntries(Object.entries(BUILDINGS).map(([k, b]) => [k, b.name])) }; // keepsakes live on the profile and the Migration Tree, not in the nest
 // ---------- expeditions (Migration Tree) ----------
 const expOf = (p, n) => (p.expeditions || []).filter((e) => e.nest === n.id);
 function expCard(p, n) {
@@ -1811,7 +1811,7 @@ function renderNestView() {
   const p = me(), n = selNest(p), i = p.nests.indexOf(n), team = TEAMS[p.team], sel = S.nv.sel;
   const own = p.keepsakes || {}, keepTotal = ROUTES.reduce((a, r) => a + r.keepsakes.length, 0), keepHave = ROUTES.reduce((a, r) => a + r.keepsakes.filter(([id]) => own[id]).length, 0);
   const shelf = ROUTES.map((r) => ({ color: r.color, items: r.keepsakes.map(([id, , icon]) => (own[id] ? icon : '')) }));
-  nestScene.show(n, { team: p.team, color: team.color, shelf }); nestScene.select(sel);
+  nestScene.show(n, { team: p.team, color: team.color }); nestScene.select(sel);
   const lv = (k) => (k === 'nest' ? n.level : k === 'shelf' ? `${keepHave}/${keepTotal}` : n.buildings[k]);
   const labels = Object.keys(NV_NAMES).map((k) => `<button class="nv-label" data-k="${k}" data-act="nv-${k}"><b>${NV_NAMES[k]}</b><i>${lockedAt(k) ? "🔒" : lv(k)}</i></button>`).join('');
   const lab = $('#nestView .nv-labels'); if (lab._html !== labels) { lab.innerHTML = labels; lab._html = labels; }
@@ -1839,7 +1839,7 @@ function renderNestView() {
     const total = birdsTotal(p), cap = birdCap(p), canRaise = n.birds < nestCap(n) && total < cap && afford(p.res, COST.bird);
     card = `${head(esc(nestName(n, i)), `Level ${n.level} of ${MAX_LEVEL}`)}
       <p class="note">Birds fly ${(nestReach(n) / MILE).toFixed(2).replace(/0$/, '')} miles from this nest${n.level < MAX_LEVEL ? ` (${(nestReach({ level: n.level + 1 }) / MILE).toFixed(2).replace(/0$/, '')} at level ${n.level + 1})` : ''}. Each level adds room for 5 more birds, a little more range, and lets buildings go a level higher. ${nextLook(n.level)}</p>
-      <div class="nv-acts">${nestButton(p, n, true)}<button class="go alt" data-act="raise" data-nest="${n.id}" ${canRaise ? '' : 'disabled'}>Raise a bird<small>${costText(COST.bird)}</small></button></div>`;
+      <div class="nv-acts">${nestButton(p, n, true)}<button class="go alt" data-act="raise" data-nest="${n.id}" ${canRaise ? '' : 'disabled'}>Raise a bird<small>${costText(COST.bird)}</small></button><button class="go feather" data-act="feather-bird" data-nest="${n.id}" ${(p.feathers || 0) >= FEATHER.perBird && n.birds < nestCap(n) && birdsTotal(p) < birdCap(p) ? '' : 'disabled'}>Recruit with feathers<small>${FEATHER.perBird} of your ${p.feathers || 0} 🪶</small></button></div>`;
   } else {
     const b = BUILDINGS[sel], lvl = n.buildings[sel], c = upgradeCost(lvl), top = lvl >= MAX_LEVEL, capped = lvl >= n.level;
     const extra = sel === 'storehouse' ? ` Holds ${fmt(storageCap(p))} of each.` : sel === 'lookout' ? ` Attacks show ${20 + lookoutMinutes(p)} min ahead.` : '';
@@ -1897,13 +1897,13 @@ function outpostSheet() {
   const kindText = o.owner ? `${RES_NAME[o.res] || 'Grain'} mine` : `Take it to make it your ${RES_NAME[o.res]?.toLowerCase() || 'grain'} mine`;
   const towersHere = o.owner ? towerHelpers(o.team, o, null) : [];
   const stationed = (o.owner ? Object.entries(o.birds).filter(([, n]) => n > 0).map(([pid, n]) => `${esc(S.players[pid]?.name || 'someone')} ${n}`).join(', ') : `${o.pigeons} pigeons`) + (towersHere.length ? `, +${helpCount(towersHere)} from ${TEAMS[o.team].name} watchtower${towersHere.length > 1 ? 's' : ''} if attacked` : '');
-  let actions = '';
+  let actions = '', ups = ''; // ups: upgrades, shown last, under the controls for your birds
   if (o.pigeonRaid && o.pigeonRaid.at > now() - 5000 && mineHere > 0) actions += `<p class="note alarm-note">⚠ ${esc(outpostStatus(o, p).text)}</p>`;
   if (o.owner === p.id) {
-    actions += '<h3>Upgrades</h3><p class="note">Upgrades are lost if another team captures this outpost.</p>';
+    ups += '<h3>Upgrades</h3><p class="note">Upgrades are lost if another team captures this outpost.</p>';
     for (const [k, u] of Object.entries(OUTPOST_UPGRADES)) {
       if (u.only && u.only !== 'mine') continue;
-      actions += o.upgrades?.[k]
+      ups += o.upgrades?.[k]
         ? `<div class="bld"><span class="lv">✓</span><span class="txt"><b>${u.name}</b><small>${u.does} Built.</small></span></div>`
         : `<div class="bld"><span class="lv">+</span><span class="txt"><b>${u.name}</b><small>${u.does}</small></span><button data-act="oup-${k}" ${afford(p.res, u.cost) ? '' : 'disabled'}>Build<small>${costText(u.cost)}</small></button></div>`;
     }
@@ -1946,7 +1946,7 @@ function outpostSheet() {
   <div class="stats"><div><b>${o.owner ? stationedTotal(o) : o.pigeons}</b><small>${o.owner ? 'birds here' : 'pigeons (half strength)'}</small></div><div><b>${here === Infinity ? '?' : here < 1000 ? Math.round(here) + ' m' : (here / MILE).toFixed(1) + ' mi'}</b><small>from you</small></div><div><b>${mins(flight)}</b><small>flight from nest</small></div></div>
   ${badgeBlock(p, o)}
   ${o.owner ? holdersTable(o, p) : ''}
-  <p class="note">${kindText}. ${o.owner ? (towersHere.length ? `Plus ${helpCount(towersHere)} from ${TEAMS[o.team].name} watchtower${towersHere.length > 1 ? 's' : ''} if attacked.` : '') : 'Birds here: ' + stationed + '.'}${outpostCover(o) ? ` Protected by ${outpostCover(o) / COVER_BONUS} defence post${outpostCover(o) / COVER_BONUS === 1 ? '' : 's'} nearby.` : ''}</p>${actions}`;
+  <p class="note">${kindText}. ${o.owner ? (towersHere.length ? `Plus ${helpCount(towersHere)} from ${TEAMS[o.team].name} watchtower${towersHere.length > 1 ? 's' : ''} if attacked.` : '') : 'Birds here: ' + stationed + '.'}${outpostCover(o) ? ` Protected by ${outpostCover(o) / COVER_BONUS} defence post${outpostCover(o) / COVER_BONUS === 1 ? '' : 's'} nearby.` : ''}</p>${actions}${ups}`;
 }
 
 function badgeBlock(p, o) {
@@ -2006,6 +2006,7 @@ function nestSheet() {
   <div class="nest-row"><input class="nest-name" data-nest="${n.id}" maxlength="24" value="${esc(nestName(n, i))}" aria-label="Name this nest">${p.nests.length > 1 ? (n.main ? '<span class="chip-main">Main</span>' : `<button class="mini" data-act="main-${n.id}">Make main</button>`) : ''}</div>
   <p class="note">Each nest has its own birds and buildings. Raids on it only steal resources, and only its own birds defend it.</p>
   <button class="go" data-act="raise" data-nest="${n.id}" ${n.birds < nestCap(n) && total < cap && afford(p.res, COST.bird) ? '' : 'disabled'}>Raise a bird here · ${costText(COST.bird)}</button>
+  <button class="go feather" data-act="feather-bird" data-nest="${n.id}" ${(p.feathers || 0) >= FEATHER.perBird && n.birds < nestCap(n) && total < cap ? '' : 'disabled'}>Recruit a bird here · ${FEATHER.perBird} feathers (you have ${p.feathers || 0})</button>
   ${nestButton(p, n)}
   <h3>Buildings</h3>${rows}
   ${move}
@@ -2896,7 +2897,8 @@ async function onAct(e) {
     s.count = null; s.rcount = null; return refreshSheet(); // stay on the card
   }
   if (act === 'feather-bird') {
-    const room = [...p.nests].filter((n) => n.birds < nestCap(n)).sort((a, b) => (S.pos ? distance(a, S.pos) - distance(b, S.pos) : 0))[0];
+    const pick = p.nests.find((x) => x.id === btn.dataset.nest);
+    const room = pick && pick.birds < nestCap(pick) ? pick : [...p.nests].filter((n) => n.birds < nestCap(n)).sort((a, b) => (S.pos ? distance(a, S.pos) - distance(b, S.pos) : 0))[0];
     if ((p.feathers || 0) < FEATHER.perBird || birdsTotal(p) >= birdCap(p) || !room) return;
     p.feathers -= FEATHER.perBird; room.birds++; gainXp(5);
     log(`You recruited a new bird for ${FEATHER.perBird} feathers. It has joined ${nestName(room, p.nests.indexOf(room))}.`); savePlayer(true); renderHud(); return refreshSheet();
@@ -3159,7 +3161,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 120;
+const APP_VERSION = 122;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
