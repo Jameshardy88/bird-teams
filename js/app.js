@@ -3,23 +3,23 @@ import {
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=94';
-import { makeStore, cellOf } from './store.js?v=94';
-import { placesAround } from './places.js?v=94';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=94';
-import { photoFor } from './photos.js?v=94';
-import { GameMap } from './gamemap.js?v=94';
-import { Overview, OV_RADIUS } from './overview.js?v=94';
-import { NestScene, stageOf } from './nestscene.js?v=94';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=94';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=94';
+} from './rules.js?v=95';
+import { makeStore, cellOf } from './store.js?v=95';
+import { placesAround } from './places.js?v=95';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=95';
+import { photoFor } from './photos.js?v=95';
+import { GameMap } from './gamemap.js?v=95';
+import { Overview, OV_RADIUS } from './overview.js?v=95';
+import { NestScene, stageOf } from './nestscene.js?v=95';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=95';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=95';
 import {
-  STRUCTS, BUILDABLE, POST, AREA, areaClash, REACH, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
+  STRUCTS, BUILDABLE, POST, AREA, areaClash, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=94';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=94';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=94';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=94';
+} from './structures.js?v=95';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=95';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=95';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=95';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -172,7 +172,7 @@ function renderTerritory() {
 }
 // Where your birds can fly: 2 miles from a nest, a mile from your waystations (they chain) and your team's great trees.
 const canReach = (p, pos) => inReach(reachSources(p, structList(), now()), pos);
-const tooFarNote = 'Too far for your birds. They can fly 2 miles from a nest, or a mile from one of your waystations or your team\'s great trees.';
+const tooFarNote = 'Too far for your birds. They can fly 1.5 to 2 miles from a nest (more at higher nest levels), or a mile from one of your waystations or your team\'s great trees.';
 // Your team's great trees whose reach covers a spot.
 const teamTreesAt = (team, pos) => structList().filter((t) => t.kind === 'tree' && t.team === team && distance(t, pos) <= TREE.radius(t.stage || 1));
 const bestTree = (team, pos) => teamTreesAt(team, pos).reduce((a, t) => Math.max(a, t.stage || 1), 0);
@@ -1551,7 +1551,7 @@ function renderNestView() {
   } else if (sel === 'nest') {
     const total = birdsTotal(p), cap = birdCap(p), canRaise = n.birds < nestCap(n) && total < cap && afford(p.res, COST.bird);
     card = `${head(esc(nestName(n, i)), `Level ${n.level} of ${MAX_LEVEL}`)}
-      <p class="note">Room for 5 more birds a level, and buildings can go a level higher. ${nextLook(n.level)}</p>
+      <p class="note">Birds fly ${(nestReach(n) / MILE).toFixed(2).replace(/0$/, '')} miles from this nest${n.level < MAX_LEVEL ? ` (${(nestReach({ level: n.level + 1 }) / MILE).toFixed(2).replace(/0$/, '')} at level ${n.level + 1})` : ''}. Each level adds room for 5 more birds, a little more range, and lets buildings go a level higher. ${nextLook(n.level)}</p>
       <div class="nv-acts">${nestButton(p, n, true)}<button class="go alt" data-act="raise" data-nest="${n.id}" ${canRaise ? '' : 'disabled'}>Raise a bird<small>${costText(COST.bird)}</small></button></div>`;
   } else {
     const b = BUILDINGS[sel], lvl = n.buildings[sel], c = upgradeCost(lvl), top = lvl >= MAX_LEVEL, capped = lvl >= n.level;
@@ -1578,7 +1578,7 @@ function flyFrom(p, toPos) {
   }).join('');
   const blocked = !canFlyFrom(p, from, toPos);
   const html = (p.nests.length > 1 ? `<label class="fly-from"><span>Fly from</span><select id="flyFrom">${opts}</select></label>` : '')
-    + (blocked ? '<p class="note">None of your nests with birds at home has a route here. Birds can only fly 2 miles from the nest they leave, or onwards along a chain of waystations from it.</p>' : '');
+    + (blocked ? '<p class="note">None of your nests with birds at home has a route here. Birds can only fly 1.5 to 2 miles from the nest they leave (more at higher nest levels), or onwards along a chain of waystations from it.</p>' : '');
   return { from, html, flight: flightMinutes(p, from, toPos) / speed(), blocked };
 }
 function countPicker(max) {
@@ -1689,7 +1689,7 @@ function nestSheet() {
     const max = Math.min(n.birds, room);
     move = `<h3>Move birds to another nest</h3>
       <label class="fly-from"><span>Move to</span><select id="moveTo">${others.map((x) => `<option value="${x.id}" ${x === to ? 'selected' : ''}>${esc(nestName(x, p.nests.indexOf(x)))} · ${nestLinked(p, n, x) ? `room for ${Math.max(0, nestCap(x) - x.birds - incomingTo(p, x))} · ${mins(flightMinutes(p, n, x) / speed())}` : 'not connected'}</option>`).join('')}</select></label>
-      ${!nestLinked(p, n, to) ? `<p class="note">Your birds can't fly there yet: these nests aren't connected. Each nest covers 2 miles. Link them with a chain of waystations (each covers a mile), then birds can move along it, however far.</p>`
+      ${!nestLinked(p, n, to) ? `<p class="note">Your birds can't fly there yet: these nests aren't connected. Each nest covers 1.5 to 2 miles, depending on its level. Link them with a chain of waystations (each covers a mile), then birds can move along it, however far.</p>`
         : max > 0 ? `${countPicker(max)}<button class="go" data-act="migrate">Move ${s.count} bird${s.count === 1 ? '' : 's'} · ${mins(flightMinutes(p, n, to) / speed())} flight</button>` : `<p class="note">${n.birds < 1 ? 'No birds at home here to move.' : 'No room in that nest.'}</p>`}
       <p class="note">Only birds at home can move. Birds at outposts come home first.</p>`;
   }
@@ -2651,7 +2651,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 94;
+const APP_VERSION = 95;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

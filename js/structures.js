@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=94';
+import { distance, MILE } from './rules.js?v=95';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
@@ -42,7 +42,9 @@ export function areaClash(kind, team, pos, all) {
   return all.filter((x) => x.kind === kind && (!a.team || x.team === team) && distance(x, pos) < a.r).sort((x, y) => distance(x, pos) - distance(y, pos))[0] || null;
 }
 
-export const REACH = { nest: 2 * MILE, waystation: MILE }; // how far birds can fly from each
+export const REACH = { nest: 2 * MILE, waystation: MILE }; // how far birds can fly from each (nest: at level 10)
+// A nest's reach grows with its level: 1.5 miles at level 1, up to 2 miles at level 10.
+export const nestReach = (n) => MILE * (1.5 + (0.5 * (Math.min(10, Math.max(1, n?.level || 1)) - 1)) / 9);
 export const BUILD_NEAR = 60;          // metres: you must be this close to build, tend, upgrade or attack
 export const STRUCT_GAP = 30;          // metres between any two structures, so they don't sit on top of each other
 export const AWAY_FROM_NEST = 150;     // structures can't go right next to your own nests (they'd give them away)
@@ -114,7 +116,7 @@ export function allStructures(structs, t, speed = 1) {
 // one of your team's waystations that links up: its mile touches a nest's, tree's or linked waystation's area.
 // Knocked-out waystations don't count until they recover or are repaired.
 export function reachSources(p, all, t = Date.now()) {
-  const src = (p.nests || []).map((n) => ({ lat: n.lat, lng: n.lng, r: REACH.nest, kind: 'nest', id: n.id }));
+  const src = (p.nests || []).map((n) => ({ lat: n.lat, lng: n.lng, r: nestReach(n), kind: 'nest', id: n.id }));
   const ways = all.filter((s) => s.team === p.team && s.kind === 'waystation' && !wayOut(s, t)); // shared by the whole team
   for (const tr of all.filter((s) => s.kind === 'tree' && s.team === p.team)) src.push({ lat: tr.lat, lng: tr.lng, r: REACH.waystation, kind: 'tree', id: tr.id });
   let added = true;
@@ -133,8 +135,9 @@ export const wayLinks = (p, all, pos, t) => reachSources(p, all, t).some((s) => 
 // The resting stops birds use on the way from a nest to a spot: the shortest chain of linked areas
 // (nests, great trees, waystations) that ends in one covering the spot. [] means fly straight there.
 export function routeVia(p, all, from, to, t = Date.now()) {
-  if (distance(from, to) <= REACH.nest) return [];
-  const nodes = [{ lat: from.lat, lng: from.lng, r: REACH.nest, start: true }, ...reachSources(p, all, t)];
+  const fromR = from.level ? nestReach(from) : nestReach((p.nests || []).find((n) => n.id === from.id) || from);
+  if (distance(from, to) <= fromR) return [];
+  const nodes = [{ lat: from.lat, lng: from.lng, r: fromR, start: true }, ...reachSources(p, all, t)];
   const dist = nodes.map(() => Infinity), prev = nodes.map(() => -1), done = nodes.map(() => false);
   dist[0] = 0;
   let best = -1, bestCost = Infinity;
