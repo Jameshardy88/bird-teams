@@ -1,9 +1,9 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=112';
-import { EMBLEM } from './art.js?v=112';
-import { buildHouses, setHouseNight } from './houses.js?v=112';
+import { buildCharacter, animateCharacter } from './character.js?v=113';
+import { EMBLEM } from './art.js?v=113';
+import { buildHouses, setHouseNight } from './houses.js?v=113';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -833,6 +833,17 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     part(g.cyl, dark, [0.7, 22, 0.7], [-6, 19, -6], o);
     const fl = part(g.box, tm, [7, 4.5, 0.4], [-2.4, 27.5, -6], o); fl.userData.flag = true;
     for (let i = 0; i < 2 + level; i++) { const a = (i / (2 + level)) * Math.PI * 2 + 0.4, b = birdModel(team, color).group; b.scale.setScalar(0.28); b.position.set(Math.cos(a) * (8 + level), 11.5, Math.sin(a) * (8 + level)); b.rotation.y = -a; o.add(b); }
+  } else if (kind === 'fire') {
+    // A signal fire: a ring of stones, a stack of logs and tall flames, with a team pennant beside it.
+    shadow(o, 9);
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; part(g.ball, stone, [2.2, 1.6, 2.2], [Math.cos(a) * 6.5, 0.8, Math.sin(a) * 6.5], o); }
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, lg = part(g.cyl, dark, [1, 9, 1], [Math.cos(a) * 1.6, 3.6, Math.sin(a) * 1.6], o); lg.rotation.z = Math.cos(a) * 0.5; lg.rotation.x = -Math.sin(a) * 0.5; }
+    const flame = new THREE.Group(); o.add(flame);
+    const hot = (c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.9, flatShading: true });
+    for (const [c, s, y] of [['#ff7a1a', 6, 7], ['#ffb02e', 4.4, 9], ['#ffe27a', 2.6, 11]]) { const f = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 6), hot(c)); f.scale.set(s, s * 1.9, s); f.position.y = y; flame.add(f); }
+    spin = flame; // turns and bobs gently, like a flickering flame
+    part(g.cyl, dark, [0.5, 18, 0.5], [8, 9, 0], o);
+    const fl = part(g.box, tm, [5, 3.2, 0.4], [10.5, 16, 0], o); fl.userData.flag = true;
   } else if (kind === 'scout') {
     // A scouting tower: a tall thin mast with a crow's nest and a big spyglass.
     shadow(o, 8);

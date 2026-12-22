@@ -565,3 +565,7 @@ body.in-look #buildBtn, body.in-look #centreBtn, body.in-look #ovBtn { display: 
 @keyframes lvfade { from { opacity: 0; } }
 @keyframes lvpop { from { transform: scale(.6); opacity: 0; } }
 @keyframes lvspin { 50% { transform: translateX(-50%) rotate(8deg) scale(1.06); } }
+/* Signal fire: choosing a target and time */
+.fchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.fchip { border: 2px solid #e2d6bd; background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-weight: 700; color: #5a4022; }
+.fchip.on { background: #fff1d6; border-color: #e07a1a; color: #a5460a; }

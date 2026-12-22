@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=112';
+import { distance, MILE } from './rules.js?v=113';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
@@ -33,12 +33,19 @@ export const STRUCTS = {
     name: 'Scouting tower', cost: { wood: 120, stone: 80, gold: 5 }, birds: 2, max: Infinity,
     does: 'Needs 2 birds, who fly there from your nest: it starts working when they arrive. Shows your team roughly where other teams\' hidden rookeries are, within 400 m of it. Walk close to one to reveal it for your whole team, so you can attack it. Holds up to 6 birds, and teammates can add theirs. Other teams can see and knock it down. One per team within 400 m.',
   },
+  fire: {
+    name: 'Signal fire', cost: { wood: 80, grain: 30, gold: 5 }, max: Infinity,
+    does: 'Plan a team strike: light it, pick an enemy outpost or building within a mile and a time. Your whole team is told, and every bird that joins is timed to land at the same moment, fighting 25% harder. Other teams can see it and put it out, which calls the strike off. It burns out half an hour after the strike, or after a day if never used. One per team within 300 m.',
+  },
   tree: {
     name: 'Great tree', cost: { wood: 150, grain: 150 }, max: Infinity,
     does: 'A huge tree your team grows together, only in parks. Grows through 5 stages as people tend it.',
   },
 };
-export const BUILDABLE = ['banner', 'waystation', 'table', 'tower', 'post', 'rookery', 'scout'];
+export const BUILDABLE = ['banner', 'waystation', 'table', 'tower', 'post', 'fire', 'rookery', 'scout'];
+// Signal fires: a timed team strike. Birds that join land together and fight harder.
+export const FIRE = { reach: 1609, times: [15, 30, 60], bonus: 1.25, lifeHours: 24, afterMins: 30 };
+export const fireOut = (s, t, speed = 1) => (s.plan ? s.plan.at + (FIRE.afterMins * 60e3) / speed : (s.built || 0) + (FIRE.lifeHours * 3600e3) / speed) < t;
 
 // Rookeries: a team's hidden staging ground. Holds more birds as it levels; attacks from it gather first.
 export const ROOK = {
@@ -66,7 +73,7 @@ export const postPaidUntil = (s) => s.paidUntil || (s.built || 0) + POST.upkeepD
 export const postPaid = (s, t) => postPaidUntil(s) > t;
 
 // Area limits: how close another one may be. team: only your own team's count; otherwise every team's do.
-export const AREA = { waystation: { r: MILE, team: true, near: 'within a mile' }, table: { r: 250, team: false, near: 'within 250 m' }, tower: { r: 300, team: true, near: 'within 300 m' }, rookery: { r: 500, team: true, near: 'within 500 m' }, scout: { r: 400, team: true, near: 'within 400 m' } };
+export const AREA = { waystation: { r: MILE, team: true, near: 'within a mile' }, table: { r: 250, team: false, near: 'within 250 m' }, tower: { r: 300, team: true, near: 'within 300 m' }, rookery: { r: 500, team: true, near: 'within 500 m' }, fire: { r: 300, team: true, near: 'within 300 m' }, scout: { r: 400, team: true, near: 'within 400 m' } };
 // Watchtowers also can't go within 500 m of another team's watchtower, so rival towers' areas don't overlap.
 export const RIVAL_TOWER_GAP = 500;
 export function rivalTowerClash(team, pos, all) {
@@ -144,7 +151,7 @@ export const waySeeRange = (s, t) => { const L = wayLevel(s, t); return L >= 2 ?
 export const wayIdle = (s, t) => t - wayLastUsed(s) >= WAY.clearDays * 86400e3;
 
 export function allStructures(structs, t, speed = 1) {
-  return Object.values(structs || {}).filter((s) => s && !(s.kind === 'banner' && bannerLife(s, t) <= 0) && !(s.kind === 'table' && tableLeft(s, t) <= 0) && !(s.kind === 'waystation' && (wayFadesIn(s, t, speed) <= 0 || (s.removeAt && s.removeAt <= t))) && !(s.kind === 'post' && postPaidUntil(s) + POST.graceDays * 86400e3 <= t));
+  return Object.values(structs || {}).filter((s) => s && !(s.kind === 'banner' && bannerLife(s, t) <= 0) && !(s.kind === 'table' && tableLeft(s, t) <= 0) && !(s.kind === 'waystation' && (wayFadesIn(s, t, speed) <= 0 || (s.removeAt && s.removeAt <= t))) && !(s.kind === 'post' && postPaidUntil(s) + POST.graceDays * 86400e3 <= t) && !(s.kind === 'fire' && fireOut(s, t, speed)));
 }
 
 // Can your birds reach a spot? Within 2 miles of a nest, or a mile of one of your team's great trees, or a mile of
