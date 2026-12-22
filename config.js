@@ -24,4 +24,5 @@ export const FIREBASE_CONFIG = {
 // Player IDs (shown in Settings, under "Your player ID") of the accounts that get the test switches
 // (test walk, fast time, rich mode, unlimited resources, free camera) in the shared world.
 export const ADMIN_IDS = [
+  'xjBsc4xQOMRMwFrmdoVH9vIHKdy2', // Thomas
 ];
