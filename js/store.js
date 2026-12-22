@@ -8,7 +8,7 @@
 //   inbox/{uid}/{id}     notes other players leave you ("3 of your birds flew home"). Only you can read them.
 //   cells/{cell}/o/{id}  outposts, and cells/{cell}/s/{id} things players built, in squares about 2 km across.
 //                        Each phone only listens to the squares around it, plus squares where it has birds or builds.
-import { FIREBASE_CONFIG } from '../config.js?v=106';
+import { FIREBASE_CONFIG } from '../config.js?v=108';
 
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 // Firebase drops empty lists and objects, so saves and map records are stored as JSON text inside a small wrapper.
@@ -107,6 +107,7 @@ function loadScript(src) {
   });
 }
 
+const POPUP_FAIL = new Set(['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment']);
 class FirebaseStore {
   constructor() {
     this.shared = true;
@@ -118,7 +119,7 @@ class FirebaseStore {
   }
   async start(onPlayers, onOutposts, onStructs) {
     this.onPlayers = onPlayers; this.onOutposts = onOutposts; this.onStructs = onStructs || (() => {});
-    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=106`);
+    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=108`);
     const fb = window.firebase;
     this.app = fb.initializeApp(EMULATOR ? EMU_CONFIG : FIREBASE_CONFIG);
     this.auth = this.app.auth();
@@ -266,11 +267,16 @@ class FirebaseStore {
     const cur = this.auth.currentUser;
     if (cur?.isAnonymous) {
       try { const r = await cur.linkWithPopup(prov); await this.begin(r.user); return 'linked'; } catch (e) {
+        if (POPUP_FAIL.has(e.code)) { await cur.linkWithRedirect(prov); return 'redirect'; }
         if (e.code !== 'auth/credential-already-in-use') throw e;
         const r = await this.auth.signInWithCredential(e.credential); this.reload(); await this.begin(r.user); return 'switched';
       }
     }
-    const r = await this.auth.signInWithPopup(prov); await this.begin(r.user); return 'signed-in';
+    // Home screen apps (mostly iPhones) can't open sign-in popups: go to Google's page and come back instead.
+    try { const r = await this.auth.signInWithPopup(prov); await this.begin(r.user); return 'signed-in'; } catch (e) {
+      if (!POPUP_FAIL.has(e.code)) throw e;
+      await this.auth.signInWithRedirect(prov); return 'redirect';
+    }
   }
   async sendEmailLink(email) {
     const url = location.origin + location.pathname + (EMULATOR ? '?emu' : '');

@@ -1,26 +1,26 @@
-import { ADMIN_IDS } from '../config.js?v=106';
+import { ADMIN_IDS } from '../config.js?v=108';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=106';
-import { makeStore, cellOf } from './store.js?v=106';
-import { placesAround } from './places.js?v=106';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=106';
-import { photoFor } from './photos.js?v=106';
-import { GameMap } from './gamemap.js?v=106';
-import { Overview, OV_RADIUS } from './overview.js?v=106';
-import { NestScene, stageOf } from './nestscene.js?v=106';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=106';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=106';
+} from './rules.js?v=108';
+import { makeStore, cellOf } from './store.js?v=108';
+import { placesAround } from './places.js?v=108';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=108';
+import { photoFor } from './photos.js?v=108';
+import { GameMap } from './gamemap.js?v=108';
+import { Overview, OV_RADIUS } from './overview.js?v=108';
+import { NestScene, stageOf } from './nestscene.js?v=108';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=108';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=108';
 import {
-  STRUCTS, BUILDABLE, POST, ROOK, SCOUT, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
+  STRUCTS, BUILDABLE, POST, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=106';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=106';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=106';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=106';
+} from './structures.js?v=108';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=108';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=108';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=108';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -176,11 +176,17 @@ function renderMarkers() {
   map.setClearings(clear);
   renderTerritory();
 }
+// Putting the game on the home screen, so it opens like an app. Hidden once it's already running that way.
+function homeScreenTip() {
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return '';
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  return `<div class="acct"><b>Add it to your home screen</b><small>${ios ? 'In Safari, tap the Share button (the square with an arrow), then <b>Add to Home Screen</b>.' : 'In Chrome, tap the ⋮ menu at the top right, then <b>Add to Home screen</b> or <b>Install app</b>.'} It then opens full screen from its own icon, like an app.</small></div>`;
+}
 // ---------- structures ----------
 const structList = () => allStructures(S.structs, now(), speed());
 // Other teams' rookeries your team's scouting towers have spotted but nobody has walked up to yet.
 function rookHints(team) {
-  const scouts = structList().filter((x) => x.kind === 'scout' && x.team === team);
+  const scouts = structList().filter((x) => x.kind === 'scout' && x.team === team && birdsAt(x) > 0); // works once its birds have arrived
   if (!scouts.length) return [];
   return structList().filter((x) => x.kind === 'rookery' && x.team !== team && !((x.seen?.[team] || 0) > now()) && scouts.some((sc) => distance(sc, x) <= SCOUT.range));
 }
@@ -610,7 +616,7 @@ function log(text) {
 function birdsTotal(p) {
   let n = homeBirds(p) + (p.flights || []).reduce((a, f) => a + f.count, 0);
   for (const id of Object.keys(S.outposts)) n += S.outposts[id].birds?.[p.id] || 0;
-  for (const st of Object.values(S.structs)) n += (st?.birds?.[p.id] || 0) + (st?.kind === 'rookery' ? musterCount(st, p.id) : 0);
+  for (const st of Object.values(S.structs)) if (st && !GIVEN.has(st.kind)) n += (st.birds?.[p.id] || 0) + (st.kind === 'rookery' ? musterCount(st, p.id) : 0); // birds given to towers don't count
   for (const e of p.expeditions || []) n += e.count;
   return n;
 }
@@ -905,7 +911,7 @@ async function landStruct(f) {
     if (!cur) { out = { type: 'gone' }; return undefined; }
     cur.birds = cur.birds || {};
     if (cur.team === p.team) {
-      const room = cur.kind === 'tower' ? Math.max(0, towerCap(cur) - birdsAt(cur)) : cur.kind === 'rookery' ? Math.max(0, ROOK.cap(cur.level) - birdsAt(cur) - musterCount(cur)) : cur.kind === 'tree' ? Infinity : 0;
+      const room = cur.kind === 'tower' ? Math.max(0, towerCap(cur) - birdsAt(cur)) : cur.kind === 'scout' ? Math.max(0, SCOUT.cap - birdsAt(cur)) : cur.kind === 'rookery' ? Math.max(0, ROOK.cap(cur.level) - birdsAt(cur) - musterCount(cur)) : cur.kind === 'tree' ? Infinity : 0;
       const n = Math.min(room, f.count);
       if (n > 0) cur.birds[p.id] = (cur.birds[p.id] || 0) + n;
       out = { type: 'stationed', n, back: f.count - n };
@@ -2074,7 +2080,7 @@ function buildSheet() {
     else if (nearStruct < STRUCT_GAP) why = `Too close to another structure. Walk ${Math.ceil(STRUCT_GAP - nearStruct)} m away`;
     else if (k === 'tower' && (clash = rivalTowerClash(p.team, S.pos, structList()))) why = `Too close to ${TEAMS[clash.team]?.name || 'another'} team's watchtower (${metres(distance(clash, S.pos))} away). Rival watchtowers must be at least ${RIVAL_TOWER_GAP} m apart`;
     else if ((clash = areaClash(k, p.team, S.pos, structList()))) why = `${AREA[k].team ? 'Your team already has' : 'There\'s already'} a ${d.name.toLowerCase()} ${AREA[k].near} (${clash.ownerName ? clash.ownerName + '\'s, ' : ''}${metres(distance(clash, S.pos))} away)`;
-    else if (k !== 'table' && k !== 'waystation' && k !== 'post' && k !== 'scout' && !canReach(p, S.pos)) why = 'Too far from your nests and waystations';
+    else if (k !== 'table' && k !== 'waystation' && k !== 'post' && !canReach(p, S.pos)) why = 'Too far from your nests and waystations';
     else if (d.birds && (src?.birds || 0) < d.birds) why = `Needs ${d.birds} birds at home`;
     else if (!afford(p.res, d.cost)) why = 'Not enough resources';
     return `<div class="bld build-row" data-k="${k}"><span class="ico" aria-hidden="true">${thumbs[k] ? `<img src="${thumbs[k]}" alt="">` : BUILD_ICON[k]}</span><span class="txt"><b>${d.name}</b><span class="have">${Number.isFinite(d.max) ? `${have} of ${d.max} built` : `${have} built`}</span></span>
@@ -2114,13 +2120,13 @@ function treeSpotList() {
 function structBirds(p, st, here) {
   let html = '';
   const friendly = st.team === p.team, mineHere = st.birds?.[p.id] || 0;
-  const holds = st.kind === 'tower' || st.kind === 'tree' || st.kind === 'rookery';
+  const holds = st.kind === 'tower' || st.kind === 'tree' || st.kind === 'rookery' || st.kind === 'scout';
   if (homeBirds(p) > 0 && (friendly ? holds : true)) {
     if (!canReach(p, st)) html += `<p class="note">${tooFarNote}</p>`;
     else {
       const fly = flyFrom(p, st);
       if (friendly) {
-        const room = st.kind === 'tower' ? Math.max(0, towerCap(st) - birdsAt(st)) : st.kind === 'rookery' ? Math.max(0, ROOK.cap(st.level) - birdsAt(st) - musterCount(st)) : Infinity;
+        const room = st.kind === 'tower' ? Math.max(0, towerCap(st) - birdsAt(st)) : st.kind === 'scout' ? Math.max(0, SCOUT.cap - birdsAt(st)) : st.kind === 'rookery' ? Math.max(0, ROOK.cap(st.level) - birdsAt(st) - musterCount(st)) : Infinity;
         html += room > 0 ? `<h3>Send birds to defend it</h3>${fly.html}${countPicker(Math.min(fly.from.birds, room))}<button class="go" data-act="st-station">Send ${S.sheet.count} · ${mins(fly.flight)}</button>` : '<p class="note">It\'s full. Upgrade it to hold more birds.</p>';
       } else {
         html += `<h3>Attack</h3>${fly.html}${countPicker(fly.from.birds)}`;
@@ -2130,7 +2136,8 @@ function structBirds(p, st, here) {
       }
     }
   }
-  if (mineHere > 0) html += `<button class="ghost" data-act="st-recall">Call your ${mineHere} bird${mineHere === 1 ? '' : 's'} home</button>`;
+  if (mineHere > 0 && GIVEN.has(st.kind)) html += `<p class="note">You've given ${mineHere} bird${mineHere === 1 ? '' : 's'} to it. Birds given to a ${st.kind === 'scout' ? 'scouting tower' : 'watchtower'} stay for good and don't count towards your bird limit.</p>`;
+  else if (mineHere > 0) html += `<button class="ghost" data-act="st-recall">Call your ${mineHere} bird${mineHere === 1 ? '' : 's'} home</button>`;
   return html;
 }
 function structSheet() {
@@ -2183,10 +2190,12 @@ function structSheet() {
     body += structBirds(p, st, here);
   }
   if (st.kind === 'scout') {
-    stats = `<div><b>${SCOUT.range} m</b><small>range</small></div>` + stats;
-    if (friendly) {
+    stats = `<div><b>${SCOUT.range} m</b><small>range</small></div><div><b>${birdsAt(st)}/${SCOUT.cap}</b><small>birds</small></div>` + stats;
+    if (friendly && !birdsAt(st)) body += `<p class="note alarm-note">Not working yet: it starts once its birds arrive.</p>`;
+    else if (friendly) {
       const near = structList().filter((x) => x.kind === 'rookery' && x.team !== p.team && distance(x, st) <= SCOUT.range).length;
       body += `<p class="note">${near ? `It has spotted ${near} hidden rooker${near === 1 ? 'y' : 'ies'} nearby: look for the question marks on the map and walk close to reveal ${near === 1 ? 'it' : 'them'}.` : 'No hidden rookeries nearby at the moment.'}</p>`;
+      body += structBirds(p, st, here);
     } else body += `<p class="note">It lets ${TEAMS[st.team]?.name} team find hidden rookeries within ${SCOUT.range} m. Knocking it down destroys it.</p>` + structBirds(p, st, here);
   }
   if (st.kind === 'post') {
@@ -2333,7 +2342,7 @@ function accountBox() {
 }
 function playerIdBox() {
   const id = S.store.uid; if (!id) return '';
-  return `<div class="acct"><b>Your player ID</b><small>${testTools() ? 'This account has the test switches.' : 'Send this to whoever runs the game if they need to find your account.'}</small><code class="pid">${esc(id)}</code><button class="ghost" data-act="copy-id">Copy player ID</button></div>`;
+  return `<div class="acct"><b>Your player ID</b><small>${testTools() ? 'This account has the test switches.' : 'Send this to whoever runs the game if they need to find your account.'}</small><code class="pid">${esc(id)}</code><button class="ghost" data-act="copy-id">Copy player ID</button></div>` + homeScreenTip();
 }
 function settingsSheet() {
   const s = S.settings;
@@ -2466,12 +2475,14 @@ async function onAct(e) {
       const ok = await askChoice({ title: 'Too far out to link', text: "A waystation here won't link to your range, so on its own it won't let your birds fly any further. Build within a mile of your range's edge for it to link. It starts working once your range reaches it. Build it anyway?", buttons: [{ label: 'Build anyway', value: true, cls: 'go' }, { label: 'Cancel', value: false }] });
       if (!ok) return;
     }
-    const id = uid(), rec = { id, kind: k, owner: p.id, ownerName: p.name, team: p.team, lat: S.pos.lat, lng: S.pos.lng, built: now(), refreshed: now(), level: 1, birds: d.birds ? { [p.id]: d.birds } : {} };
+    const id = uid(), rec = { id, kind: k, owner: p.id, ownerName: p.name, team: p.team, lat: S.pos.lat, lng: S.pos.lng, built: now(), refreshed: now(), level: 1, birds: {} };
     const r = await S.store.txStruct(id, (cur) => (cur ? undefined : rec));
     if (!r.committed) return toast('Could not build here. Try again.');
-    spend(p.res, d.cost); if (d.birds) src.birds -= d.birds;
+    spend(p.res, d.cost);
+    // Towers need birds: they fly there from your nest, and it starts working once they land.
+    if (d.birds) sendFlight('station', { type: 'struct', id, name: d.name }, { lat: rec.lat, lng: rec.lng }, d.birds, src);
     gainXp(30); bump('build'); savePlayer(true); renderHud(); renderMarkers();
-    log(`You built a ${d.name.toLowerCase()}.`); return refreshSheet();
+    log(d.birds ? `You built a ${d.name.toLowerCase()}. ${d.birds} birds are flying there from your nest; it starts working when they arrive.` : `You built a ${d.name.toLowerCase()}.`); return refreshSheet();
   }
   if (act === 'plant') {
     const d = STRUCTS.tree, sp = { lat: s.lat, lng: s.lng };
@@ -2502,6 +2513,7 @@ async function onAct(e) {
   }
   if (act === 'st-recall') {
     const st = S.structs[s.id]; let n = 0;
+    if (!st || GIVEN.has(st.kind)) return; // birds given to towers stay there
     await S.store.txStruct(s.id, (cur) => {
       n = cur?.birds?.[p.id] || 0; if (!n) return undefined;
       const birds = { ...cur.birds }; delete birds[p.id]; return { ...cur, birds };
@@ -2714,7 +2726,7 @@ async function onAct(e) {
     location.reload();
   }
   if (act === 'acct-google') {
-    try { await S.store.signInGoogle(); toast('Signed in with Google. Your progress is safe on any phone.'); } catch (e) { toast('Google sign-in failed: ' + (e.message || e.code)); }
+    try { if (await S.store.signInGoogle() === 'redirect') return; toast('Signed in with Google. Your progress is safe on any phone.'); } catch (e) { toast('Google sign-in failed: ' + (e.message || e.code)); }
     return refreshSheet();
   }
   if (act === 'acct-email') {
@@ -2884,7 +2896,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 106;
+const APP_VERSION = 108;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=106';
+import { distance, MILE } from './rules.js?v=108';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
@@ -19,7 +19,7 @@ export const STRUCTS = {
   },
   tower: {
     name: 'Watchtower', cost: { wood: 150, stone: 100 }, birds: 3, max: Infinity,
-    does: 'Your team\'s birds fly out and attack enemy birds passing within range, and thin out pigeon attacks nearby. Upgrade it by walking past, up to level 5. One per team within 300 m, and none within 500 m of another team\'s watchtower.',
+    does: 'Needs 3 birds, who fly there from your nest: it starts working when they arrive. Your team\'s birds fly out and attack enemy birds passing within range, and thin out pigeon attacks nearby. Upgrade it by walking past, up to level 5. One per team within 300 m, and none within 500 m of another team\'s watchtower.',
   },
   post: {
     name: 'Lookout post', cost: { wood: 100, stone: 60, gold: 5 }, max: Infinity,
@@ -30,8 +30,8 @@ export const STRUCTS = {
     does: 'A hidden staging ground for a big push. Anyone on your team can send birds here from anywhere, and from it you can strike anything within a mile. Attacks gather for 15 minutes first, and the defenders are warned that an attack is coming somewhere nearby. Other teams can only find it with a scouting tower. It can\'t defend itself: if they find and attack it, 40 to 60% of the birds inside are lost and the rest fly home. One per team within 500 m.',
   },
   scout: {
-    name: 'Scouting tower', cost: { wood: 120, stone: 80, gold: 5 }, max: Infinity,
-    does: 'Shows your team roughly where other teams\' hidden rookeries are, within 400 m of it. Walk close to one to reveal it for your whole team, so you can attack it. Other teams can see and knock it down. One per team within 400 m.',
+    name: 'Scouting tower', cost: { wood: 120, stone: 80, gold: 5 }, birds: 2, max: Infinity,
+    does: 'Needs 2 birds, who fly there from your nest: it starts working when they arrive. Shows your team roughly where other teams\' hidden rookeries are, within 400 m of it. Walk close to one to reveal it for your whole team, so you can attack it. Holds up to 6 birds, and teammates can add theirs. Other teams can see and knock it down. One per team within 400 m.',
   },
   tree: {
     name: 'Great tree', cost: { wood: 150, grain: 150 }, max: Infinity,
@@ -47,7 +47,9 @@ export const ROOK = {
 };
 export const musterCount = (s, pid) => Object.values(s.muster || {}).reduce((a, m) => a + (!pid || m.pid === pid ? m.n : 0), 0);
 // Scouting towers: within this range, other teams' rookeries show as a rough area; walking within 60 m reveals one.
-export const SCOUT = { range: 400, fuzz: 150, hint: 200 };
+export const SCOUT = { range: 400, fuzz: 150, hint: 200, cap: 6 };
+// Birds given to a watchtower or scouting tower belong to it for good: they don't count towards your bird limit, and can't be called home.
+export const GIVEN = new Set(['tower', 'scout']);
 // Where the rough area is drawn: the same spot for everyone, up to 150 m from the real rookery.
 export function rookHint(s) {
   let h = 0; for (const c of String(s.id)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
