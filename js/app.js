@@ -1,26 +1,26 @@
-import { ADMIN_IDS } from '../config.js?v=99';
+import { ADMIN_IDS } from '../config.js?v=100';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=99';
-import { makeStore, cellOf } from './store.js?v=99';
-import { placesAround } from './places.js?v=99';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=99';
-import { photoFor } from './photos.js?v=99';
-import { GameMap } from './gamemap.js?v=99';
-import { Overview, OV_RADIUS } from './overview.js?v=99';
-import { NestScene, stageOf } from './nestscene.js?v=99';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=99';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=99';
+} from './rules.js?v=100';
+import { makeStore, cellOf } from './store.js?v=100';
+import { placesAround } from './places.js?v=100';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=100';
+import { photoFor } from './photos.js?v=100';
+import { GameMap } from './gamemap.js?v=100';
+import { Overview, OV_RADIUS } from './overview.js?v=100';
+import { NestScene, stageOf } from './nestscene.js?v=100';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=100';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=100';
 import {
   STRUCTS, BUILDABLE, POST, AREA, areaClash, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=99';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=99';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=99';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=99';
+} from './structures.js?v=100';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=100';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=100';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=100';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -536,9 +536,9 @@ function walked(prev, pos) {
 // ---------- saving ----------
 let saveTimer = null;
 function savePlayer(now_ = false) {
-  const p = me(); if (!p) return;
+  const p = me(); if (!p || S.resetting) return;
   // Save at most every 4 seconds (the game ticks every second, so waiting for a pause would never save).
-  const go = () => { clearTimeout(saveTimer); saveTimer = null; const q = me(); if (q) S.store.savePlayer(q, publicCard(q)).catch((e) => toast('Save failed: ' + e.message)); };
+  const go = () => { clearTimeout(saveTimer); saveTimer = null; const q = me(); if (q && !S.resetting) S.store.savePlayer(q, publicCard(q)).catch((e) => toast('Save failed: ' + e.message)); };
   if (now_) go(); else if (!saveTimer) saveTimer = setTimeout(go, 4000);
 }
 // What other players can see about you: never your nests or resources.
@@ -1863,10 +1863,10 @@ function incoming() {
   return out.sort((x, y) => x.at - y.at);
 }
 // A small pop-up with a question and a few buttons. Resolves with the chosen button's value (null if dismissed).
-function askChoice({ title, text, buttons }) {
+function askChoice({ title, text, buttons, at }) {
   return new Promise((resolve) => {
     const box = document.createElement('div');
-    box.className = 'ask';
+    box.className = 'ask' + (at ? ' ask-' + at : '');
     box.innerHTML = `<div class="ask-card" role="alertdialog" aria-modal="true" aria-labelledby="askT"><h2 id="askT">${esc(title)}</h2><p>${esc(text)}</p>
       <div class="ask-btns">${buttons.map((b, i) => `<button class="${b.cls || 'ghost'}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;
     const done = (v) => { box.remove(); resolve(v); };
@@ -2547,10 +2547,19 @@ async function onAct(e) {
   if (act === 'copy-id') { try { await navigator.clipboard.writeText(S.store.uid); toast('Player ID copied.'); } catch { toast('Could not copy. Press and hold the ID to copy it.'); } return; }
   if (act === 'recentre') { followMe = true; if (S.pos) map.setView([S.pos.lat, S.pos.lng]); return closeSheet(); }
   if (act === 'reset') {
-    if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Tap again to delete your progress'; return; }
+    // Three separate checks, each in a different place with the buttons in a different order, so it can't happen by accident.
+    const one = await askChoice({ at: 'top', title: 'Start over?', text: 'This deletes your whole game: nests, birds, resources, badges and everything you have built. It cannot be undone.', buttons: [{ label: 'Keep my game', value: false, cls: 'go' }, { label: 'I want to start over', value: true, cls: 'danger' }] });
+    if (!one) return;
+    const two = await askChoice({ at: 'bottom', title: 'Are you sure?', text: `Your outposts go back to the pigeons and your builds are taken down. ${p.name}'s progress will be gone for good.`, buttons: [{ label: 'Yes, delete everything', value: true, cls: 'danger' }, { label: 'No, go back', value: false, cls: 'go' }] });
+    if (!two) return;
+    const word = prompt('Last check. Type START OVER to delete your game.');
+    if ((word || '').trim().toUpperCase() !== 'START OVER') { toast('Nothing was deleted.'); return; }
+    // Stop anything saving the old game back while it's being deleted (the page saves when it closes).
+    S.resetting = true; clearTimeout(saveTimer); saveTimer = null;
     for (const o of Object.values(S.outposts)) if (o.birds?.[p.id]) await S.store.txOutpost(o.id, (cur) => { if (!cur) return undefined; const b = { ...cur.birds }; delete b[p.id]; return cur.owner === p.id ? { ...cur, owner: null, team: null, kind: null, birds: {}, pigeons: 2, pigeonRaid: null, upgrades: null } : { ...cur, birds: b }; });
     for (const st of Object.values(S.structs)) if (st?.owner === p.id) await S.store.txStruct(st.id, () => null);
     await S.store.txPlayer(p.id, () => null);
+    delete S.players[p.id];
     if (!S.store.shared) await S.store.reset();
     try { localStorage.removeItem('bt-me'); } catch { /* */ }
     location.reload();
@@ -2710,7 +2719,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 99;
+const APP_VERSION = 100;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

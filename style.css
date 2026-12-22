@@ -532,3 +532,5 @@ body.in-look #buildBtn, body.in-look #centreBtn, body.in-look #ovBtn { display: 
 .holders td:last-child, .holders th:last-child { text-align: right; width: 70px; }
 .holders tr.me td { background: rgba(255, 211, 107, .25); font-weight: 800; }
 .holders .tag { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: rgba(0,0,0,.08); font-weight: 700; }
+.ask.ask-top { align-items: flex-start; padding-top: calc(env(safe-area-inset-top) + 40px); }
+.ask.ask-bottom { align-items: flex-end; padding-bottom: calc(env(safe-area-inset-bottom) + 40px); }
