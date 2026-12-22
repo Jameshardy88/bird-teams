@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=104';
+import { distance, MILE } from './rules.js?v=105';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
@@ -23,7 +23,7 @@ export const STRUCTS = {
   },
   post: {
     name: 'Lookout post', cost: { wood: 100, stone: 60, gold: 5 }, max: Infinity,
-    does: 'Your own small lookout out in the world, handy near a far-off outpost. Tap Look out on it, from anywhere, for a bird\'s eye view of the area round it (300 m, up to 700 m at level 5). Only you can use it. It never fades, but other teams can knock it down.',
+    does: 'Your own small lookout out in the world, handy near a far-off outpost. Tap Look out on it, from anywhere, for a bird\'s eye view of the area round it (300 m, up to 700 m at level 5). Only you can see or use it. Upkeep: 1 diamond a week, paid automatically (the first week is included). Unpaid, it stops working, and a week later it\'s taken down.',
   },
   tree: {
     name: 'Great tree', cost: { wood: 150, grain: 150 }, max: Infinity,
@@ -33,7 +33,12 @@ export const STRUCTS = {
 export const BUILDABLE = ['banner', 'waystation', 'table', 'tower', 'post'];
 
 // Lookout posts: a personal bird's eye view, smaller than a nest's Lookout Tower. Upgrade by walking within 60 m.
-export const POST = { view: (L) => 200 + 100 * (L || 1), maxLevel: 5, upgradeCost: (L) => ({ wood: 80 * L, stone: 60 * L, gold: 5 * L }), defence: (L) => 2 + 2 * (L || 1) };
+export const POST = { view: (L) => 200 + 100 * (L || 1), maxLevel: 5, upgradeCost: (L) => ({ wood: 80 * L, stone: 60 * L, gold: 5 * L }), defence: (L) => 2 + 2 * (L || 1),
+  upkeep: { diamonds: 1 }, upkeepDays: 7, graceDays: 7 };
+// Lookout posts need upkeep: 1 diamond a week (the first week comes with building it). Unpaid, it stops working;
+// unpaid for another week, it's taken down. Always real time, even with Fast time on.
+export const postPaidUntil = (s) => s.paidUntil || (s.built || 0) + POST.upkeepDays * 86400e3;
+export const postPaid = (s, t) => postPaidUntil(s) > t;
 
 // Area limits: how close another one may be. team: only your own team's count; otherwise every team's do.
 export const AREA = { waystation: { r: MILE, team: true, near: 'within a mile' }, table: { r: 250, team: false, near: 'within 250 m' }, tower: { r: 300, team: true, near: 'within 300 m' } };
@@ -114,7 +119,7 @@ export const waySeeRange = (s, t) => { const L = wayLevel(s, t); return L >= 2 ?
 export const wayIdle = (s, t) => t - wayLastUsed(s) >= WAY.clearDays * 86400e3;
 
 export function allStructures(structs, t, speed = 1) {
-  return Object.values(structs || {}).filter((s) => s && !(s.kind === 'banner' && bannerLife(s, t) <= 0) && !(s.kind === 'table' && tableLeft(s, t) <= 0) && !(s.kind === 'waystation' && (wayFadesIn(s, t, speed) <= 0 || (s.removeAt && s.removeAt <= t))));
+  return Object.values(structs || {}).filter((s) => s && !(s.kind === 'banner' && bannerLife(s, t) <= 0) && !(s.kind === 'table' && tableLeft(s, t) <= 0) && !(s.kind === 'waystation' && (wayFadesIn(s, t, speed) <= 0 || (s.removeAt && s.removeAt <= t))) && !(s.kind === 'post' && postPaidUntil(s) + POST.graceDays * 86400e3 <= t));
 }
 
 // Can your birds reach a spot? Within 2 miles of a nest, or a mile of one of your team's great trees, or a mile of

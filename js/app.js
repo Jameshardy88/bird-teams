@@ -1,26 +1,26 @@
-import { ADMIN_IDS } from '../config.js?v=104';
+import { ADMIN_IDS } from '../config.js?v=105';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=104';
-import { makeStore, cellOf } from './store.js?v=104';
-import { placesAround } from './places.js?v=104';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=104';
-import { photoFor } from './photos.js?v=104';
-import { GameMap } from './gamemap.js?v=104';
-import { Overview, OV_RADIUS } from './overview.js?v=104';
-import { NestScene, stageOf } from './nestscene.js?v=104';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=104';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=104';
+} from './rules.js?v=105';
+import { makeStore, cellOf } from './store.js?v=105';
+import { placesAround } from './places.js?v=105';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=105';
+import { photoFor } from './photos.js?v=105';
+import { GameMap } from './gamemap.js?v=105';
+import { Overview, OV_RADIUS } from './overview.js?v=105';
+import { NestScene, stageOf } from './nestscene.js?v=105';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=105';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=105';
 import {
-  STRUCTS, BUILDABLE, POST, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
+  STRUCTS, BUILDABLE, POST, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=104';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=104';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=104';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=104';
+} from './structures.js?v=105';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=105';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=105';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=105';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -172,7 +172,8 @@ function renderMarkers() {
 // ---------- structures ----------
 const structList = () => allStructures(S.structs, now(), speed());
 // Other teams' waystations only show when you walk close to one.
-const wayVisible = (st) => st.kind !== 'waystation' || st.team === me()?.team || (S.pos && waySeeRange(st, now()) > 0 && distance(S.pos, st) <= waySeeRange(st, now()));
+// Lookout posts are only ever seen by the person who built them.
+const wayVisible = (st) => (st.kind === 'post' ? st.owner === me()?.id : st.kind !== 'waystation' || st.team === me()?.team || (S.pos && waySeeRange(st, now()) > 0 && distance(S.pos, st) <= waySeeRange(st, now())));
 const territory = () => territorySources(structList(), now());
 function renderTerritory() {
   map.setTerritory(territory().map((c) => ({ lat: c.lat, lng: c.lng, r: c.r, color: TEAMS[c.team]?.color || '#333', k: Math.min(1, c.w / 1.5) })));
@@ -959,6 +960,14 @@ async function tick() {
   // Mines keep paying while the game is closed: pay for all the time since we last paid.
   const t = now(), dt = Math.max(0, t - (p.paidAt || t)); p.paidAt = t;
   for (const k of RESOURCES) if (p.res[k] == null) p.res[k] = k === 'stone' ? START.stone : 0; // players from before stone and diamonds
+  // Your lookout posts: pay the week's upkeep when it runs out, if you have a diamond.
+  if (Math.floor(t / 60000) !== Math.floor((t - 1000) / 60000)) for (const st of structList()) {
+    if (st.kind !== 'post' || st.owner !== p.id || postPaid(st, t)) continue;
+    if (!afford(p.res, POST.upkeep)) { if (!st.warned) { S.store.txStruct(st.id, (cur) => (cur ? { ...cur, warned: true } : undefined)); log(`You need ${costText(POST.upkeep)} for the upkeep on ${postName(st)}. It's stopped working, and it's taken down in ${POST.graceDays} days unless you pay.`); } continue; }
+    spend(p.res, POST.upkeep);
+    S.store.txStruct(st.id, (cur) => (cur ? { ...cur, paidUntil: Math.max(t, postPaidUntil(cur)) + POST.upkeepDays * 86400e3, warned: false } : undefined));
+    log(`Paid ${costText(POST.upkeep)} for another week of ${postName(st)}.`);
+  }
   // Hidden (level 3) waystations you built: top up a day's upkeep when less than half a day is left, if you can.
   if (Math.floor(t / 60000) !== Math.floor((t - 1000) / 60000)) for (const st of structList()) {
     if (st.kind !== 'waystation' || st.owner !== p.id || (st.level || 1) < 3 || (st.paidUntil || 0) - t > DAY / 2 / speed()) continue;
@@ -1961,7 +1970,7 @@ const BUILD_ICON = { banner: '🚩', waystation: '🛖', table: '🌾', tower: '
 function buildSheet() {
   const p = me(), mine = structList().filter((x) => x.owner === p.id);
   const nearNest = S.pos ? Math.min(...p.nests.map((n) => distance(n, S.pos))) : 0;
-  const nearStruct = S.pos ? Math.min(Infinity, ...structList().map((x) => distance(x, S.pos))) : Infinity;
+  const nearStruct = S.pos ? Math.min(Infinity, ...structList().filter((x) => x.kind !== 'post' || x.owner === p.id).map((x) => distance(x, S.pos))) : Infinity; // others' lookout posts are invisible, so they don't block you
   // Banners can't overlap: the ground under you may already belong to a banner.
   const coverBanner = S.pos ? structList().filter((x) => x.kind === 'banner' && distance(x, S.pos) <= bannerRadius(x, now())).sort((a, b) => (a.team === p.team) - (b.team === p.team))[0] : null;
   let bannerNote = '';
@@ -2083,11 +2092,11 @@ function structSheet() {
     const L = st.level || 1;
     stats = `<div><b>${L}</b><small>level of ${POST.maxLevel}</small></div><div><b>${metres(POST.view(L))}</b><small>view</small></div>` + stats;
     if (st.owner === p.id) {
-      body += `<button class="go" data-act="post-look">Look out · ${metres(POST.view(L))} around</button>`;
+      const paid = postPaid(st, t), until = postPaidUntil(st);
+      body += paid ? `<button class="go" data-act="post-look">Look out · ${metres(POST.view(L))} around</button>` : `<p class="note alarm-note">Upkeep unpaid, so it isn't working. Pay ${costText(POST.upkeep)} to use it again, or it's taken down in ${timeLeft(until + POST.graceDays * 86400e3 - t)}.</p>`;
+      body += `<p class="note">Only you can see this post. Upkeep: ${costText(POST.upkeep)} a week, paid automatically from your diamonds.${paid ? ` Paid for ${timeLeft(until - t)}.` : ''}</p><button class="ghost" data-act="post-pay" ${afford(p.res, POST.upkeep) ? '' : 'disabled'}>Pay a week ahead · ${costText(POST.upkeep)}</button>`;
       if (L < POST.maxLevel) { const c = POST.upgradeCost(L); body += here > BUILD_NEAR ? `<button class="go" disabled>Walk within ${BUILD_NEAR} m to upgrade (${metres(here)} away)</button>` : `<button class="go alt" data-act="post-up" ${afford(p.res, c) ? '' : 'disabled'}>Upgrade to level ${L + 1}: sees ${metres(POST.view(L + 1))} · ${costText(c)}</button>`; }
-      body += `<p class="note">Defence worth about ${POST.defence(L)} birds, plus help from your team's watchtowers in range.</p>`;
-    } else if (friendly) body += `<p class="note">Only ${esc(st.ownerName || 'its builder')} can look out from it.</p>`;
-    else body += `<p class="note">Knocking it down destroys it.</p>` + structBirds(p, st, here);
+    }
   }
   if (st.kind === 'tower') {
     const L = st.level || 1, wait = (st.upgradedAt || st.built) + (TOWER.cooldownH * HOUR) / speed() - t, c = TOWER.upgradeCost(L);
@@ -2300,7 +2309,14 @@ async function onAct(e) {
 
   if (act === 'post-look' || act.startsWith('postlook-')) {
     const st = S.structs[act === 'post-look' ? s.id : act.slice(9)]; if (st?.owner !== p.id) return;
+    if (!postPaid(st, now())) { toast(`Its upkeep is unpaid. Open the post and pay ${costText(POST.upkeep)} to use it again.`); return openSheet('struct', { id: st.id }); }
     lookFrom(st, POST.view(st.level), postName(st), 'your post'); setTab('map'); return;
+  }
+  if (act === 'post-pay') {
+    if (!afford(p.res, POST.upkeep)) return;
+    const r = await S.store.txStruct(s.id, (cur) => (cur && cur.owner === p.id ? { ...cur, paidUntil: Math.max(now(), postPaidUntil(cur)) + POST.upkeepDays * 86400e3 } : undefined));
+    if (r.committed) { spend(p.res, POST.upkeep); savePlayer(true); renderHud(); log(`Paid a week's upkeep on ${postName(S.structs[s.id] || r.value)}.`); }
+    return refreshSheet();
   }
   if (act === 'post-up') {
     const st = S.structs[s.id]; if (!st || st.owner !== p.id || !S.pos || distance(S.pos, st) > BUILD_NEAR) return;
@@ -2738,7 +2754,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 104;
+const APP_VERSION = 105;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
