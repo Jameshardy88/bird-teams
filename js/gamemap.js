@@ -1,12 +1,12 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=100';
+import { World3D, REF_ZOOM } from './models.js?v=101';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
-// A warm, cosy storybook palette: sandy paths, sage grass, golden fields and soft teal water.
+// A bright, cheery pastel palette: fresh green grass, sunny paths, buttery fields and clear turquoise water.
 const C = {
-  ground: '#aec27f', grass: '#a6bd78', wood: '#87a15f', park: '#9ab86c', farm: '#d8b46e',
-  water: '#6a9ea6', waterEdge: '#e8efe9', road: '#f4d797', roadEdge: '#d9b474', path: '#efcf8c',
-  building: '#f3e8d2', buildingTop: '#efe1c4', rail: '#a88f6a', sand: '#efd59b',
+  ground: '#b8de8e', grass: '#aadc86', wood: '#86c46e', park: '#9fd97f', farm: '#f6d88e',
+  water: '#7fd0e0', waterEdge: '#effbf9', road: '#fff1c4', roadEdge: '#f1cd8c', path: '#ffe7aa',
+  building: '#fff4e2', buildingTop: '#fdebd0', rail: '#c9a684', sand: '#fde9b2',
 };
 
 // Closer in than this, buildings are drawn by the game itself, with sloping roofs.
@@ -15,7 +15,7 @@ const WALL_H = ['max', 4, ['*', 0.55, ['min', ['coalesce', ['get', 'render_heigh
 
 const STYLE = {
   version: 8,
-  sky: { 'sky-color': '#9cc6d2', 'horizon-color': '#f3ead2', 'fog-color': '#efe4c8', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.5 },
+  sky: { 'sky-color': '#a8dcf2', 'horizon-color': '#fff4dc', 'fog-color': '#fff1d6', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.5 },
   sources: {
     omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors' },
     'water-soft': { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, buffer: 0, tolerance: 0.1 },
@@ -25,11 +25,11 @@ const STYLE = {
   layers: [
     { id: 'bg', type: 'background', paint: { 'background-pattern': 'grass' } },
     { id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover',
-      paint: { 'fill-color': ['match', ['get', 'class'], 'wood', C.wood, 'grass', C.grass, 'farmland', C.farm, 'sand', C.sand, 'wetland', '#93b59a', C.grass] } },
+      paint: { 'fill-color': ['match', ['get', 'class'], 'wood', C.wood, 'grass', C.grass, 'farmland', C.farm, 'sand', C.sand, 'wetland', '#a3d9c0', C.grass] } },
     { id: 'landcover-grass', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', ['grass', 'wood', 'farmland']]],
       paint: { 'fill-pattern': ['match', ['get', 'class'], 'wood', 'forest', 'farmland', 'wheat', 'grass'] } },
     { id: 'landuse', type: 'fill', source: 'omt', 'source-layer': 'landuse',
-      paint: { 'fill-color': ['match', ['get', 'class'], 'residential', '#ead096', 'commercial', '#e6cc94', 'retail', '#e6cc94', 'industrial', '#d9c49a', 'cemetery', '#94ad6c', 'pitch', '#9cba6a', 'school', '#e3cf9c', '#b2c584'], 'fill-opacity': 0.7 } },
+      paint: { 'fill-color': ['match', ['get', 'class'], 'residential', '#f9e3b2', 'commercial', '#f8dcbc', 'retail', '#f8dcbc', 'industrial', '#e9ddc6', 'cemetery', '#a6d68a', 'pitch', '#a8de7c', 'school', '#fbe4ba', '#bde09a'], 'fill-opacity': 0.7 } },
     { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-pattern': 'lawn' } },
     // Snow lying on the grass and parks (set by sky.js).
     { id: 'snow', type: 'background', paint: { 'background-color': '#f3f6f9', 'background-opacity': 0 } },
@@ -62,7 +62,7 @@ const STYLE = {
     { id: 'roofs', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 14, maxzoom: HOUSE_ZOOM,
       paint: {
         'fill-extrusion-color': ['match', ['%', ['floor', ['/', ['to-number', ['id'], 0], 10]], 6],
-          0, '#a4472e', 1, '#9b5333', 2, '#8e3f2a', 3, '#b0583a', 4, '#714638', '#6d7378'],
+          0, '#e0705a', 1, '#d9825e', 2, '#c9614f', 3, '#e8936a', 4, '#7fa8c9', '#8fbf8a'],
         'fill-extrusion-base': WALL_H,
         'fill-extrusion-height': ['+', WALL_H, 1.6],
         'fill-extrusion-opacity': 1,
@@ -151,7 +151,7 @@ function pattern(name) {
   } else {
     const base = { grass: C.ground, lawn: C.park, forest: C.wood }[name];
     g.fillStyle = base; g.fillRect(0, 0, 64, 64);
-    const tuft = name === 'forest' ? ['#77914f', '#93ab69'] : ['#97ae6a', '#bfd08f'];
+    const tuft = name === 'forest' ? ['#6fb35c', '#8ccc72'] : ['#93cf76', '#c3e8a0'];
     for (let i = 0; i < 46; i++) {
       const x = r() * 64, y = r() * 64;
       g.strokeStyle = tuft[i % 2]; g.lineWidth = 1.3; g.beginPath();
@@ -291,7 +291,7 @@ export class GameMap {
     m.setPaintProperty('path', 'line-color', mix(mix(C.path, '#9a8f78', wet * 0.5), '#ffffff', snow * 0.8));
     if (snow > 0.5) m.setPaintProperty('roofs', 'fill-extrusion-color', '#f1f4f7');
     else m.setPaintProperty('roofs', 'fill-extrusion-color', ['match', ['%', ['floor', ['/', ['to-number', ['id'], 0], 10]], 6],
-      0, '#a4472e', 1, '#9b5333', 2, '#8e3f2a', 3, '#b0583a', 4, '#714638', '#6d7378']);
+      0, '#e0705a', 1, '#d9825e', 2, '#c9614f', 3, '#e8936a', 4, '#7fa8c9', '#8fbf8a']);
   }
   // The map's water shapes have sharp corners and long straight sides. We redraw them with every corner
   // rounded off (cutting each corner a few times, by up to 14 m, then 7 m, then 3.5 m).

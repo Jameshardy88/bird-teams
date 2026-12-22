@@ -1,9 +1,9 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=100';
-import { EMBLEM } from './art.js?v=100';
-import { buildHouses, setHouseNight } from './houses.js?v=100';
+import { buildCharacter, animateCharacter } from './character.js?v=101';
+import { EMBLEM } from './art.js?v=101';
+import { buildHouses, setHouseNight } from './houses.js?v=101';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -638,7 +638,7 @@ export function castleModel({ team, color, main }) {
   const o = new THREE.Group();
   shadow(o, 36);
   part(g.cyl, mat('#a6bd78'), [32, 2, 32], [0, 1, 0], o);
-  const wall = mat('#e6d8bd'), tower = mat('#d6c6a8'), roof = mat(color);
+  const wall = mat('#f6ead2'), tower = mat('#eedfc2'), roof = mat(color);
   // stone courses round the walls and a darker plinth
   part(g.box, mat('#b9a684'), [33, 4, 33], [0, 4, 0], o);
   for (const y of [14, 24]) part(g.box, mat('#d8c8a8'), [32.6, 0.8, 32.6], [0, y, 0], o);
@@ -786,7 +786,7 @@ const SNOW = new THREE.Color('#f2f6fa');
 const CRIT = { ball: new THREE.SphereGeometry(1, 10, 7), box: new THREE.BoxGeometry(1, 1, 1) };
 function hash1(n) { let h = Math.imul(n ^ 0x5bd1e995, 2654435761); h ^= h >>> 15; return (h >>> 0) / 4294967296; }
 const BLOOMS = ['#f9a8d4', '#fde047', '#ffffff', '#f87171', '#c4b5fd', '#fb923c'].map((c) => new THREE.Color(c));
-const LEAVES = ['#7f9a55', '#8aa65e', '#6e8c4c', '#97ad68', '#5f7e45'].map((c) => new THREE.Color(c));
+const LEAVES = ['#7cc46a', '#8fd273', '#68b25c', '#9edb7e', '#5aa453'].map((c) => new THREE.Color(c));
 
 // Things players build: territory banners, waystations, bird tables, watchtowers and great trees.
 function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, rangeM = 0 }) {
@@ -886,7 +886,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
       const trunk = 40 * k;
       part(g.cyl6, bark, [7 * k, trunk, 7 * k], [0, trunk / 2, 0], o);
       for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2, r = part(g.cone, bark, [4 * k, 10 * k, 4 * k], [Math.cos(a) * 6 * k, 3 * k, Math.sin(a) * 6 * k], o); r.rotation.z = Math.cos(a) * 0.9; r.rotation.x = -Math.sin(a) * 0.9; }
-      const leaf = [mat('#6e8c4c'), mat('#7f9a55'), mat('#8aa65e')];
+      const leaf = [mat('#6fbf5e'), mat('#86cf6c'), mat('#97d97a')];
       const blobs = [[0, 1.05, 0, 1], [0.6, 0.9, 0.2, 0.75], [-0.55, 0.92, -0.25, 0.78], [0.15, 0.88, -0.65, 0.7], [-0.2, 0.86, 0.62, 0.72], [0, 1.4, 0, 0.7]];
       blobs.forEach(([x, y, z, r], i) => part(g.ball, leaf[i % 3], [26 * k * r, 22 * k * r, 26 * k * r], [x * 26 * k, trunk * y + 10 * k, z * 26 * k], o));
       part(g.cyl, tm, [7.4 * k, 3, 7.4 * k], [0, trunk * 0.35, 0], o);

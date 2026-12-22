@@ -3,9 +3,9 @@
 import * as THREE from '../vendor/three.module.min.js';
 
 // Cream and plaster walls, the odd brick one; mostly terracotta roofs with a few slate ones.
-const WALLS = ['#f3e8d2', '#eee0c4', '#e7d6b5', '#f6eee0', '#c96f4a', '#e2cfa8', '#efe4cc'].map((c) => new THREE.Color(c));
-const ROOFS = ['#a4472e', '#9b5333', '#8e3f2a', '#b0583a', '#714638', '#a4472e', '#6d7378', '#9b5333'].map((c) => new THREE.Color(c));
-const FLAT = ['#cbbd9f', '#b9ae98', '#a9a294', '#c2b190'].map((c) => new THREE.Color(c));
+const WALLS = ['#fff4e2', '#fde8cf', '#fbeed9', '#fff8ee', '#f4a98a', '#fbe0e6', '#e2f0f8'].map((c) => new THREE.Color(c));
+const ROOFS = ['#e0705a', '#d9825e', '#c9614f', '#e8936a', '#7fa8c9', '#e0705a', '#8fbf8a', '#d9825e'].map((c) => new THREE.Color(c));
+const FLAT = ['#e6dbc5', '#dad4c8', '#d0d8de', '#e8d8bc'].map((c) => new THREE.Color(c));
 const BRICK = new THREE.Color('#8a4a35'), CAP = new THREE.Color('#5b3426');
 
 // Wall textures, drawn once. Each comes with a matching glow map so windows light up at night.
@@ -21,7 +21,7 @@ function makeTex(kind) {
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, Hh);
   ge.fillStyle = '#000000'; ge.fillRect(0, 0, W, Hh);
   const window_ = (x, y, w, h, shutters = true) => {
-    if (shutters) { g.fillStyle = '#7f9a6a'; g.fillRect(x - 7, y, 6, h); g.fillRect(x + w + 1, y, 6, h); g.fillStyle = '#6a8458'; for (let k = 3; k < h; k += 4) { g.fillRect(x - 7, y + k, 6, 1); g.fillRect(x + w + 1, y + k, 6, 1); } }
+    if (shutters) { g.fillStyle = '#8fc79a'; g.fillRect(x - 7, y, 6, h); g.fillRect(x + w + 1, y, 6, h); g.fillStyle = '#78b386'; for (let k = 3; k < h; k += 4) { g.fillRect(x - 7, y + k, 6, 1); g.fillRect(x + w + 1, y + k, 6, 1); } }
     g.fillStyle = '#f7f1e4'; g.fillRect(x - 2, y - 2, w + 4, h + 4);
     g.fillStyle = '#4f6b80'; g.fillRect(x, y, w, h);
     g.fillStyle = '#86a7bd'; g.fillRect(x, y, w / 2 - 1, h / 2 - 1);
