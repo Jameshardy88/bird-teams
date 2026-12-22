@@ -1,26 +1,26 @@
-import { ADMIN_IDS } from '../config.js?v=108';
+import { ADMIN_IDS } from '../config.js?v=109';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=108';
-import { makeStore, cellOf } from './store.js?v=108';
-import { placesAround } from './places.js?v=108';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=108';
-import { photoFor } from './photos.js?v=108';
-import { GameMap } from './gamemap.js?v=108';
-import { Overview, OV_RADIUS } from './overview.js?v=108';
-import { NestScene, stageOf } from './nestscene.js?v=108';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=108';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=108';
+} from './rules.js?v=109';
+import { makeStore, cellOf } from './store.js?v=109';
+import { placesAround } from './places.js?v=109';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=109';
+import { photoFor } from './photos.js?v=109';
+import { GameMap } from './gamemap.js?v=109';
+import { Overview, OV_RADIUS } from './overview.js?v=109';
+import { NestScene, stageOf } from './nestscene.js?v=109';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=109';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=109';
 import {
   STRUCTS, BUILDABLE, POST, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=108';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=108';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=108';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=108';
+} from './structures.js?v=109';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=109';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=109';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=109';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -176,11 +176,17 @@ function renderMarkers() {
   map.setClearings(clear);
   renderTerritory();
 }
-// Putting the game on the home screen, so it opens like an app. Hidden once it's already running that way.
+// Installing the game as an app. Android's Chrome offers a one-tap install we can start from our own button;
+// iPhones don't allow that, so there the button shows the steps instead.
+let installPrompt = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; });
+addEventListener('appinstalled', () => { installPrompt = null; toast('Bird Teams is installed. Open it from its icon on your home screen.'); });
+try { navigator.serviceWorker?.register('sw.js'); } catch { /* */ }
+const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function homeScreenTip() {
-  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return '';
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
-  return `<div class="acct"><b>Add it to your home screen</b><small>${ios ? 'In Safari, tap the Share button (the square with an arrow), then <b>Add to Home Screen</b>.' : 'In Chrome, tap the ⋮ menu at the top right, then <b>Add to Home screen</b> or <b>Install app</b>.'} It then opens full screen from its own icon, like an app.</small></div>`;
+  if (isInstalled()) return '';
+  return `<div class="acct"><b>Install Bird Teams as an app</b><small>Puts it on your home screen with its own icon, and it opens full screen like any other app.</small><button class="go" data-act="install-app">Install the app</button></div>`;
 }
 // ---------- structures ----------
 const structList = () => allStructures(S.structs, now(), speed());
@@ -1961,11 +1967,11 @@ function incoming() {
   return out.sort((x, y) => x.at - y.at);
 }
 // A small pop-up with a question and a few buttons. Resolves with the chosen button's value (null if dismissed).
-function askChoice({ title, text, buttons, at }) {
+function askChoice({ title, text, html, buttons, at }) {
   return new Promise((resolve) => {
     const box = document.createElement('div');
     box.className = 'ask' + (at ? ' ask-' + at : '');
-    box.innerHTML = `<div class="ask-card" role="alertdialog" aria-modal="true" aria-labelledby="askT"><h2 id="askT">${esc(title)}</h2><p>${esc(text)}</p>
+    box.innerHTML = `<div class="ask-card" role="alertdialog" aria-modal="true" aria-labelledby="askT"><h2 id="askT">${esc(title)}</h2><p>${html || esc(text)}</p>
       <div class="ask-btns">${buttons.map((b, i) => `<button class="${b.cls || 'ghost'}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;
     const done = (v) => { box.remove(); resolve(v); };
     box.addEventListener('click', (e) => {
@@ -2342,12 +2348,12 @@ function accountBox() {
 }
 function playerIdBox() {
   const id = S.store.uid; if (!id) return '';
-  return `<div class="acct"><b>Your player ID</b><small>${testTools() ? 'This account has the test switches.' : 'Send this to whoever runs the game if they need to find your account.'}</small><code class="pid">${esc(id)}</code><button class="ghost" data-act="copy-id">Copy player ID</button></div>` + homeScreenTip();
+  return `<div class="acct"><b>Your player ID</b><small>${testTools() ? 'This account has the test switches.' : 'Send this to whoever runs the game if they need to find your account.'}</small><code class="pid">${esc(id)}</code><button class="ghost" data-act="copy-id">Copy player ID</button></div>`;
 }
 function settingsSheet() {
   const s = S.settings;
   return `<div class="head"><h2>Settings</h2><p>${S.store.shared ? 'Shared world: everyone playing sees the same map.' : 'Solo: progress is kept on this phone only.'}</p></div>
-  ${S.store.shared ? accountBox() + playerIdBox() : ''}
+  ${homeScreenTip()}${S.store.shared ? accountBox() + playerIdBox() : ''}
   ${testTools() ? `<label class="toggle"><input type="checkbox" id="setWalk" ${s.testWalk ? 'checked' : ''}><span><b>Test walk</b><small>Ignore GPS. Tap the map to walk there.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setFast" ${s.fast ? 'checked' : ''}><span><b>Fast time</b><small>Everything runs 60 times faster, for testing.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setRich" ${s.rich ? 'checked' : ''}><span><b>Rich mode</b><small>Mines pay 100 times as much, for testing.</small></span></label>
@@ -2705,6 +2711,18 @@ async function onAct(e) {
     log(`${n} bird${n > 1 ? 's' : ''} flying to help at ${a.name}. They land in ${timeLeft(opt.arrive - now())}, before the attack.`); return refreshSheet();
   }
   if (act.startsWith('goto-')) { const o = outpostView(act.slice(5)); if (o) { if (!map.locked) { followMe = false; map.setView([o.lat, o.lng]); } openOutpost(o.id); } return; }
+  if (act === 'install-app') {
+    if (installPrompt) {
+      const pr = installPrompt; installPrompt = null;
+      pr.prompt(); try { await pr.userChoice; } catch { /* */ }
+      return;
+    }
+    const html = isIOS()
+      ? '1. Tap the <b>Share</b> button in Safari (the square with an arrow pointing up).<br>2. Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.<br><br>If the game is open in another app or browser, open it in Safari first.'
+      : '1. Tap the <b>⋮</b> menu at the top right of Chrome.<br>2. Tap <b>Install app</b> or <b>Add to Home screen</b>.';
+    await askChoice({ title: isIOS() ? 'Two quick taps to install' : 'How to install', html, buttons: [{ label: 'OK', value: 'ok', cls: 'go' }] });
+    return;
+  }
   if (act === 'copy-id') { try { await navigator.clipboard.writeText(S.store.uid); toast('Player ID copied.'); } catch { toast('Could not copy. Press and hold the ID to copy it.'); } return; }
   if (act === 'recentre') { followMe = true; if (S.pos) map.setView([S.pos.lat, S.pos.lng]); return closeSheet(); }
   if (act === 'reset') {
@@ -2896,7 +2914,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 108;
+const APP_VERSION = 109;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
