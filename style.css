@@ -540,3 +540,5 @@ body.in-look #buildBtn, body.in-look #centreBtn, body.in-look #ovBtn { display: 
 .nest-later[hidden] { display: none; }
 .nest-later span { flex: 1; }
 .nest-later .go { flex: 0 0 auto; width: auto; padding: 10px 14px; margin: 0; }
+/* A hidden rookery spotted by a scouting tower: a rough area marked with a question mark */
+.pin.rook-hint .rh { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: rgba(255, 245, 220, .9); border: 3px dashed #b45309; color: #b45309; font-weight: 900; font-size: 20px; box-shadow: 0 0 0 18px rgba(180, 83, 9, .12); }

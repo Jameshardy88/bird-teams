@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=105';
+import { distance, MILE } from './rules.js?v=106';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
@@ -25,12 +25,35 @@ export const STRUCTS = {
     name: 'Lookout post', cost: { wood: 100, stone: 60, gold: 5 }, max: Infinity,
     does: 'Your own small lookout out in the world, handy near a far-off outpost. Tap Look out on it, from anywhere, for a bird\'s eye view of the area round it (300 m, up to 700 m at level 5). Only you can see or use it. Upkeep: 1 diamond a week, paid automatically (the first week is included). Unpaid, it stops working, and a week later it\'s taken down.',
   },
+  rookery: {
+    name: 'Rookery', cost: { wood: 200, grain: 120, stone: 80, gold: 10 }, max: Infinity,
+    does: 'A hidden staging ground for a big push. Anyone on your team can send birds here from anywhere, and from it you can strike anything within a mile. Attacks gather for 15 minutes first, and the defenders are warned that an attack is coming somewhere nearby. Other teams can only find it with a scouting tower. It can\'t defend itself: if they find and attack it, 40 to 60% of the birds inside are lost and the rest fly home. One per team within 500 m.',
+  },
+  scout: {
+    name: 'Scouting tower', cost: { wood: 120, stone: 80, gold: 5 }, max: Infinity,
+    does: 'Shows your team roughly where other teams\' hidden rookeries are, within 400 m of it. Walk close to one to reveal it for your whole team, so you can attack it. Other teams can see and knock it down. One per team within 400 m.',
+  },
   tree: {
     name: 'Great tree', cost: { wood: 150, grain: 150 }, max: Infinity,
     does: 'A huge tree your team grows together, only in parks. Grows through 5 stages as people tend it.',
   },
 };
-export const BUILDABLE = ['banner', 'waystation', 'table', 'tower', 'post'];
+export const BUILDABLE = ['banner', 'waystation', 'table', 'tower', 'post', 'rookery', 'scout'];
+
+// Rookeries: a team's hidden staging ground. Holds more birds as it levels; attacks from it gather first.
+export const ROOK = {
+  cap: (L) => 30 + 20 * ((L || 1) - 1), maxLevel: 5, upgradeCost: (L) => ({ wood: 100 * L, stone: 80 * L, gold: 10 * L }),
+  reach: 1609, musterMins: 15, lossMin: 0.4, lossMax: 0.6, revealHours: 6,
+};
+export const musterCount = (s, pid) => Object.values(s.muster || {}).reduce((a, m) => a + (!pid || m.pid === pid ? m.n : 0), 0);
+// Scouting towers: within this range, other teams' rookeries show as a rough area; walking within 60 m reveals one.
+export const SCOUT = { range: 400, fuzz: 150, hint: 200 };
+// Where the rough area is drawn: the same spot for everyone, up to 150 m from the real rookery.
+export function rookHint(s) {
+  let h = 0; for (const c of String(s.id)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const a = (h % 360) * Math.PI / 180, d = SCOUT.fuzz * (0.3 + ((h >> 9) % 70) / 100);
+  return { lat: s.lat + (d * Math.cos(a)) / 111320, lng: s.lng + (d * Math.sin(a)) / (111320 * Math.cos((s.lat * Math.PI) / 180)) };
+}
 
 // Lookout posts: a personal bird's eye view, smaller than a nest's Lookout Tower. Upgrade by walking within 60 m.
 export const POST = { view: (L) => 200 + 100 * (L || 1), maxLevel: 5, upgradeCost: (L) => ({ wood: 80 * L, stone: 60 * L, gold: 5 * L }), defence: (L) => 2 + 2 * (L || 1),
@@ -41,7 +64,7 @@ export const postPaidUntil = (s) => s.paidUntil || (s.built || 0) + POST.upkeepD
 export const postPaid = (s, t) => postPaidUntil(s) > t;
 
 // Area limits: how close another one may be. team: only your own team's count; otherwise every team's do.
-export const AREA = { waystation: { r: MILE, team: true, near: 'within a mile' }, table: { r: 250, team: false, near: 'within 250 m' }, tower: { r: 300, team: true, near: 'within 300 m' } };
+export const AREA = { waystation: { r: MILE, team: true, near: 'within a mile' }, table: { r: 250, team: false, near: 'within 250 m' }, tower: { r: 300, team: true, near: 'within 300 m' }, rookery: { r: 500, team: true, near: 'within 500 m' }, scout: { r: 400, team: true, near: 'within 400 m' } };
 // Watchtowers also can't go within 500 m of another team's watchtower, so rival towers' areas don't overlap.
 export const RIVAL_TOWER_GAP = 500;
 export function rivalTowerClash(team, pos, all) {

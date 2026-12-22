@@ -1,9 +1,9 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=105';
-import { EMBLEM } from './art.js?v=105';
-import { buildHouses, setHouseNight } from './houses.js?v=105';
+import { buildCharacter, animateCharacter } from './character.js?v=106';
+import { EMBLEM } from './art.js?v=106';
+import { buildHouses, setHouseNight } from './houses.js?v=106';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -819,6 +819,31 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     part(prism, tm, [18, 5, 18], [0, 30, 0], o);
     for (let i = 0; i < 14; i++) part(g.ball, mat(i % 2 ? '#e6c25a' : '#c99a3e'), [0.8, 0.5, 0.8], [((i * 37) % 11) - 5, 21.6, ((i * 53) % 11) - 5], o);
     const b = birdModel(team, color).group; b.scale.setScalar(0.32); b.position.set(3, 21.6, -2); b.rotation.y = 2; o.add(b);
+  } else if (kind === 'rookery') {
+    // A rookery: a big untidy nest of sticks on an old stump, with a team flag and a few birds perched round the rim.
+    shadow(o, 16);
+    part(g.cyl6, dark, [12, 6, 12], [0, 3, 0], o);
+    part(g.cyl6, mat('#7a5232'), [18 + 2 * level, 5, 18 + 2 * level], [0, 8, 0], o);
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2, r = 9 + level;
+      const st = part(g.box, i % 2 ? wood : dark, [1, 1, 11], [Math.cos(a) * r, 10.5 + (i % 3) * 0.6, Math.sin(a) * r], o);
+      st.rotation.y = -a + 0.5; st.rotation.x = 0.25;
+    }
+    part(g.cyl6, mat('#5b3a24'), [15 + 2 * level, 1.2, 15 + 2 * level], [0, 10.4, 0], o);
+    part(g.cyl, dark, [0.7, 22, 0.7], [-6, 19, -6], o);
+    const fl = part(g.box, tm, [7, 4.5, 0.4], [-2.4, 27.5, -6], o); fl.userData.flag = true;
+    for (let i = 0; i < 2 + level; i++) { const a = (i / (2 + level)) * Math.PI * 2 + 0.4, b = birdModel(team, color).group; b.scale.setScalar(0.28); b.position.set(Math.cos(a) * (8 + level), 11.5, Math.sin(a) * (8 + level)); b.rotation.y = -a; o.add(b); }
+  } else if (kind === 'scout') {
+    // A scouting tower: a tall thin mast with a crow's nest and a big spyglass.
+    shadow(o, 8);
+    part(g.cyl6, stone, [6, 3, 6], [0, 1.5, 0], o);
+    for (const [x, z] of [[-2.5, -2.5], [2.5, 2.5], [-2.5, 2.5], [2.5, -2.5]]) part(g.box, dark, [1, 44, 1], [x * 0.6, 23, z * 0.6], o).rotation.z = x * 0.012;
+    for (let y = 8; y < 44; y += 8) part(g.box, wood, [5, 0.6, 5], [0, y, 0], o);
+    part(g.cyl, wood, [6, 1.2, 6], [0, 45, 0], o);
+    part(g.cyl, tm, [6.4, 3.4, 6.4], [0, 47.5, 0], o);
+    const scope = part(g.cyl, mat('#c9a24a'), [1.3, 9, 1.3], [0, 50.5, 2], o); scope.rotation.x = Math.PI / 2.4;
+    part(g.cyl, dark, [0.5, 10, 0.5], [-2.6, 54, -2.6], o);
+    const fl = part(g.box, tm, [5, 3.2, 0.4], [0, 57.4, -2.6], o); fl.userData.flag = true;
   } else if (kind === 'post') {
     // A lookout post: a little platform on stilts with a ladder, a telescope and a small team flag.
     const h = 20 + 3 * level;
