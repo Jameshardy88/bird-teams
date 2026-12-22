@@ -1,5 +1,6 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=136';
+import { World3D, REF_ZOOM } from './models.js?v=137';
+import { trailLayers, trailFeatures } from './trails.js?v=137';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A bright, cheery pastel palette: fresh green grass, sunny paths, buttery fields and clear turquoise water.
@@ -72,6 +73,7 @@ const STYLE = {
     { id: 'territory-line', type: 'line', source: 'territory', paint: { 'line-color': ['get', 'color'], 'line-width': 2, 'line-opacity': ['*', 0.55, ['get', 'k']], 'line-dasharray': [2, 2] } },
     // Time of day and weather: a see-through colour over the map (set by sky.js).
     { id: 'tint', type: 'background', paint: { 'background-color': '#000000', 'background-opacity': 0 } },
+    ...trailLayers('trails'),
     { id: 'flights', type: 'line', source: 'flights', layout: { 'line-cap': 'round' },
       paint: { 'line-color': ['get', 'color'], 'line-width': 4, 'line-dasharray': [0.2, 2] } },
     { id: 'range-fill', type: 'fill', source: 'range', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.1 } },
@@ -80,6 +82,7 @@ const STYLE = {
 };
 const EMPTY = { type: 'FeatureCollection', features: [] };
 STYLE.sources.flights = { type: 'geojson', data: EMPTY };
+STYLE.sources.trails = { type: 'geojson', data: EMPTY };
 STYLE.sources.range = { type: 'geojson', data: EMPTY };
 function circle(lat, lng, metres, steps = 48) {
   const coords = [];
@@ -167,6 +170,7 @@ function pattern(name) {
 }
 
 const LOCK_MIN_ZOOM = 16, LOCK_MAX_ZOOM = 18.5, LOCK_MIN_PITCH = 40, LOCK_MAX_PITCH = 72; // keeps the far-off map out of view, so less has to load
+const RIDE_MAX_ZOOM = 17.6; // flying with a scout: any closer and the bird, up in the air, leaves the top of the screen
 // Like other walk-around map games, zoom and tilt go together: zoomed out you look down on the map,
 // zoomed in the camera drops lower towards the horizon.
 // Most of the tilt comes in the last part of zooming in, so close up you see along the street to the sky.
@@ -225,7 +229,7 @@ export class GameMap {
       let last = 0, slow = 0, n = 0, step = 0, coolUntil = 0;
       this.map.on('render', () => {
         const now = performance.now(), dt = now - last; last = now;
-        if (document.hidden || dt > 1000 || now < coolUntil) return; // ignore pauses and settling after a change
+        if (document.hidden || this.world?.paused || dt > 1000 || now < coolUntil) return; // ignore pauses, the nest screen (the map barely draws then) and settling after a change
         n++; if (dt > 60) slow++;
         if (n < 40) return;
         if (slow > 24 && step < 3) {
@@ -268,8 +272,12 @@ export class GameMap {
     this.ready.then(() => this.map.addLayer(this.world.layer));
     // Round off water's hard corners whenever new map pieces arrive.
     let wt = null;
-    this.map.on('sourcedata', (e) => { if (e.sourceId === 'omt' && e.tile) { clearTimeout(wt); wt = setTimeout(() => this.softenWater(), 120); } });
-    this.map.on('moveend', () => { clearTimeout(wt); wt = setTimeout(() => this.softenWater(), 60); });
+    const soften = (ms) => {
+      if (this.riding && wt) return; // flying with a scout never settles, so go ahead every so often instead of waiting for it to
+      clearTimeout(wt); wt = setTimeout(() => { wt = null; this.softenWater(); }, this.riding ? 1000 : ms);
+    };
+    this.map.on('sourcedata', (e) => { if (e.sourceId === 'omt' && e.tile) soften(120); });
+    this.map.on('moveend', () => { if (!this.riding) soften(60); });
   }
   // Spots where our own models stand: map buildings and trees there are hidden so they don't clash.
   setClearings(list) {
@@ -574,6 +582,28 @@ export class GameMap {
   setView([lat, lng], zoom) { this.lockAt = [lng, lat]; this.map.jumpTo({ center: [lng, lat], zoom: zoom ?? this.map.getZoom() }); }
   // Keep the camera on a moving point (your character as it walks), without easing, so it never lags or leads.
   follow([lat, lng]) { this.lockAt = [lng, lat]; if (!this.map.isEasing?.()) this.map.jumpTo({ center: this.lockAt }); }
+  // Fly along with something: the camera sits behind it and turns as it turns. Dragging looks round, and it keeps that angle.
+  // at() gives { lat, lng, heading } for right now. Call with nothing to stop.
+  ride(at) {
+    const m = this.map;
+    cancelAnimationFrame(this.rideFrame); this.riding = !!at;
+    if (!at) return;
+    // The camera moves every frame, which would cut the map's own pinch and wheel zoom short, so setLocked's handlers do both.
+    m.scrollZoom.disable(); m.touchZoomRotate.disable();
+    const wrap = (d) => ((d + 540) % 360 + 360) % 360 - 180;
+    let head = null, set = null, off = 0, last = performance.now();
+    const step = (t) => {
+      this.rideFrame = requestAnimationFrame(step);
+      const p = at(), dt = Math.min(100, Math.max(0, t - last)); last = t;
+      if (!p) return;
+      if (set != null) off += wrap(m.getBearing() - set); // the player has turned the view
+      if (p.heading != null) head = head == null ? p.heading : head + wrap(p.heading - head) * (1 - Math.exp(-dt / 900));
+      this.lockAt = [p.lng, p.lat];
+      m.jumpTo({ center: this.lockAt, bearing: (head || 0) + off });
+      set = m.getBearing();
+    };
+    step(last);
+  }
   panTo([lat, lng]) { this.lockAt = [lng, lat]; this.map.easeTo({ center: [lng, lat], duration: 600 }); }
   // The normal camera stays on you: one finger spins the view round you and tilts it, two fingers zoom,
   // and you can't zoom out as far. The free camera (a testing option) lets you pan anywhere.
@@ -627,6 +657,7 @@ export class GameMap {
     const el = m.getCanvasContainer(), pts = new Map();
     let grab = null, spin = 0, spinFrame = null, lastTap = null;
     const pend = { turn: 0, zoom: 0, frame: null };
+    let two = null; // where two fingers were last, while flying with a scout
     const stopSpin = () => { spin = 0; if (spinFrame) cancelAnimationFrame(spinFrame); spinFrame = null; };
     const coast = () => {
       spin *= 0.9;
@@ -639,7 +670,7 @@ export class GameMap {
       if (pend.frame) return;
       pend.frame = requestAnimationFrame(() => {
         pend.frame = null;
-        const z = Math.min(LOCK_MAX_ZOOM, Math.max(LOCK_MIN_ZOOM, m.getZoom() + pend.zoom));
+        const z = Math.min(this.riding ? RIDE_MAX_ZOOM : LOCK_MAX_ZOOM, Math.max(LOCK_MIN_ZOOM, m.getZoom() + pend.zoom));
         m.jumpTo({ center: this.lockAt || m.getCenter(), bearing: m.getBearing() + pend.turn, zoom: z, pitch: pitchForZoom(z), padding: lockPadding(z) });
         m.redraw(); // draw the scenery now, in step with the labels (they move straight away)
         pend.turn = 0; pend.zoom = 0;
@@ -653,7 +684,7 @@ export class GameMap {
     el.addEventListener('pointerdown', (e) => {
       if (!this.locked) return;
       if (e.target.closest?.('.mk')) return stopSpin(); // pressing something you can tap stops a spin, but doesn't turn
-      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      pts.set(e.pointerId, [e.clientX, e.clientY]); two = null;
       stopSpin();
       if (pts.size !== 1) { grab = null; return; } // two fingers: pinch zoom
       const t = performance.now();
@@ -663,6 +694,7 @@ export class GameMap {
     });
     const end = (e) => {
       if (!pts.delete(e.pointerId)) return;
+      two = null;
       if (grab && grab.id === e.pointerId) {
         const t = performance.now();
         if (grab.moved) {
@@ -672,8 +704,15 @@ export class GameMap {
       }
       grab = null;
     };
+    el.addEventListener('wheel', (e) => { if (!this.riding) return; e.preventDefault(); pend.zoom -= e.deltaY * 0.002; apply(); }, { passive: false });
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
     el.addEventListener('pointermove', (e) => {
+      if (this.riding && pts.size === 2 && pts.has(e.pointerId)) { // pinch to zoom, twist to turn
+        pts.set(e.pointerId, [e.clientX, e.clientY]);
+        const [a, b] = [...pts.values()], q = { r: Math.max(20, Math.hypot(b[0] - a[0], b[1] - a[1])), a: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+        if (two) { const da = q.a - two.a; pend.zoom += Math.log2(q.r / two.r); pend.turn -= (Math.atan2(Math.sin(da), Math.cos(da)) * 180) / Math.PI; this.justDragged = performance.now(); apply(); }
+        two = q; return;
+      }
       if (!this.locked || !grab || grab.id !== e.pointerId || pts.size !== 1) return;
       if (!grab.moved && Math.hypot(e.clientX - grab.x0, e.clientY - grab.y0) < 8) return; // a tap, not a drag
       grab.moved = true;
@@ -707,11 +746,19 @@ export class GameMap {
     };
   }
   async setFlights(lines) {
+    const sig = JSON.stringify(lines); if (sig === this.flightSig) return; this.flightSig = sig; // called every second, so only redraw changes
     await this.ready;
     this.map.getSource('flights').setData({ type: 'FeatureCollection', features: lines.map((l) => ({ type: 'Feature', properties: { color: l.color }, geometry: { type: 'LineString', coordinates: (l.pts || [l.from, l.to]).map((q) => [q.lng, q.lat]) } })) });
   }
+  // Ground your scouts have flown over (see trails.js).
+  async setTrails(trails) {
+    const data = trailFeatures(trails), sig = JSON.stringify(data); if (sig === this.trailSig) return; this.trailSig = sig;
+    await this.ready;
+    this.map.getSource('trails').setData(data);
+  }
   // circles: [{lat, lng, r, color, k}] where k (0 to 1) is how strong the colour is.
   async setTerritory(circles) {
+    const sig = JSON.stringify(circles); if (sig === this.terrSig) return; this.terrSig = sig;
     await this.ready;
     this.map.getSource('territory')?.setData({ type: 'FeatureCollection', features: circles.map((c) => ({ type: 'Feature', properties: { color: c.color, k: c.k ?? 1 }, geometry: { type: 'Polygon', coordinates: [circle(c.lat, c.lng, c.r)] } })) });
   }

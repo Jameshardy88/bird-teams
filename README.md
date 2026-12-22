@@ -14,6 +14,7 @@ This is an early test version to see how the rules feel.
 - **Raid another player's nest** from anywhere within a quarter of a mile. How much you take depends on how clear the win is. Their Storehouse keeps part of their stuff safe. A main nest can never be captured.
 - **Pigeons push back:** if you don't top up an outpost for a day, pigeons may attack it. Station more birds there to keep it.
 - **Nest button:** upgrade your nest and buildings, or build an extra nest (at least 3 miles from your first).
+- **Scouts:** train them at a nest's Lookout Tower and send them anywhere your birds can fly. Tap a flying scout (or **Fly with it**) to follow it from the air. Everywhere it flies over is shaded and opens up in the Lookout Tower view and on the town map for 2 hours, even past the tower's own range.
 - **Birds button:** raise new birds with grain, see who's flying where, and read your news.
 
 ### Test mode (in Settings, the ☰ button)
@@ -59,7 +60,7 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 **Good to know:**
 - The settings in `config.js` are not a password. Every web app shows them publicly. The database rules are what keep things safe.
 - Your save, including where your nests are, is private: only you can read it. Other players only see your name, team, level and bird strength.
-- Phones only download the area around them (squares about 2 km across), plus squares where they have birds or builds.
+- Phones only download the area around them (squares about 2 km across), plus squares where they have birds or builds, or where their scouts are flying or have just been.
 - Messages to other players ("Bob took Christ's Pieces") go into a private inbox that only they can read.
 - Outposts and built things are shared, so a determined cheater could still change them. Fully stopping that needs Firebase's paid server functions. That can come later if needed.
 - Solo progress on a phone moves into the shared world the first time that phone signs in. Birds left at solo outposts come home.
@@ -72,6 +73,7 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - `js/app.js`: the game itself.
 - `js/places.js`: finds outposts from OpenStreetMap.
 - `js/overview.js`: the town map, a flat map of about 2 km around you with switches for what to show.
+- `js/trails.js`: the ground your scouts have flown over, for the Lookout Tower view and the town map.
 - `js/structures.js`: things players build (banners, waystations, bird tables, watchtowers, great trees), flight range and territory.
 - `js/gamemap.js`: the tilted game map (MapLibre with OpenFreeMap tiles).
 - `js/models.js`: the 3D models on the map (you, outposts, nests), built with three.js.
