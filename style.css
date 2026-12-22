@@ -518,3 +518,4 @@ body.in-nest .compass { display: none; }
 .look-bar .go { width: auto; margin: 0; padding: 10px 14px; white-space: nowrap; }
 body.in-look #compass { display: none; }
 body.in-look #buildBtn, body.in-look #centreBtn, body.in-look #ovBtn { display: none; }
+.look-bar[hidden] { display: none; }

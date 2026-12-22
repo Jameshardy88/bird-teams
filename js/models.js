@@ -1,9 +1,9 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=91';
-import { EMBLEM } from './art.js?v=91';
-import { buildHouses, setHouseNight } from './houses.js?v=91';
+import { buildCharacter, animateCharacter } from './character.js?v=92';
+import { EMBLEM } from './art.js?v=92';
+import { buildHouses, setHouseNight } from './houses.js?v=92';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -819,6 +819,21 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     part(prism, tm, [18, 5, 18], [0, 30, 0], o);
     for (let i = 0; i < 14; i++) part(g.ball, mat(i % 2 ? '#e6c25a' : '#c99a3e'), [0.8, 0.5, 0.8], [((i * 37) % 11) - 5, 21.6, ((i * 53) % 11) - 5], o);
     const b = birdModel(team, color).group; b.scale.setScalar(0.32); b.position.set(3, 21.6, -2); b.rotation.y = 2; o.add(b);
+  } else if (kind === 'post') {
+    // A lookout post: a little platform on stilts with a ladder, a telescope and a small team flag.
+    const h = 20 + 3 * level;
+    shadow(o, 10);
+    for (const [x, z] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) part(g.box, dark, [1.4, h, 1.4], [x, h / 2, z], o);
+    for (const y of [6, 13]) for (const a of [0, Math.PI / 2]) { const r = part(g.box, wood, [10, 0.8, 0.8], [0, y, 0], o); r.rotation.y = a; }
+    for (const x of [-1.8, 1.8]) part(g.box, wood, [0.6, h, 0.6], [x, h / 2, 6.6], o).rotation.x = -0.12;
+    for (let y = 3; y < h; y += 3.5) part(g.box, wood, [4, 0.5, 0.5], [0, y, 6.6 - y * 0.12], o);
+    part(g.box, wood, [13, 1.4, 13], [0, h, 0], o);
+    for (const [x, z, w, d] of [[0, 6, 13, 0.8], [0, -6, 13, 0.8], [6, 0, 0.8, 13], [-6, 0, 0.8, 13]]) part(g.box, dark, [w, 3, d], [x, h + 2, z], o);
+    part(g.cyl, dark, [0.6, 4, 0.6], [2, h + 2.7, -2], o);
+    const scope = part(g.cyl, mat('#c9a24a'), [1.1, 7, 1.1], [2, h + 5, -2], o); scope.rotation.z = Math.PI / 2.6; scope.rotation.y = 0.6;
+    for (let i = 0; i < level; i++) part(g.box, mat('#e0a43a'), [1.6, 1.6, 0.5], [-4 + i * 2, h - 2.5, 6.3], o);
+    part(g.cyl, dark, [0.5, 12, 0.5], [-5, h + 6, -5], o);
+    flag(o, team, color, 6, 4, [-5, h + 10, -4.4]);
   } else if (kind === 'tower') {
     const h = 34 + 7 * level;
     shadow(o, 14);

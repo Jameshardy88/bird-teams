@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=91';
+import { distance, MILE } from './rules.js?v=92';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
@@ -21,12 +21,19 @@ export const STRUCTS = {
     name: 'Watchtower', cost: { wood: 150, stone: 100 }, birds: 3, max: Infinity,
     does: 'Your team\'s birds fly out and attack enemy birds passing within range, and thin out pigeon attacks nearby. Upgrade it by walking past, up to level 5. One per team within 300 m.',
   },
+  post: {
+    name: 'Lookout post', cost: { wood: 100, stone: 60, gold: 5 }, max: Infinity,
+    does: 'Your own small lookout out in the world, handy near a far-off outpost. Tap Look out on it, from anywhere, for a bird\'s eye view of the area round it (300 m, up to 700 m at level 5). Only you can use it. It never fades, but other teams can knock it down.',
+  },
   tree: {
     name: 'Great tree', cost: { wood: 150, grain: 150 }, max: Infinity,
     does: 'A huge tree your team grows together, only in parks. Grows through 5 stages as people tend it.',
   },
 };
-export const BUILDABLE = ['banner', 'waystation', 'table', 'tower'];
+export const BUILDABLE = ['banner', 'waystation', 'table', 'tower', 'post'];
+
+// Lookout posts: a personal bird's eye view, smaller than a nest's Lookout Tower. Upgrade by walking within 60 m.
+export const POST = { view: (L) => 200 + 100 * (L || 1), maxLevel: 5, upgradeCost: (L) => ({ wood: 80 * L, stone: 60 * L, gold: 5 * L }), defence: (L) => 2 + 2 * (L || 1) };
 
 // Area limits: how close another one may be. team: only your own team's count; otherwise every team's do.
 export const AREA = { waystation: { r: MILE, team: true, near: 'within a mile' }, table: { r: 250, team: false, near: 'within 250 m' }, tower: { r: 300, team: true, near: 'within 300 m' } };
