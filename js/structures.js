@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=89';
+import { distance, MILE } from './rules.js?v=90';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
@@ -88,14 +88,16 @@ export const WAY_BOOST = { each: 0.25, max: 10 };
 export const wayBoost = (k) => Math.min(WAY_BOOST.max, WAY_BOOST.each * k);
 export const WAY = { fadeDays: 14, clearDays: 7, noticeHours: 24, refund: 0.5, outHours: 48, seeRange: 100, restMins: 1, repairCost: { wood: 40, stone: 20, diamonds: 1 } };
 export const wayLastUsed = (s) => s.used || s.built || 0;
-export const wayFadesIn = (s, t, speed = 1) => wayLastUsed(s) + (WAY.fadeDays * 86400e3) / speed - t;
+// Fading and idle times always run in real time, even with Fast time on (like banners and bird tables), so
+// waystations don't vanish overnight while testing.
+export const wayFadesIn = (s, t) => wayLastUsed(s) + WAY.fadeDays * 86400e3 - t;
 export const wayOut = (s, t) => (s.disabledUntil || 0) > t;
 // Level 3 only counts while its upkeep is paid; otherwise it acts as level 2.
 export const wayLevel = (s, t) => { const L = s.level || 1; return L >= 3 && !((s.paidUntil || 0) > t) ? 2 : L; };
 // How close another team has to be to see it (0: never).
 export const waySeeRange = (s, t) => { const L = wayLevel(s, t); return L >= 2 ? WAY_LEVELS[L].see : WAY.seeRange; };
 // Unused for a week: any teammate (or its builder) can take it down straight away.
-export const wayIdle = (s, t, speed = 1) => t - wayLastUsed(s) >= (WAY.clearDays * 86400e3) / speed;
+export const wayIdle = (s, t) => t - wayLastUsed(s) >= WAY.clearDays * 86400e3;
 
 export function allStructures(structs, t, speed = 1) {
   return Object.values(structs || {}).filter((s) => s && !(s.kind === 'banner' && bannerLife(s, t) <= 0) && !(s.kind === 'table' && tableLeft(s, t) <= 0) && !(s.kind === 'waystation' && (wayFadesIn(s, t, speed) <= 0 || (s.removeAt && s.removeAt <= t))));
