@@ -1,9 +1,9 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=131';
-import { EMBLEM } from './art.js?v=131';
-import { buildHouses, setHouseNight } from './houses.js?v=131';
+import { buildCharacter, animateCharacter } from './character.js?v=132';
+import { EMBLEM } from './art.js?v=132';
+import { buildHouses, setHouseNight } from './houses.js?v=132';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -37,6 +37,8 @@ function mat(color, extra = {}) {
   if (!mats.has(key)) mats.set(key, new THREE.MeshLambertMaterial({ color: grade(color), flatShading: true, ...extra }));
   return mats.get(key);
 }
+// Window glass: dark by day, lit from inside whenever the floodlights are on.
+const win = (color) => mat(color, { name: 'window' });
 const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false });
 
 function part(geom, material, [sx, sy, sz], [x, y, z] = [0, 0, 0], parent) {
@@ -133,7 +135,7 @@ const EXTRA_LOOKS = ['postbox', 'phonebox', 'plaque', 'board', 'viewpoint', 'mus
 // Landmark outposts: churches, other places of worship, statues and monuments, each flying its team's banner.
 function landmarkModel({ look, team, color, res, kind }) {
   const o = new THREE.Group();
-  const stone = mat('#e6dccb'), dark = mat('#b9ad98'), glass = mat('#4b6a8a'), slate = mat('#6f7f91');
+  const stone = mat('#e6dccb'), dark = mat('#b9ad98'), glass = win('#4b6a8a'), slate = mat('#6f7f91');
   let tokenY = 110;
   if (look === 'church') {
     shadow(o, 40);
@@ -158,6 +160,8 @@ function landmarkModel({ look, team, color, res, kind }) {
       part(g.cyl, stone, [3, 30, 3], [x, 15, z], o); part(g.cone, mat('#7fb7a8'), [3.6, 7, 3.6], [x, 33.5, z], o);
     }
     part(g.box, mat('#6b4423'), [8, 12, 1], [0, 6, 18.4], o);
+    for (const k of [-10.5, 10.5]) for (const z of [-18.1, 18.1]) { part(g.box, glass, [3.6, 9, 0.6], [k, 10, z], o); part(g.box, glass, [0.6, 9, 3.6], [z, 10, k], o); }
+    for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 4; part(g.box, glass, [2.4, 5, 24.4], [0, 25.5, 0], o).rotation.y = a; }
     flag(o, team, color, 12, 16, [0, 22, 18.6]);
     tokenY = 70;
   } else if (['fountain', 'library', 'windmill', 'war', 'bench', 'pond', 'pub'].includes(look)) {
@@ -182,6 +186,8 @@ function landmarkModel({ look, team, color, res, kind }) {
       for (const x of [-11, -4, 4, 11]) part(g.cyl, mat('#f3ecdf'), [1.6, 19, 1.6], [x, 12.5, 9], o);
       part(g.box, mat('#f3ecdf'), [30, 2.5, 3], [0, 23, 9], o);
       part(g.box, mat('#6b4423'), [6, 11, 1], [0, 8.5, 7.2], o);
+      for (const x of [-7.5, 7.5]) part(g.box, glass, [3.4, 9, 0.6], [x, 13, 7.1], o);
+      for (const x of [-15.1, 15.1]) for (const z of [-6, 2]) part(g.box, glass, [0.6, 9, 3.4], [x, 14, z], o);
       // a book over the door
       part(g.box, mat('#b8322a'), [5, 6, 1.4], [-2.6, 18, 8], o).rotation.y = 0.35;
       part(g.box, mat('#2f6db0'), [5, 6, 1.4], [2.6, 18, 8], o).rotation.y = -0.35;
@@ -191,7 +197,7 @@ function landmarkModel({ look, team, color, res, kind }) {
       part(new THREE.CylinderGeometry(0.62, 1, 1, 8), mat('#f3ecdf'), [11, 42, 11], [0, 21, 0], o);
       part(g.cone, mat('#6b4423'), [8.5, 9, 8.5], [0, 46.5, 0], o);
       part(g.box, mat('#6b4423'), [4, 7, 1], [0, 3.5, 10.4], o);
-      for (const y of [16, 30]) part(g.box, mat('#4b6a8a'), [2.6, 3.4, 0.8], [0, y, 8.6], o);
+      for (const y of [16, 30]) part(g.box, win('#4b6a8a'), [2.6, 3.4, 0.8], [0, y, 8.6], o);
       const sails = new THREE.Group(); sails.position.set(0, 44, 9.5); o.add(sails);
       part(g.cyl, wood, [1.4, 3, 1.4], [0, 0, -1], sails).rotation.x = Math.PI / 2;
       for (let i = 0; i < 4; i++) {
@@ -237,7 +243,7 @@ function landmarkModel({ look, team, color, res, kind }) {
       part(g.box, mat('#3b2412'), [28.4, 3, 18.4], [0, 1.5, -3], o);
       part(prism, mat('#7a5232'), [31, 10, 21], [0, 18, -3], o);
       part(g.box, dark, [3, 8, 3], [8, 25, -3], o);
-      for (const x of [-8, 8]) part(g.box, mat('#4b6a8a'), [5, 5, 0.8], [x, 10, 6.2], o);
+      for (const x of [-8, 8]) part(g.box, win('#4b6a8a'), [5, 5, 0.8], [x, 10, 6.2], o);
       part(g.box, mat('#3b2412'), [5, 10, 1], [0, 5, 6.2], o);
       // hanging sign
       part(g.box, mat('#3b2412'), [7, 1, 1], [-12, 15, 9], o);
@@ -274,7 +280,7 @@ function landmarkModel({ look, team, color, res, kind }) {
       part(g.box, red, [10, 25, 10], [0, 14.5, 0], o);
       for (const r of [0, 1, 2, 3]) {
         const side = new THREE.Group(); side.rotation.y = (r * Math.PI) / 2; o.add(side);
-        for (let row = 0; row < 3; row++) for (const x of [-2.2, 2.2]) part(g.box, mat('#cfe3ee'), [3.4, 4.6, 0.4], [x, 8 + row * 5.6, 5.05], side);
+        for (let row = 0; row < 3; row++) for (const x of [-2.2, 2.2]) part(g.box, win('#cfe3ee'), [3.4, 4.6, 0.4], [x, 8 + row * 5.6, 5.05], side);
         part(g.box, white, [7, 1.6, 0.4], [0, 25.2, 5.1], side); // TELEPHONE sign
       }
       part(g.box, red, [11.4, 1.6, 11.4], [0, 27.6, 0], o);
@@ -320,6 +326,8 @@ function landmarkModel({ look, team, color, res, kind }) {
       part(g.cyl, stone, [8, 4, 8], [0, 30, -6], o);
       part(g4.dome, mat('#7fb7a8'), [8, 8, 8], [0, 32, -6], o);
       part(g.box, mat('#6b4423'), [6, 12, 1], [0, 10, 9.2], o);
+      for (const x of [-12, -6, 6, 12]) part(g.box, glass, [3, 10, 0.6], [x, 15, 9.1], o);
+      for (const x of [-19.1, 19.1]) for (const z of [-12, -4, 4]) part(g.box, glass, [0.6, 9, 3.6], [x, 15, z], o);
       tokenY = 64;
     } else if (look === 'manor') {
       shadow(o, 38);
@@ -339,7 +347,7 @@ function landmarkModel({ look, team, color, res, kind }) {
       part(g.box, dark, [12, 2, 12], [0, 34, 0], o);
       for (let r = 0; r < 4; r++) {
         const side = new THREE.Group(); side.rotation.y = (r * Math.PI) / 2; o.add(side);
-        part(g.cyl, white, [3.8, 0.6, 3.8], [0, 37.5, 5.2], side).rotation.x = Math.PI / 2;
+        part(g.cyl, win('#f3ecdf'), [3.8, 0.6, 3.8], [0, 37.5, 5.2], side).rotation.x = Math.PI / 2;
         part(g.box, black, [0.5, 3, 0.4], [0, 38.6, 5.6], side);
         const m = part(g.box, black, [0.5, 2.2, 0.4], [0.8, 37.2, 5.6], side); m.rotation.z = -1;
         part(g.box, glass, [2.4, 5, 0.4], [0, 22, 5.1], side);
@@ -588,7 +596,7 @@ function defenceTower(parent, color) {
   part(g.cyl6, dark, [9.6, 3, 9.6], [0, 37, 0], o);
   for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; part(g.box, stone, [3, 3.5, 3], [Math.cos(a) * 8, 40, Math.sin(a) * 8], o); }
   part(g.cone, team, [9, 12, 9], [0, 47, 0], o);
-  part(g.box, mat('#3a2a1a'), [2.6, 6, 0.6], [0, 25, 7.8], o);
+  part(g.box, win('#3a2a1a'), [2.6, 6, 0.6], [0, 25, 7.8], o);
   part(g.box, mat('#6b4423'), [4.5, 8, 0.6], [0, 4, 8.4], o);
   part(g.cyl, mat('#e0a43a'), [0.5, 6, 0.5], [0, 56, 0], o);
   return o;
@@ -601,7 +609,7 @@ function gatherersHut(parent, res) {
   part(g.box, wood, [16, 11, 12], [0, 5.5, 0], o);
   part(prism, roofM, [19, 7, 15], [0, 11, 0], o);
   part(g.box, dark, [4, 7, 0.6], [0, 3.5, 6.1], o);
-  part(g.box, mat('#4b6a8a'), [3.5, 3.5, 0.6], [5, 6.5, 6.1], o);
+  part(g.box, win('#4b6a8a'), [3.5, 3.5, 0.6], [5, 6.5, 6.1], o);
   const goods = { wood: '#b07a42', grain: '#e6c25a', stone: '#a3aebb', diamonds: '#c9f3ff' }[res] || '#b07a42';
   for (const [x, z, y] of [[-12, 4, 2.5], [-12, -2, 2.5], [-12, 1, 7.5]]) { part(g.box, mat('#8a5a2b'), [5, 5, 5], [x, y, z], o); part(g.box, mat(goods), [4, 0.8, 4], [x, y + 2.6, z], o); }
   part(g.box, dark, [5, 2.5, 8], [12, 3, 4], o);
@@ -650,7 +658,12 @@ export function castleModel({ team, color, main }) {
     part(g.cone, roof, [10, 16, 10], [x, 56, z], o);
   }
   part(g.box, mat('#6b4423'), [11, 16, 1.5], [0, 10, 16.4], o);
-  part(g.box, mat('#4a3424'), [5, 7, 1.5], [0, 28, 16.4], o);
+  // windows: a big one over the door, smaller ones either side and round the back, and a slit in each tower
+  const pane = win('#4a3424');
+  for (const [x, y, w, h] of [[0, 28, 5, 7], [-8, 19, 3, 5], [8, 19, 3, 5]]) for (const z of [-16.2, 16.2]) {
+    part(g.box, pane, [w, h, 1.2], [x, y, z], o); part(g.box, pane, [1.2, h, w], [z, y, x], o);
+  }
+  for (const x of [-18, 18]) for (const z of [-18, 18]) { part(g.box, pane, [2, 5, 15.4], [x, 38, z], o); part(g.box, pane, [15.4, 5, 2], [x, 38, z], o); }
   part(g.cyl, mat('#4a3424'), [0.9, 34, 0.9], [0, 52, 0], o);
   part(g.box, mat('#6b4423'), [16, 1.6, 1.6], [0, 67, 0], o);
   part(g.ball, mat('#e0a43a'), [2, 2, 2], [0, 69, 0], o);
@@ -937,25 +950,38 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
   return { group: o, spin, patrol: patrolBirds };
 }
 
-// Floodlights: at night and in bad weather every nest, outpost and building is lit from the ground up in warm light,
-// with a pool of light round its foot, so it stands out from the ordinary houses. It's all done in the shader (no real
-// lights), so any number of them stay cheap.
-const FLOOD = { value: 0 }, FLOOD_H = { value: 1 }; // how strong (0: off), and how tall one model unit is in metres
-const floodMats = new Map();
-function floodlit(m) {
+// Floodlights: at night and in bad weather every nest, outpost and building has four spotlights on the ground aimed up
+// at it, with beams you can see, and lights on behind its windows. It's all done in the shader (no real lights), so any
+// number of them stay cheap.
+const FLOOD = { value: 0 };                       // how strong (0: off)
+const FLOOD_OUT = 1.3;                            // how far out the lamps stand, compared with the model's own patch of ground
+const AIM = 0.5;                                  // how far up the model they point
+const LAMP_AT = [0, 1, 2, 3].map((i) => Math.PI / 4 + (i * Math.PI) / 2);
+// Each model gets its own copy of its materials, sharing one set of numbers: where it stands, its scale and its size.
+function floodlit(m, U, made) {
   if (!m.isMeshLambertMaterial) return m; // flames and shadows look after themselves
-  if (floodMats.has(m)) return floodMats.get(m);
-  const c = m.clone(), before = m.onBeforeCompile, key = m.customProgramCacheKey();
+  if (made.has(m)) return made.get(m);
+  const c = m.clone(), before = m.onBeforeCompile, key = m.customProgramCacheKey(), win = m.name === 'window';
   c.onBeforeCompile = (sh, r) => {
     before.call(m, sh, r);
-    sh.uniforms.uFlood = FLOOD; sh.uniforms.uFloodH = FLOOD_H;
-    sh.vertexShader = 'varying float vFloodY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vFloodY = (modelMatrix * vec4(transformed, 1.0)).y;');
-    sh.fragmentShader = 'uniform float uFlood;\nuniform float uFloodH;\nvarying float vFloodY;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      // brightest near the ground, softer towards the top
-      totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.86, 0.62) * uFlood * (0.55 + 0.45 * exp(-max(0.0, vFloodY) / (uFloodH * 45.0)));`);
+    Object.assign(sh.uniforms, U, { uFlood: FLOOD });
+    sh.vertexShader = 'varying vec3 vFloodP;\nuniform vec4 uBase;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vFloodP = ((modelMatrix * vec4(transformed, 1.0)).xyz - uBase.xyz) / uBase.w;');
+    sh.fragmentShader = 'uniform float uFlood;\nuniform vec2 uSize;\nvarying vec3 vFloodP;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (win ? `
+      // a lit room behind the glass
+      diffuseColor.rgb *= 1.0 - 0.8 * uFlood;
+      totalEmissiveRadiance += vec3(1.0, 0.45, 0.07) * uFlood;` : `
+      vec3 beam = vec3(0.0);
+      for (int i = 0; i < 4; i++) {
+        float a = 0.7853982 + float(i) * 1.5707963;
+        vec3 lamp = vec3(cos(a) * uSize.x, 1.0, sin(a) * uSize.x), to = vFloodP - lamp;
+        vec3 dir = normalize(to), aim = normalize(vec3(0.0, uSize.y * ${AIM.toFixed(2)}, 0.0) - lamp);
+        float spot = smoothstep(0.80, 0.93, dot(dir, aim)), face = max(0.0, dot(normal, -dir));
+        beam += vec3(1.0, 0.9, 0.7) * spot * (0.15 + face) / (1.0 + 0.5 * dot(to, to) / dot(uSize, uSize));
+      }
+      totalEmissiveRadiance += diffuseColor.rgb * uFlood * (0.14 + 0.5 * beam);`));
   };
-  c.customProgramCacheKey = () => 'flood' + key;
-  floodMats.set(m, c);
+  c.customProgramCacheKey = () => (win ? 'window' : 'flood') + key;
+  made.set(m, c);
   return c;
 }
 let poolMat = null;
@@ -963,25 +989,57 @@ function floodPool() {
   if (poolMat) return poolMat;
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gr.addColorStop(0, 'rgba(255,214,130,1)'); gr.addColorStop(0.45, 'rgba(255,206,116,0.75)'); gr.addColorStop(1, 'rgba(255,196,96,0)');
+  gr.addColorStop(0, 'rgba(255,226,160,1)'); gr.addColorStop(0.55, 'rgba(255,220,145,0.8)'); gr.addColorStop(0.8, 'rgba(255,214,130,0.25)'); gr.addColorStop(1, 'rgba(255,210,120,0)');
   x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
   return (poolMat = new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false }));
 }
-const LENS_MAT = new THREE.MeshBasicMaterial({ color: '#fff0c0' });
-function addFloodlights(group) {
-  let r = 0; const shades = [];
+// All four beams, and all four lamps, as one shape each, for a model of size 1: stretched to fit each model.
+const BEAM_MAT = new THREE.MeshBasicMaterial({ color: '#fff0c2', vertexColors: true, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+const beamGeom = (() => {
+  const pos = [], col = [], N = 14, up = new THREE.Vector3(0, 1, 0);
+  for (const a of LAMP_AT) {
+    const from = new THREE.Vector3(Math.cos(a), 0.02, Math.sin(a)), to = new THREE.Vector3(0, AIM, 0);
+    const d = to.clone().sub(from).normalize(), u = d.clone().cross(up).normalize(), v = u.clone().cross(d);
+    const at = (k, i) => { const t = (i / N) * Math.PI * 2, w = 0.035 + 0.27 * k; return from.clone().lerp(to, k).addScaledVector(u, Math.cos(t) * w).addScaledVector(v, Math.sin(t) * w); };
+    const put = (k, i) => { pos.push(...at(k, i).toArray()); col.push(1, 1, 1, (1 - k) ** 1.4); };
+    const R = 5;
+    for (let q = 0; q < R; q++) for (let i = 0; i < N; i++) { const k0 = q / R, k1 = (q + 1) / R; put(k0, i); put(k1, i); put(k1, i + 1); put(k0, i); put(k1, i + 1); put(k0, i + 1); }
+  }
+  const ge = new THREE.BufferGeometry();
+  ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  return ge;
+})();
+const CASE_MAT = new THREE.MeshLambertMaterial({ color: '#3b4048', flatShading: true }), LENS_MAT = new THREE.MeshBasicMaterial({ color: '#fffbe6' });
+function addFloodlights(model) {
+  const group = model.group, shades = [], made = new Map(), skip = new Set(), box = new THREE.Box3(), b = new THREE.Box3();
+  model.spin?.traverse((o) => skip.add(o)); // the floating token on top doesn't count towards the height
+  group.updateMatrixWorld(true);
+  const U = { uBase: { value: new THREE.Vector4(0, 0, 0, 1) }, uSize: { value: new THREE.Vector2(20, 40) } };
+  let r = 0;
   group.traverse((o) => {
     if (!o.isMesh) return;
-    if (o.material === shadowMat) { r = Math.max(r, o.scale.x); shades.push(o); } else o.material = floodlit(o.material);
+    if (o.material === shadowMat) { r = Math.max(r, o.scale.x); shades.push(o); return; }
+    if (!skip.has(o)) { o.geometry.boundingBox || o.geometry.computeBoundingBox(); box.union(b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); }
+    o.material = floodlit(o.material, U, made);
   });
-  r = r || 20;
+  r = (r || 20) * FLOOD_OUT;
+  const h = Math.max(12, box.max.y);
+  U.uSize.value.set(r, h);
   const lights = new THREE.Group(); group.add(lights);
-  const pool = part(g.disc, floodPool(), [r * 2, r * 2, 1], [0, 0.8, 0], lights); pool.rotation.x = -Math.PI / 2; pool.renderOrder = 1;
-  // four little lamps on the ground, pointing up at it
-  for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + (i * Math.PI) / 2; part(g.ball, LENS_MAT, [1.5, 1.1, 1.5], [Math.cos(a) * r, 1.2, Math.sin(a) * r], lights); }
+  const pool = part(g.disc, floodPool(), [r * 1.25, r * 1.25, 1], [0, 0.8, 0], lights); pool.rotation.x = -Math.PI / 2; pool.renderOrder = 1;
+  part(beamGeom, BEAM_MAT, [r, h, r], [0, 1, 0], lights).renderOrder = 2;
+  const k = Math.min(1.4, 0.6 + r / 50);
+  for (const a of LAMP_AT) {
+    const l = new THREE.Group(); l.position.set(Math.cos(a) * r, 1.6 * k, Math.sin(a) * r); l.scale.setScalar(k); lights.add(l);
+    l.lookAt(0, h * AIM, 0); // looks along +z
+    part(g.box, CASE_MAT, [3.6, 3, 2.6], [0, 0, -1.2], l); part(g.box, LENS_MAT, [2.8, 2.2, 0.4], [0, 0, 0.2], l);
+  }
   // The soft dark patch under a model would dull its pool of light, so it's one or the other.
-  return { show(on) { lights.visible = on; for (const m of shades) m.visible = !on; } };
+  return {
+    show(on) { lights.visible = on; for (const m of shades) m.visible = !on; },
+    place(p, k) { U.uBase.value.set(p.x, p.y, p.z, k); },
+  };
 }
 
 export class World3D {
@@ -1041,7 +1099,7 @@ export class World3D {
         const px = 0.8 / (512 * 2 ** REF_ZOOM * s);
         const t = self.clock.getElapsedTime();
         self.windT += (t - self.lastT) * self.wind; self.lastT = t;
-        WIND.value = self.windT; FLOOD_H.value = px;
+        WIND.value = self.windT;
         for (const it of self.items) it.frame(px, t);
         self.swayFoliage(self.windT); self.moveCritters(t); self.ripplePuddles(t);
         self.aimShadows();
@@ -1136,10 +1194,11 @@ export class World3D {
   setShadows(on) { this.shadows = !!on; this.shadowKey = null; }
   // Daylight, sunset warmth, night-time lamps and wind strength (from sky.js).
   setLighting({ light, warm, night, wind, flood = night }) {
-    FLOOD.value = flood * 0.75; 
+    FLOOD.value = flood;
     // in daylight the pool needs to be stronger and more golden to show against the bright ground
     const pool = floodPool(), day = 1 - night;
-    pool.opacity = Math.min(1, flood * (0.6 + 0.8 * day)); pool.color.set('#ffffff').lerp(new THREE.Color('#ffdc96'), day);
+    pool.opacity = Math.min(1, flood * (0.4 + 0.5 * day)); pool.color.set('#ffffff').lerp(new THREE.Color('#ffdc96'), day);
+    BEAM_MAT.opacity = flood * (0.42 + 0.4 * day);
     this.hemi.intensity = 1.75 * light; this.sun.intensity = 1.9 * light * (1 - night * 0.5);
     this.hemi.color.set('#fff3dc').lerp(new THREE.Color('#ffc890'), warm * 0.6).lerp(new THREE.Color('#9fb0ff'), night * 0.6);
     this.sun.color.set('#fff4e0').lerp(new THREE.Color('#ffb36b'), warm * 0.7);
@@ -1270,7 +1329,7 @@ export class World3D {
     const root = new THREE.Group(); root.add(model.group); this.scene.add(root);
     root.traverse((o) => { if (o.isMesh && o.material !== shadowMat) o.castShadow = true; });
     // Places are floodlit; people, flying birds and the glowing tree spots aren't.
-    const lights = kind === 'person' || kind === 'birds' || opts.kind === 'seed' ? null : addFloodlights(model.group);
+    const lights = kind === 'person' || kind === 'birds' || opts.kind === 'seed' ? null : addFloodlights(model);
     let heading = 0, target = 0, walking = false, walkAmt = 0, pace = 1, phase = Math.random() * 6, lastT = null, gone = false;
     // People: the simple figure shows straight away, then the proper character takes over once it has loaded.
     if (kind === 'person') {
@@ -1301,7 +1360,7 @@ export class World3D {
       remove() { gone = true; self.scene.remove(root); self.items.delete(it); },
       frame(px, t) {
         root.scale.setScalar(px * size);
-        lights?.show(FLOOD.value > 0.02);
+        if (lights) { lights.show(FLOOD.value > 0.02); lights.place(root.position, px * size); }
         if (model.route) {
           const now = Date.now(), legs = model.route.legs;
           let r = legs[legs.length - 1], k = 1, rest = false;
