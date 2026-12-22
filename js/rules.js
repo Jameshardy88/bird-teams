@@ -93,6 +93,10 @@ export function nestCap(n) {
 // Scout birds: trained at a nest's Lookout Tower from an ordinary bird, and they only scout. They fly 3 times as fast
 // (no corridor boost, no rests), see 100 m either side on the way and 250 m while circling the spot 3 times.
 // What they see stays known for 2 hours. Lookout level 1 holds 1 scout, level 5 holds 2, level 10 holds 3.
+// Mine stashes: extra resources build up at each of your mines, at a third of its pay, for up to 7 days. Convoys of
+// birds bring them home (each bird carries 50). Rare finds come along too and weigh nothing. Whoever takes the
+// outpost from your team takes up to 2 days' worth.
+export const STASH = { share: 1 / 3, fullHours: 168, lootHours: 48, carry: 50, finds: { gold: 8, feathers: 6, diamonds: 72 } };
 export const SCOUTS = { speedX: 3, pathR: 100, circleR: 250, laps: 3, keepHours: 2, near: 200, catch: 1 / 3, trip: { grain: 5 }, train: { grain: 40, gold: 5 }, max: (L) => (L >= 10 ? 3 : L >= 5 ? 2 : 1) };
 // Your total bird cap: all your nests added up.
 export function birdCap(p) { return (p.nests || []).reduce((a, n) => a + nestCap(n), 0); }

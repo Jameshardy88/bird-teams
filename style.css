@@ -700,3 +700,8 @@ body.in-nest #menuBtn, body.in-nest .tabs.fan { display: none !important; }
 .pin.flying .scout-tag { pointer-events: auto; cursor: pointer; border: 2px solid #fff; }
 .scout-acts { display: flex; gap: 6px; flex: none; }
 .ov-scout { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 3px solid #fff; font-size: 14px; line-height: 1; box-shadow: 0 2px 5px rgba(0,0,0,.35); z-index: 6; }
+/* Mine stash and convoys */
+.stash { margin: 12px 0; padding: 10px 12px; border-radius: 14px; background: #fff8e6; border: 2px solid #f0dca8; }
+.stash h3 { margin: 4px 0 6px; }
+.stash-amt { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 18px; }
+.stash-amt small { font-size: 13px; color: #7a6a4a; }
