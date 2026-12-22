@@ -1,9 +1,9 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=132';
-import { EMBLEM } from './art.js?v=132';
-import { buildHouses, setHouseNight } from './houses.js?v=132';
+import { buildCharacter, animateCharacter } from './character.js?v=133';
+import { EMBLEM } from './art.js?v=133';
+import { buildHouses, setHouseNight } from './houses.js?v=133';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -801,11 +801,18 @@ function hash1(n) { let h = Math.imul(n ^ 0x5bd1e995, 2654435761); h ^= h >>> 15
 const BLOOMS = ['#f9a8d4', '#fde047', '#ffffff', '#f87171', '#c4b5fd', '#fb923c'].map((c) => new THREE.Color(c));
 const LEAVES = ['#7cc46a', '#8fd273', '#68b25c', '#9edb7e', '#5aa453'].map((c) => new THREE.Color(c));
 
+// A little lantern: a dark frame round glass that lights up when the floodlights would be on.
+function lantern(o, x, y, z, k = 1) {
+  part(g.box, win('#e8d9b0'), [2 * k, 2.6 * k, 2 * k], [x, y, z], o);
+  part(g.box, mat('#3b4048'), [2.6 * k, 0.6 * k, 2.6 * k], [x, y - 1.5 * k, z], o); part(g.cone, mat('#3b4048'), [2 * k, 1.6 * k, 2 * k], [x, y + 2 * k, z], o);
+  o.userData.lantern = { x, y, z, k };
+}
+
 // Things players build: territory banners, waystations, bird tables, watchtowers and great trees.
 function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, rangeM = 0 }) {
   const o = new THREE.Group();
   const wood = mat('#8a5a2b'), dark = mat('#6b4423'), tm = mat(color), stone = mat('#cfc9bf');
-  let spin = null, patrolBirds = null;
+  let spin = null, patrolBirds = null, fairy = null;
   if (kind === 'banner') {
     shadow(o, 9);
     part(g.cyl6, stone, [7, 3, 7], [0, 1.5, 0], o);
@@ -822,6 +829,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     for (const [x, z] of [[-4, -5], [3, 0], [-1, 5]]) { const b = birdModel(team, color).group; b.scale.setScalar(0.32); b.position.set(x, 25.5, z); b.rotation.y = x; o.add(b); }
     part(g.cyl, dark, [0.6, 18, 0.6], [9, 46, 9], o);
     flag(o, team, color, 8, 6, [9, 52, 9.6]);
+    part(g.cyl, dark, [0.25, 4, 0.25], [0, 19.5, 9], o); lantern(o, 0, 15.5, 9, 1.5);
   } else if (kind === 'table') {
     shadow(o, 9);
     part(g.box, dark, [2, 20, 2], [0, 10, 0], o);
@@ -829,7 +837,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     part(g.box, wood, [15, 1.4, 15], [0, 20.5, 0], o);
     for (const [x, z, w, d] of [[0, 7, 15, 1], [0, -7, 15, 1], [7, 0, 1, 15], [-7, 0, 1, 15]]) part(g.box, dark, [w, 1.6, d], [x, 21.8, z], o);
     for (const [x, z] of [[-6, -6], [6, 6]]) part(g.box, dark, [1, 9, 1], [x, 25.5, z], o);
-    part(prism, tm, [18, 5, 18], [0, 30, 0], o);
+    part(prism, tm, [18, 5, 18], [0, 30, 0], o); lantern(o, 0, 27, 8.4);
     for (let i = 0; i < 14; i++) part(g.ball, mat(i % 2 ? '#e6c25a' : '#c99a3e'), [0.8, 0.5, 0.8], [((i * 37) % 11) - 5, 21.6, ((i * 53) % 11) - 5], o);
     const b = birdModel(team, color).group; b.scale.setScalar(0.32); b.position.set(3, 21.6, -2); b.rotation.y = 2; o.add(b);
   } else if (kind === 'rookery') {
@@ -868,6 +876,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     const scope = part(g.cyl, mat('#c9a24a'), [1.3, 9, 1.3], [0, 50.5, 2], o); scope.rotation.x = Math.PI / 2.4;
     part(g.cyl, dark, [0.5, 10, 0.5], [-2.6, 54, -2.6], o);
     const fl = part(g.box, tm, [5, 3.2, 0.4], [0, 57.4, -2.6], o); fl.userData.flag = true;
+    lantern(o, -2.6, 61, -2.6, 1.3);
   } else if (kind === 'post') {
     // A lookout post: a little platform on stilts with a ladder, a telescope and a small team flag.
     const h = 20 + 3 * level;
@@ -883,6 +892,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     for (let i = 0; i < level; i++) part(g.box, mat('#e0a43a'), [1.6, 1.6, 0.5], [-4 + i * 2, h - 2.5, 6.3], o);
     part(g.cyl, dark, [0.5, 12, 0.5], [-5, h + 6, -5], o);
     flag(o, team, color, 6, 4, [-5, h + 10, -4.4]);
+    lantern(o, 5.5, h + 5.4, 6, 0.9);
   } else if (kind === 'tower') {
     const h = 34 + 7 * level;
     shadow(o, 14);
@@ -895,6 +905,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     for (let i = 0; i < level; i++) part(g.box, mat('#e0a43a'), [2, 2, 0.6], [-6 + i * 3, h - 3, 8.4], o);
     part(g.cyl, dark, [0.5, 10, 0.5], [0, h + 26, 0], o);
     flag(o, team, color, 7, 5, [0, h + 28, 0.6]);
+    part(g.cyl, dark, [0.25, 3, 0.25], [0, h + 12, 7], o); lantern(o, 0, h + 8.5, 7, 1.5);
     // The tower's birds patrol: they circle out as far as the edge of its range, and now and then
     // come back to land on the platform for a rest before taking off again.
     const patrol = [];
@@ -938,6 +949,16 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
       const leaf = [mat('#6fbf5e'), mat('#86cf6c'), mat('#97d97a')];
       const blobs = [[0, 1.05, 0, 1], [0.6, 0.9, 0.2, 0.75], [-0.55, 0.92, -0.25, 0.78], [0.15, 0.88, -0.65, 0.7], [-0.2, 0.86, 0.62, 0.72], [0, 1.4, 0, 0.7]];
       blobs.forEach(([x, y, z, r], i) => part(g.ball, leaf[i % 3], [26 * k * r, 22 * k * r, 26 * k * r], [x * 26 * k, trunk * y + 10 * k, z * 26 * k], o));
+      // where the fairy lights hang: spread over the outside of the leaves
+      fairy = [];
+      blobs.forEach(([x, y, z, q], i) => {
+        const n = 8 + stage * 2;
+        for (let j = 0; j < n; j++) {
+          const v = 1 - (2 * (j + 0.5)) / n, a = j * 2.4 + i, w = Math.sqrt(1 - v * v);
+          const pt = [x * 26 * k + Math.cos(a) * w * 26 * k * q, trunk * y + 10 * k + v * 22 * k * q, z * 26 * k + Math.sin(a) * w * 26 * k * q];
+          if (!blobs.some(([X, Y, Z, Q], m) => m !== i && Math.hypot((pt[0] - X * 26 * k) / (26 * k * Q), (pt[1] - trunk * Y - 10 * k) / (22 * k * Q), (pt[2] - Z * 26 * k) / (26 * k * Q)) < 1)) fairy.push(pt);
+        }
+      });
       part(g.cyl, tm, [7.4 * k, 3, 7.4 * k], [0, trunk * 0.35, 0], o);
       if (stage >= 4) for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; part(g.ball, mat('#ffe08a', { emissive: '#ffcf4d', emissiveIntensity: 0.7 }), [1.6, 1.6, 1.6], [Math.cos(a) * 24 * k, trunk * 0.85, Math.sin(a) * 24 * k], o); }
       if (stage >= 5) part(g.ball, mat('#f5d0e6'), [14 * k, 8 * k, 14 * k], [0, trunk * 1.55 + 10 * k, 0], o);
@@ -947,10 +968,17 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     r.rotation.x = -Math.PI / 2;
     spin = part(g.octa, mat('#ffe08a', { emissive: '#ffcf4d', emissiveIntensity: 0.8 }), [3, 4.5, 3], [0, 12, 0], o);
   }
-  return { group: o, spin, patrol: patrolBirds };
+  return { group: o, spin, patrol: patrolBirds, fairy };
 }
 
-// Floodlights: at night and in bad weather every nest, outpost and building has four spotlights on the ground aimed up
+// How each thing players build is lit. Spotlights are for places that want to be seen (nests and outposts get four);
+// small, quiet or natural things have a gentle light of their own, and a rookery is secret, so it stays dark.
+const STRUCT_LIGHT = {
+  tower: { spots: 4 }, banner: { spots: 2 },
+  waystation: { glow: 0.75, reach: 16, pool: 1.3 }, table: { glow: 0.7, reach: 12, pool: 1.3 }, scout: { glow: 0.7, reach: 18, pool: 1 }, post: { glow: 0.45, reach: 11, pool: 0.9 },
+  fire: { glow: 0.9, reach: 9, pool: 3.4, fire: true }, tree: { glow: 0.3, reach: 40, pool: 0.9 }, rookery: null,
+};
+// Floodlights: at night and in bad weather every nest and outpost has four spotlights on the ground aimed up
 // at it, with beams you can see, and lights on behind its windows. It's all done in the shader (no real lights), so any
 // number of them stay cheap.
 const FLOOD = { value: 0 };                       // how strong (0: off)
@@ -958,7 +986,7 @@ const FLOOD_OUT = 1.3;                            // how far out the lamps stand
 const AIM = 0.5;                                  // how far up the model they point
 const LAMP_AT = [0, 1, 2, 3].map((i) => Math.PI / 4 + (i * Math.PI) / 2);
 // Each model gets its own copy of its materials, sharing one set of numbers: where it stands, its scale and its size.
-function floodlit(m, U, made) {
+function floodlit(m, U, made, soft) {
   if (!m.isMeshLambertMaterial) return m; // flames and shadows look after themselves
   if (made.has(m)) return made.get(m);
   const c = m.clone(), before = m.onBeforeCompile, key = m.customProgramCacheKey(), win = m.name === 'window';
@@ -966,12 +994,16 @@ function floodlit(m, U, made) {
     before.call(m, sh, r);
     Object.assign(sh.uniforms, U, { uFlood: FLOOD });
     sh.vertexShader = 'varying vec3 vFloodP;\nuniform vec4 uBase;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vFloodP = ((modelMatrix * vec4(transformed, 1.0)).xyz - uBase.xyz) / uBase.w;');
-    sh.fragmentShader = 'uniform float uFlood;\nuniform vec2 uSize;\nvarying vec3 vFloodP;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (win ? `
+    sh.fragmentShader = 'uniform float uFlood;\nuniform vec2 uSize;\nuniform float uLamps;\nuniform vec4 uGlow;\nuniform float uReach;\nuniform vec3 uGlowCol;\nvarying vec3 vFloodP;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (win ? `
       // a lit room behind the glass
       diffuseColor.rgb *= 1.0 - 0.8 * uFlood;
-      totalEmissiveRadiance += vec3(1.0, 0.45, 0.07) * uFlood;` : `
+      totalEmissiveRadiance += vec3(1.0, 0.45, 0.07) * uFlood;` : soft ? `
+      // a gentle light from the lantern, fire or fairy lights
+      vec3 gl = vFloodP - uGlow.xyz;
+      totalEmissiveRadiance += diffuseColor.rgb * uGlowCol * uFlood * uGlow.w * (0.2 + 0.8 / (1.0 + dot(gl, gl) / (uReach * uReach)));` : `
       vec3 beam = vec3(0.0);
       for (int i = 0; i < 4; i++) {
+        if (float(i) >= uLamps) break;
         float a = 0.7853982 + float(i) * 1.5707963;
         vec3 lamp = vec3(cos(a) * uSize.x, 1.0, sin(a) * uSize.x), to = vFloodP - lamp;
         vec3 dir = normalize(to), aim = normalize(vec3(0.0, uSize.y * ${AIM.toFixed(2)}, 0.0) - lamp);
@@ -980,7 +1012,7 @@ function floodlit(m, U, made) {
       }
       totalEmissiveRadiance += diffuseColor.rgb * uFlood * (0.14 + 0.5 * beam);`));
   };
-  c.customProgramCacheKey = () => (win ? 'window' : 'flood') + key;
+  c.customProgramCacheKey = () => (win ? 'window' : soft ? 'softlit' : 'flood') + key;
   made.set(m, c);
   return c;
 }
@@ -996,9 +1028,9 @@ function floodPool() {
 }
 // All four beams, and all four lamps, as one shape each, for a model of size 1: stretched to fit each model.
 const BEAM_MAT = new THREE.MeshBasicMaterial({ color: '#fff0c2', vertexColors: true, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
-const beamGeom = (() => {
+const beamGeom = (count) => {
   const pos = [], col = [], N = 14, up = new THREE.Vector3(0, 1, 0);
-  for (const a of LAMP_AT) {
+  for (const a of LAMP_AT.slice(0, count)) {
     const from = new THREE.Vector3(Math.cos(a), 0.02, Math.sin(a)), to = new THREE.Vector3(0, AIM, 0);
     const d = to.clone().sub(from).normalize(), u = d.clone().cross(up).normalize(), v = u.clone().cross(d);
     const at = (k, i) => { const t = (i / N) * Math.PI * 2, w = 0.035 + 0.27 * k; return from.clone().lerp(to, k).addScaledVector(u, Math.cos(t) * w).addScaledVector(v, Math.sin(t) * w); };
@@ -1009,28 +1041,50 @@ const beamGeom = (() => {
   const ge = new THREE.BufferGeometry();
   ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
   return ge;
-})();
+};
+const BEAMS = { 2: beamGeom(2), 4: beamGeom(4) }; // two lamps stand on the side the flag faces
 const CASE_MAT = new THREE.MeshLambertMaterial({ color: '#3b4048', flatShading: true }), LENS_MAT = new THREE.MeshBasicMaterial({ color: '#fffbe6' });
-function addFloodlights(model) {
+const HALO_MAT = new THREE.MeshBasicMaterial({ color: '#ffc65c', transparent: true, opacity: 0, depthWrite: false });
+const FAIRY = ['#ffe9a8', '#ffc861'].map((c) => ({ base: new THREE.Color(c), mat: new THREE.MeshBasicMaterial({ color: c }) }));
+const LAMPLIGHT = new THREE.Vector3(1, 0.82, 0.52), FIRELIGHT = new THREE.Vector3(1, 0.55, 0.2);
+let firePoolMat = null;
+const firePool = () => firePoolMat || (firePoolMat = floodPool().clone());
+// Fairy lights twinkle: two sets, brightening in turn.
+function twinkle(t) { FAIRY.forEach((f, i) => f.mat.color.copy(f.base).multiplyScalar(0.8 + 0.2 * Math.sin(t * 1.8 + i * Math.PI))); }
+function addFloodlights(model, how = { spots: 4 }) {
   const group = model.group, shades = [], made = new Map(), skip = new Set(), box = new THREE.Box3(), b = new THREE.Box3();
   model.spin?.traverse((o) => skip.add(o)); // the floating token on top doesn't count towards the height
   group.updateMatrixWorld(true);
-  const U = { uBase: { value: new THREE.Vector4(0, 0, 0, 1) }, uSize: { value: new THREE.Vector2(20, 40) } };
+  const lan = group.userData.lantern;
+  const U = { uLamps: { value: how.spots || 0 }, uGlow: { value: new THREE.Vector4(0, 8, 0, how.glow || 0) }, uReach: { value: how.reach || 1 }, uGlowCol: { value: how.fire ? FIRELIGHT : LAMPLIGHT }, uBase: { value: new THREE.Vector4(0, 0, 0, 1) }, uSize: { value: new THREE.Vector2(20, 40) } };
   let r = 0;
   group.traverse((o) => {
     if (!o.isMesh) return;
     if (o.material === shadowMat) { r = Math.max(r, o.scale.x); shades.push(o); return; }
     if (!skip.has(o)) { o.geometry.boundingBox || o.geometry.computeBoundingBox(); box.union(b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); }
-    o.material = floodlit(o.material, U, made);
+    o.material = floodlit(o.material, U, made, !how.spots);
   });
-  r = (r || 20) * FLOOD_OUT;
+  r = (r || 20) * (how.spots ? FLOOD_OUT : 1);
   const h = Math.max(12, box.max.y);
   U.uSize.value.set(r, h);
   const lights = new THREE.Group(); group.add(lights);
-  const pool = part(g.disc, floodPool(), [r * 1.25, r * 1.25, 1], [0, 0.8, 0], lights); pool.rotation.x = -Math.PI / 2; pool.renderOrder = 1;
-  part(beamGeom, BEAM_MAT, [r, h, r], [0, 1, 0], lights).renderOrder = 2;
+  const pr = r * (how.pool || 1.25);
+  const pool = part(g.disc, how.fire ? firePool() : floodPool(), [pr, pr, 1], [0, 0.8, 0], lights); pool.rotation.x = -Math.PI / 2; pool.renderOrder = 1;
+  if (lan) {
+    U.uGlow.value.set(lan.x, lan.y, lan.z, how.glow || 0);
+    for (const q of [2.6, 4.2]) part(g.ball, HALO_MAT, [q * lan.k, q * lan.k, q * lan.k], [lan.x, lan.y, lan.z], lights).renderOrder = 3;
+  }
+  if (model.fairy) {
+    U.uGlow.value.y = h * 0.6;
+    const M = new THREE.Matrix4(), size = 0.9 + r / 60;
+    FAIRY.forEach((f, i) => {
+      const pts = model.fairy.filter((_, j) => j % 2 === i), m = new THREE.InstancedMesh(g.octa, f.mat, pts.length);
+      pts.forEach((p, j) => m.setMatrixAt(j, M.makeScale(size, size, size).setPosition(...p))); lights.add(m);
+    });
+  }
+  if (how.spots) part(BEAMS[how.spots], BEAM_MAT, [r, h, r], [0, 1, 0], lights).renderOrder = 2;
   const k = Math.min(1.4, 0.6 + r / 50);
-  for (const a of LAMP_AT) {
+  for (const a of LAMP_AT.slice(0, how.spots || 0)) {
     const l = new THREE.Group(); l.position.set(Math.cos(a) * r, 1.6 * k, Math.sin(a) * r); l.scale.setScalar(k); lights.add(l);
     l.lookAt(0, h * AIM, 0); // looks along +z
     part(g.box, CASE_MAT, [3.6, 3, 2.6], [0, 0, -1.2], l); part(g.box, LENS_MAT, [2.8, 2.2, 0.4], [0, 0, 0.2], l);
@@ -1038,7 +1092,10 @@ function addFloodlights(model) {
   // The soft dark patch under a model would dull its pool of light, so it's one or the other.
   return {
     show(on) { lights.visible = on; for (const m of shades) m.visible = !on; },
-    place(p, k) { U.uBase.value.set(p.x, p.y, p.z, k); },
+    place(p, k, t) {
+      U.uBase.value.set(p.x, p.y, p.z, k);
+      if (how.fire) { const f = 0.88 + 0.08 * Math.sin(t * 9 + p.x) + 0.06 * Math.sin(t * 15.7 + p.z); U.uGlow.value.w = how.glow * f; pool.scale.set(pr * f, pr * f, 1); } // flickers
+    },
   };
 }
 
@@ -1099,7 +1156,7 @@ export class World3D {
         const px = 0.8 / (512 * 2 ** REF_ZOOM * s);
         const t = self.clock.getElapsedTime();
         self.windT += (t - self.lastT) * self.wind; self.lastT = t;
-        WIND.value = self.windT;
+        WIND.value = self.windT; twinkle(t);
         for (const it of self.items) it.frame(px, t);
         self.swayFoliage(self.windT); self.moveCritters(t); self.ripplePuddles(t);
         self.aimShadows();
@@ -1198,6 +1255,8 @@ export class World3D {
     // in daylight the pool needs to be stronger and more golden to show against the bright ground
     const pool = floodPool(), day = 1 - night;
     pool.opacity = Math.min(1, flood * (0.4 + 0.5 * day)); pool.color.set('#ffffff').lerp(new THREE.Color('#ffdc96'), day);
+    HALO_MAT.opacity = flood * 0.28;
+    firePool().opacity = flood * (0.6 + 0.3 * day); firePool().color.set('#ff9a3c');
     BEAM_MAT.opacity = flood * (0.42 + 0.4 * day);
     this.hemi.intensity = 1.75 * light; this.sun.intensity = 1.9 * light * (1 - night * 0.5);
     this.hemi.color.set('#fff3dc').lerp(new THREE.Color('#ffc890'), warm * 0.6).lerp(new THREE.Color('#9fb0ff'), night * 0.6);
@@ -1328,8 +1387,9 @@ export class World3D {
     const model = kind === 'person' ? personModel(opts.color, opts.look) : kind === 'castle' ? castleModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
     const root = new THREE.Group(); root.add(model.group); this.scene.add(root);
     root.traverse((o) => { if (o.isMesh && o.material !== shadowMat) o.castShadow = true; });
-    // Places are floodlit; people, flying birds and the glowing tree spots aren't.
-    const lights = kind === 'person' || kind === 'birds' || opts.kind === 'seed' ? null : addFloodlights(model);
+    // Places light up; people, flying birds, the glowing tree spots and secret rookeries don't.
+    const how = kind === 'struct' ? STRUCT_LIGHT[opts.kind] : kind === 'person' || kind === 'birds' ? null : { spots: 4 };
+    const lights = how ? addFloodlights(model, how) : null;
     let heading = 0, target = 0, walking = false, walkAmt = 0, pace = 1, phase = Math.random() * 6, lastT = null, gone = false;
     // People: the simple figure shows straight away, then the proper character takes over once it has loaded.
     if (kind === 'person') {
@@ -1360,7 +1420,7 @@ export class World3D {
       remove() { gone = true; self.scene.remove(root); self.items.delete(it); },
       frame(px, t) {
         root.scale.setScalar(px * size);
-        if (lights) { lights.show(FLOOD.value > 0.02); lights.place(root.position, px * size); }
+        if (lights) { lights.show(FLOOD.value > 0.02); lights.place(root.position, px * size, t); }
         if (model.route) {
           const now = Date.now(), legs = model.route.legs;
           let r = legs[legs.length - 1], k = 1, rest = false;
