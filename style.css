@@ -623,3 +623,6 @@ body.sheet-open .menu-btn, body.sheet-open .tabs.fan, body.sheet-open .centre { 
 .op-step small { font: 800 13px Nunito, sans-serif; color: #7a6248; }
 .chips .boost-chip { background: #fff4cf; color: #8a5a00; font-weight: 800; }
 .chips .boost-chip[hidden] { display: none; }
+/* With the back button above it, the outpost photo no longer tucks up into the page's top edge */
+.op-nav { position: relative; z-index: 2; margin: -6px 44px 10px 0; }
+.op-nav + .photo { margin-top: 0; border-radius: 16px; margin-left: -6px; margin-right: -6px; }

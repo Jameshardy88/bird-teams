@@ -1,26 +1,26 @@
-import { ADMIN_IDS } from '../config.js?v=117';
+import { ADMIN_IDS } from '../config.js?v=119';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=117';
-import { makeStore, cellOf } from './store.js?v=117';
-import { placesAround } from './places.js?v=117';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=117';
-import { photoFor } from './photos.js?v=117';
-import { GameMap } from './gamemap.js?v=117';
-import { Overview, OV_RADIUS } from './overview.js?v=117';
-import { NestScene, stageOf } from './nestscene.js?v=117';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=117';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=117';
+} from './rules.js?v=119';
+import { makeStore, cellOf } from './store.js?v=119';
+import { placesAround } from './places.js?v=119';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=119';
+import { photoFor } from './photos.js?v=119';
+import { GameMap } from './gamemap.js?v=119';
+import { Overview, OV_RADIUS } from './overview.js?v=119';
+import { NestScene, stageOf } from './nestscene.js?v=119';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=119';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=119';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=117';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=117';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=117';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=117';
+} from './structures.js?v=119';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=119';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=119';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=119';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -2183,7 +2183,8 @@ function stepOutpost(dir) {
   setTimeout(() => {
     openOutpost(id); panel.scrollTop = 0;
     panel.style.transition = 'none'; panel.style.transform = `translateX(${dir * 40}%)`;
-    requestAnimationFrame(() => { panel.style.transition = 'transform .18s ease-out, opacity .18s'; panel.style.transform = ''; panel.style.opacity = ''; });
+    void panel.offsetWidth; // apply the starting spot (off to the side it comes from) before sliding in
+    panel.style.transition = 'transform .2s ease-out, opacity .2s'; panel.style.transform = ''; panel.style.opacity = '';
   }, 140);
   return true;
 }
@@ -2608,7 +2609,7 @@ async function onAct(e) {
     const o = outpostView(s.id);
     sendFlight(act, { type: 'outpost', id: o.id, name: o.name, res: o.res }, { lat: o.lat, lng: o.lng }, s.count, p.nests.find((n) => n.id === s.from));
     if (act === 'station') bump('topup');
-    log(`${s.count} birds on their way to ${o.name}.`); closeSheet(); return;
+    log(`${s.count} birds on their way to ${o.name}.`); s.count = null; return refreshSheet(); // stay on the card
   }
 
   if (act === 'post-look' || act.startsWith('postlook-')) {
@@ -2873,7 +2874,7 @@ async function onAct(e) {
       return { ...cur, birds };
     });
     if (n) { returnHome(n, { lat: o.lat, lng: o.lng }); log(`${n} birds leaving ${o.name}.`); savePlayer(true); }
-    return closeSheet();
+    s.count = null; s.rcount = null; return refreshSheet(); // stay on the card
   }
   if (act === 'feather-bird') {
     const room = [...p.nests].filter((n) => n.birds < nestCap(n)).sort((a, b) => (S.pos ? distance(a, S.pos) - distance(b, S.pos) : 0))[0];
@@ -3139,7 +3140,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 117;
+const APP_VERSION = 119;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
