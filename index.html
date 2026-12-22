@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=125">
+<link rel="stylesheet" href="style.css?v=130">
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -35,6 +35,7 @@
     <circle cx="17" cy="17" r="15" fill="#fbf1dc" stroke="#e0a43a" stroke-width="1.5"/>
     <path d="M17 4.5 L20.2 17 L13.8 17 Z" fill="#d62828"/>
     <path d="M17 29.5 L20.2 17 L13.8 17 Z" fill="#8a7a66"/>
+    <g id="huntNeedle" class="hunt-needle"><path d="M17 1.5 C21.5 5.5 21 11 17 14.5 C13 11 12.5 5.5 17 1.5 Z" fill="#3fbf5a" stroke="#1f7a33" stroke-width=".8"/><path d="M17 3.5 L17 13.5" stroke="#1f7a33" stroke-width=".7"/></g>
     <circle cx="17" cy="17" r="1.8" fill="#4a2f1b"/>
     <text x="17" y="11.6" text-anchor="middle" font-size="6.5" font-weight="900" fill="#fff" font-family="Nunito, system-ui, sans-serif">N</text>
   </svg>
@@ -69,6 +70,7 @@
   <button id="buildBtn" class="fan-build" aria-label="Build"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f5c400" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l6 6-3 3-6-6z"/><path d="M12.5 8.5L4 17l3 3 8.5-8.5"/></svg></button>
   <button id="ovBtn" class="fan-town" aria-label="Town map"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f5c400" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></button>
 </nav>
+<button id="nestExit" class="menu-btn nest-exit" aria-label="Leave the nest"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></button>
 <button id="menuBtn" class="menu-btn" aria-label="Menu" aria-expanded="false"><span class="mb-ic"><i></i><i></i><i></i></span><b id="menuBadge" class="badge"></b></button>
 
 <div id="nestView" class="nest-view" hidden>
@@ -125,6 +127,6 @@
 </div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=125"></script>
+<script type="module" src="js/app.js?v=130"></script>
 </body>
 </html>
