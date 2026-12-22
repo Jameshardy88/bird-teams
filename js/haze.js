@@ -1,10 +1,11 @@
 // Distance haze: scenery melts into sky-coloured mist before it reaches the edge of what the game draws, so there
 // is never a hard line where the houses stop. For looks only: "fog of war" (hidden enemy details) is separate.
-// Landmarks, outposts and nests don't use it, so they stand out through the mist.
+// Landmarks, outposts and nests never vanish: the mist gathers round their feet and softens them, but their tops and
+// lights still show through.
 import * as THREE from '../vendor/three.module.min.js';
 
 export const HAZE_FROM = 330, HAZE_TO = 520; // metres from you. Must end before houses stop being drawn (600 m, less the walk between redraws).
-const SHRINK = 40;                           // over the last few metres each hidden thing shrinks away, so it costs nothing to draw beyond
+const SHRINK = 40;                           // over the last stretch each hidden thing shrinks away, so it costs nothing to draw beyond
 
 const BANK = 3500;                          // how far off the bank of mist on the horizon stands
 
@@ -20,7 +21,7 @@ const FADE = `
   float hazeFor(float d) { return smoothstep(uHazeEnd * ${(HAZE_FROM / HAZE_TO).toFixed(4)}, uHazeEnd - ${SHRINK}.0, d) * uHazeOn; }`;
 
 // Make a material fade with distance. Merged houses carry each house's middle in a "mid" attribute, so a house shrinks as one.
-export function hazy(material, { merged = false } = {}) {
+export function hazy(material, { merged = false, shrink = true } = {}) {
   material.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
@@ -32,15 +33,34 @@ export function hazy(material, { merged = false } = {}) {
           vec2 hzMid = ${merged ? 'mid' : 'mvPosition.xz'};
         #endif
         vHaze = hazeFor(distance(mvPosition.xz, uHazeAt));
-        float hzGone = smoothstep(uHazeEnd - ${SHRINK}.0, uHazeEnd, distance(hzMid, uHazeAt)) * step(0.5, uHazeOn);
+        // trees and lamps go a little sooner than houses, so a misted one never blots out a landmark's lights behind it
+        #ifdef USE_INSTANCING
+          float hzLast = uHazeEnd - ${SHRINK}.0;
+        #else
+          float hzLast = uHazeEnd;
+        #endif
+        float hzGone = smoothstep(hzLast - ${SHRINK}.0, hzLast, distance(hzMid, uHazeAt)) * step(0.5, uHazeOn)${shrink ? '' : ' * 0.0'};
         mvPosition.xyz = mix(mvPosition.xyz, vec3(hzMid.x, 0.0, hzMid.y), hzGone);
         gl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uHazeCol; varying float vHaze;')
       .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uHazeCol, vHaze);');
   };
-  material.customProgramCacheKey = () => (merged ? 'hazy-merged' : 'hazy');
+  material.customProgramCacheKey = () => (merged ? 'hazy-merged' : shrink ? 'hazy' : 'hazy-stay');
   return material;
+}
+
+// Landmarks, on top of their floodlighting (see floodlit in models.js, which gives us vFloodP, uSize and uFlood).
+// Thickest at the foot and thinner towards the top, thicker the further off, and brightly lit parts cut through it.
+export function hazeLandmark(sh) {
+  Object.assign(sh.uniforms, U);
+  sh.vertexShader = `${FADE}\nvarying vec2 vHazeM;\n` + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+    float hzD = distance((modelMatrix * vec4(transformed, 1.0)).xz, uHazeAt);
+    vHazeM = vec2(hazeFor(hzD), smoothstep(uHazeEnd, 1600.0, hzD));`);
+  sh.fragmentShader = 'uniform vec3 uHazeCol;\nvarying vec2 vHazeM;\n' + sh.fragmentShader.replace('#include <colorspace_fragment>', `#include <colorspace_fragment>
+    float hzUp = clamp(vFloodP.y / uSize.y, 0.0, 1.0), hzLit = uFlood * smoothstep(0.35, 0.8, max(gl_FragColor.r, gl_FragColor.g));
+    float hzK = vHazeM.x * mix(mix(0.92, 0.55, smoothstep(0.0, 0.7, hzUp)), 0.88, vHazeM.y * 0.6) * (1.0 - 0.45 * hzLit);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, uHazeCol, hzK);`);
 }
 
 // The mist lying on the ground: a big see-through sheet, clear around you and thick further out.

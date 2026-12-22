@@ -1,10 +1,10 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=137';
-import { EMBLEM } from './art.js?v=137';
-import { buildHouses, setHouseNight } from './houses.js?v=137';
-import { hazy, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=137';
+import { buildCharacter, animateCharacter } from './character.js?v=138';
+import { EMBLEM } from './art.js?v=138';
+import { buildHouses, setHouseNight } from './houses.js?v=138';
+import { hazy, hazeLandmark, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=138';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1012,6 +1012,7 @@ function floodlit(m, U, made, soft) {
         beam += vec3(1.0, 0.9, 0.7) * spot * (0.15 + face) / (1.0 + 0.5 * dot(to, to) / dot(uSize, uSize));
       }
       totalEmissiveRadiance += diffuseColor.rgb * uFlood * (0.14 + 0.5 * beam);`));
+    hazeLandmark(sh);
   };
   c.customProgramCacheKey = () => (win ? 'window' : soft ? 'softlit' : 'flood') + key;
   made.set(m, c);
@@ -1044,7 +1045,7 @@ const beamGeom = (count) => {
   return ge;
 };
 const BEAMS = { 2: beamGeom(2), 4: beamGeom(4) }; // two lamps stand on the side the flag faces
-const CASE_MAT = new THREE.MeshLambertMaterial({ color: '#3b4048', flatShading: true }), LENS_MAT = new THREE.MeshBasicMaterial({ color: '#fffbe6' });
+const CASE_MAT = hazy(new THREE.MeshLambertMaterial({ color: '#3b4048', flatShading: true }), { shrink: false }), LENS_MAT = new THREE.MeshBasicMaterial({ color: '#fffbe6' });
 const HALO_MAT = new THREE.MeshBasicMaterial({ color: '#ffc65c', transparent: true, opacity: 0, depthWrite: false });
 const FAIRY = ['#ffe9a8', '#ffc861'].map((c) => ({ base: new THREE.Color(c), mat: new THREE.MeshBasicMaterial({ color: c }) }));
 const LAMPLIGHT = new THREE.Vector3(1, 0.82, 0.52), FIRELIGHT = new THREE.Vector3(1, 0.55, 0.2);
