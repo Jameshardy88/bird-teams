@@ -197,4 +197,15 @@ export function costText(cost) {
 }
 
 // Your player level (from XP) unlocks nest upgrades: nest level N needs player level 2 x (N - 1).
+// What reaching each player level gives you. Rewards can take you past your storage limit.
+export function levelReward(L) {
+  const r = { wood: 100 * L, grain: 100 * L, stone: 60 * L, gold: 5 * L, feathers: 5 + L };
+  if (L % 5 === 0) { r.diamonds = L / 5; r.feathers += 10; }   // bigger milestones every 5 levels
+  return r;
+}
+// Easing new players in: what each player level unlocks.
+export const UNLOCK = { banner: 2, tower: 3, help: 3, lookout: 4, waystation: 5, post: 6, tree: 8, signal: 8, rookery: 10, scout: 10 };
+export const UNLOCK_NAME = { banner: 'territory banners', tower: 'watchtowers', help: 'answering calls for help', lookout: 'the Lookout Tower', waystation: 'waystations', post: 'lookout posts', tree: 'great trees', signal: 'the Migration Tree (expeditions)', rookery: 'rookeries', scout: 'scouting towers' };
+// The player level needed to own this many nests: a 2nd at level 5, a 3rd at 12, then one more every 4 levels.
+export const nestsUnlockLevel = (count) => (count <= 1 ? 1 : count === 2 ? 5 : count === 3 ? 12 : 16 + 4 * (count - 4));
 export function levelForNest(n) { return n <= 1 ? 1 : 2 * (n - 1); }
