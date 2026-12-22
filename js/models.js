@@ -1,9 +1,9 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=130';
-import { EMBLEM } from './art.js?v=130';
-import { buildHouses, setHouseNight } from './houses.js?v=130';
+import { buildCharacter, animateCharacter } from './character.js?v=131';
+import { EMBLEM } from './art.js?v=131';
+import { buildHouses, setHouseNight } from './houses.js?v=131';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -937,6 +937,53 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
   return { group: o, spin, patrol: patrolBirds };
 }
 
+// Floodlights: at night and in bad weather every nest, outpost and building is lit from the ground up in warm light,
+// with a pool of light round its foot, so it stands out from the ordinary houses. It's all done in the shader (no real
+// lights), so any number of them stay cheap.
+const FLOOD = { value: 0 }, FLOOD_H = { value: 1 }; // how strong (0: off), and how tall one model unit is in metres
+const floodMats = new Map();
+function floodlit(m) {
+  if (!m.isMeshLambertMaterial) return m; // flames and shadows look after themselves
+  if (floodMats.has(m)) return floodMats.get(m);
+  const c = m.clone(), before = m.onBeforeCompile, key = m.customProgramCacheKey();
+  c.onBeforeCompile = (sh, r) => {
+    before.call(m, sh, r);
+    sh.uniforms.uFlood = FLOOD; sh.uniforms.uFloodH = FLOOD_H;
+    sh.vertexShader = 'varying float vFloodY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vFloodY = (modelMatrix * vec4(transformed, 1.0)).y;');
+    sh.fragmentShader = 'uniform float uFlood;\nuniform float uFloodH;\nvarying float vFloodY;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      // brightest near the ground, softer towards the top
+      totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.86, 0.62) * uFlood * (0.55 + 0.45 * exp(-max(0.0, vFloodY) / (uFloodH * 45.0)));`);
+  };
+  c.customProgramCacheKey = () => 'flood' + key;
+  floodMats.set(m, c);
+  return c;
+}
+let poolMat = null;
+function floodPool() {
+  if (poolMat) return poolMat;
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,214,130,1)'); gr.addColorStop(0.45, 'rgba(255,206,116,0.75)'); gr.addColorStop(1, 'rgba(255,196,96,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+  return (poolMat = new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false }));
+}
+const LENS_MAT = new THREE.MeshBasicMaterial({ color: '#fff0c0' });
+function addFloodlights(group) {
+  let r = 0; const shades = [];
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.material === shadowMat) { r = Math.max(r, o.scale.x); shades.push(o); } else o.material = floodlit(o.material);
+  });
+  r = r || 20;
+  const lights = new THREE.Group(); group.add(lights);
+  const pool = part(g.disc, floodPool(), [r * 2, r * 2, 1], [0, 0.8, 0], lights); pool.rotation.x = -Math.PI / 2; pool.renderOrder = 1;
+  // four little lamps on the ground, pointing up at it
+  for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + (i * Math.PI) / 2; part(g.ball, LENS_MAT, [1.5, 1.1, 1.5], [Math.cos(a) * r, 1.2, Math.sin(a) * r], lights); }
+  // The soft dark patch under a model would dull its pool of light, so it's one or the other.
+  return { show(on) { lights.visible = on; for (const m of shades) m.visible = !on; } };
+}
+
 export class World3D {
   constructor(map) {
     this.map = map;
@@ -994,7 +1041,7 @@ export class World3D {
         const px = 0.8 / (512 * 2 ** REF_ZOOM * s);
         const t = self.clock.getElapsedTime();
         self.windT += (t - self.lastT) * self.wind; self.lastT = t;
-        WIND.value = self.windT;
+        WIND.value = self.windT; FLOOD_H.value = px;
         for (const it of self.items) it.frame(px, t);
         self.swayFoliage(self.windT); self.moveCritters(t); self.ripplePuddles(t);
         self.aimShadows();
@@ -1088,7 +1135,11 @@ export class World3D {
   }
   setShadows(on) { this.shadows = !!on; this.shadowKey = null; }
   // Daylight, sunset warmth, night-time lamps and wind strength (from sky.js).
-  setLighting({ light, warm, night, wind }) {
+  setLighting({ light, warm, night, wind, flood = night }) {
+    FLOOD.value = flood * 0.75; 
+    // in daylight the pool needs to be stronger and more golden to show against the bright ground
+    const pool = floodPool(), day = 1 - night;
+    pool.opacity = Math.min(1, flood * (0.6 + 0.8 * day)); pool.color.set('#ffffff').lerp(new THREE.Color('#ffdc96'), day);
     this.hemi.intensity = 1.75 * light; this.sun.intensity = 1.9 * light * (1 - night * 0.5);
     this.hemi.color.set('#fff3dc').lerp(new THREE.Color('#ffc890'), warm * 0.6).lerp(new THREE.Color('#9fb0ff'), night * 0.6);
     this.sun.color.set('#fff4e0').lerp(new THREE.Color('#ffb36b'), warm * 0.7);
@@ -1218,6 +1269,8 @@ export class World3D {
     const model = kind === 'person' ? personModel(opts.color, opts.look) : kind === 'castle' ? castleModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
     const root = new THREE.Group(); root.add(model.group); this.scene.add(root);
     root.traverse((o) => { if (o.isMesh && o.material !== shadowMat) o.castShadow = true; });
+    // Places are floodlit; people, flying birds and the glowing tree spots aren't.
+    const lights = kind === 'person' || kind === 'birds' || opts.kind === 'seed' ? null : addFloodlights(model.group);
     let heading = 0, target = 0, walking = false, walkAmt = 0, pace = 1, phase = Math.random() * 6, lastT = null, gone = false;
     // People: the simple figure shows straight away, then the proper character takes over once it has loaded.
     if (kind === 'person') {
@@ -1248,6 +1301,7 @@ export class World3D {
       remove() { gone = true; self.scene.remove(root); self.items.delete(it); },
       frame(px, t) {
         root.scale.setScalar(px * size);
+        lights?.show(FLOOD.value > 0.02);
         if (model.route) {
           const now = Date.now(), legs = model.route.legs;
           let r = legs[legs.length - 1], k = 1, rest = false;

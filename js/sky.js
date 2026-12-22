@@ -119,7 +119,9 @@ export class Sky {
     const horizon = mix(mix(wx.kind === 'fog' ? hex('#eef2f4') : hex('#fff4dc'), hex('#ffc58a'), golden * 0.7), hex('#2a2f5e'), night);
     try { map.setSky({ 'sky-color': css(top), 'horizon-color': css(horizon), 'fog-color': css(horizon), 'sky-horizon-blend': 0.6, 'horizon-fog-blend': wx.kind === 'fog' ? 0.95 : 0.6, 'fog-ground-blend': wx.kind === 'fog' ? 0.2 : 0.5 }); } catch { /* older map version */ }
     // 3D models: dimmer at night, warmer at sunset, lamps glowing in the dark
-    this.gm.world.setLighting({ light: (1 - night * 0.7) * (1 - grey * 0.6), warm: golden * (1 - night), night, wind: 0.6 + Math.min(2.2, (wx.wind || 0) / 18) });
+    // Floodlights on nests, outposts and buildings: on in the dark, and in bad weather whatever the time.
+    const flood = Math.max(night, { rain: 0.6, snow: 0.6, storm: 0.75, fog: 1 }[wx.kind] || 0);
+    this.gm.world.setLighting({ flood, light: (1 - night * 0.7) * (1 - grey * 0.6), warm: golden * (1 - night), night, wind: 0.6 + Math.min(2.2, (wx.wind || 0) / 18) });
     // rain, snow and lightning
     this.gm.setGround?.({ wet, snow, night });
     this.gm.world.setWeather?.({ wet, snow, raining: wx.kind === 'rain' || wx.kind === 'storm' });
