@@ -689,3 +689,10 @@ body.in-nest #menuBtn, body.in-nest .tabs.fan { display: none !important; }
 .qpop > span { display: inline-flex; font-size: 17px; }
 .qpop.out { opacity: 0; transform: translate(-50%, -8px); transition: opacity .25s, transform .25s; }
 @keyframes qpopIn { from { opacity: 0; transform: translate(-50%, -10px) scale(.8); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+/* Fog of war: another team's details stay hidden until seen */
+.fog-box { display: flex; flex-direction: column; gap: 3px; margin: 10px 0; padding: 10px 12px; border-radius: 14px; background: linear-gradient(135deg, #eef0f4, #e1e5ec); border: 2px dashed #a3acbb; }
+.fog-box b { font-size: 15px; color: #3d4757; }
+.fog-box small { color: #5b6576; line-height: 1.35; }
+.seen-note { background: #eef6ff; border-radius: 10px; padding: 6px 10px; color: #2a5a8a; }
+.scout-row { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 6px 10px; margin: 4px 0; background: #fff8ea; border-radius: 10px; font-size: 13px; font-weight: 700; color: #4a2f1b; }
+.count.scout-tag { white-space: nowrap; padding: 2px 8px; }

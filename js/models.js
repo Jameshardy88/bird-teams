@@ -1,9 +1,9 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=135';
-import { EMBLEM } from './art.js?v=135';
-import { buildHouses, setHouseNight } from './houses.js?v=135';
+import { buildCharacter, animateCharacter } from './character.js?v=136';
+import { EMBLEM } from './art.js?v=136';
+import { buildHouses, setHouseNight } from './houses.js?v=136';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1410,9 +1410,9 @@ export class World3D {
       setWalking(v, mps) { walking = v; if (mps) pace = Math.max(0.6, Math.min(2, mps / 1.4)); }, // mps: metres a second; steps speed up or slow to match
       // Birds: fly from one spot to another between two times (ms), arcing up and down.
       // With stops, the flock lands at each one briefly (between its arr and dep times) before flying on.
-      fly(from, to, depart, arrive, stops = []) {
+      fly(from, to, depart, arrive, stops = [], opts = {}) {
         const pts = [{ p: self.local(from[0], from[1]), dep: depart }, ...stops.map((x) => ({ p: self.local(x.lat, x.lng), arr: x.arr, dep: x.dep })), { p: self.local(to[0], to[1]), arr: arrive }];
-        model.route = { legs: pts.slice(1).map((b, i) => ({ a: pts[i].p, b: b.p, depart: pts[i].dep, arrive: b.arr, restTo: b.dep })) };
+        model.route = { cruise: !!opts.cruise, legs: pts.slice(1).map((b, i) => ({ a: pts[i].p, b: b.p, depart: pts[i].dep, arrive: b.arr, restTo: b.dep })) };
         const l0 = model.route.legs[0];
         target = heading = Math.atan2(l0.b[0] - l0.a[0], l0.b[1] - l0.a[1]);
         model.group.rotation.y = heading;
@@ -1430,7 +1430,10 @@ export class World3D {
           }
           // Take off and land: low at each end of a leg, high in the middle. Resting birds sit on the ground.
           const up = rest ? 0 : Math.min(1, Math.sin(Math.PI * k) * 3);
-          root.position.set(r.a[0] + (r.b[0] - r.a[0]) * k, (rest ? 4 : 10 + up * (45 + Math.sin(Math.PI * k) * 45)) * px * size, r.a[1] + (r.b[1] - r.a[1]) * k);
+          // A cruising bird (a scout) stays up for the whole trip: it only climbs on the first leg and comes down on the last.
+          const cr = model.route.cruise ? (r === legs[0] && legs.length > 1 ? Math.min(1, k * 4) : r === legs[legs.length - 1] && legs.length > 1 ? Math.min(1, (1 - k) * 4) : legs.length > 1 ? 1 : null) : null;
+          const hgt = rest ? 4 : cr != null ? 10 + cr * 75 : 10 + up * (45 + Math.sin(Math.PI * k) * 45);
+          root.position.set(r.a[0] + (r.b[0] - r.a[0]) * k, hgt * px * size, r.a[1] + (r.b[1] - r.a[1]) * k);
           const want = Math.atan2(r.b[0] - r.a[0], r.b[1] - r.a[1]);
           if (!rest) { let d = want - heading; d = Math.atan2(Math.sin(d), Math.cos(d)); heading += d * 0.1; model.group.rotation.y = heading; }
           model.resting = rest;

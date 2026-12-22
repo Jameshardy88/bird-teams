@@ -1,26 +1,26 @@
-import { ADMIN_IDS } from '../config.js?v=135';
+import { ADMIN_IDS } from '../config.js?v=136';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
-  costText, seeded, hash,
-} from './rules.js?v=135';
-import { makeStore, cellOf } from './store.js?v=135';
-import { placesAround } from './places.js?v=135';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=135';
-import { photoFor } from './photos.js?v=135';
-import { GameMap } from './gamemap.js?v=135';
-import { Overview, OV_RADIUS } from './overview.js?v=135';
-import { NestScene, stageOf } from './nestscene.js?v=135';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=135';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=135';
+  costText, seeded, hash, SCOUTS,
+} from './rules.js?v=136';
+import { makeStore, cellOf } from './store.js?v=136';
+import { placesAround } from './places.js?v=136';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=136';
+import { photoFor } from './photos.js?v=136';
+import { GameMap } from './gamemap.js?v=136';
+import { Overview, OV_RADIUS } from './overview.js?v=136';
+import { NestScene, stageOf } from './nestscene.js?v=136';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=136';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=136';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=135';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=135';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=135';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=135';
+} from './structures.js?v=136';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=136';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=136';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=136';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -72,7 +72,7 @@ map.onSlow = () => {
 // The nest view follows the same daylight and weather as the map.
 let lastLight = null, nestScene = null;
 { const set = map.world.setLighting.bind(map.world); map.world.setLighting = (o) => { set(o); lastLight = o; nestScene?.setLighting(o); }; }
-if (new URLSearchParams(location.search).has('debug')) { window.btMap = map; window.btState = S; window.btMe = () => meMarker; window.btPhotos = () => photos; window.btBump = (k, n) => bump(k, n); window.btDaily = () => dailyFor(me()); window.btChallenges = CHALLENGES; window.btPop = (x) => pop(x); window.btQuick = (t, i) => quick(t, i); window.btFeather = (a, b) => featherIcon(a, b); window.btSetPos = (q) => setPos(q); window.btGainXp = (n) => gainXp(n); }
+if (new URLSearchParams(location.search).has('debug')) { window.btMap = map; window.btState = S; window.btMe = () => meMarker; window.btPhotos = () => photos; window.btBump = (k, n) => bump(k, n); window.btDaily = () => dailyFor(me()); window.btChallenges = CHALLENGES; window.btOpen = (k, o) => openSheet(k, o); window.btOutpost = (id) => openOutpost(id); window.btIntel = (id, type) => intel(type === 'struct' ? S.structs[id] : outpostView(id), type); window.btTotal = () => birdsTotal(me()); window.btPop = (x) => pop(x); window.btQuick = (t, i) => quick(t, i); window.btFeather = (a, b) => featherIcon(a, b); window.btSetPos = (q) => setPos(q); window.btGainXp = (n) => gainXp(n); }
 // Time of day and local weather, shown on the map and as a little chip at the top.
 const sky = new Sky(map, (w) => {
   const el = $('#wx'); if (!el) return;
@@ -86,6 +86,7 @@ let meMarker = null, followMe = true, walkAnim = null, walkStop = null;
 map.on('dragstart', () => { if (!map.locked) followMe = false; });
 map.setLocked(!dbg('freeCam'));
 map.on('click', (e) => {
+  if (S.look?.pick) return openSheet('scout', { lat: e.latlng.lat, lng: e.latlng.lng, nest: S.look.pick });
   if (dbg('testWalk') && !S.look) setPos({ lat: e.latlng.lat, lng: e.latlng.lng, acc: 5 });
 });
 
@@ -120,7 +121,8 @@ function renderMarkers() {
     const o = outpostView(id);
     if (!o) continue;
     const color = o.team ? TEAMS[o.team]?.color || PIGEON_COLOR : PIGEON_COLOR;
-    const count = o.owner ? stationedTotal(o) : o.pigeons;
+    const iv = intel(o, 'outpost');
+    const count = !o.owner ? o.pigeons : iv.fog ? '?' : stationedTotal(iv.snap ? { ...o, birds: iv.snap.birds || {} } : o);
     const raided = o.pigeonRaid && o.pigeonRaid.at > now() - 5000;
     const html = `<span class="hit"></span><span class="count${raided ? ' alarm' : ''}" style="background:${color}">${raided ? '⚠ ' : ''}${count}</span>`;
     seen.add('o' + id);
@@ -148,10 +150,10 @@ function renderMarkers() {
   // Structures: everyone's banners, waystations, bird tables, watchtowers and great trees.
   for (const st of structList()) {
     if (!wayVisible(st)) continue;
-    const key = 's' + st.id, color = TEAMS[st.team]?.color || '#333', n = birdsAt(st);
+    const key = 's' + st.id, color = TEAMS[st.team]?.color || '#333', siv = intel(st, 'struct'), n = siv.fog ? '?' : birdsAt(siv.snap ? { ...st, ...siv.snap } : st);
     seen.add(key);
     clear.push({ lat: st.lat, lng: st.lng, r: st.kind === 'tree' ? 10 + 6 * (st.stage || 1) : 8 });
-    placeModel(key, 'struct', { kind: st.kind, team: st.team, color, level: st.level || 1, stage: st.stage || 1, size: 1.25, ...(st.kind === 'tower' ? { birds: n, rangeM: TOWER.range(st.level || 1) } : {}) }, [st.lat, st.lng]);
+    placeModel(key, 'struct', { kind: st.kind, team: st.team, color, level: st.level || 1, stage: st.stage || 1, size: 1.25, ...(st.kind === 'tower' ? { birds: birdsAt(st), rangeM: TOWER.range(st.level || 1) } : {}) }, [st.lat, st.lng]);
     const tag = st.kind === 'tower' || st.kind === 'tree' ? `<span class="count" style="background:${color}">${n}</span>` : st.kind === 'waystation' && wayOut(st, now()) ? '<span class="count" style="background:#64748b">Knocked out</span>' : '';
     const html = `<span class="hit" data-sid="${esc(st.id)}"></span>${tag}`;
     let m = markers.get(key);
@@ -375,11 +377,13 @@ function renderFlights() {
     if (!m) {
       m = f.pigeon
         ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count pigeons">⚠ ${f.count} pigeons</span>` })
-        : map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count" style="background:${color}">${f.count}</span>` });
+        : f.purpose === 'scout'
+          ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count scout-tag" style="background:${color}">🔭 Scout</span>` })
+          : map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count" style="background:${color}">${f.count}</span>` });
       m.model = f.pigeon
         ? map.world.add('birds', { team: 'pigeon', color: PIGEON_COLOR, count: f.count, size: 1.5 }, [f.from.lat, f.from.lng])
         : map.world.add('birds', { team: p.team, color, count: f.count, size: 1.7 }, [f.from.lat, f.from.lng]);
-      m.model.fly([f.from.lat, f.from.lng], [f.toPos.lat, f.toPos.lng], f.depart, f.arrive, f.stops);
+      m.model.fly([f.from.lat, f.from.lng], [f.toPos.lat, f.toPos.lng], f.depart, f.arrive, f.stops, { cruise: f.purpose === 'scout' });
       flightMarkers.set(f.id, m);
     }
     m.setLatLng(ll);
@@ -418,6 +422,7 @@ function setPos(pos) {
   if (map.locked) { if (!walkAnim) map.follow([at.lat, at.lng]); } // the camera stays on your character as drawn, not the GPS point
   else if (followMe) map.panTo([at.lat, at.lng]);
   if (me()) { walked(prev, pos); checkTableBuff(me()); }
+  if (me() && (!S.fogAt || distance(S.fogAt, pos) > 25)) { S.fogAt = pos; renderMarkers(); } // enemy details show as you get close
   if (!S.look) {
     map.setRange(pos.lat, pos.lng, RANGE.outpostAttack, color);
     if (!S.placesCentre || distance(S.placesCentre, pos) > 1000) loadPlaces(pos);
@@ -732,7 +737,7 @@ function log(text, quiet = false) { // quiet: keep it in the log without the pop
 
 // ---------- birds ----------
 function birdsTotal(p) {
-  let n = homeBirds(p) + (p.flights || []).reduce((a, f) => a + f.count, 0);
+  let n = homeBirds(p) + (p.flights || []).reduce((a, f) => a + (f.purpose === 'scout' ? 0 : f.count), 0);
   for (const id of Object.keys(S.outposts)) n += S.outposts[id].birds?.[p.id] || 0;
   for (const st of Object.values(S.structs)) if (st && !GIVEN.has(st.kind)) n += (st.birds?.[p.id] || 0) + (st.kind === 'rookery' ? musterCount(st, p.id) : 0); // birds given to towers don't count
   for (const e of p.expeditions || []) n += e.count;
@@ -940,9 +945,217 @@ function returnHome(count, fromPos, nestId) {
   p.flights = [...(p.flights || []), { id: uid(), purpose: 'return', target: { type: 'nest', id: home.id }, from: fromPos, toPos: { lat: home.lat, lng: home.lng }, count, depart: now(), arrive: plan.arrive, stops: plan.stops }];
 }
 
+// ---- Fog of war and scouts ----
+// Another team's outposts and builds only show which team holds them, unless you can see them: you're within 200 m,
+// it's in view of one of your Lookout Towers or working lookout posts, or a scout (yours or a teammate's) is over it.
+// What a scout saw stays known for 2 hours (cleared early if it changes hands). Pigeons and your own team are never hidden.
+const FOG_KINDS = new Set(['tower', 'tree', 'banner', 'fire', 'scout']);
+function seenNow(pos) {
+  const p = me(); if (!p) return true;
+  if (S.pos && distance(S.pos, pos) <= SCOUTS.near) return true;
+  for (const n of p.nests || []) if (distance(n, pos) <= lookoutView(n.buildings?.lookout)) return true;
+  for (const st of myPosts(p)) if (postPaid(st, now()) && distance(st, pos) <= POST.view(st.level)) return true;
+  return false;
+}
+function seenOf(id) {
+  const a = me()?.seen?.[id], b = S.teamSeen?.[id];
+  return !a ? b : !b ? a : a.t >= b.t ? a : b;
+}
+function intel(rec, type) {
+  const p = me();
+  if (!p || !rec?.owner || rec.team === p.team || rec.owner === p.id) return { live: true };
+  if (type === 'struct' && !FOG_KINDS.has(rec.kind)) return { live: true };
+  if (seenNow(rec)) return { live: true };
+  const s = seenOf(rec.id);
+  if (s && s.owner === rec.owner && now() - s.t < SCOUTS.keepHours * HOUR) return now() - s.t < 15e3 ? { live: true, scout: true } : { snap: s.snap || {}, t: s.t };
+  return { fog: true };
+}
+const fogBox = () => `<div class="fog-box"><b>🌫️ Details hidden</b><small>You'll see who's here and how many birds when you're within ${SCOUTS.near} m, when it's in view of your Lookout Tower or a lookout post, or when a scout flies over.</small></div>`;
+function fogOutpostCard(p, o) {
+  const here = S.pos ? distance(S.pos, o) : Infinity;
+  return `<div class="op-nav"><button class="op-back" data-act="op-all">‹ All my outposts</button></div>${photoBlock(o)}<div class="head" style="--c:${TEAMS[o.team].color}"><h2>${esc(o.name)}</h2><p>Held by the ${TEAMS[o.team].name} team</p></div>
+  <div class="stats"><div><b>?</b><small>birds here</small></div><div><b>${metres(here)}</b><small>from you</small></div><div><b>${RES_NAME[o.res] || 'Grain'}</b><small>mine</small></div></div>
+  ${fogBox()}${scoutButton(p, o, o.name)}`;
+}
+function fogStructCard(p, st) {
+  const d = STRUCTS[st.kind], here = S.pos ? distance(S.pos, st) : Infinity;
+  return `<div class="head" style="--c:${TEAMS[st.team]?.color || '#333'}"><h2>${esc(d.name)}</h2><p>${TEAMS[st.team]?.name} team</p></div>
+  <div class="stats"><div><b>?</b><small>${st.kind === 'banner' ? 'strength' : 'birds here'}</small></div><div><b>${metres(here)}</b><small>from you</small></div></div>
+  <p class="note">${d.does}</p>${fogBox()}${st.kind === 'banner' ? structBirds(p, st, here) : ''}${scoutButton(p, st, structName(st))}`;
+}
+// Scouts a nest has, and how many are home ready to go.
+const scoutsOut = (p, n) => (p.flights || []).filter((f) => f.purpose === 'scout' && f.fromId === n.id);
+const scoutsFree = (p, n) => (n.scouts || 0) - scoutsOut(p, n).length;
+function scoutFrom(p, at, want) {
+  const have = p.nests.filter((n) => (n.scouts || 0) > 0);
+  if (!have.length) return { why: 'Train a scout at a Lookout Tower first' };
+  const free = have.filter((n) => scoutsFree(p, n) > 0);
+  if (!free.length) return { why: 'All your scouts are out' };
+  const ok = free.filter((n) => canFlyFrom(p, n, at)).sort((a, b) => distance(a, at) - distance(b, at));
+  if (!ok.length) return { why: "None of your scouts' nests can reach it" };
+  const n = ok.find((x) => x.id === want) || ok[0], plan = scoutPlan(p, n, at);
+  return { n, ok, plan, there: ((plan.cFrom - now()) * speed()) / 60e3 };
+}
+function scoutButton(p, at, name) {
+  const lk = lockedAt('scouts');
+  if (lk) return `<p class="note">🔒 Scouts unlock at player level ${lk}.</p>`;
+  const opt = scoutFrom(p, at);
+  if (!opt.n) return `<button class="go" disabled>🔭 ${opt.why}</button>`;
+  return `<button class="go alt" data-act="scout-send" data-lat="${at.lat}" data-lng="${at.lng}" data-nest="${opt.n.id}" data-name="${esc(name || '')}" ${afford(p.res, SCOUTS.trip) ? '' : 'disabled'}>🔭 Send a scout from ${esc(nestName(opt.n, p.nests.indexOf(opt.n)))} · there in ${mins(opt.there)}<small>${costText(SCOUTS.trip)}</small></button>`;
+}
+const scoutSpot = (at) => { const n = spotName(at); return n === 'Park' ? 'that spot' : n; };
+// The scout's whole trip: out along the normal route (no rests), 3 laps round the spot, then home the same way.
+const scoutMsPerM = () => (travelMinutes(2000) * 60e3) / 2000 / SCOUTS.speedX / speed();
+function scoutPlan(p, n, at, t0 = now()) {
+  const route = (routeVia(p, structList(), n, at, t0) || []).map((x) => ({ lat: x.lat, lng: x.lng }));
+  const R = SCOUTS.circleR, last = route.length ? route[route.length - 1] : n;
+  const kx = 111320 * Math.cos((at.lat * Math.PI) / 180), ky = 110540;
+  let a0 = Math.atan2((last.lng - at.lng) * kx, (last.lat - at.lat) * ky);
+  if (!isFinite(a0) || distance(last, at) < 1) a0 = 0;
+  const N = 24, circle = [];
+  for (let i = 0; i <= N * SCOUTS.laps; i++) { const a = a0 + (i / N) * 2 * Math.PI; circle.push({ lat: at.lat + (Math.cos(a) * R) / ky, lng: at.lng + (Math.sin(a) * R) / kx }); }
+  const way = [...route, ...circle, ...route.slice().reverse()], mpm = scoutMsPerM();
+  let t = t0, prev = n, cFrom = t0, cTo = t0;
+  const stops = way.map((x, i) => { t += distance(prev, x) * mpm; prev = x; if (i === route.length) cFrom = t; if (i === route.length + circle.length - 1) cTo = t; return { lat: x.lat, lng: x.lng, arr: t, dep: t }; });
+  return { stops, depart: t0, arrive: t + distance(prev, n) * mpm, cFrom, cTo };
+}
+// Each enemy watchtower (with birds) the scout's path comes within range of has a 1 in 3 chance to catch it.
+function scoutCatch(p, f, fromT = f.depart) {
+  const pts = [{ lat: f.from.lat, lng: f.from.lng, dep: f.depart }, ...f.stops, { lat: f.toPos.lat, lng: f.toPos.lng, arr: f.arrive }];
+  const hits = [];
+  for (const st of structList()) {
+    if (st.kind !== 'tower' || st.team === p.team || !birdsAt(st)) continue;
+    const r = TOWER.range(st.level || 1);
+    for (let i = 1; i < pts.length; i++) {
+      if ((pts[i].arr ?? 0) < fromT) continue;
+      if (distToPath(st, pts[i - 1], pts[i]) <= r) { hits.push({ st, at: Math.max(fromT, pts[i - 1].dep ?? pts[i - 1].arr) + 1000 }); break; }
+    }
+  }
+  hits.sort((a, b) => a.at - b.at);
+  for (const h of hits) if (Math.random() < SCOUTS.catch) return { caughtAt: h.at, by: h.st.id, byTeam: h.st.team, byOwner: h.st.owner };
+  return null;
+}
+function sendScout(n, at, name) {
+  const p = me();
+  if (lockedAt('scouts')) return;
+  if (!n || scoutsFree(p, n) < 1) return toast("That nest's scouts are all out.");
+  if (!canFlyFrom(p, n, at)) return toast('No route from that nest. Scouts follow the same routes as other birds.');
+  if (!afford(p.res, SCOUTS.trip)) return toast(`A scout trip needs ${costText(SCOUTS.trip)}.`);
+  spend(p.res, SCOUTS.trip);
+  const plan = scoutPlan(p, n, at);
+  const fl = { id: uid(), purpose: 'scout', target: { type: 'spot' }, from: { lat: n.lat, lng: n.lng }, fromId: n.id, toPos: { lat: n.lat, lng: n.lng }, count: 1,
+    depart: plan.depart, arrive: plan.arrive, stops: plan.stops, scout: { lat: at.lat, lng: at.lng, name: name || scoutSpot(at), cFrom: plan.cFrom, cTo: plan.cTo, last: plan.depart } };
+  const c = scoutCatch(p, fl); if (c) Object.assign(fl.scout, c);
+  p.flights = [...(p.flights || []), fl];
+  watchCell(at);
+  savePlayer(true); renderFlights(); renderHud();
+  quick(`Scout on its way to ${fl.scout.name}`, '🔭');
+  return fl;
+}
+// Call a scout home early: it turns round where it is and flies straight back the way it came.
+function recallScout(id) {
+  const p = me(), f = (p.flights || []).find((x) => x.id === id && x.purpose === 'scout'); if (!f) return;
+  const n = p.nests.find((x) => x.id === f.fromId) || nearestNest(p, f.toPos).nest, t = now(), here = flightAt(f, t);
+  const back = (routeVia(p, structList(), n, here, t) || []).slice().reverse(), mpm = scoutMsPerM();
+  let tt = t, prev = here;
+  f.stops = back.map((x) => { tt += distance(prev, x) * mpm; prev = x; return { lat: x.lat, lng: x.lng, arr: tt, dep: tt }; });
+  f.arrive = tt + distance(prev, n) * mpm; f.depart = t; f.from = { lat: here.lat, lng: here.lng };
+  f.id = uid(); f.scout.cFrom = f.scout.cTo = Math.min(f.scout.cTo, t); f.scout.last = t;
+  delete f.scout.caughtAt; const c = scoutCatch(p, f, t); if (c) Object.assign(f.scout, c);
+  savePlayer(true); renderFlights(); quick('Your scout is heading home', '🔭');
+}
+function scoutStatus(f) {
+  const t = now(), sc = f.scout;
+  return t < sc.cFrom ? `Flying to ${sc.name} · there in ${timeLeft(sc.cFrom - t)}` : t < sc.cTo ? `Circling ${sc.name} · ${timeLeft(sc.cTo - t)} left` : `Coming home · ${timeLeft(f.arrive - t)}`;
+}
+// Every second: what each scout of yours can see now (100 m either side on the way, 250 m while circling).
+function scoutTick(p, t) {
+  for (const f of [...(p.flights || [])]) {
+    if (f.purpose !== 'scout' || !f.scout) continue;
+    const sc = f.scout, upto = Math.min(t, sc.caughtAt || Infinity, f.arrive);
+    if (upto > (sc.last || f.depart)) { scoutLook(p, f, sc.last || f.depart, upto); sc.last = upto; }
+    if (sc.caughtAt && t >= sc.caughtAt) {
+      p.flights = p.flights.filter((x) => x !== f);
+      const n = p.nests.find((x) => x.id === f.fromId); if (n) n.scouts = Math.max(0, (n.scouts || 0) - 1);
+      const tn = TEAMS[sc.byTeam]?.name || 'An enemy';
+      log(`A ${tn} watchtower caught your scout near ${sc.name}. What it saw is kept.`, true);
+      pop({ warn: true, title: 'Your scout was caught', sub: `A ${tn} watchtower caught it near ${sc.name}. What it saw is kept.`, icon: '🔭' });
+      notify(sc.byOwner, { pop: 'good', icon: '🗼', title: 'Your watchtower caught a scout', sid: sc.by, text: `Your watchtower caught a ${TEAMS[p.team].name} scout near ${sc.name}.` });
+      shareSeen(p, f, true); savePlayer(true); renderFlights();
+    }
+  }
+  if (Math.floor(t / 60e3) !== Math.floor((t - 1000) / 60e3) && p.seen) // forget what's too old
+    for (const [id, x] of Object.entries(p.seen)) if (now() - x.t > SCOUTS.keepHours * HOUR) delete p.seen[id];
+}
+function scoutLook(p, f, t0, t1) {
+  const sc = f.scout, step = Math.max(50, 40 * scoutMsPerM()), n = Math.min(400, Math.ceil((t1 - t0) / step));
+  const items = [
+    ...Object.values(S.outposts).filter((o) => o?.owner && o.team !== p.team).map((o) => ({ rec: o, type: 'outpost', at: outpostView(o.id) || o })),
+    ...structList().filter((st) => st.owner && st.team !== p.team && FOG_KINDS.has(st.kind)).map((st) => ({ rec: st, type: 'struct', at: st })),
+  ];
+  if (!items.length) return;
+  const got = new Set();
+  for (let i = 1; i <= n; i++) {
+    const ts = t0 + ((t1 - t0) * i) / n, pos = flightAt(f, ts), R = ts >= sc.cFrom && ts <= sc.cTo ? SCOUTS.circleR : SCOUTS.pathR;
+    for (const x of items) if (!got.has(x.rec.id) && x.at?.lat != null && distance(pos, x.at) <= R) got.add(x.rec.id) && noteSeen(p, x.rec, x.type);
+  }
+  if (got.size) { renderMarkers(); if ((S.sheet?.kind === 'outpost' || S.sheet?.kind === 'struct') && got.has(S.sheet.id)) refreshSheet(true); }
+  if (now() - (sc.shared || 0) > 120e3) shareSeen(p, f);
+}
+const STRUCT_SNAP = ['birds', 'level', 'stage', 'refreshed', 'built', 'ownerName'];
+function noteSeen(p, rec, type) {
+  const snap = type === 'outpost' ? { birds: rec.birds || {}, upgrades: rec.upgrades || {} } : Object.fromEntries(STRUCT_SNAP.filter((k) => rec[k] != null).map((k) => [k, rec[k]]));
+  const x = { id: rec.id, t: now(), owner: rec.owner, type, snap };
+  p.seen = { ...(p.seen || {}), [rec.id]: x };
+  (S.newSeen ||= {})[rec.id] = x;
+  return true;
+}
+// Teammates see what your scout saw: sent as a team note every couple of minutes, and when it's home or caught.
+function shareSeen(p, f, end) {
+  if (f?.scout) f.scout.shared = now();
+  const list = Object.values(S.newSeen || {}); S.newSeen = {};
+  if (!list.length) return;
+  const at = f?.scout || list[0];
+  S.store.postAlert(p.team, { kind: 'seen', lat: at.lat ?? p.nests[0].lat, lng: at.lng ?? p.nests[0].lng, at: now() + SCOUTS.keepHours * HOUR, who: p.name, seen: list });
+}
+// The Lookout Tower's scouts: train them here, send them out, call them home.
+function scoutPanel(p, n) {
+  const L = n.buildings?.lookout || 1, max = SCOUTS.max(L), have = n.scouts || 0, free = scoutsFree(p, n), out = scoutsOut(p, n);
+  const canTrain = !lockedAt('scouts') && have < max && n.birds > 0 && afford(p.res, SCOUTS.train);
+  if (lockedAt('scouts')) return '';
+  const more = max < 3 ? ` Room for ${max + 1} at Lookout level ${max === 1 ? 5 : 10}.` : '';
+  return `<h4 class="nv-sub">🔭 Scouts · ${have} of ${max}</h4>
+    <p class="note">Scouts fly 3 times as fast and show you everything they fly over. They only scout, and each one takes a place in this nest.${more}</p>
+    ${out.map((f) => `<div class="scout-row"><span>${esc(scoutStatus(f))}</span><button class="mini" data-act="scout-home-${f.id}">Call home</button></div>`).join('')}
+    <div class="nv-acts"><button class="go alt" data-act="scout-pick" ${free > 0 ? '' : 'disabled'}>Send a scout<small>${free} ready · ${costText(SCOUTS.trip)}</small></button>
+    <button class="go" data-act="scout-train" ${canTrain ? '' : 'disabled'}>Train a scout<small>${have >= max ? 'Full' : `1 bird + ${costText(SCOUTS.train)}`}</small></button></div>`;
+}
+// Pick a spot on the map for a scout: a free camera round the nest, and a tap anywhere opens the scout card.
+function startScoutPick(nestId) {
+  const p = me(), n = p?.nests.find((x) => x.id === nestId); if (!n) return;
+  lookFrom(n, nestReach(n) * 3, '🔭 Send a scout', 'this nest');
+  S.look.pick = n.id;
+  $('#lookSub').textContent = 'Tap the spot to scout, or an outpost or build. Drag to look around.';
+  map.setView([n.lat, n.lng], 14);
+  map.setRange(n.lat, n.lng, nestReach(n), TEAMS[p.team].color);
+}
+function scoutSheet() {
+  const p = me(), s = S.sheet, at = { lat: s.lat, lng: s.lng }, name = s.name || scoutSpot(at);
+  const opt = scoutFrom(p, at, s.nest);
+  const head = `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>🔭 Scout ${esc(name)}</h2><p>${metres(S.pos ? distance(S.pos, at) : Infinity)} from you</p></div>`;
+  const about = `<p class="note">Your scout flies there 3 times as fast as other birds, circles ${SCOUTS.laps} times to see everything within ${SCOUTS.circleR} m, then flies home. On the way it sees ${SCOUTS.pathR} m either side. You see it all straight away, your team does too, and it stays known for ${SCOUTS.keepHours} hours. Enemy watchtowers it passes may catch it.</p>`;
+  if (lockedAt('scouts')) return `${head}<p class="note">🔒 Scouts unlock at player level ${lockedAt('scouts')}.</p>`;
+  if (!opt.n) return `${head}${about}<button class="go" disabled>${opt.why}</button>`;
+  const pl = opt.plan, chips = opt.ok.length > 1 ? `<div class="fchips">${opt.ok.map((x) => `<button class="fchip ${x === opt.n ? 'on' : ''}" data-act="scout-nest-${x.id}">${esc(nestName(x, p.nests.indexOf(x)))}</button>`).join('')}</div>` : '';
+  const m = (ms) => mins((ms * speed()) / 60e3);
+  return `${head}${about}${chips}<div class="stats"><div><b>${m(pl.cFrom - pl.depart)}</b><small>to get there</small></div><div><b>${m(pl.cTo - pl.cFrom)}</b><small>circling</small></div><div><b>${m(pl.arrive - pl.depart)}</b><small>whole trip</small></div></div>
+    <button class="go alt" data-act="scout-send" data-lat="${at.lat}" data-lng="${at.lng}" data-nest="${opt.n.id}" data-name="${esc(name)}" ${afford(p.res, SCOUTS.trip) ? '' : 'disabled'}>🔭 Send a scout from ${esc(nestName(opt.n, p.nests.indexOf(opt.n)))}<small>${costText(SCOUTS.trip)}</small></button>`;
+}
+
 async function landFlight(f) {
   const p = me();
   p.flights = p.flights.filter((x) => x.id !== f.id);
+  if (f.purpose === 'scout') { shareSeen(p, f, true); quick('Your scout is home', '🔭'); return; }
   if (f.purpose === 'return' || f.purpose === 'migrate') {
     const n = p.nests.find((x) => x.id === f.target.id) || nearestNest(p, f.toPos).nest;
     n.birds = (n.birds || 0) + f.count;
@@ -1221,6 +1434,7 @@ async function tick() {
     if (!p.trickleAt) p.trickleAt = t;
     if (t - p.trickleAt >= (TRICKLE.everyHours * HOUR) / speed()) { (p.nests.find((n) => n.main) || p.nests[0]).birds++; p.trickleAt = t; log('A new bird joined your nest.'); }
   } else p.trickleAt = t;
+  scoutTick(p, t);
   // flights landing
   if (!S.busy) {
     const due = (p.flights || []).filter((f) => f.arrive <= t);
@@ -1233,7 +1447,7 @@ async function tick() {
   // pigeons push back on outposts you own
   for (const o of Object.values(S.outposts)) if (o.owner === p.id) pigeonCheck(o, t);
   // calls for help from your team
-  if (S.alertTeam !== p.team) { S.alertTeam = p.team; S.alerts = {}; S.store.onAlerts(p.team, gotAlert); }
+  if (S.alertTeam !== p.team) { S.alertTeam = p.team; S.alerts = {}; S.teamSeen = {}; S.store.onAlerts(p.team, gotAlert); }
   if ((p.helping || []).length && !S.helpBusy) { S.helpBusy = true; settleHelp().finally(() => (S.helpBusy = false)); }
   renderHud(); renderFlights();
   if (Math.floor(t / 5000) !== Math.floor((t - 1000) / 5000)) renderFeathers(); // new feathers appear every so often
@@ -1444,7 +1658,7 @@ function refreshSheet(fromTick = false) {
   if (S.nv) renderNestView();
   const s = S.sheet; if (!s) return;
   if (fromTick && !['birds', 'outpost', 'journal', 'struct'].includes(s.kind)) return; // avoid redrawing forms every second
-  const html = { outpost: outpostSheet, nest: nestSheet, birds: birdsSheet, settings: settingsSheet, journal: journalSheet, teams: teamsSheet, build: buildSheet, struct: structSheet, seed: seedSheet }[s.kind]();
+  const html = { scout: scoutSheet, outpost: outpostSheet, nest: nestSheet, birds: birdsSheet, settings: settingsSheet, journal: journalSheet, teams: teamsSheet, build: buildSheet, struct: structSheet, seed: seedSheet }[s.kind]();
   const body = $('#sheetBody');
   if (body._html === html) return;
   body._html = html; body.innerHTML = html;
@@ -1547,7 +1761,7 @@ function openNest(id) {
 }
 function closeNestView() {
   if (!S.nv) return;
-  S.nv = null; $('#nestView').hidden = true; document.body.classList.remove('in-nest'); nestScene?.destroy(); nestScene = null; map.world.paused = false; map.map.triggerRepaint();
+  S.nv = null; $('#nestView').hidden = true; document.body.classList.remove('in-nest'); nestScene?.destroy(); nestScene = null; $('#nestView .nv-labels')._html = null; // the scene empties the labels, so draw them again next time map.world.paused = false; map.map.triggerRepaint();
 }
 const NV_NAMES = { nest: 'Nest', ...Object.fromEntries(Object.entries(BUILDINGS).map(([k, b]) => [k, b.name])) }; // keepsakes live on the profile and the Migration Tree, not in the nest
 // ---------- expeditions (Migration Tree) ----------
@@ -1922,6 +2136,7 @@ function renderNestView() {
     card = `${head(b.name, `Level ${lvl} of ${MAX_LEVEL}`)}
       <p class="note">${b.does}${extra}</p>
       <div class="nv-acts">${lk ? '' : sel === 'signal' ? expButton(p, n) : ''}${!lk && sel === 'lookout' ? `<button class="go alt" data-act="nv-look">Look out<small>${metres(lookoutView(lvl))} around</small></button>` : ''}${up}</div>
+      ${sel === 'lookout' && !lk ? scoutPanel(p, n) : ''}
       ${sel === 'lookout' && myPosts(p).length ? `<h4 class="nv-sub">Your lookout posts</h4><div class="nv-posts">${myPosts(p).map((x) => `<button class="ghost" data-act="postlook-${esc(x.id)}">${esc(postName(x))}<small>${metres(POST.view(x.level))} around</small></button>`).join('')}</div>` : ''}`;
   }
   if (!sel) card = `<p class="nv-hint">${S.nvHinted ? 'Tap a building to see it' : 'Tap a building to see it. Drag to look around, pinch to zoom'}</p>`;
@@ -1958,8 +2173,12 @@ function holdersTable(o, p) {
   <p class="note">${rows.length} of ${SHARE.seats} places taken, up to ${SHARE.perPlayer} birds each. ${total > SHARE.wave ? `Attackers face ${waves} waves of up to ${SHARE.wave} birds: the rest wait as reserves.` : `Up to ${SHARE.wave} birds defend at once.`}</p>`;
 }
 function outpostSheet() {
-  const p = me(); const o = outpostView(S.sheet.id);
+  const p = me(); let o = outpostView(S.sheet.id);
   if (!o) return '<p>That outpost is gone.</p>';
+  const iv = intel(o, 'outpost');
+  if (iv.fog) return fogOutpostCard(p, o);
+  if (iv.snap) o = { ...o, birds: iv.snap.birds || {}, upgrades: iv.snap.upgrades || {} };
+  const seenNote = iv.snap ? `<p class="note seen-note">🔭 Seen by a scout ${ago(iv.t)}. It may have changed since.</p>` : iv.scout ? '<p class="note seen-note">🔭 Your team\'s scout is watching it now.</p>' : '';
   const ownerP = o.owner && S.players[o.owner];
   const color = o.team ? TEAMS[o.team].color : PIGEON_COLOR;
   const here = S.pos ? distance(S.pos, o) : Infinity;
@@ -2001,6 +2220,7 @@ function outpostSheet() {
       actions += rookLaunchHtml(p, o, inRange);
     }
   } else actions += '<p class="note">No birds at home right now.</p>';
+  if (iv.snap) actions += `<h3>Scout it again</h3>${scoutButton(p, o, o.name)}`; // old news: send another look
   // One control for your own birds here: choose how many you want, and the button sends more or calls some home.
   if (mineHere > 0) {
     const s = S.sheet, canSend = friendly && homeBirds(p) > 0 && canReach(p, o);
@@ -2016,7 +2236,7 @@ function outpostSheet() {
   }
   const ids = myOutposts(p).map((x) => x.o.id), pos = ids.indexOf(o.id);
   const nav = `<div class="op-nav"><button class="op-back" data-act="op-all">‹ All my outposts</button>${pos >= 0 && ids.length > 1 ? `<span class="op-step"><button data-act="op-prev" aria-label="Previous outpost">‹</button><small>${pos + 1} of ${ids.length}</small><button data-act="op-next" aria-label="Next outpost">›</button></span>` : ''}</div>`;
-  return `${nav}${photoBlock(o)}<div class="head" style="--c:${color}"><h2>${esc(o.name)}</h2><p>${held}</p></div>
+  return `${nav}${photoBlock(o)}<div class="head" style="--c:${color}"><h2>${esc(o.name)}</h2><p>${held}</p></div>${seenNote}
   <div class="stats"><div><b>${o.owner ? stationedTotal(o) : o.pigeons}</b><small>${o.owner ? 'birds here' : 'pigeons (half strength)'}</small></div><div><b>${here === Infinity ? '?' : here < 1000 ? Math.round(here) + ' m' : (here / MILE).toFixed(1) + ' mi'}</b><small>from you</small></div><div><b>${mins(flight)}</b><small>flight from nest</small></div></div>
   ${badgeBlock(p, o)}
   ${o.owner ? holdersTable(o, p) : ''}
@@ -2118,6 +2338,11 @@ function helpOption(p, a) {
 function gotAlert(a) {
   const p = me(); if (!p || !a || a.from === p.id) return;
   if (a.at < now() - HOUR / 6) { S.store.dropAlert(p.team, a.id); return; } // old: tidy it away
+  if (a.kind === 'seen') { // a teammate's scout saw these
+    for (const x of a.seen || []) if (x?.id && (!S.teamSeen[x.id] || S.teamSeen[x.id].t < x.t)) S.teamSeen[x.id] = x;
+    renderMarkers(); if (S.sheet?.kind === 'outpost' || S.sheet?.kind === 'struct') refreshSheet(true);
+    return;
+  }
   if (a.at <= now() || a.owner === p.id || S.alerts[a.id]) return;
   S.alerts[a.id] = a;
   if (a.kind === 'fire') {
@@ -2288,7 +2513,7 @@ function birdsSheet() {
   const flights = (p.flights || []).map((f) => {
     const left = Math.max(0, f.arrive - now());
     const toNest = p.nests.find((n) => n.id === f.target?.id);
-    const what = f.purpose === 'migrate' ? `Moving to ${esc(toNest ? nestName(toNest, p.nests.indexOf(toNest)) : 'another nest')}` : f.purpose === 'return' ? `Flying home${toNest ? ' to ' + esc(nestName(toNest, p.nests.indexOf(toNest))) : ''}` : f.target?.type === 'struct' ? `${f.purpose === 'attack' ? 'Attacking' : 'Going to'} ${esc(f.target.name || 'a structure')}` : f.purpose === 'attack' ? `Attacking ${esc(outpostView(f.target.id)?.name || 'an outpost')}` : `Going to ${esc(outpostView(f.target.id)?.name || 'an outpost')}`;
+    const what = f.purpose === 'scout' ? `🔭 ${esc(scoutStatus(f))}` : f.purpose === 'migrate' ? `Moving to ${esc(toNest ? nestName(toNest, p.nests.indexOf(toNest)) : 'another nest')}` : f.purpose === 'return' ? `Flying home${toNest ? ' to ' + esc(nestName(toNest, p.nests.indexOf(toNest))) : ''}` : f.target?.type === 'struct' ? `${f.purpose === 'attack' ? 'Attacking' : 'Going to'} ${esc(f.target.name || 'a structure')}` : f.purpose === 'attack' ? `Attacking ${esc(outpostView(f.target.id)?.name || 'an outpost')}` : `Going to ${esc(outpostView(f.target.id)?.name || 'an outpost')}`;
     return `<li>${f.count} · ${what} · <b>${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}</b></li>`;
   }).join('') || '<li>None</li>';
   // what your mines bring in each hour, for each resource
@@ -2445,8 +2670,12 @@ function structBirds(p, st, here) {
   return html;
 }
 function structSheet() {
-  const p = me(), st = S.structs[S.sheet.id];
+  const p = me(); let st = S.structs[S.sheet.id];
   if (!st) return '<p>That has been knocked down or taken away.</p>';
+  const iv = intel(st, 'struct');
+  if (iv.fog) return fogStructCard(p, st);
+  if (iv.snap) st = { ...st, ...iv.snap };
+  const seenNote = iv.snap ? `<p class="note seen-note">🔭 Seen by a scout ${ago(iv.t)}. It may have changed since.</p>` : iv.scout ? '<p class="note seen-note">🔭 Your team\'s scout is watching it now.</p>' : '';
   const d = STRUCTS[st.kind], color = TEAMS[st.team]?.color || '#333', t = now();
   const here = S.pos ? distance(S.pos, st) : Infinity, friendly = st.team === p.team;
   const who = st.owner === p.id ? 'Yours' : `${esc(st.ownerName || 'A player')} · ${TEAMS[st.team]?.name} team`;
@@ -2555,7 +2784,7 @@ function structSheet() {
   else if (st.owner === p.id && Object.keys(st.birds || {}).every((pid) => pid === p.id)) body += `<button class="ghost" data-act="st-remove">Take it down</button>`;
   const title = st.kind === 'post' && st.owner === p.id ? postName(st) : d.name;
   if (st.kind === 'post' && st.owner === p.id) body = `<label class="post-row">Name <input class="post-name" maxlength="24" value="${esc(st.name || '')}" placeholder="${esc(postName({ ...st, name: '' }))}" aria-label="Name this lookout post"></label>` + body;
-  return `<div class="head" style="--c:${color}"><h2>${esc(title)}</h2><p>${st.kind === 'post' && st.owner === p.id ? 'Your lookout post' : who}</p></div><div class="stats">${stats}</div>${body}`;
+  return `<div class="head" style="--c:${color}"><h2>${esc(title)}</h2><p>${st.kind === 'post' && st.owner === p.id ? 'Your lookout post' : who}</p></div>${seenNote}<div class="stats">${stats}</div>${body}${iv.snap ? `<h3>Scout it again</h3>${scoutButton(p, st, structName(st))}` : ''}`;
 }
 // Extra nests: each one costs 1.6 times the last, and twice as much again for every nest of yours nearby.
 const NEST_CROWD_MI = 3;
@@ -3010,6 +3239,25 @@ async function onAct(e) {
     if (n) { returnHome(n, { lat: o.lat, lng: o.lng }); log(`${n} birds leaving ${o.name}.`); savePlayer(true); }
     s.count = null; s.rcount = null; return refreshSheet(); // stay on the card
   }
+  // scouts
+  if (act === 'scout-send') {
+    const n = p.nests.find((x) => x.id === btn.dataset.nest), at = { lat: +btn.dataset.lat, lng: +btn.dataset.lng };
+    const fl = sendScout(n, at, btn.dataset.name);
+    if (fl && S.look?.pick) { closeSheet(); endLookout(); return; }
+    return refreshSheet();
+  }
+  if (act.startsWith('scout-nest-')) { S.sheet.nest = act.slice(11); return refreshSheet(); }
+  if (act.startsWith('scout-home-')) { recallScout(act.slice(11)); return S.nv ? renderNestView() : refreshSheet(); }
+  if (act === 'scout-pick') { const id = S.nv?.nest; startScoutPick(id); setTab('map'); return; }
+  if (act === 'scout-train') {
+    const n = p.nests.find((x) => x.id === S.nv?.nest); if (!n || lockedAt('scouts')) return;
+    if ((n.scouts || 0) >= SCOUTS.max(n.buildings?.lookout || 1)) return toast('This Lookout Tower has no room for another scout. Upgrade it for more.');
+    if (n.birds < 1) return toast('No birds at home in this nest to train.');
+    if (!afford(p.res, SCOUTS.train)) return toast(`Training a scout needs ${costText(SCOUTS.train)}.`);
+    spend(p.res, SCOUTS.train); n.birds--; n.scouts = (n.scouts || 0) + 1;
+    log(`You trained a scout at ${nestName(n, p.nests.indexOf(n))}.`, true); quick('A new scout is ready', '🔭');
+    savePlayer(true); renderHud(); return renderNestView();
+  }
   if (act === 'feather-bird') {
     const pick = p.nests.find((x) => x.id === btn.dataset.nest);
     const room = pick && pick.birds < nestCap(pick) ? pick : [...p.nests].filter((n) => n.birds < nestCap(n)).sort((a, b) => (S.pos ? distance(a, S.pos) - distance(b, S.pos) : 0))[0];
@@ -3160,7 +3408,7 @@ function townData() {
     const o = outpostView(id);
     if (!o || !near(o)) continue;
     const group = !o.owner ? 'pigeon' : o.owner === p.id ? 'mine' : o.team === p.team ? 'team' : 'enemy';
-    outposts.push({ id, lat: o.lat, lng: o.lng, res: o.res || 'grain', group, color: o.team ? TEAMS[o.team]?.color || PIGEON_COLOR : PIGEON_COLOR, count: o.owner ? stationedTotal(o) : o.pigeons });
+    outposts.push({ id, lat: o.lat, lng: o.lng, res: o.res || 'grain', group, color: o.team ? TEAMS[o.team]?.color || PIGEON_COLOR : PIGEON_COLOR, count: !o.owner ? o.pigeons : (() => { const iv = intel(o, 'outpost'); return iv.fog ? '?' : stationedTotal(iv.snap ? { ...o, birds: iv.snap.birds || {} } : o); })() });
   }
   const structs = structList().filter(near).map((x) => ({ id: x.id, kind: x.kind, lat: x.lat, lng: x.lng, color: TEAMS[x.team]?.color || '#333',
     badge: x.kind === 'tree' ? x.stage || 1 : x.kind === 'tower' ? birdsAt(x) : '' }));
@@ -3277,7 +3525,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 135;
+const APP_VERSION = 136;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
