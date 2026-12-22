@@ -11,4 +11,12 @@
 //   appId: "....",
 // };
 
-export const FIREBASE_CONFIG = null;
+export const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyC_DdMne2egXld9FuVtylWGaaDOQV_1wb4",
+  authDomain: "bird-teams.firebaseapp.com",
+  databaseURL: "https://bird-teams-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "bird-teams",
+  storageBucket: "bird-teams.firebasestorage.app",
+  messagingSenderId: "292096388281",
+  appId: "1:292096388281:web:6546a0b1af1577656fbf68",
+};
