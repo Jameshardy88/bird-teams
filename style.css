@@ -573,7 +573,8 @@ body.in-look #buildBtn, body.in-look #centreBtn, body.in-look #ovBtn { display: 
 /* ---------- Tidier main screen ---------- */
 /* No bottom bar any more: pages and map extras sit right at the bottom */
 .sheet { inset: 0; }
-.maplibregl-ctrl-bottom-right { bottom: calc(env(safe-area-inset-bottom) + 4px); right: 84px; }
+#map .maplibregl-ctrl-bottom-right { bottom: calc(env(safe-area-inset-bottom) + 4px); right: 84px; }
+.overview .maplibregl-ctrl-bottom-right, .exp .maplibregl-ctrl-bottom-right { bottom: 0; right: 0; }
 .nv-card { bottom: calc(env(safe-area-inset-bottom) + 92px); }
 .centre { right: auto; left: 14px; bottom: calc(env(safe-area-inset-bottom) + 22px); }
 .hud .top { padding-right: 62px; }

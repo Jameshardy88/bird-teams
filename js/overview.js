@@ -1,6 +1,6 @@
 // The town map: a flat, top-down map of the area around you (about 2 km each way), with switches to show
 // or hide outposts by resource and holder, the things players have built, territory and how far your birds reach.
-import { resIcon } from './art.js?v=122';
+import { resIcon } from './art.js?v=125';
 
 export const OV_RADIUS = 2000; // metres around you
 
@@ -53,6 +53,8 @@ export class Overview {
     if (!this.map) {
       this.map = new maplibregl.Map({ container: this.el.querySelector('.ov-map'), style: STYLE, center: centre, zoom: 13.6, minZoom: 12.5, maxZoom: 17, pitchWithRotate: false, dragRotate: false, attributionControl: { compact: true } });
       this.map.touchZoomRotate.disableRotation();
+      // The map credits start folded away as a small "i": tap it to read them.
+      this.map.once('load', () => this.map.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
       this.map.on('load', () => {
         this.map.addSource('areas', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         this.map.addLayer({ id: 'areas-fill', type: 'fill', source: 'areas', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['get', 'op'] } });

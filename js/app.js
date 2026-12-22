@@ -1,26 +1,26 @@
-import { ADMIN_IDS } from '../config.js?v=122';
+import { ADMIN_IDS } from '../config.js?v=125';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash,
-} from './rules.js?v=122';
-import { makeStore, cellOf } from './store.js?v=122';
-import { placesAround } from './places.js?v=122';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=122';
-import { photoFor } from './photos.js?v=122';
-import { GameMap } from './gamemap.js?v=122';
-import { Overview, OV_RADIUS } from './overview.js?v=122';
-import { NestScene, stageOf } from './nestscene.js?v=122';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=122';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=122';
+} from './rules.js?v=125';
+import { makeStore, cellOf } from './store.js?v=125';
+import { placesAround } from './places.js?v=125';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=125';
+import { photoFor } from './photos.js?v=125';
+import { GameMap } from './gamemap.js?v=125';
+import { Overview, OV_RADIUS } from './overview.js?v=125';
+import { NestScene, stageOf } from './nestscene.js?v=125';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=125';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=125';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=122';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=122';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=122';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=122';
+} from './structures.js?v=125';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=125';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=125';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=125';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -72,7 +72,7 @@ map.onSlow = () => {
 // The nest view follows the same daylight and weather as the map.
 let lastLight = null, nestScene = null;
 { const set = map.world.setLighting.bind(map.world); map.world.setLighting = (o) => { set(o); lastLight = o; nestScene?.setLighting(o); }; }
-if (new URLSearchParams(location.search).has('debug')) { window.btMap = map; window.btState = S; window.btSetPos = (q) => setPos(q); window.btGainXp = (n) => gainXp(n); }
+if (new URLSearchParams(location.search).has('debug')) { window.btMap = map; window.btState = S; window.btMe = () => meMarker; window.btSetPos = (q) => setPos(q); window.btGainXp = (n) => gainXp(n); }
 // Time of day and local weather, shown on the map and as a little chip at the top.
 const sky = new Sky(map, (w) => {
   const el = $('#wx'); if (!el) return;
@@ -426,19 +426,26 @@ function setPos(pos) {
   $('#gps').hidden = !dbg('testWalk') && (pos.acc || 0) <= 30; // only shown when it matters
   if (S.sheet) refreshSheet();
 }
+// Each new GPS fix: walk there over about the time since the last fix, so steady walking looks like one
+// continuous walk. Tiny moves (GPS wobble while standing still) just nudge you without walking.
+let lastFixAt = 0, walkAt = null; // walkAt: where the character is drawn right now
 function walkTo(from, to) {
-  if (!from || distance(from, to) < 1.5) { meMarker.setLatLng([to.lat, to.lng]); return; }
+  const d = from ? distance(from, to) : 0, t0 = performance.now(), gap = lastFixAt ? t0 - lastFixAt : 1000; lastFixAt = t0;
+  if (!from || d < 0.6 || d > 400) { meMarker.setLatLng([to.lat, to.lng]); if (map.locked && !S.look && !walkAnim) map.follow([to.lat, to.lng]); return; }
   const cam = () => map.locked && !S.look;
+  // start from wherever the character is now, mid-walk or not
+  if (walkAnim && walkAt) from = { lat: walkAt[0], lng: walkAt[1] };
+  const ms = Math.min(3000, Math.max(500, gap * 1.05));
   meMarker.faceToward([to.lat, to.lng]);
-  meMarker.setWalking(true);
+  meMarker.setWalking(true, d / (ms / 1000));
   cancelAnimationFrame(walkAnim); clearTimeout(walkStop);
-  const ms = Math.min(2500, Math.max(600, distance(from, to) * 60)), start = performance.now();
+  const start = performance.now();
   const step = (t) => {
     const k = Math.min(1, (t - start) / ms);
     const at = [from.lat + (to.lat - from.lat) * k, from.lng + (to.lng - from.lng) * k];
-    meMarker.setLatLng(at); if (cam()) map.follow(at);
+    meMarker.setLatLng(at); walkAt = at; if (cam()) map.follow(at);
     if (k < 1) walkAnim = requestAnimationFrame(step);
-    else { walkAnim = null; } if (k >= 1) walkStop = setTimeout(() => meMarker.setWalking(false), 300);
+    else { walkAnim = null; } if (k >= 1) walkStop = setTimeout(() => meMarker.setWalking(false), 1200); // keep walking between fixes; stop once they dry up
   };
   walkAnim = requestAnimationFrame(step);
 }
@@ -3161,7 +3168,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 122;
+const APP_VERSION = 125;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

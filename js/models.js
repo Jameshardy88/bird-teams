@@ -1,9 +1,9 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=122';
-import { EMBLEM } from './art.js?v=122';
-import { buildHouses, setHouseNight } from './houses.js?v=122';
+import { buildCharacter, animateCharacter } from './character.js?v=125';
+import { EMBLEM } from './art.js?v=125';
+import { buildHouses, setHouseNight } from './houses.js?v=125';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1218,7 +1218,7 @@ export class World3D {
     const model = kind === 'person' ? personModel(opts.color, opts.look) : kind === 'castle' ? castleModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
     const root = new THREE.Group(); root.add(model.group); this.scene.add(root);
     root.traverse((o) => { if (o.isMesh && o.material !== shadowMat) o.castShadow = true; });
-    let heading = 0, target = 0, walking = false, walkAmt = 0, phase = Math.random() * 6, lastT = null, gone = false;
+    let heading = 0, target = 0, walking = false, walkAmt = 0, pace = 1, phase = Math.random() * 6, lastT = null, gone = false;
     // People: the simple figure shows straight away, then the proper character takes over once it has loaded.
     if (kind === 'person') {
       model.person = true;
@@ -1235,7 +1235,7 @@ export class World3D {
         const dx = x - root.position.x, dz = z - root.position.z;
         if (Math.hypot(dx, dz) > 0.5) target = Math.atan2(dx, dz);
       },
-      setWalking(v) { walking = v; },
+      setWalking(v, mps) { walking = v; if (mps) pace = Math.max(0.6, Math.min(2, mps / 1.4)); }, // mps: metres a second; steps speed up or slow to match
       // Birds: fly from one spot to another between two times (ms), arcing up and down.
       // With stops, the flock lands at each one briefly (between its arr and dep times) before flying on.
       fly(from, to, depart, arrive, stops = []) {
@@ -1275,12 +1275,13 @@ export class World3D {
           let d = target - heading; d = Math.atan2(Math.sin(d), Math.cos(d));
           heading += d * 0.15; model.group.rotation.y = heading;
           walkAmt += ((walking ? 1 : 0) - walkAmt) * 0.12;
+          if (model.char.walk) model.char.walk.timeScale = pace;
           animateCharacter(model.char, dt, walkAmt);
         } else if (model.legs) {
           let d = target - heading; d = Math.atan2(Math.sin(d), Math.cos(d));
           heading += d * 0.15; model.group.rotation.y = heading;
           walkAmt += ((walking ? 1 : 0) - walkAmt) * 0.12;
-          const ph = t * 8.5, k = walkAmt;
+          phase += dt * 8.5 * (pace - 1); const ph = t * 8.5 + phase, k = walkAmt;
           for (let i = 0; i < 2; i++) {
             const s = i ? -1 : 1, sw = Math.sin(ph) * s;
             model.legs[i].rotation.x = -sw * 0.55 * k;
