@@ -63,14 +63,15 @@ function makeTex(kind) {
 }
 // Shared materials, so windows can be lit at night for every house at once.
 const MATS = {};
+let nightGlow = 0; // kept, so houses that arrive after dark have their lights on straight away
 function wallMat(kind) {
   if (MATS[kind]) return MATS[kind];
   const x = makeTex(kind);
-  return (MATS[kind] = new THREE.MeshLambertMaterial({ vertexColors: true, map: x.t, emissiveMap: x.te, emissive: '#ffffff', emissiveIntensity: 0, side: THREE.DoubleSide }));
+  return (MATS[kind] = new THREE.MeshLambertMaterial({ vertexColors: true, map: x.t, emissiveMap: x.te, emissive: '#ffffff', emissiveIntensity: nightGlow, side: THREE.DoubleSide }));
 }
 const ROOF_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
 // 0 in daylight, 1 at night: windows glow warm yellow.
-export function setHouseNight(k) { for (const m of Object.values(MATS)) m.emissiveIntensity = Math.max(0, k - 0.25) * 1.1; }
+export function setHouseNight(k) { nightGlow = Math.max(0, k - 0.25) * 1.1; for (const m of Object.values(MATS)) m.emissiveIntensity = nightGlow; }
 
 function area(r) { let a = 0; for (let i = 0; i < r.length; i++) { const [x1, z1] = r[i], [x2, z2] = r[(i + 1) % r.length]; a += x1 * z2 - x2 * z1; } return a / 2; }
 
