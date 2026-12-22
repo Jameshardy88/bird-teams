@@ -58,10 +58,29 @@ export function hazeLandmark(sh) {
     float hzD = distance((modelMatrix * vec4(transformed, 1.0)).xz, uHazeAt);
     vHazeM = vec2(hazeFor(hzD), smoothstep(uHazeEnd, 1600.0, hzD));`);
   sh.fragmentShader = 'uniform vec3 uHazeCol;\nvarying vec2 vHazeM;\n' + sh.fragmentShader.replace('#include <colorspace_fragment>', `#include <colorspace_fragment>
-    float hzUp = clamp(vFloodP.y / uSize.y, 0.0, 1.0), hzLit = uFlood * smoothstep(0.35, 0.8, max(gl_FragColor.r, gl_FragColor.g));
-    float hzK = vHazeM.x * mix(mix(0.92, 0.55, smoothstep(0.0, 0.7, hzUp)), 0.88, vHazeM.y * 0.6) * (1.0 - 0.45 * hzLit);
+    float hzUp = clamp(vFloodP.y / uSize.y, 0.0, 1.0), hzLit = uFlood * smoothstep(0.35, 0.8, max(gl_FragColor.r, gl_FragColor.g)) * smoothstep(0.1, 0.5, hzUp);
+    float hzK = vHazeM.x * max(mix(1.0, 0.55, smoothstep(0.08, 0.85, hzUp)), 0.75 * vHazeM.y) * (1.0 - 0.45 * hzLit);
     gl_FragColor.rgb = mix(gl_FragColor.rgb, uHazeCol, hzK);`);
 }
+
+// Pools of light on the ground and floodlight beams: dimmed by the mist, most of all low down.
+// foot and top: how much is lost at the ground, and half way up the model.
+export function hazeLight(material, foot, top = foot) {
+  material.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = `${FADE}\nvarying float vHazeL;\n` + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvHazeL = hazeFor(distance((modelMatrix * vec4(transformed, 1.0)).xz, uHazeAt)) * ' + `mix(${foot.toFixed(2)}, ${top.toFixed(2)}, smoothstep(0.05, 0.5, position.y));`);
+    sh.fragmentShader = 'varying float vHazeL;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>\ngl_FragColor.a *= 1.0 - vHazeL;`);
+  };
+  material.customProgramCacheKey = () => 'haze-light' + foot + top;
+  return material;
+}
+
+// A soft patch of mist round a landmark's foot, so its base melts into the land instead of ending in a pale block.
+export const FOOT_MIST = new THREE.ShaderMaterial({
+  uniforms: U, transparent: true, depthWrite: false,
+  vertexShader: `varying vec2 vUv; varying float vK;${FADE} void main() { vUv = uv; vec4 p = modelMatrix * vec4(position, 1.0); vK = hazeFor(distance(p.xz, uHazeAt)); gl_Position = projectionMatrix * viewMatrix * p; }`,
+  fragmentShader: 'varying vec2 vUv; varying float vK; uniform vec3 uHazeCol; void main() { float a = vK * (1.0 - smoothstep(0.35, 1.0, length(vUv - 0.5) * 2.0)); if (a < 0.004) discard; gl_FragColor = vec4(uHazeCol, a); }',
+});
 
 // The mist lying on the ground: a big see-through sheet, clear around you and thick further out.
 export class HazeSheet {

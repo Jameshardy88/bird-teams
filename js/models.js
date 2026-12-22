@@ -1,10 +1,10 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=138';
-import { EMBLEM } from './art.js?v=138';
-import { buildHouses, setHouseNight } from './houses.js?v=138';
-import { hazy, hazeLandmark, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=138';
+import { buildCharacter, animateCharacter } from './character.js?v=139';
+import { EMBLEM } from './art.js?v=139';
+import { buildHouses, setHouseNight } from './houses.js?v=139';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=139';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1026,10 +1026,10 @@ function floodPool() {
   gr.addColorStop(0, 'rgba(255,226,160,1)'); gr.addColorStop(0.55, 'rgba(255,220,145,0.8)'); gr.addColorStop(0.8, 'rgba(255,214,130,0.25)'); gr.addColorStop(1, 'rgba(255,210,120,0)');
   x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
-  return (poolMat = new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false }));
+  return (poolMat = hazeLight(new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false }), 0.85));
 }
 // All four beams, and all four lamps, as one shape each, for a model of size 1: stretched to fit each model.
-const BEAM_MAT = new THREE.MeshBasicMaterial({ color: '#fff0c2', vertexColors: true, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+const BEAM_MAT = hazeLight(new THREE.MeshBasicMaterial({ color: '#fff0c2', vertexColors: true, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }), 0.95, 0.35);
 const beamGeom = (count) => {
   const pos = [], col = [], N = 14, up = new THREE.Vector3(0, 1, 0);
   for (const a of LAMP_AT.slice(0, count)) {
@@ -1045,12 +1045,12 @@ const beamGeom = (count) => {
   return ge;
 };
 const BEAMS = { 2: beamGeom(2), 4: beamGeom(4) }; // two lamps stand on the side the flag faces
-const CASE_MAT = hazy(new THREE.MeshLambertMaterial({ color: '#3b4048', flatShading: true }), { shrink: false }), LENS_MAT = new THREE.MeshBasicMaterial({ color: '#fffbe6' });
+const CASE_MAT = hazy(new THREE.MeshLambertMaterial({ color: '#3b4048', flatShading: true }), { shrink: false }), LENS_MAT = hazy(new THREE.MeshBasicMaterial({ color: '#fffbe6' }), { shrink: false });
 const HALO_MAT = new THREE.MeshBasicMaterial({ color: '#ffc65c', transparent: true, opacity: 0, depthWrite: false });
 const FAIRY = ['#ffe9a8', '#ffc861'].map((c) => ({ base: new THREE.Color(c), mat: new THREE.MeshBasicMaterial({ color: c }) }));
 const LAMPLIGHT = new THREE.Vector3(1, 0.82, 0.52), FIRELIGHT = new THREE.Vector3(1, 0.55, 0.2);
 let firePoolMat = null;
-const firePool = () => firePoolMat || (firePoolMat = floodPool().clone());
+const firePool = () => firePoolMat || (firePoolMat = hazeLight(floodPool().clone(), 0.85));
 // Fairy lights twinkle: two sets, brightening in turn.
 function twinkle(t) { FAIRY.forEach((f, i) => f.mat.color.copy(f.base).multiplyScalar(0.8 + 0.2 * Math.sin(t * 1.8 + i * Math.PI))); }
 function addFloodlights(model, how = { spots: 4 }) {
@@ -1069,6 +1069,7 @@ function addFloodlights(model, how = { spots: 4 }) {
   r = (r || 20) * (how.spots ? FLOOD_OUT : 1);
   const h = Math.max(12, box.max.y);
   U.uSize.value.set(r, h);
+  part(g.disc, FOOT_MIST, [r * 1.9, r * 1.9, 1], [0, 0.6, 0], group).rotation.x = -Math.PI / 2;
   const lights = new THREE.Group(); group.add(lights);
   const pr = r * (how.pool || 1.25);
   const pool = part(g.disc, how.fire ? firePool() : floodPool(), [pr, pr, 1], [0, 0.8, 0], lights); pool.rotation.x = -Math.PI / 2; pool.renderOrder = 1;
@@ -1393,7 +1394,7 @@ export class World3D {
     const self = this;
     const model = kind === 'person' ? personModel(opts.color, opts.look) : kind === 'castle' ? castleModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
     const root = new THREE.Group(); root.add(model.group); this.scene.add(root);
-    root.traverse((o) => { if (o.isMesh && o.material !== shadowMat) o.castShadow = true; });
+    root.traverse((o) => { if (o.isMesh && o.material !== shadowMat && o.material !== FOOT_MIST) o.castShadow = true; });
     // Places light up; people, flying birds, the glowing tree spots and secret rookeries don't.
     const how = kind === 'struct' ? STRUCT_LIGHT[opts.kind] : kind === 'person' || kind === 'birds' ? null : { spots: 4 };
     const lights = how ? addFloodlights(model, how) : null;
