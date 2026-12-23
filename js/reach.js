@@ -35,6 +35,11 @@ export class ReachRipples {
     if (fresh) { m.position.x = x; m.position.z = z; }
     m.scale.set(metres, 1, metres); m.visible = true;
   }
+  // The 3D world is now measured from somewhere else (World3D.rebase).
+  shift(X, Z) {
+    const p = this.mesh.position; p.x = X(p.x); p.z = Z(p.z);
+    if (this.to) this.to = { x: X(this.to.x), z: Z(this.to.z) };
+  }
   hide() { this.mesh.visible = false; }
   // dt: seconds since the last frame. light: 1 by day, less at night, so it doesn't glare.
   frame(t, dt, light) {

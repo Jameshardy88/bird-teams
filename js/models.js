@@ -1,11 +1,11 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=165';
-import { EMBLEM } from './art.js?v=165';
-import { buildHouses, setHouseNight } from './houses.js?v=165';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=165';
-import { ReachRipples } from './reach.js?v=165';
+import { buildCharacter, animateCharacter } from './character.js?v=166';
+import { EMBLEM } from './art.js?v=166';
+import { buildHouses, setHouseNight } from './houses.js?v=166';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=166';
+import { ReachRipples } from './reach.js?v=166';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1461,6 +1461,16 @@ export class World3D {
     const c = maplibregl.MercatorCoordinate.fromLngLat([lng, lat], 0), s = this.origin.meterInMercatorCoordinateUnits();
     return [(c.x - this.origin.x) / s, (c.y - this.origin.y) / s];
   }
+  // Measure from a new spot, moving everything already placed to match. Trees and houses are cleared, to be placed again.
+  rebase(lat, lng) {
+    const a = this.origin; if (!a) return;
+    this.setFoliage([]); this.setBuildings([]); this.setCritters([], []);
+    const b = this.origin = maplibregl.MercatorCoordinate.fromLngLat([lng, lat], 0);
+    const sa = a.meterInMercatorCoordinateUnits(), sb = b.meterInMercatorCoordinateUnits();
+    const X = (x) => (x * sa + a.x - b.x) / sb, Z = (z) => (z * sa + a.y - b.y) / sb;
+    for (const it of this.items) it.shift(X, Z);
+    this.reach.shift(X, Z); this.shadowKey = null;
+  }
   add(kind, opts, [lat, lng]) {
     const self = this;
     const model = kind === 'person' ? personModel(opts.color, opts.look) : kind === 'camp' ? campModel(opts) : kind === 'castle' ? castleModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
@@ -1496,6 +1506,10 @@ export class World3D {
         const l0 = model.route.legs[0];
         target = heading = Math.atan2(l0.b[0] - l0.a[0], l0.b[1] - l0.a[1]);
         model.group.rotation.y = heading;
+      },
+      shift(X, Z) { // see rebase
+        root.position.x = X(root.position.x); root.position.z = Z(root.position.z);
+        for (const l of model.route?.legs || []) { l.a = [X(l.a[0]), Z(l.a[1])]; l.b = [X(l.b[0]), Z(l.b[1])]; }
       },
       remove() { gone = true; self.scene.remove(root); self.items.delete(it); },
       frame(px, t) {

@@ -1,6 +1,6 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=165';
-import { trailLayers, trailFeatures } from './trails.js?v=165';
+import { World3D, REF_ZOOM } from './models.js?v=166';
+import { trailLayers, trailFeatures } from './trails.js?v=166';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A bright, cheery pastel palette: fresh green grass, sunny paths, buttery fields and clear turquoise water.
@@ -12,10 +12,18 @@ const C = {
 
 // Closer in than this, buildings are drawn by the game itself, with sloping roofs.
 const HOUSE_ZOOM = 15;
+// Further out than this the map's own water is used: rounding off whole oceans would be far too much work.
+const SOFT_ZOOM = 13;
 const WALL_H = ['max', 4, ['*', 0.55, ['min', ['coalesce', ['get', 'render_height'], 6], 24]]];
 
+const farNames = (id, classes, minzoom, maxzoom, size) => ({
+  id, type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom, maxzoom, filter: ['in', ['get', 'class'], ['literal', classes]],
+  layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']], 'text-font': ['Noto Sans Bold'], 'text-size': size, 'text-max-width': 8, 'symbol-sort-key': ['coalesce', ['get', 'rank'], 99] },
+  paint: { 'text-color': '#4a3420', 'text-halo-color': '#fff8e6', 'text-halo-width': 1.6 },
+});
 const STYLE = {
   version: 8,
+  glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
   sky: { 'sky-color': '#a8dcf2', 'horizon-color': '#fff4dc', 'fog-color': '#fff1d6', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.5 },
   sources: {
     omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors' },
@@ -36,9 +44,9 @@ const STYLE = {
     { id: 'snow', type: 'background', paint: { 'background-color': '#f3f6f9', 'background-opacity': 0 } },
     // The map's own water has hard straight edges. It's hidden once our rounded copy (below) is ready.
     { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-pattern': 'water-anim', 'fill-opacity': 1 } },
-    { id: 'water-soft', type: 'fill', source: 'water-soft', paint: { 'fill-pattern': 'water-anim', 'fill-antialias': true } },
+    { id: 'water-soft', type: 'fill', source: 'water-soft', minzoom: SOFT_ZOOM, paint: { 'fill-pattern': 'water-anim', 'fill-antialias': true } },
     // a pale band of foam where water meets land
-    { id: 'water-foam', type: 'line', source: 'water-soft-edge', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': C.waterEdge, 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 1, 16, 3, 18, 7], 'line-blur': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 18, 2.5], 'line-opacity': 0.85 } },
+    { id: 'water-foam', type: 'line', source: 'water-soft-edge', minzoom: SOFT_ZOOM, layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': C.waterEdge, 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 1, 16, 3, 18, 7], 'line-blur': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 18, 2.5], 'line-opacity': 0.85 } },
     { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway', paint: { 'line-pattern': 'water-anim', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1, 18, 8] } },
     { id: 'road-edge', type: 'line', source: 'omt', 'source-layer': 'transportation',
       filter: ['all', ['==', ['geometry-type'], 'LineString'], ['!', ['in', ['get', 'class'], ['literal', ['rail', 'transit', 'path', 'ferry']]]]],
@@ -73,6 +81,11 @@ const STYLE = {
     { id: 'territory-line', type: 'line', source: 'territory', paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-offset': 1.5, 'line-opacity': ['*', 0.75, ['get', 'k']] } },
     // Time of day and weather: a see-through colour over the map (set by sky.js).
     { id: 'tint', type: 'background', paint: { 'background-color': '#000000', 'background-opacity': 0 } },
+    // Borders and names for finding your way when zoomed far out. Only the free camera (a testing option) gets that far.
+    { id: 'far-border', type: 'line', source: 'omt', 'source-layer': 'boundary', maxzoom: 11, filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
+      layout: { 'line-join': 'round' }, paint: { 'line-color': '#8a5a3c', 'line-width': 1.6, 'line-opacity': 0.7, 'line-dasharray': [3, 2] } },
+    farNames('far-town', ['city', 'town'], 5, 12, 13),
+    farNames('far-country', ['country'], 0, 8, 15),
     ...trailLayers('trails'),
     { id: 'flights', type: 'line', source: 'flights', layout: { 'line-cap': 'round' },
       paint: { 'line-color': ['get', 'color'], 'line-width': 4, 'line-dasharray': [0.2, 2] } },
@@ -170,6 +183,8 @@ function pattern(name) {
 }
 
 const LOCK_MIN_ZOOM = 16, LOCK_MAX_ZOOM = 18.5, LOCK_MIN_PITCH = 40, LOCK_MAX_PITCH = 72; // keeps the far-off map out of view, so less has to load
+const WIDE_MIN_ZOOM = 1;
+const widePitch = (z) => 65 * Math.min(1, Math.max(0, (z - 8) / 5.5));
 const RIDE_MAX_ZOOM = 17.6; // flying with a scout: any closer and the bird, up in the air, leaves the top of the screen
 // Like other walk-around map games, zoom and tilt go together: zoomed out you look down on the map,
 // zoomed in the camera drops lower towards the horizon.
@@ -269,7 +284,8 @@ export class GameMap {
     let last = '';
     this.map.on('idle', () => {
       const z = this.map.getZoom(), c = this.map.getCenter(), key = `${c.lng.toFixed(3)},${c.lat.toFixed(3)},${Math.round(z)},${z >= HOUSE_ZOOM}`;
-      if (key !== last) { last = key; this.scatter(); }
+      const landed = this.fromFar && z >= SOFT_ZOOM; if (landed) this.fromFar = false;
+      if (key !== last || landed) { last = key; this.scatter(); }
     });
     this.ready.then(() => this.map.addLayer(this.world.layer));
     // Round off water's hard corners whenever new map pieces arrive.
@@ -280,6 +296,14 @@ export class GameMap {
     };
     this.map.on('sourcedata', (e) => { if (e.sourceId === 'omt' && e.tile) soften(120); });
     this.map.on('moveend', () => { if (!this.riding) soften(60); });
+    // Gone a long way (another country): measure the 3D world from here, or positions get rough and sizes come out wrong.
+    this.map.on('moveend', () => {
+      const o = this.world.origin?.toLngLat(), c = this.map.getCenter();
+      if (this.map.getZoom() < SOFT_ZOOM) this.fromFar = true;
+      if (this.adrift || !o || this.map.getZoom() < SOFT_ZOOM || o.distanceTo(c) < 50000) return;
+      this.world.rebase(c.lat, c.lng);
+      this.houseCache = new Map(); this.fakeAt = new Map(); this.houseKey = '';
+    });
   }
   // Spots where our own models stand: map buildings and trees there are hidden so they don't clash.
   setClearings(list) {
@@ -308,7 +332,7 @@ export class GameMap {
   // The map's water shapes have sharp corners and long straight sides. We redraw them with every corner
   // rounded off (cutting each corner a few times, by up to 14 m, then 7 m, then 3.5 m).
   softenWater() {
-    const m = this.map; if (!m.getSource('water-soft')) return;
+    const m = this.map; if (!m.getSource('water-soft') || m.getZoom() < SOFT_ZOOM) return;
     const feats = m.querySourceFeatures('omt', { sourceLayer: 'water' });
     const KXm = 111320 * Math.cos((m.getCenter().lat * Math.PI) / 180), KYm = 110540;
     const cut = (ring, cap) => {
@@ -350,13 +374,15 @@ export class GameMap {
     }
     m.getSource('water-soft').setData({ type: 'FeatureCollection', features: polys });
     m.getSource('water-soft-edge').setData({ type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: lines } });
-    if (!this.waterSoft && polys.length) { this.waterSoft = true; m.setPaintProperty('water', 'fill-opacity', 0); }
+    if (!this.waterSoft && polys.length) { this.waterSoft = true; m.setPaintProperty('water', 'fill-opacity', ['step', ['zoom'], 1, SOFT_ZOOM, 0]); }
   }
   scatter() {
     // Still at the made-up starting point out at sea: place nothing yet. The 3D world measures from the first thing put
     // in it, and from thousands of miles away its positions are too rough (specks on roofs) and its sizes are wrong.
     if (this.adrift) return;
     const z = this.map.getZoom();
+    // Just come in from far out: the pieces still showing are country-sized, so wait for the close-up ones (the idle handler).
+    if (this.fromFar && z >= SOFT_ZOOM) return;
     if (z < 14.5) { this.world.setFoliage([]); this.world.setBuildings([]); this.world.setCritters([], []); this.houseCache = new Map(); this.fakeAt = new Map(); this.houseKey = ''; return; }
     const cl = this.clearings || [];
     const inClearing = (x, y, pad = 4) => cl.some((c) => metresBetween(c.lng, c.lat, x, y) < c.r + pad);
@@ -586,7 +612,7 @@ export class GameMap {
     this.world.setCritters(ducks, pigeons);
   }
   on(type, cb) {
-    if (type === 'click') this.map.on('click', (e) => { if (performance.now() - (this.justDragged || 0) < 300) return; cb({ latlng: { lat: e.lngLat.lat, lng: e.lngLat.lng } }); });
+    if (type === 'click') this.map.on('click', (e) => { if (performance.now() - (this.justDragged || 0) < 300) return; const p = e.lngLat.wrap(); cb({ latlng: { lat: p.lat, lng: p.lng } }); });
     else if (type === 'dragstart') this.map.on('dragstart', cb);
   }
   setView([lat, lng], zoom) { this.adrift = false; this.lockAt = [lng, lat]; this.map.jumpTo({ center: [lng, lat], zoom: zoom ?? this.map.getZoom() }); }
@@ -617,8 +643,11 @@ export class GameMap {
   panTo([lat, lng]) { this.lockAt = [lng, lat]; this.map.easeTo({ center: [lng, lat], duration: 600 }); }
   // The normal camera stays on you: one finger spins the view round you and tilts it, two fingers zoom,
   // and you can't zoom out as far. The free camera (a testing option) lets you pan anywhere.
-  setLocked(on) {
+  // wide: the free camera zooms right out to the whole world. Lookout views don't, so phones don't run out of graphics memory.
+  setLocked(on, wide = false) {
     const m = this.map;
+    // Further out it looks straighter down, so the far-off distance never has to load.
+    m.transformCameraUpdate = !on && wide ? ({ zoom, pitch }) => ({ pitch: Math.min(pitch, widePitch(zoom)) }) : null;
     this.locked = !!on;
     this.world.hazeOn = this.locked; // no haze in the free camera or lookout views: there you're meant to see far
     document.body.classList.toggle('cam-locked', this.locked);
@@ -632,7 +661,7 @@ export class GameMap {
       m.dragPan.enable(); m.doubleClickZoom.enable(); m.keyboard.enable(); m.touchPitch.enable(); m.dragRotate.enable();
       m.scrollZoom.enable(); m.touchZoomRotate.enable(); m.touchZoomRotate.enableRotation();
       m.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
-      m.setMinZoom(13.5); m.setMaxPitch(65); // still free, but not so far out that phones run out of graphics memory
+      m.setMinZoom(wide ? WIDE_MIN_ZOOM : 13.5); m.setMaxPitch(65);
     }
     if (this.orbitBound) return;
     this.orbitBound = true;

@@ -1,31 +1,31 @@
-import { ADMIN_IDS } from '../config.js?v=165';
+import { ADMIN_IDS } from '../config.js?v=166';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=165';
-import { makeStore, cellOf } from './store.js?v=165';
-import { placesAround } from './places.js?v=165';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=165';
-import { photoFor } from './photos.js?v=165';
-import { GameMap } from './gamemap.js?v=165';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=165';
-import { Overview, OV_RADIUS } from './overview.js?v=165';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=165';
-import { NestScene, stageOf } from './nestscene.js?v=165';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=165';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=165';
+} from './rules.js?v=166';
+import { makeStore, cellOf } from './store.js?v=166';
+import { placesAround } from './places.js?v=166';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=166';
+import { photoFor } from './photos.js?v=166';
+import { GameMap } from './gamemap.js?v=166';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=166';
+import { Overview, OV_RADIUS } from './overview.js?v=166';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=166';
+import { NestScene, stageOf } from './nestscene.js?v=166';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=166';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=166';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=165';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=165';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=165';
-import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=165';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=165';
-import { makeLink } from './link.js?v=165';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=165';
+} from './structures.js?v=166';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=166';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=166';
+import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=166';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=166';
+import { makeLink } from './link.js?v=166';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=166';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -95,10 +95,15 @@ sky.setPreview(S.settings.skyTime || 'real', S.settings.skyWeather || 'real');
 const markers = new Map();
 let meMarker = null, followMe = true, walkAnim = null, walkStop = null;
 map.on('dragstart', () => { if (!map.locked) followMe = false; });
-map.setLocked(!dbg('freeCam'));
+map.setLocked(!dbg('freeCam'), true);
 map.on('click', (e) => {
   if (S.look?.pick) return openSheet(S.look.mode === 'ambush' ? 'ambush' : 'scout', { lat: e.latlng.lat, lng: e.latlng.lng, nest: S.look.pick });
-  if (dbg('testWalk') && !S.look) setPos({ lat: e.latlng.lat, lng: e.latlng.lng, acc: 5 });
+  if (dbg('testWalk') && !S.look) {
+    const far = !map.locked && map.map.getZoom() < 12;
+    setPos({ lat: e.latlng.lat, lng: e.latlng.lng, acc: 5 });
+    // Tapped from far out with the free camera: drop down to where you landed.
+    if (far) { followMe = true; map.setView([e.latlng.lat, e.latlng.lng], 16.5); map.map.easeTo({ pitch: 55, duration: 700 }); }
+  }
 });
 
 function outpostView(id) {
@@ -2379,7 +2384,7 @@ function endLookout() {
   endRide(); map.setTrails([]);
   S.look = null;
   document.body.classList.remove('in-look'); $('#lookBar').hidden = true;
-  map.setLocked(!dbg('freeCam')); followMe = true;
+  map.setLocked(!dbg('freeCam'), true); followMe = true;
   if (S.pos) {
     { const a = shownPos(S.pos); map.setView([a.lat, a.lng], 17); }
     map.setReach(S.pos.lat, S.pos.lng, RANGE.outpostAttack);
@@ -3856,7 +3861,7 @@ function settingsSheet() {
   <label class="toggle"><input type="checkbox" id="setFast" ${s.fast ? 'checked' : ''}><span><b>Fast time</b><small>Everything runs 60 times faster, for testing.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setRich" ${s.rich ? 'checked' : ''}><span><b>Rich mode</b><small>Mines pay 100 times as much, for testing.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setUnlimited" ${s.unlimited ? 'checked' : ''}><span><b>Unlimited resources</b><small>Build and upgrade for free, for testing.</small></span></label>
-  <label class="toggle"><input type="checkbox" id="setFreeCam" ${s.freeCam ? 'checked' : ''}><span><b>Free camera</b><small>Pan anywhere and zoom far out, for testing. Normally the camera stays on you.</small></span></label>` : ''}
+  <label class="toggle"><input type="checkbox" id="setFreeCam" ${s.freeCam ? 'checked' : ''}><span><b>Free camera</b><small>Pan anywhere and zoom out to the whole world, for testing. With test walk on too, tap a far-off place to land there. Normally the camera stays on you.</small></span></label>` : ''}
   <label class="toggle"><input type="checkbox" id="setShadows" ${s.shadows !== false ? 'checked' : ''}><span><b>Shadows</b><small>Soft shadows under buildings and trees. Turn off if the game runs slowly.</small></span></label>
   <label class="toggle pick"><span><b>Time of day</b><small>Follows the real sun where you are. Pick another to preview it.</small></span>
     <select id="setSkyTime">${Object.entries(TIME_PREVIEWS).map(([k, v]) => `<option value="${k}" ${(s.skyTime || 'real') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -3883,7 +3888,7 @@ $('#sheetBody').addEventListener('change', (e) => {
     return;
   }
   if (e.target.id === 'setWalk') { S.settings.testWalk = e.target.checked; saveSettings(); startGps(); renderHud(); }
-  if (e.target.id === 'setFreeCam') { S.settings.freeCam = e.target.checked; saveSettings(); map.setLocked(!dbg('freeCam')); if (!dbg('freeCam') && S.pos) { followMe = true; const a = shownPos(S.pos); map.panTo([a.lat, a.lng]); } }
+  if (e.target.id === 'setFreeCam') { S.settings.freeCam = e.target.checked; saveSettings(); map.setLocked(!dbg('freeCam'), true); if (!dbg('freeCam') && S.pos) { followMe = true; const a = shownPos(S.pos); map.panTo([a.lat, a.lng]); } }
   if (e.target.id === 'setShadows') { S.settings.shadows = e.target.checked; saveSettings(); map.world.setShadows(S.settings.shadows); nestScene?.setShadows(S.settings.shadows); }
   if (e.target.id === 'setFast') { S.settings.fast = e.target.checked; saveSettings(); renderHud(); }
   if (e.target.id === 'setSkyTime' || e.target.id === 'setSkyWeather') {
@@ -4519,7 +4524,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 165;
+const APP_VERSION = 166;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -4611,7 +4616,7 @@ async function main() {
       if (!S.store.uid) await showSignIn();
       S.meId = S.store.uid;
       link.start(); $('#linkFirst').hidden = false;
-      map.setLocked(!dbg('freeCam')); openOnNest(); startGps();
+      map.setLocked(!dbg('freeCam'), true); openOnNest(); startGps();
       if (!me()) {
         const old = soloSave();
         if (old) {
