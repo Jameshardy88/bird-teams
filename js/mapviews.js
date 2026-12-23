@@ -1,0 +1,232 @@
+// The town map's one-tap views. Each answers one question and shows only what matters to it. A view gives back:
+//   note  one line summing it up          key   [[colour, label]] what the colours mean
+//   pins  what to draw on the map         lines [{ pts: [[lng, lat]], color, dash }]
+//   ground, air, range   whether to also show territory, birds in the air, and how far your birds reach
+//   btn   { label, sheet, data } the page to go to for doing something about it
+// makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
+import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=171';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=171';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=171';
+import { birdsAt } from './structures.js?v=171';
+
+export const VIEWS = [
+  { id: 'all', icon: '🗺️', name: 'Everything' },
+  { id: 'danger', icon: '🛡️', name: 'Danger', ask: 'What do I need to save?' },
+  { id: 'targets', icon: '🎯', name: 'Targets', ask: 'What can I win?' },
+  { id: 'convoys', icon: '📦', name: 'Convoys', ask: "What's ready to collect?" },
+  { id: 'badges', icon: '🏅', name: 'Badges', ask: 'Where am I strong?' },
+  { id: 'links', icon: '🔗', name: 'Links', ask: 'What joins up?' },
+  { id: 'earnings', icon: '💰', name: 'Earnings', ask: 'What pays me most?' },
+  { id: 'team', icon: '🤝', name: 'Team', ask: 'Who could use my birds?' },
+  { id: 'history', icon: '👣', name: 'History', ask: 'Where have I been?' },
+];
+
+const RED = '#c0281c', AMBER = '#d98a00', GREEN = '#2f8a3a', GREY = '#8b8577', BLUE = '#2563eb';
+export const FAR = 10000; // places further off than this are counted, not drawn
+// p.been: what you've done at each outpost, added together.
+export const BEEN = { visited: 1, taken: 2, lost: 4 };
+const TRY_BIRDS = 4; // how many birds the Links view imagines at a place you might take
+
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const short = (ms) => { const m = Math.max(0, Math.ceil(ms / 60e3)); return m >= 60 ? `${Math.floor(m / 60)}h` : `${m}m`; };
+const amount = (n) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(Math.floor(n)));
+
+// The fewest lines that join up a list of places (nearest first).
+export function joinUp(list) {
+  const out = [], left = list.slice(1), done = list.slice(0, 1);
+  while (left.length) {
+    let best = null;
+    for (const a of done) left.forEach((b, i) => { const d = distance(a, b); if (!best || d < best.d) best = { a, i, d }; });
+    const [b] = left.splice(best.i, 1); done.push(b); out.push([best.a, b]);
+  }
+  return out;
+}
+
+export function makeViews(g) {
+  const { S } = g;
+  const pin = (o, x) => ({ key: 'outpost:' + o.id, lat: o.lat, lng: o.lng, res: o.res || 'grain', pick: ['outpost', o.id], label: o.name, ...x });
+  const spin = (st, icon, x) => ({ key: 'struct:' + st.id, lat: st.lat, lng: st.lng, icon, square: true, pick: ['struct', st.id], label: 'Building', ...x });
+  // Your own places can be a long way off (a travel camp, say): those are counted instead of drawn.
+  const split = (list, at = (x) => x) => { const near = list.filter((x) => distance(at(x), g.here()) <= FAR); return [near, list.length - near.length]; };
+  const farNote = (n) => (n ? ` ${plural(n, 'more place is', 'more places are')} too far away to show.` : '');
+
+  function danger(p) {
+    const [mine, far] = split(g.myOutposts(p), (x) => x.o), n = { bad: 0, low: 0, ok: 0 }, pins = [];
+    for (const { o, st } of mine) {
+      const raids = g.ratedAttacks(p, g.attacksOn(o, 'outpost', p)), raid = raids.find((x) => x.odds.level !== 'hold') || raids[0]; // the one that matters most
+      const level = raid ? (raid.odds.level === 'hold' ? 'low' : 'bad') : st.level;
+      n[level]++;
+      pins.push(pin(o, { color: { bad: RED, low: AMBER, ok: GREEN }[level], fill: true, tag: raid ? `⚔ ${short(raid.a.at - g.now())}` : level === 'low' ? `+${st.send}` : '✓', hot: level === 'bad' }));
+    }
+    for (const { a, odds } of g.ratedAttacks(p, g.incoming().filter((a) => a.kind === 'struct'))) {
+      const st = S.structs[a.id]; if (!st || distance(st, g.here()) > FAR) continue;
+      const bad = odds.level !== 'hold'; n[bad ? 'bad' : 'low']++;
+      pins.push(spin(st, g.structIcon[st.kind] || '🏠', { color: bad ? RED : AMBER, fill: true, tag: `⚔ ${short(a.at - g.now())}`, hot: bad }));
+    }
+    const note = !pins.length ? 'You have no birds in outposts near here, so there\'s nothing to lose.'
+      : n.bad ? `<b>${plural(n.bad, 'place needs', 'places need')} saving.</b>${n.low ? ` ${n.low} to keep an eye on.` : ''}`
+      : n.low ? `<b>Nothing is about to fall.</b> ${plural(n.low, 'place')} to keep an eye on.` : '<b>All safe.</b> Every outpost has enough birds.';
+    return { note: note + farNote(far), pins, air: true, key: [[RED, 'Could fall'], [AMBER, 'Low, or attacked but holding'], [GREEN, 'Safe']], btn: { label: 'Defence', sheet: 'defence' } };
+  }
+
+  function targets(p) {
+    const str = g.birdStrength(p), n = { yes: 0, tight: 0, no: 0, unseen: 0 }, pins = []; let rivals = 0;
+    for (const o0 of g.nearby()) {
+      if (o0.owner && o0.team === p.team) continue;
+      const iv = g.intel(o0, 'outpost');
+      if (iv.fog) { n.unseen++; pins.push(pin(o0, { color: GREY, tag: '?', dash: true })); continue; }
+      const o = iv.snap ? { ...o0, birds: iv.snap.birds || {}, upgrades: iv.snap.upgrades || {} } : o0;
+      const sum = (x) => Object.values(x).reduce((a, b) => a + b, 0);
+      const wave = o.owner ? waveOf(o.birds) : null, reserves = o.owner ? sum(o.birds) - sum(wave) : 0;
+      // The same sums as when an attack lands.
+      const k = o.owner ? outpostDefence(o) * g.groundFight(o.team, o) : 1;
+      const defence = o.owner ? Object.entries(wave).reduce((a, [id, c]) => a + c * g.birdStrength(S.players[id]) * k, 0) + g.helpStrength(g.towerHelpers(o.team, o, null)) : (o.pigeons || 0) * PIGEON.strength;
+      const have = Math.max(0, ...p.nests.filter((x) => x.birds > 0 && g.canFlyFrom(p, x, o)).map((x) => x.birds));
+      const need = Math.max(1, Math.floor(defence / str + 1e-9) + 1), r = fight(have * str, defence);
+      const level = !have || !r.attackerWins ? 'no' : reserves > 0 || r.ratio < 1.25 ? 'tight' : 'yes';
+      n[level]++;
+      pins.push(pin(o, { color: { yes: GREEN, tight: AMBER, no: RED }[level], fill: true, tag: have || !g.homeBirds(p) ? need + (reserves > 0 ? '+' : '') : '✕', hot: level === 'yes' && !!o.owner }));
+      if (level === 'yes' && o.owner) rivals++;
+    }
+    const note = !g.homeBirds(p) ? 'You have no birds at home to attack with. The numbers are how many you\'d need.'
+      : `<b>${plural(n.yes, 'place')} you should win</b> if you walk there${rivals ? `, ${rivals} of them held by rivals (glowing)` : ''}${n.tight ? `, and ${n.tight} that would be tight` : ''}. The numbers are the birds you need.${n.unseen ? ` Scout the ${n.unseen} marked ? first.` : ''}`;
+    return { note, pins, range: true, key: [[GREEN, 'Should win'], [AMBER, 'Tight, or takes more than one attack'], [RED, 'Need more birds, or no route (✕)'], [GREY, 'Not scouted']] };
+  }
+
+  function convoys(p) {
+    const [list, far] = split(g.myStashes(p), (x) => x.o), pins = [], lines = [], risks = new Map(); let full = 0, risky = 0;
+    for (const x of list) {
+      const pl = x.busy || (x.amt < 1 && !g.findsText(x.finds)) ? null : g.convoyPlan(p, x.o), risk = !!pl && !pl.why && pl.towers.length + pl.ambs.length > 0;
+      if (x.full && !x.busy) full++;
+      if (risk) { risky++; for (const t of pl.towers) risks.set(t.id, spin(t, '🗼', { color: RED, hot: true })); for (const a of pl.ambs) risks.set(a.id, spin(a, '🌩', { color: RED, hot: true })); }
+      if (pl && !pl.why) lines.push({ color: risk ? RED : '#7a4a22', pts: [x.o, ...[...pl.plan.stops].reverse(), pl.nest].map((q) => [q.lng, q.lat]), dash: true });
+      pins.push(pin(x.o, { color: x.busy ? GREY : pl?.why ? GREY : x.full ? GREEN : AMBER, part: x.part, tag: x.busy ? '📦' : amount(x.amt), hot: x.full && !x.busy, faint: !!x.busy }));
+    }
+    const note = !list.length ? 'No stashes near here yet. They build up at mines where you have birds.'
+      : `<b>${full ? `${plural(full, 'stash is', 'stashes are')} full` : 'No stash is full yet'}.</b> The ring shows how full each one is.${risky ? ` ${plural(risky, 'route passes', 'routes pass')} danger.` : ''}`;
+    return { note: note + farNote(far), pins: [...pins, ...risks.values()], lines, air: true, key: [[GREEN, 'Full'], [AMBER, 'Filling up'], [GREY, "On its way, or can't be reached"], [RED, 'Known danger on the route']], btn: { label: 'Send', sheet: 'birds', data: { tab: 'convoys' } } };
+  }
+
+  function badges(p) {
+    const n = [0, 0, 0], pins = [], seen = new Set(); let afar = 0;
+    for (const o of g.nearby(true)) {
+      const pts = p.badges?.[o.id]?.pts || 0; seen.add(o.id);
+      if (!(pts >= 1)) { pins.push(pin(o, { dot: true, color: GREY })); continue; }
+      const b = badgeTier(pts); if (b.i >= 0) n[b.i]++;
+      const can = b.tier && !(o.owner && o.team === p.team) && !g.afarWhy(p, o) && p.nests.some((x) => x.birds > 0 && g.canFlyFrom(p, x, o));
+      if (can) afar++;
+      pins.push(pin(o, { svg: badgeSvg(b.i, 26), color: (b.next || b.tier).colour, part: b.pct, hot: !!can, tag: can ? '⚔' : '' }));
+    }
+    const away = Object.entries(p.badges || {}).filter(([id, b]) => !seen.has(id) && badgeTier(b.pts).i >= 0).length;
+    const got = n.map((c, i) => (c ? `${c} ${BADGE_TIERS[i].name}` : '')).filter(Boolean).reverse().join(', ');
+    const note = `<b>${got || 'No badges near here yet'}.</b> The ring fills up towards the next badge.${afar ? ` ${plural(afar, 'place')} marked ⚔ you can attack from here.` : ''}${away ? ` ${plural(away, 'more badge')} further away.` : ''}`;
+    return { note, pins, key: [...BADGE_TIERS.map((t) => [t.colour, t.name]), [GREY, 'No points yet']] };
+  }
+
+  // Which places would join your team's ground up, if someone took them and kept a few birds there. Worked out again
+  // only when the ground changes, as it takes a little while.
+  let linkSig = '', linkFound = [];
+  function linkGaps(p, near, ours) {
+    // Places you haven't scouted count as a standard size, so this never gives away how strong they are.
+    const plain = (x) => (x.hide ? { ...x, r: x.r - x.hide, w: (x.r - x.hide) / 100, hide: 0 } : x);
+    const src = groundSources(Object.values(S.outposts), g.structs(), g.now(), g.speed(), (o) => !g.intel(o, 'outpost').fog).map(plain);
+    const r = outpostSpread(TRY_BIRDS, null);
+    const cands = near.filter((o) => !(o.owner && o.team === p.team)).map((o) => ({ o, d: Math.min(...ours.map((m) => distance(m, o))) }))
+      .filter((x) => x.d < 1100).sort((a, b) => a.d - b.d).slice(0, 30).map((x) => x.o);
+    const sig = JSON.stringify([src, cands.map((o) => o.id)]);
+    if (sig === linkSig) return linkFound;
+    linkSig = sig; linkFound = [];
+    for (const o of cands) {
+      const close = src.filter((x) => x.id !== o.id && distance(x, o) < 4000), before = new Ground(close);
+      const after = new Ground([...close, { id: o.id, outpost: true, team: p.team, lat: o.lat, lng: o.lng, r, w: r / 100, hide: 0 }]).at(o);
+      if (!after || after.team !== p.team || after.count < 2) continue;
+      const was = after.ids.filter((id) => id !== o.id).map((id) => before.at(ours.find((m) => m.id === id) || o)).filter((x) => x?.team === p.team);
+      const patches = new Set(was).size, big = Math.max(1, ...was.map((x) => x.count));
+      linkFound.push({ id: o.id, count: after.count, patches, up: tierOf(after.count).at > tierOf(big).at ? tierOf(after.count) : null });
+    }
+    return linkFound;
+  }
+  function links(p) {
+    const near = g.nearby(true), ours = near.filter((o) => o.owner && o.team === p.team), color = g.teamColor(p.team), pins = [], lines = [], groups = new Map();
+    for (const o of ours) {
+      const x = g.ground().at(o), k = x?.team === p.team ? x : null;
+      if (k) groups.set(k, [...(groups.get(k) || []), o]);
+      pins.push(pin(o, { color, fill: true, tag: k ? String(k.count) : '✕' }));
+    }
+    for (const list of groups.values()) for (const [a, b] of joinUp(list)) lines.push({ color, pts: [[a.lng, a.lat], [b.lng, b.lat]] });
+    const gaps = ours.length ? linkGaps(p, near, ours) : []; let best = 0;
+    for (const x of gaps) {
+      const o = near.find((q) => q.id === x.id), good = !!x.up || x.patches > 1; if (!o) continue;
+      if (good) best++;
+      pins.push(pin(o, { color: good ? '#e0a43a' : GREY, tag: `→${x.count}`, hot: good, dash: true }));
+    }
+    const top = Math.max(0, ...[...groups.keys()].map((x) => x.count));
+    const note = !ours.length ? 'Your team holds nothing near here yet.' : `<b>Your team's biggest patch joins ${plural(top, 'outpost')}.</b> ${best ? `Taking a gold one links patches or reaches the next bonus. The number is how many would join up.` : 'Joining 3, 6 and 10 earns bigger bonuses.'}`;
+    return { note, pins, lines, ground: true, key: [[color, "Your team's (how many joined up)"], ['#e0a43a', 'Take it for a new link or bonus'], [GREY, 'Would join on']] };
+  }
+
+  function earnings(p) {
+    const [list, far] = split(Object.values(S.outposts).filter((o) => g.earnsAt(p, o))), rows = list.map((o) => ({ o, rate: g.mineRate(p, o), cut: g.mineCut(p, o) })), sum = {}, best = {};
+    for (const { o, rate } of rows) { sum[o.res] = (sum[o.res] || 0) + rate; best[o.res] = Math.max(best[o.res] || 0, rate); }
+    const cuts = rows.filter((x) => x.cut).length;
+    const pins = rows.map(({ o, rate, cut }) => pin(o, { color: cut ? RED : g.resColor[o.res] || AMBER, size: 24 + 22 * Math.sqrt(rate / (best[o.res] || 1)), tag: g.rateText(rate), hot: rate === best[o.res] }));
+    const note = !rows.length ? 'You have no mines near here. Take an outpost and leave birds there to start earning.'
+      : `<b>${Object.entries(sum).map(([k, v]) => `${g.rateText(v)} ${k}`).join(', ')} an hour.</b> The bigger the circle, the better that mine pays for its kind.${cuts ? ` ${plural(cuts, 'is', 'are')} cut off and paying half.` : ''}`;
+    return { note: note + farNote(far), pins, key: [...Object.keys(sum).map((k) => [g.resColor[k], g.resName[k]]), ...(cuts ? [[RED, 'Cut off: pays half']] : [])] };
+  }
+
+  // Teammates' places about to be attacked: calls for help, and attacks you can see for yourself.
+  function helpCalls(p) {
+    const out = new Map(), t = g.now();
+    for (const a of Object.values(S.alerts || {})) {
+      if (a.at <= t || a.kind === 'muster' || a.kind === 'fire' || a.owner === p.id) continue;
+      const rec = a.kind === 'struct' ? S.structs[a.tid] : S.outposts[a.tid];
+      if (rec && rec.team !== p.team) continue; // already lost
+      const old = out.get(a.tid); if (!old || a.at < old.at) out.set(a.tid, { kind: a.kind, id: a.tid, name: a.name, lat: a.lat, lng: a.lng, at: a.at });
+    }
+    for (const o of Object.values(S.outposts)) {
+      if (!o.owner || o.team !== p.team || o.owner === p.id || o.birds?.[p.id] > 0) continue;
+      const a = g.attacksOn(o, 'outpost', p).find((x) => x.at > t); if (a && !out.has(o.id)) out.set(o.id, { kind: 'outpost', id: o.id, name: o.name, lat: o.lat, lng: o.lng, at: a.at });
+    }
+    return [...out.values()];
+  }
+  function team(p) {
+    const pins = [], [calls, far] = split(helpCalls(p)), hot = new Set(calls.map((c) => c.id)); let can = 0, room = 0;
+    for (const c of calls) {
+      const reach = !!g.helpOption(p, c); if (reach) can++;
+      const base = { color: reach ? RED : GREY, fill: true, hot: reach, tag: `⚔ ${short(c.at - g.now())}` };
+      pins.push(c.kind === 'struct' ? spin(c, g.structIcon[S.structs[c.id]?.kind] || '🏠', base) : pin({ ...g.outpostView(c.id), ...c }, base));
+    }
+    for (const o of g.nearby()) {
+      if (!o.owner || o.team !== p.team || o.owner === p.id || hot.has(o.id)) continue;
+      const r = g.shareRoom(o, p.id), here = o.birds?.[p.id] || 0; if (r) room++;
+      pins.push(pin(o, { color: r ? GREEN : GREY, tag: r ? `+${r}` : 'Full', dash: !here, faint: !r }));
+    }
+    const note = !pins.length ? 'No teammates hold anything near here at the moment.'
+      : `${calls.length ? `<b>${plural(calls.length, 'teammate\'s place is', 'teammates\' places are')} under attack.</b> ${can ? `Your birds can reach ${can} in time.` : 'None are close enough for your birds.'}` : '<b>No calls for help.</b>'}${room ? ` ${plural(room, 'has', 'have')} room for your birds, but walk there to send the first ones.` : ''}`;
+    return { note: note + farNote(far), pins, air: true, key: [[RED, 'Needs help, and you can get there'], [GREEN, 'Room for your birds'], [GREY, 'Too far to help, or full']], btn: { label: 'Defence', sheet: 'defence' } };
+  }
+
+  function history(p) {
+    const n = { now: 0, was: 0, lost: 0, seen: 0, never: 0 }, color = g.teamColor(p.team);
+    const pins = g.nearby(true).map((o) => {
+      const b = p.been?.[o.id] || 0;
+      const k = o.owner === p.id ? 'now' : b & BEEN.lost ? 'lost' : b & BEEN.taken ? 'was' : b & BEEN.visited || p.badges?.[o.id]?.pts >= 1 ? 'seen' : 'never';
+      n[k]++;
+      return pin(o, k === 'never' ? { dot: true, color: GREY } : { color: { now: color, was: AMBER, lost: RED, seen: '#0e8f9c' }[k], fill: k === 'now', tag: { now: '🚩', was: '✓', lost: '✕', seen: '' }[k] });
+    });
+    const all = pins.length, been = all - n.never;
+    return { note: `<b>You've been to ${been} of the ${all} places here.</b>${n.never ? ' Grey dots are still to explore.' : ' That\'s all of them!'} It only knows about captures and losses since this view was added.`, pins, key: [[color, 'Yours now'], [AMBER, 'Held before'], [RED, 'Taken from you'], ['#0e8f9c', 'Visited'], [GREY, 'Not yet']] };
+  }
+
+  const all = { danger, targets, convoys, badges, links, earnings, team, history };
+  return {
+    view: (id, p) => all[id]?.(p) || null,
+    // The little numbers on the buttons: only things that need you.
+    counts: (p) => ({
+      danger: new Set(g.ratedAttacks(p, g.incoming()).filter((x) => x.odds.level !== 'hold').map((x) => x.a.id)).size,
+      convoys: g.myStashes(p).filter((x) => x.full && !x.busy).length,
+      team: helpCalls(p).filter((c) => g.helpOption(p, c)).length,
+    }),
+  };
+}
