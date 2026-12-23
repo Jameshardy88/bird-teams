@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=168';
+import { distance, MILE } from './rules.js?v=169';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
@@ -11,7 +11,7 @@ export const STRUCTS = {
   },
   waystation: {
     name: 'Waystation', cost: { wood: 150, grain: 60, stone: 60 }, max: Infinity,
-    does: 'A resting stop for your whole team: your team\'s birds can reach anywhere within a mile of it, and rest there on long flights, flying 25% faster after each one (up to 11 times as fast), with shorter rests too. Waystations chain outwards: one links up if its mile reaches your range. One per team within a mile. Fades if no birds rest there for two weeks; unused for a week, any teammate can take it down. Other teams only see it up close, and beating it knocks it out for 48 hours.',
+    does: 'A resting stop for your whole team: your team\'s birds can reach anywhere within a mile of it, and rest there on long flights, flying 50% faster after each of the first 3 and 25% faster after each one from then on (up to 11 times as fast), with shorter rests too. Waystations chain outwards: one links up if its mile reaches your range. One per team within a mile. Fades if no birds rest there for two weeks; unused for a week, any teammate can take it down. Other teams only see it up close, and beating it knocks it out for 48 hours.',
   },
   secret: {
     name: 'Secret waystation', cost: {}, max: Infinity, // the price goes up with each one: see secretCost
@@ -143,9 +143,10 @@ export const WAY_LEVELS = {
   2: { cost: { wood: 200, stone: 100, gold: 10 }, see: 40 },
   3: { cost: { stone: 300, gold: 50, diamonds: 3 }, see: 0, upkeep: { stone: 40, diamonds: 1 } },
 };
-// Corridors are fast: each waystation rested at adds a flat +25% speed for the rest of the trip, up to +1000% (40 of them).
-export const WAY_BOOST = { each: 0.25, max: 10 };
-export const wayBoost = (k) => Math.min(WAY_BOOST.max, WAY_BOOST.each * k);
+// Corridors are fast: each waystation rested at adds a flat +25% speed for the rest of the trip, or +50% for each of the
+// first 3 so short routes are worth building too, up to +1000% (37 of them).
+export const WAY_BOOST = { each: 0.25, first: 0.5, firstCount: 3, max: 10 };
+export const wayBoost = (k) => Math.min(WAY_BOOST.max, WAY_BOOST.each * k + (WAY_BOOST.first - WAY_BOOST.each) * Math.min(k, WAY_BOOST.firstCount));
 export const WAY = { fadeDays: 14, clearDays: 7, noticeHours: 24, refund: 0.5, outHours: 48, seeRange: 100, restMins: 1, repairCost: { wood: 40, stone: 20, diamonds: 1 } };
 // Secret waystations: permanent, and only for the player who builds them. They're kept in the player's own private save
 // (p.secrets), never in the shared world, so nobody else's phone ever hears about them. The nth costs 15 diamonds more than the last.
