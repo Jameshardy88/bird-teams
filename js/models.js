@@ -1,11 +1,11 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=160';
-import { EMBLEM } from './art.js?v=160';
-import { buildHouses, setHouseNight } from './houses.js?v=160';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=160';
-import { ReachRipples } from './reach.js?v=160';
+import { buildCharacter, animateCharacter } from './character.js?v=161';
+import { EMBLEM } from './art.js?v=161';
+import { buildHouses, setHouseNight } from './houses.js?v=161';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=161';
+import { ReachRipples } from './reach.js?v=161';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -134,14 +134,36 @@ const g4 = { spire: new THREE.ConeGeometry(1, 1, 4).rotateY(Math.PI / 4), obelis
   dome: new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2) };
 
 const EXTRA_LOOKS = ['postbox', 'phonebox', 'plaque', 'board', 'viewpoint', 'museum', 'manor', 'clock', 'well', 'cross', 'tree', 'mural', 'hall'];
-// The banner on a pole beside a landmark. On the map (plain) it's left out: the flag with the bird count takes its place.
-function banner(o, team, color) {
-  part(g.cyl, mat('#6b4423'), [1.1, 50, 1.1], [20, 25, 14], o);
-  part(g.box, mat('#6b4423'), [20, 2, 2], [20, 49, 14], o);
-  flag(o, team, color, 18, 25, [20, 35, 15.6]);
+// The team's banner on a pole in front of an outpost. It shows roughly how strong the place is, without a number:
+// 0 can't tell (rolled up), 1 weak (a small pennant), 2 fair (a full banner), 3 strong (three banners),
+// 4 very strong (three banners on golden poles, more birds than can defend at once).
+export const strengthOf = (birds) => (birds >= 15 ? 4 : birds >= 8 ? 3 : birds >= 4 ? 2 : 1);
+function banner(o, team, color, strength = 2, { x = 20, z = 18, scale = 1 } = {}) {
+  const b = new THREE.Group(); b.position.set(x, 0, z); b.scale.setScalar(scale); o.add(b);
+  const gold = mat('#e0a43a'), wood = strength === 4 ? gold : mat('#6b4423');
+  const beam = [22, 14, 22, 46, 46][strength], top = strength === 1 ? 40 : 50;
+  part(g.cyl, wood, [strength === 4 ? 1.5 : 1.1, top, strength === 4 ? 1.5 : 1.1], [0, top / 2, 0], b);
+  part(g.box, wood, [beam, 2, 2], [0, top - 1, 0], b);
+  if (strength === 0) {
+    part(g.cyl, mat(color), [2.6, 19, 2.6], [0, top - 4.5, 1.8], b).rotation.z = Math.PI / 2;
+    for (const k of [-6, 6]) part(g.box, gold, [1.2, 6, 6], [k, top - 4.5, 1.8], b);
+  } else if (strength === 1) flag(b, team, color, 11, 14, [0, top - 9, 1.6]);
+  else flag(b, team, color, 18, 25, [0, 35, 1.6]);
+  if (strength >= 3) for (const k of [-16, 16]) flag(b, team, color, 11, 17, [k, 39, 1.6]);
+  if (strength === 4) for (const k of [-23, 0, 23]) part(g.ball, gold, k ? [2.4, 2.4, 2.4] : [3.4, 3.4, 3.4], [k, k ? 49 : 53, 0], b);
+}
+// A big red ! over a place that's being attacked. It takes the spinning token's place.
+function alarmMark(model) {
+  const y = model.spin ? model.spin.position.y + 8 : new THREE.Box3().setFromObject(model.group).max.y + 24;
+  if (model.spin) model.spin.visible = false;
+  const m = new THREE.Group(), red = mat('#e0261b', { emissive: '#c01208', emissiveIntensity: 0.75 }), rim = mat('#fff6df');
+  const post = part(g.cone, red, [6.5, 26, 6.5], [0, 6, 0], m); post.rotation.x = Math.PI;
+  part(g.cyl, rim, [6.9, 2.4, 6.9], [0, 19.5, 0], m);
+  part(g.ball, red, [4.8, 4.8, 4.8], [0, -14, 0], m);
+  m.position.set(0, y, 0); model.group.add(m); model.spin = m;
 }
 // Landmark outposts: churches, other places of worship, statues and monuments, each flying its team's banner.
-function landmarkModel({ look, team, color, res, kind, plain }) {
+function landmarkModel({ look, team, color, res, kind, strength }) {
   const o = new THREE.Group();
   const stone = mat('#e6dccb'), dark = mat('#b9ad98'), glass = win('#4b6a8a'), slate = mat('#6f7f91');
   let tokenY = 110;
@@ -156,7 +178,7 @@ function landmarkModel({ look, team, color, res, kind, plain }) {
     part(g.box, mat('#e0a43a'), [6, 1.4, 1.4], [0, 79.5, 19], o);
     part(g.box, mat('#6b4423'), [7, 11, 1], [0, 5.5, 26.6], o);
     part(g.cyl, glass, [3, 0.8, 3], [0, 36, 26.6], o).rotation.x = Math.PI / 2;
-    if (!plain) flag(o, team, color, 11, 15, [0, 22, 27.6]);
+    banner(o, team, color, strength, { x: 26, z: 32 });
     tokenY = 96;
   } else if (look === 'dome') {
     shadow(o, 38);
@@ -170,7 +192,7 @@ function landmarkModel({ look, team, color, res, kind, plain }) {
     part(g.box, mat('#6b4423'), [8, 12, 1], [0, 6, 18.4], o);
     for (const k of [-10.5, 10.5]) for (const z of [-18.1, 18.1]) { part(g.box, glass, [3.6, 9, 0.6], [k, 10, z], o); part(g.box, glass, [0.6, 9, 3.6], [z, 10, k], o); }
     for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 4; part(g.box, glass, [2.4, 5, 24.4], [0, 25.5, 0], o).rotation.y = a; }
-    if (!plain) flag(o, team, color, 12, 16, [0, 22, 18.6]);
+    banner(o, team, color, strength, { x: 26, z: 26 });
     tokenY = 70;
   } else if (['fountain', 'library', 'windmill', 'war', 'bench', 'pond', 'pub'].includes(look)) {
     const ground = (c, r, y = 0.5) => { const d = part(g.disc, mat(c), [r, r, 1], [0, y, 0], o); d.rotation.x = -Math.PI / 2; return d; };
@@ -262,7 +284,7 @@ function landmarkModel({ look, team, color, res, kind, plain }) {
       part(g.cyl, wood, [2.8, 6, 2.8], [-6, 3, 13], o);
       tokenY = 48;
     }
-    if (!plain) banner(o, team, color);
+    banner(o, team, color, strength);
   } else if (EXTRA_LOOKS.includes(look)) {
     // Newer landmark types: post boxes, phone boxes, plaques, boards, viewpoints, museums, clocks, wells,
     // crosses, notable trees, murals, halls and grand old buildings.
@@ -410,7 +432,7 @@ function landmarkModel({ look, team, color, res, kind, plain }) {
       part(g.box, dark, [3, 6, 3], [10, 21, -3], o);                                                 // chimney
       tokenY = 46;
     }
-    if (!plain) banner(o, team, color);
+    banner(o, team, color, strength);
   } else if (['playground', 'allotment', 'park', 'wild'].includes(look)) {
     const ground = (c, r) => { const d = part(g.disc, mat(c), [r, r, 1], [0, 0.5, 0], o); d.rotation.x = -Math.PI / 2; };
     const wood = mat('#8a5a2b'), leaf = mat('#4f9a3a'), leaf2 = mat('#3f8530');
@@ -472,7 +494,7 @@ function landmarkModel({ look, team, color, res, kind, plain }) {
         }
       }
     }
-    if (!plain) banner(o, team, color);
+    banner(o, team, color, strength);
     tokenY = look === 'park' ? 62 : 52;
   } else {
     shadow(o, 30);
@@ -491,7 +513,7 @@ function landmarkModel({ look, team, color, res, kind, plain }) {
       part(g4.spire, stone, [4.6, 7, 4.6], [0, 71.5, 0], o);
       tokenY = 92;
     }
-    if (!plain) banner(o, team, color);
+    banner(o, team, color, strength);
   }
   const t = token(res, kind);
   if (t) { t.position.set(0, tokenY, 0); o.add(t); }
@@ -627,20 +649,15 @@ export function bannerModel(opts) {
 }
 function bannerModelBase(opts) {
   if (opts.look && opts.look !== 'banner') return landmarkModel(opts);
-  const { team, color, res, kind, plain } = opts;
+  const { team, color, res, kind, strength } = opts;
   const o = new THREE.Group();
   shadow(o, 26);
   part(g.cyl, mat('#9c958c'), [22, 8, 22], [0, 4, 0], o);
   part(g.cyl, mat('#cfc9bf'), [17, 6, 17], [0, 11, 0], o);
-  if (!plain) {
-    part(g.cyl, mat('#6b4423'), [1.6, 72, 1.6], [0, 50, 0], o);
-    part(g.box, mat('#6b4423'), [38, 3, 3], [0, 84, 0], o);
-    part(g.ball, mat('#e0a43a'), [3.4, 3.4, 3.4], [0, 89, 0], o);
-    flag(o, team, color, 32, 45, [0, 60, 4.2]);
-  }
+  banner(o, team, color, strength, { x: 0, z: 0, scale: 1.7 });
   const f = null;
   const t = token(res, kind);
-  if (t) { t.position.set(0, plain ? 34 : 106, 0); o.add(t); }
+  if (t) { t.position.set(0, 106, 0); o.add(t); }
   return { group: o, spin: t, sway: f };
 }
 
@@ -811,7 +828,7 @@ function lantern(o, x, y, z, k = 1) {
 }
 
 // Things players build: territory banners, waystations, bird tables, watchtowers and great trees.
-function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, rangeM = 0, plain }) {
+function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, rangeM = 0 }) {
   const o = new THREE.Group();
   const wood = mat('#8a5a2b'), dark = mat('#6b4423'), tm = mat(color), stone = mat('#cfc9bf');
   let spin = null, patrolBirds = null, fairy = null;
@@ -905,7 +922,8 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     for (const [x, z] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) part(g.box, dark, [1.2, 11, 1.2], [x, h + 6.5, z], o);
     part(g.cone, tm, [15, 10, 15], [0, h + 17, 0], o).rotation.y = Math.PI / 8;
     for (let i = 0; i < level; i++) part(g.box, mat('#e0a43a'), [2, 2, 0.6], [-6 + i * 3, h - 3, 8.4], o);
-    if (!plain) { part(g.cyl, dark, [0.5, 10, 0.5], [0, h + 26, 0], o); flag(o, team, color, 7, 5, [0, h + 28, 0.6]); }
+    part(g.cyl, dark, [0.5, 10, 0.5], [0, h + 26, 0], o);
+    flag(o, team, color, 7, 5, [0, h + 28, 0.6]);
     part(g.cyl, dark, [0.25, 3, 0.25], [0, h + 12, 7], o); lantern(o, 0, h + 8.5, 7, 1.5);
     // The tower's birds patrol: they circle out as far as the edge of its range, and now and then
     // come back to land on the platform for a rest before taking off again.
@@ -1415,6 +1433,7 @@ export class World3D {
   add(kind, opts, [lat, lng]) {
     const self = this;
     const model = kind === 'person' ? personModel(opts.color, opts.look) : kind === 'castle' ? castleModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
+    if (opts.alarm) alarmMark(model);
     const root = new THREE.Group(); root.add(model.group); this.scene.add(root);
     root.traverse((o) => { if (o.isMesh && o.material !== shadowMat && o.material !== FOOT_MIST) o.castShadow = true; });
     // Places light up; people, flying birds, the glowing tree spots and secret rookeries don't.

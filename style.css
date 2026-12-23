@@ -792,22 +792,3 @@ body.in-nest #menuBtn, body.in-nest .tabs.fan { display: none !important; }
 @keyframes find-ping { to { box-shadow: 0 0 0 26px rgba(224,164,58,0); } }
 @media (prefers-reduced-motion: reduce) { .find-dot { animation: none; } }
 
-/* Flags over outposts, watchtowers and great trees: the team's colour and the number of birds there */
-.pin .flag { --h: clamp(46px, calc(100px * var(--mk, 1)), 130px); position: absolute; left: calc(50% + 31px * var(--mk, 1)); bottom: calc(-4px * var(--mk, 1)); width: 0; height: var(--h); pointer-events: auto; }
-.pin.struct .flag { left: calc(50% + 14px * var(--mk, 1)); }
-.pin .flag > i { position: absolute; left: -1.5px; bottom: 0; width: 3px; height: 100%; border-radius: 2px; background: #5b3a1e; box-shadow: 0 0 0 1px rgba(255, 246, 223, .55); }
-.pin .flag > .cloth { position: absolute; left: 1px; top: 1px; transform-origin: 0 50%; animation: flag-wave 3.4s ease-in-out infinite; }
-.pin .cloth text { font: 900 15px Nunito, sans-serif; fill: #fff; }
-.pin .flag.alarm > .cloth { animation: flag-alarm .9s ease-in-out infinite; }
-.pin .flag.raise > .cloth { animation: flag-raise 1.1s cubic-bezier(.3, 1.25, .5, 1) both, flag-wave 3.4s ease-in-out 1.1s infinite; }
-/* zoomed out: small plain flags, except where there's an attack */
-.mid .pin .flag { --h: 28px; }
-.mid .pin .flag:not(.alarm) > .cloth { width: 17px; height: 12px; animation: none; }
-.mid .pin .flag:not(.alarm) text { display: none; }
-.mid .pin .flag > i { width: 2px; left: -1px; }
-.mid .pin .flag.alarm { z-index: 1; }
-@keyframes flag-wave { 0%, 100% { transform: skewY(-2.5deg); } 50% { transform: skewY(2.5deg) scaleX(.96); } }
-@keyframes flag-alarm { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
-@keyframes flag-raise { from { transform: translateY(calc(var(--h) - 26px)); } to { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .pin .flag > .cloth { animation: none !important; } }
-.lite .pin .flag:not(.alarm, .raise) > .cloth { animation: none; }

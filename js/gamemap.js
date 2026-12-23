@@ -1,6 +1,6 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=160';
-import { trailLayers, trailFeatures } from './trails.js?v=160';
+import { World3D, REF_ZOOM } from './models.js?v=161';
+import { trailLayers, trailFeatures } from './trails.js?v=161';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A bright, cheery pastel palette: fresh green grass, sunny paths, buttery fields and clear turquoise water.
@@ -263,7 +263,6 @@ export class GameMap {
       const c = this.map.getContainer();
       c.style.setProperty('--mk', k.toFixed(3));
       c.classList.toggle('far', z < 15.3);
-      c.classList.toggle('mid', z < 16.35); // flags shrink and lose their numbers
     };
     this.map.on('zoom', fit); fit();
     // Trees and bushes in parks, woods and gardens, placed again whenever the map settles somewhere new.
