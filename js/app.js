@@ -1,30 +1,30 @@
-import { ADMIN_IDS } from '../config.js?v=157';
+import { ADMIN_IDS } from '../config.js?v=158';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=157';
-import { makeStore, cellOf } from './store.js?v=157';
-import { placesAround } from './places.js?v=157';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=157';
-import { photoFor } from './photos.js?v=157';
-import { GameMap } from './gamemap.js?v=157';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=157';
-import { Overview, OV_RADIUS } from './overview.js?v=157';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=157';
-import { NestScene, stageOf } from './nestscene.js?v=157';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=157';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=157';
+} from './rules.js?v=158';
+import { makeStore, cellOf } from './store.js?v=158';
+import { placesAround } from './places.js?v=158';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=158';
+import { photoFor } from './photos.js?v=158';
+import { GameMap } from './gamemap.js?v=158';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=158';
+import { Overview, OV_RADIUS } from './overview.js?v=158';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=158';
+import { NestScene, stageOf } from './nestscene.js?v=158';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=158';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=158';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=157';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=157';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=157';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=157';
-import { makeLink } from './link.js?v=157';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=157';
+} from './structures.js?v=158';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=158';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=158';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=158';
+import { makeLink } from './link.js?v=158';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=158';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -2205,8 +2205,11 @@ function openSheet(kind, data = {}) {
   if (kind !== 'nest' && kind !== 'settings') closeNestView();
   if (kind === 'teams' && S.store.shared) S.store.teamCounts().then((c) => { S.teamCounts = c; if (S.sheet?.kind === 'teams') refreshSheet(); }).catch(() => {});
   S.sheet = { kind, ...data, count: data.count ?? null }; refreshSheet(); $('#sheet').hidden = false; document.body.classList.add('sheet-open'); setTab(TAB_FOR[kind] || 'map');
+  if (inTown()) overview.select(`${kind}:${data.id}`);
 }
-function closeSheet() { S.sheet = null; $('#sheet').hidden = true; document.body.classList.remove('sheet-open'); setTab(S.nv ? 'nest' : 'map'); if (S.nv) renderNestView(); }
+// Is the town map open? Cards then slide up over it, and it stays where it was underneath.
+const inTown = () => document.body.classList.contains('in-town');
+function closeSheet() { S.sheet = null; $('#sheet').hidden = true; document.body.classList.remove('sheet-open'); setTab(S.nv ? 'nest' : 'map'); if (S.nv) renderNestView(); if (inTown() && me()) { overview.select(null); overview.refresh(townData()); } }
 $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
 // Pull a page down from the top to close it.
 {
@@ -2285,6 +2288,7 @@ function startLookout(nestId) {
   lookFrom(n, lookoutView(n.buildings?.lookout), `Lookout · ${nestName(n, p.nests.indexOf(n))}`, 'this nest');
 }
 function lookFrom(n, r, title, what) {
+  overview.close();
   endRide(); closeNestView(); closeSheet();
   S.look = { centre: { lat: n.lat, lng: n.lng }, r };
   document.body.classList.add('in-look');
@@ -2322,7 +2326,7 @@ function lookTrail(id) {
 function startRide(id) {
   const p = me(), f = (p?.flights || []).find((x) => x.id === id && x.scout); if (!f) return toast('That scout is no longer flying.');
   const tr = trailOf(p, f), at = flightAt(f, now());
-  closeProfile(); closeNestView(); closeSheet();
+  overview.close(); closeProfile(); closeNestView(); closeSheet();
   S.look = { centre: { lat: at.lat, lng: at.lng }, r: 0, ride: f.scout.trail };
   document.body.classList.add('in-look', 'in-ride');
   $('#lookTitle').textContent = '🔭 Flying with your scout'; $('#lookBar').hidden = false;
@@ -2369,7 +2373,7 @@ $('#lookBack').onclick = () => endLookout();
 
 function openNest(id) {
   const p = me(); if (!p) return;
-  endLookout();
+  overview.close(); endLookout();
   closeSheet();
   const n = p.nests.find((x) => x.id === id) || (S.nv && p.nests.find((x) => x.id === S.nv.nest)) || (S.pos ? nearestNest(p, S.pos).nest : p.nests.find((x) => x.main) || p.nests[0]);
   S.nv = { nest: n.id, sel: S.nv?.sel || null };
@@ -2403,7 +2407,7 @@ function expCard(p, n) {
 let personView = null;
 function openProfile(tab = 'stats') {
   const p = me(); if (!p) return;
-  closeSheet(); closeNestView();
+  overview.close(); closeSheet(); closeNestView();
   S.prof = { tab };
   $('#profile').hidden = false;
   if (!personView) personView = new PersonView($('#profile canvas'));
@@ -3764,7 +3768,7 @@ async function onAct(e) {
   if (act.startsWith('ahrs-')) { s.ahrs = +act.slice(5); return refreshSheet(); }
   if (act === 'amb-send') { const fl = sendAmbush(); if (fl && S.look?.pick) { closeSheet(); endLookout(); return; } return refreshSheet(); }
   if (act.startsWith('amb-home-')) { const st = S.structs[act.slice(9)]; if (st && st.owner === p.id) { S.ambDone ||= {}; S.ambDone[st.id] = true; endAmbush(p, st, true); } if (S.nv) return renderNestView(); return closeSheet(); }
-  if (act.startsWith('amb-look-')) { const st = S.structs[act.slice(9)]; if (st) { closeNestView(); setTab('map'); map.setView([st.lat, st.lng], 16); openSheet('struct', { id: st.id }); } return; }
+  if (act.startsWith('amb-look-')) { const st = S.structs[act.slice(9)]; if (st) { overview.close(); closeNestView(); setTab('map'); map.setView([st.lat, st.lng], 16); openSheet('struct', { id: st.id }); } return; }
   if (act === 'hless' || act === 'hmore') { s.haul = Math.max(1, (s.haul || 1) + (act === 'hmore' ? 1 : -1)); return refreshSheet(); }
   if (act === 'hrec') { s.haul = null; return refreshSheet(); }
   if (act === 'haul-go') { const o = outpostView(s.id); if (o) sendHaul(o); return; }
@@ -3857,7 +3861,7 @@ async function onAct(e) {
     return openSheet('struct', { id });
   }
   if (act === 'ph-info') { btn.closest('.photo')?.classList.toggle('show-credit'); return; } // photo credit, folded behind a small i
-  if (act === 'hunt-start') { S.hunt = {}; huntTick(); closeSheet(); toast('🌳 The hunt is on! Follow the green leaf on your compass.'); return; }
+  if (act === 'hunt-start') { S.hunt = {}; huntTick(); overview.close(); closeSheet(); toast('🌳 The hunt is on! Follow the green leaf on your compass.'); return; }
   if (act === 'hunt-stop') { S.hunt = null; huntTick(); return refreshSheet(); }
   if (act === 'seeds-toggle') { S.showSeeds = !S.showSeeds; if (S.pos) updateSeeds(S.pos, true); return refreshSheet(); }
   if (act.startsWith('seedgo-')) { const [la, ln] = act.slice(7).split('_').map(Number); return openSheet('seed', { lat: la, lng: ln }); }
@@ -4116,7 +4120,7 @@ async function onAct(e) {
     return;
   }
   if (act === 'copy-id') { try { await navigator.clipboard.writeText(S.store.uid); toast('Player ID copied.'); } catch { toast('Could not copy. Press and hold the ID to copy it.'); } return; }
-  if (act === 'recentre') { followMe = true; if (S.pos) { const a = shownPos(S.pos); map.setView([a.lat, a.lng]); } return closeSheet(); }
+  if (act === 'recentre') { overview.close(); followMe = true; if (S.pos) { const a = shownPos(S.pos); map.setView([a.lat, a.lng]); } return closeSheet(); }
   if (act === 'reset') {
     // Three separate checks, each in a different place with the buttons in a different order, so it can't happen by accident.
     const one = await askChoice({ at: 'top', title: 'Start over?', text: 'This deletes your whole game: nests, birds, resources, badges and everything you have built. It cannot be undone.', buttons: [{ label: 'Keep my game', value: false, cls: 'go' }, { label: 'I want to start over', value: true, cls: 'danger' }] });
@@ -4178,12 +4182,14 @@ const overview = new Overview($('#overview'), {
   filters: S.settings.ovFilters,
   onFilters: (f) => { S.settings.ovFilters = f; saveSettings(); },
   onPick: (kind, id) => {
-    overview.close();
+    // Cards open over the map. A nest fills the screen, but leaving it brings you back here.
     if (kind === 'outpost') openOutpost(id);
     else if (kind === 'struct') openSheet('struct', { id });
-    else if (kind === 'nest') openNest(id);
+    else if (kind === 'nest') { closeSheet(); openNest(id); S.nv.town = true; }
     else if (kind === 'scout') startRide(id);
+    $('#sheet .panel').scrollTop = 0;
   },
+  onEmpty: () => { if (S.sheet) closeSheet(); },
 });
 function townData() {
   const p = me(), here = S.pos || p.nests[0];
@@ -4217,9 +4223,13 @@ function townData() {
   $('#compass').onclick = () => map.map.easeTo({ bearing: 0, duration: 500, ...(map.locked && map.lockAt ? { center: map.lockAt } : {}) });
 }
 // In the nest the menu becomes one big exit button back to the map
-$('#nestExit').onclick = () => document.querySelector('.tabs .fan-map')?.click();
+$('#nestExit').onclick = () => {
+  const town = S.nv?.town;
+  document.querySelector('.tabs .fan-map')?.click();
+  if (town) { overview.show(); overview.refresh(townData()); }
+};
 $('#ovBtn').onclick = () => { if (me()) { closeSheet(); overview.open(townData()); } };
-$('#ovClose').onclick = () => overview.close();
+$('#ovClose').onclick = () => { overview.close(); closeSheet(); };
 $('#closeSheet').onclick = closeSheet;
 
 // ---------- when things go wrong ----------
@@ -4312,7 +4322,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 157;
+const APP_VERSION = 158;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
