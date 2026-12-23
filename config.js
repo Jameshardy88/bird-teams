@@ -25,4 +25,5 @@ export const FIREBASE_CONFIG = {
 // (test walk, fast time, rich mode, unlimited resources, free camera) in the shared world.
 export const ADMIN_IDS = [
   'xjBsc4xQOMRMwFrmdoVH9vIHKdy2', // Thomas
+  'rMSVdREgzaQb5oDSVFLOnJCXF9C3',
 ];
