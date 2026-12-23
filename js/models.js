@@ -1,10 +1,10 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=142';
-import { EMBLEM } from './art.js?v=142';
-import { buildHouses, setHouseNight } from './houses.js?v=142';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=142';
+import { buildCharacter, animateCharacter } from './character.js?v=143';
+import { EMBLEM } from './art.js?v=143';
+import { buildHouses, setHouseNight } from './houses.js?v=143';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=143';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -931,6 +931,24 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
         const resting = k >= 0.98;
         for (const wg of b.wings) wg.rotation.z = resting ? wg.userData.side * -0.15 : wg.userData.side * Math.sin(t * b.flap + i) * b.amp;
         b.body.rotation.z = resting ? 0 : -dir * 0.25 * (1 - k); // lean into the turn
+      });
+    }
+    patrolBirds = { birds: patrol, rangeM };
+  } else if (kind === 'ambush') {
+    // A flock circling high in the clouds: no base, just birds wheeling round, now and then dipping lower.
+    const patrol = [];
+    for (let i = 0; i < Math.min(10, Math.max(3, birds)); i++) {
+      const b = birdModel(team, color); b.group.scale.setScalar(0.45); o.add(b.group);
+      const rnd = (k) => { const x = Math.sin((i + 3) * 17.13 + k * 41.7) * 24634.6345; return x - Math.floor(x); };
+      const rFrac = 0.08 + rnd(1) * 0.22, dir = rnd(2) < 0.5 ? 1 : -1, alt = 150 + rnd(3) * 70, a0 = rnd(4) * Math.PI * 2, prev = new THREE.Vector3();
+      patrol.push((t, R) => {
+        const r = R * rFrac, w = (dir * 30) / Math.max(30, r), ang = a0 + w * t;
+        const x = Math.cos(ang) * r, z = Math.sin(ang) * r, y = alt + Math.sin(t * 0.5 + i) * 14 - Math.max(0, Math.sin(t * 0.13 + i * 2)) ** 8 * 90;
+        b.group.position.set(x, y, z);
+        const dx = x - prev.x, dz = z - prev.z; if (Math.hypot(dx, dz) > 0.01) b.group.rotation.y = Math.atan2(dx, dz);
+        prev.set(x, y, z);
+        for (const wg of b.wings) wg.rotation.z = wg.userData.side * Math.sin(t * b.flap * 0.7 + i) * b.amp;
+        b.body.rotation.z = -dir * 0.35;
       });
     }
     patrolBirds = { birds: patrol, rangeM };

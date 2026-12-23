@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=142';
+import { distance, MILE } from './rules.js?v=143';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
@@ -24,6 +24,10 @@ export const STRUCTS = {
   post: {
     name: 'Lookout post', cost: { wood: 100, stone: 60, gold: 5 }, max: Infinity,
     does: 'Your own small lookout out in the world, handy near a far-off outpost. Tap Look out on it, from anywhere, for a bird\'s eye view of the area round it (300 m, up to 700 m at level 5). Only you can see or use it. Upkeep: 1 diamond a week, paid automatically (the first week is included). Unpaid, it stops working, and a week later it\'s taken down.',
+  },
+  ambush: {
+    name: 'Ambush', cost: {}, max: Infinity,
+    does: 'A hidden flock circling high in the clouds, ready to dive on enemy birds that pass within 150 m.',
   },
   rookery: {
     name: 'Rookery', cost: { wood: 200, grain: 120, stone: 80, gold: 10 }, max: Infinity,
@@ -151,7 +155,7 @@ export const waySeeRange = (s, t) => { const L = wayLevel(s, t); return L >= 2 ?
 export const wayIdle = (s, t) => t - wayLastUsed(s) >= WAY.clearDays * 86400e3;
 
 export function allStructures(structs, t, speed = 1) {
-  return Object.values(structs || {}).filter((s) => s && !(s.kind === 'banner' && bannerLife(s, t) <= 0) && !(s.kind === 'table' && tableLeft(s, t) <= 0) && !(s.kind === 'waystation' && (wayFadesIn(s, t, speed) <= 0 || (s.removeAt && s.removeAt <= t))) && !(s.kind === 'post' && postPaidUntil(s) + POST.graceDays * 86400e3 <= t) && !(s.kind === 'fire' && fireOut(s, t, speed)));
+  return Object.values(structs || {}).filter((s) => s && !(s.kind === 'ambush' && (s.until || 0) <= t) && !(s.kind === 'banner' && bannerLife(s, t) <= 0) && !(s.kind === 'table' && tableLeft(s, t) <= 0) && !(s.kind === 'waystation' && (wayFadesIn(s, t, speed) <= 0 || (s.removeAt && s.removeAt <= t))) && !(s.kind === 'post' && postPaidUntil(s) + POST.graceDays * 86400e3 <= t) && !(s.kind === 'fire' && fireOut(s, t, speed)));
 }
 
 // Can your birds reach a spot? Within 2 miles of a nest, or a mile of one of your team's great trees, or a mile of

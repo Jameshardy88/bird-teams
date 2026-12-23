@@ -97,6 +97,9 @@ export function nestCap(n) {
 // birds bring them home (each bird carries 50). Rare finds come along too and weigh nothing. Whoever takes the
 // outpost from your team takes up to 2 days' worth.
 export const STASH = { share: 1 / 3, fullHours: 168, lootHours: 48, carry: 50, finds: { gold: 8, feathers: 6, diamonds: 72 } };
+// Ambushes: a hidden flock you send from home to circle high above a spot, diving on enemy flights within 150 m.
+// They fight 50% harder (surprise), cost 2 grain per bird per hour, and wait 1, 3 or 6 hours.
+export const AMBUSH = { range: 150, hours: [1, 3, 6], grain: 2, surprise: 1.5, rivalGap: 500, teamGap: 300, lookShare: 0.5, revealHours: 1, gold: 1, max: (L) => (L >= 5 ? 2 : 1) };
 export const SCOUTS = { speedX: 3, pathR: 100, circleR: 250, laps: 3, keepHours: 2, near: 200, catch: 1 / 3, trip: { grain: 5 }, train: { grain: 40, gold: 5 }, max: (L) => (L >= 10 ? 3 : L >= 5 ? 2 : 1) };
 // Your total bird cap: all your nests added up.
 export function birdCap(p) { return (p.nests || []).reduce((a, n) => a + nestCap(n), 0); }
@@ -213,8 +216,8 @@ export function levelReward(L) {
   return r;
 }
 // Easing new players in: what each player level unlocks.
-export const UNLOCK = { banner: 2, tower: 3, help: 3, lookout: 4, waystation: 5, post: 6, fire: 7, tree: 8, signal: 8, rookery: 10, scout: 10, scouts: 4 };
-export const UNLOCK_NAME = { banner: 'territory banners', tower: 'watchtowers', help: 'answering calls for help', lookout: 'the Lookout Tower', waystation: 'waystations', post: 'lookout posts', fire: 'signal fires', tree: 'great trees', signal: 'the Migration Tree (expeditions)', rookery: 'rookeries', scout: 'scouting towers', scouts: 'scout birds' };
+export const UNLOCK = { banner: 2, tower: 3, help: 3, lookout: 4, waystation: 5, post: 6, ambush: 6, fire: 7, tree: 8, signal: 8, rookery: 10, scout: 10, scouts: 4 };
+export const UNLOCK_NAME = { ambush: 'ambushes', banner: 'territory banners', tower: 'watchtowers', help: 'answering calls for help', lookout: 'the Lookout Tower', waystation: 'waystations', post: 'lookout posts', fire: 'signal fires', tree: 'great trees', signal: 'the Migration Tree (expeditions)', rookery: 'rookeries', scout: 'scouting towers', scouts: 'scout birds' };
 // The player level needed to own this many nests: a 2nd at level 5, a 3rd at 12, then one more every 4 levels.
 export const nestsUnlockLevel = (count) => (count <= 1 ? 1 : count === 2 ? 5 : count === 3 ? 12 : 16 + 4 * (count - 4));
 export function levelForNest(n) { return n <= 1 ? 1 : 2 * (n - 1); }

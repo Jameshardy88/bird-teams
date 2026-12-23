@@ -6,9 +6,9 @@
 //     before making it, so two phones never make the same move twice.
 //   - Their attacks are noted on the target like anyone else's (its `inbound` list), and any phone can settle one that has landed.
 // They play by the same rules as people: same fights, same limits, same rewards for beating them.
-import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes } from './rules.js?v=142';
-import { cellOf } from './store.js?v=142';
-import { allStructures, areaClash, rivalTowerClash, bannerLife, bannerRadius, birdsAt, towerCap, today, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=142';
+import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=143';
+import { cellOf } from './store.js?v=143';
+import { allStructures, areaClash, rivalTowerClash, bannerLife, bannerRadius, birdsAt, towerCap, distToPath, today, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=143';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
 export const NPC = {
@@ -349,10 +349,39 @@ export function makeNpcs(g) {
       if (x && x.committed && x.value) { if (!over) leftAt = t; spots.set(o.id, x.value); news.push({ at: t, team: n.team, text: last ? `${teamed(n)} has left ${o.name} and moved on to another area.` : over ? `${teamed(n)} has left ${o.name}.` : `${teamed(n)} is packing up and has left ${o.name}.` }); }
     }
 
+    // Players' ambushes catch NPC flocks like anyone else's, worked out as they set off (ambushStrike in app.js).
+    // False if the flock was stopped.
+    async function pastAmbushes(n, x, to) {
+      for (const am of standing(structs)) {
+        if (am.kind !== 'ambush' || am.team === n.team || birdsAt(am) < 1 || distToPath(am, x.from, to) > AMBUSH.range) continue;
+        const k = birdsAt(am), r1 = fight(k * (am.str || 1) * AMBUSH.surprise, x.count * x.str), where = nearestTo(am);
+        if (r1.attackerWins) {
+          const gone = lose(x.count, r1.loserLossShare), hurt = Math.min(k - 1, lose(k, r1.winnerLossShare));
+          const ok = await saveStruct(am.id, (cur) => {
+            if (!cur) return undefined;
+            const birds = { ...(cur.birds || {}) }; let left = hurt;
+            for (const id of Object.keys(birds)) { const c = Math.min(left, birds[id]); birds[id] -= c; left -= c; if (birds[id] <= 0) delete birds[id]; }
+            return { ...cur, birds, seen: { ...(cur.seen || {}), [n.team]: t + (AMBUSH.revealHours * HOUR) / g.speed() }, caught: (cur.caught || 0) + 1 };
+          });
+          if (!ok) continue;
+          if (gone) lost.push([n.id, gone]);
+          g.notify(am.owner, { pop: 'good', icon: '🌩', title: 'Your ambush struck!', sid: am.id, gold: Math.max(1, Math.round(x.count * AMBUSH.gold)), stat: 'ambushes',
+            text: `Your ambush${where} stopped ${x.count} of ${label(n)}'s birds${gone ? `; ${gone} were lost` : ''}${hurt ? `. You lost ${hurt}` : ''}. It's still waiting, but the ${TEAMS[n.team].name} team can see it for an hour.` });
+          return false;
+        }
+        const hurt = lose(k, r1.loserLossShare), gone = Math.min(x.count - 1, lose(x.count, r1.winnerLossShare));
+        if (!await saveStruct(am.id, (cur) => (cur ? null : undefined))) continue;
+        x.count -= gone; if (gone) lost.push([n.id, gone]);
+        g.notify(am.owner, { birds: k - hurt, lat: am.lat, lng: am.lng, pop: 'warn', icon: '🌩', title: 'Your ambush was beaten', text: `${label(n)}'s birds fought through your ambush${where}. ${hurt} of yours were lost and ${k - hurt} flew home${gone ? `; they lost ${gone}` : ''}.` });
+      }
+      return true;
+    }
+
     // Send a flock: noted on the target like anyone's attack. Made-up turns land at once.
     async function send(n, o, count, mins, instant) {
       const fid = 'nf' + Math.floor(rnd() * 1e12).toString(36) + t.toString(36), at = instant ? t : t + (mins * 60e3) / g.speed();
       const x = { npc: true, who: label(n), team: n.team, by: n.id, count, str: cardOfLevel(n), at, start: t, vs: o.owner || null, from: startOf(n, o, mins) };
+      if (!instant && !await pastAmbushes(n, x, o)) return { stopped: true };
       const r1 = await S.store.txOutpost(o.id, (cur) => {
         const b = cur || { id: o.id, name: o.name, lat: o.lat, lng: o.lng, res: o.res, look: o.look, owner: null, team: null, kind: null, birds: {}, pigeons: defaultPigeons(o.id) };
         if ((b.owner || null) !== x.vs || (b.owner && b.team === n.team)) return undefined;
@@ -369,6 +398,7 @@ export function makeNpcs(g) {
     async function sendRaid(n, b, count, mins, instant) {
       const fid = 'nf' + Math.floor(rnd() * 1e12).toString(36) + t.toString(36), at = instant ? t : t + (mins * 60e3) / g.speed();
       const x = { npc: true, who: label(n), team: n.team, by: n.id, count, str: cardOfLevel(n), at, start: t, vs: b.owner, from: startOf(n, b, mins) };
+      if (!instant && !await pastAmbushes(n, x, b)) return { stopped: true };
       if (!await saveStruct(b.id, (cur) => (cur && cur.owner === x.vs && cur.team !== n.team ? { ...cur, inbound: { ...(cur.inbound || {}), [fid]: x } } : undefined))) return null;
       if (instant) { const s = await settleRaid(structs[b.id], fid); if (s) { if (s.value) structs[b.id] = s.value; else delete structs[b.id]; news.push(...s.news); if (s.lost) lost.push([s.id, s.lost]); } }
       return { x, fid };
@@ -383,7 +413,7 @@ export function makeNpcs(g) {
         const a = rnd() * 2 * Math.PI, d = 40 + rnd() * 70;
         const pos = { lat: near.lat + (Math.cos(a) * d) / 110540, lng: near.lng + (Math.sin(a) * d) / (111320 * Math.cos((near.lat * Math.PI) / 180)) };
         if (cellOf(pos.lat, pos.lng) !== cell || g.wet?.(pos)) continue;
-        if (all.some((x) => distance(x, pos) < STRUCT_GAP) || list().some((o) => distance(o, pos) < STRUCT_GAP) || me.some((x) => distance(x, pos) < AWAY_FROM_NEST)) continue;
+        if (all.some((x) => x.kind !== 'ambush' && distance(x, pos) < STRUCT_GAP) || list().some((o) => distance(o, pos) < STRUCT_GAP) || me.some((x) => distance(x, pos) < AWAY_FROM_NEST)) continue;
         if (kind === 'banner' && all.some((x) => x.kind === 'banner' && distance(x, pos) <= bannerRadius(x, t))) continue;
         if (areaClash(kind, n.team, pos, all) || (kind === 'tower' && rivalTowerClash(n.team, pos, all))) continue;
         return pos;
@@ -486,10 +516,10 @@ export function makeNpcs(g) {
       if (count >= 2) {
         const back = room(n) ? angry(n) : null, atBuild = !back && raid, o = back || pick(atBuild ? mineBuilt : targets);
         const mins = NPC.warnMins + g.lookout(p), sent = atBuild ? await sendRaid(n, o, count, mins, false) : await send(n, o, count, mins, false);
-        if (sent) {
-          p.npcHit = t;
+        if (sent) p.npcHit = t;
+        if (sent && !sent.stopped) {
           if (back) { dropped.push(n.id); g.tell('grudge', { o, who: label(n) }); }
-          if (!atBuild || o.kind === 'tower') g.alert(p.team, { kind: atBuild ? 'struct' : 'outpost', tid: o.id, name: atBuild ? g.nameOf(o) : o.name, lat: o.lat, lng: o.lng, at: sent.x.at, who: sent.x.who, count, owner: p.id });
+          if (!atBuild || o.kind === 'tower') g.alert(p.team, { kind: atBuild ? 'struct' : 'outpost', tid: o.id, name: atBuild ? g.nameOf(o) : o.name, lat: o.lat, lng: o.lng, at: sent.x.at, who: sent.x.who, count: sent.x.count, owner: p.id });
         }
       }
     }
