@@ -8,7 +8,7 @@
 //   inbox/{uid}/{id}     notes other players leave you ("3 of your birds flew home"). Only you can read them.
 //   cells/{cell}/o/{id}  outposts, and cells/{cell}/s/{id} things players built, in squares about 2 km across.
 //                        Each phone only listens to the squares around it, plus squares where it has birds or builds.
-import { FIREBASE_CONFIG } from '../config.js?v=141';
+import { FIREBASE_CONFIG } from '../config.js?v=142';
 
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 // Firebase drops empty lists and objects, so saves and map records are stored as JSON text inside a small wrapper.
@@ -58,6 +58,7 @@ class LocalStore {
   onAlerts(team, fn) { this.alertTeam = team; this.alertFn = fn; }
   dropAlert() {}
   mail(pid, msg) {
+    if (pid.startsWith('npc-')) return; // NPC players don't read their post
     if (pid === this.meId) return this.mailFn(msg);
     (this.inbox[pid] ||= []).push(msg); this.write();
   }
@@ -120,7 +121,7 @@ class FirebaseStore {
   }
   async start(onPlayers, onOutposts, onStructs) {
     this.onPlayers = onPlayers; this.onOutposts = onOutposts; this.onStructs = onStructs || (() => {});
-    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=141`);
+    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=142`);
     const fb = window.firebase;
     this.app = fb.initializeApp(EMULATOR ? EMU_CONFIG : FIREBASE_CONFIG);
     this.auth = this.app.auth();
@@ -164,7 +165,7 @@ class FirebaseStore {
     ref.on('child_added', (s) => { try { fn({ ...s.val(), id: s.key }); } catch (e) { console.warn('alert', e); } }, () => setTimeout(() => { if (this.alertRef === ref) this.onAlerts(team, fn); }, 5000));
   }
   dropAlert(team, id) { this.db.ref(`alerts/${team}/${id}`).remove().catch(() => {}); }
-  mail(pid, msg) { if (pid && pid !== 'pigeons') this.db.ref('inbox/' + pid).push({ ...msg, from: this.uid }); }
+  mail(pid, msg) { if (pid && pid !== 'pigeons' && !pid.startsWith('npc-')) this.db.ref('inbox/' + pid).push({ ...msg, from: this.uid }); }
   emitPlayers() {
     const out = { ...clone(this.cards) };
     if (this.me) out[this.uid] = clone(this.me);
@@ -173,7 +174,7 @@ class FirebaseStore {
   // Fetch the public cards of players we come across (owners and defenders of things nearby).
   needCards(ids) {
     for (const id of ids) {
-      if (!id || id === this.uid || id === 'pigeons' || this.cardRefs.has(id)) continue;
+      if (!id || id === this.uid || id === 'pigeons' || id.startsWith('npc-') || this.cardRefs.has(id)) continue;
       const ref = this.db.ref('public/' + id); this.cardRefs.set(id, ref);
       ref.on('value', (s) => { const v = s.val(); if (v) { this.cards[id] = { ...v, id, card: true }; this.soon('players'); } });
     }

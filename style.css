@@ -705,3 +705,4 @@ body.in-nest #menuBtn, body.in-nest .tabs.fan { display: none !important; }
 .stash h3 { margin: 4px 0 6px; }
 .stash-amt { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 18px; }
 .stash-amt small { font-size: 13px; color: #7a6a4a; }
+.npc-tag { display: inline-block; font: 800 10px Nunito, sans-serif; letter-spacing: .04em; padding: 1px 6px; border-radius: 6px; background: #475569; color: #fff; vertical-align: 1px; }

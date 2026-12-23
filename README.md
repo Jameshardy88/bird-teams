@@ -13,6 +13,7 @@ This is an early test version to see how the rules feel.
 - **Resources:** wood (parks, woods), grain (playgrounds, allotments, many others), stone (all churches and memorials, a few wild spots; mines slower), diamonds (a few rare outposts; very slow). **Gold** only comes from winning attacks, including knocking down rival structures.
 - **Raid another player's nest** from anywhere within a quarter of a mile. How much you take depends on how clear the win is. Their Storehouse keeps part of their stuff safe. A main nest can never be captured.
 - **Pigeons push back:** if you don't top up an outpost for a day, pigeons may attack it. Station more birds there to keep it.
+- **NPC players:** where there aren't enough real players nearby, the game fills in with its own, always marked **NPC**. Each team is topped up to 2 players in each area of about 2 km, your own team included. They take and hold outposts, attack each other, attack you (from level 3, with at least 30 minutes' warning, never at night), and NPC teammates sometimes send birds to help you. When real players hold places nearby, their team's NPCs leave one outpost at a time and move on. The Teams page lists who's near you and the local news.
 - **Nest button:** upgrade your nest and buildings, or build an extra nest (at least 3 miles from your first).
 - **Scouts:** train them at a nest's Lookout Tower and send them anywhere your birds can fly. Tap a flying scout (or **Fly with it**) to follow it from the air. Everywhere it flies over is shaded and opens up in the Lookout Tower view and on the town map for 2 hours, even past the tower's own range.
 - **Birds button:** raise new birds with grain, see who's flying where, and read your news.
@@ -71,6 +72,7 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - `index.html`, `style.css`: the page and its look.
 - `js/rules.js`: all the game numbers (costs, travel times, fight maths). Change balance here.
 - `js/app.js`: the game itself.
+- `js/npc.js`: the NPC players. There's no server: whichever phone is open in an area makes their moves, one shared turn at a time. Its numbers (how many, how often they attack) are at the top.
 - `js/places.js`: finds outposts from OpenStreetMap.
 - `js/overview.js`: the town map, a flat map of about 2 km around you with switches for what to show.
 - `js/trails.js`: the ground your scouts have flown over, for the Lookout Tower view and the town map.

@@ -1,27 +1,28 @@
-import { ADMIN_IDS } from '../config.js?v=141';
+import { ADMIN_IDS } from '../config.js?v=142';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH,
-} from './rules.js?v=141';
-import { makeStore, cellOf } from './store.js?v=141';
-import { placesAround } from './places.js?v=141';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=141';
-import { photoFor } from './photos.js?v=141';
-import { GameMap } from './gamemap.js?v=141';
-import { Overview, OV_RADIUS } from './overview.js?v=141';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=141';
-import { NestScene, stageOf } from './nestscene.js?v=141';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=141';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=141';
+} from './rules.js?v=142';
+import { makeStore, cellOf } from './store.js?v=142';
+import { placesAround } from './places.js?v=142';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=142';
+import { photoFor } from './photos.js?v=142';
+import { GameMap } from './gamemap.js?v=142';
+import { Overview, OV_RADIUS } from './overview.js?v=142';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=142';
+import { NestScene, stageOf } from './nestscene.js?v=142';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=142';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=142';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=141';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=141';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=141';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=141';
+} from './structures.js?v=142';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=142';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=142';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=142';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=142';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -73,7 +74,7 @@ map.onSlow = () => {
 // The nest view follows the same daylight and weather as the map.
 let lastLight = null, nestScene = null;
 { const set = map.world.setLighting.bind(map.world); map.world.setLighting = (o) => { set(o); lastLight = o; nestScene?.setLighting(o); }; }
-if (new URLSearchParams(location.search).has('debug')) { window.btMap = map; window.btState = S; window.btMe = () => meMarker; window.btPhotos = () => photos; window.btBump = (k, n) => bump(k, n); window.btDaily = () => dailyFor(me()); window.btChallenges = CHALLENGES; window.btOpen = (k, o) => openSheet(k, o); window.btOutpost = (id) => openOutpost(id); window.btIntel = (id, type) => intel(type === 'struct' ? S.structs[id] : outpostView(id), type); window.btTotal = () => birdsTotal(me()); window.btPop = (x) => pop(x); window.btQuick = (t, i) => quick(t, i); window.btFeather = (a, b) => featherIcon(a, b); window.btSetPos = (q) => setPos(q); window.btGainXp = (n) => gainXp(n); }
+if (new URLSearchParams(location.search).has('debug')) { window.btMap = map; window.btState = S; window.btNpcs = () => npcs; window.btMe = () => meMarker; window.btPhotos = () => photos; window.btBump = (k, n) => bump(k, n); window.btDaily = () => dailyFor(me()); window.btChallenges = CHALLENGES; window.btOpen = (k, o) => openSheet(k, o); window.btOutpost = (id) => openOutpost(id); window.btIntel = (id, type) => intel(type === 'struct' ? S.structs[id] : outpostView(id), type); window.btTotal = () => birdsTotal(me()); window.btPop = (x) => pop(x); window.btQuick = (t, i) => quick(t, i); window.btFeather = (a, b) => featherIcon(a, b); window.btSetPos = (q) => setPos(q); window.btGainXp = (n) => gainXp(n); }
 // Time of day and local weather, shown on the map and as a little chip at the top.
 const sky = new Sky(map, (w) => {
   const el = $('#wx'); if (!el) return;
@@ -367,9 +368,9 @@ const flightMarkers = new Map();
 function renderFlights() {
   const p = me();
   const pg = pigeonFlights();
-  const flights = [...(p?.flights || []), ...pg];
+  const flights = [...(p?.flights || []), ...pg, ...(p ? npcs.flights() : [])];
   const color = p ? TEAMS[p.team].color : '#7a5232';
-  map.setFlights(flights.map((f) => ({ pts: [f.from, ...(f.stops || []), f.toPos], color: f.pigeon ? '#c0392b' : color })));
+  map.setFlights(flights.map((f) => ({ pts: [f.from, ...(f.stops || []), f.toPos], color: f.pigeon ? '#c0392b' : f.npc ? TEAMS[f.team]?.color || color : color })));
   const ids = new Set();
   for (const f of flights) {
     ids.add(f.id);
@@ -378,12 +379,14 @@ function renderFlights() {
     if (!m) {
       m = f.pigeon
         ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count pigeons">⚠ ${f.count} pigeons</span>` })
+        : f.npc
+          ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count" style="background:${TEAMS[f.team]?.color || color}">${esc(f.name)}</span>` })
         : f.purpose === 'scout'
           ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<button class="count scout-tag" style="background:${color}" aria-label="Fly with this scout">🔭 Scout</button>`, onClick: () => startRide(f.id) })
           : map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count" style="background:${color}">${f.purpose === 'haul' || f.load ? '📦 ' : ''}${f.count}</span>` });
       m.model = f.pigeon
         ? map.world.add('birds', { team: 'pigeon', color: PIGEON_COLOR, count: f.count, size: 1.5 }, [f.from.lat, f.from.lng])
-        : map.world.add('birds', { team: p.team, color, count: f.count, size: 1.7 }, [f.from.lat, f.from.lng]);
+        : map.world.add('birds', { team: f.npc ? f.team : p.team, color: f.npc ? TEAMS[f.team]?.color || color : color, count: f.count, size: 1.7 }, [f.from.lat, f.from.lng]);
       m.model.fly([f.from.lat, f.from.lng], [f.toPos.lat, f.toPos.lng], f.depart, f.arrive, f.stops, { cruise: f.purpose === 'scout' });
       flightMarkers.set(f.id, m);
     }
@@ -474,6 +477,7 @@ async function loadPlaces(pos, quiet = false, silent = false) { // silent: no me
     }
   }
   for (const pl of places) S.places[pl.id] = pl;
+  S.placesReal = !error; // NPCs wait for the real places, so they don't settle on stand-ins
   renderMarkers();
   if (error || stale) {
     // Try again quietly: after 1, 2, 4, then every 8 minutes.
@@ -732,8 +736,9 @@ function savePlayer(now_ = false) {
   const go = () => { clearTimeout(saveTimer); saveTimer = null; const q = me(); if (q && !S.resetting) S.store.savePlayer(q, publicCard(q)).catch((e) => toast('Save failed: ' + e.message)); };
   if (now_) go(); else if (!saveTimer) saveTimer = setTimeout(go, 4000);
 }
-// What other players can see about you: never your nests or resources.
-function publicCard(p) { return { name: p.name, team: p.team, level: levelOf(p.xp), str: Math.round(birdStrength(p) * 100) / 100 }; }
+// What other players can see about you: never your nests or resources. seen: the day you last played, so NPCs know to
+// make room for you.
+function publicCard(p) { return { name: p.name, team: p.team, level: levelOf(p.xp), str: Math.round(birdStrength(p) * 100) / 100, seen: Math.floor(now() / DAY) }; }
 function log(text, quiet = false) { // quiet: keep it in the log without the pop-up message (a reward pop-up shows it instead)
   const p = me(); if (!p) return;
   p.log = [{ at: now(), text }, ...(p.log || [])].slice(0, 40);
@@ -875,7 +880,7 @@ function announceAttack(p, fl, tRec) {
   if (purpose === 'attack' && (target?.type === 'outpost' || target?.type === 'struct')) {
     const note = (cur) => {
       if (!cur) return undefined;
-      const t = now(), inb = Object.fromEntries(Object.entries(cur.inbound || {}).filter(([, x]) => x.at > t - 60e3));
+      const t = now(), inb = Object.fromEntries(Object.entries(cur.inbound || {}).filter(([, x]) => x.npc || x.at > t - 60e3));
       inb[fl.id] = { who: p.name, team: p.team, by: p.id, count, at: fl.arrive };
       return { ...cur, inbound: inb };
     };
@@ -1339,7 +1344,7 @@ async function landFlight(f) {
   const place = outpostView(id) || { id, name: f.target.name, lat: f.toPos.lat, lng: f.toPos.lng, res: f.target.res };
   let outcome = null, helpers = [], fightR = null;
   await S.store.txOutpost(id, (cur) => {
-    const o = cur || { id, name: place.name, lat: place.lat, lng: place.lng, res: place.res, owner: null, team: null, kind: null, birds: {}, pigeons: defaultPigeons(id) };
+    const o = landHelp(cur, f.arrive) || { id, name: place.name, lat: place.lat, lng: place.lng, res: place.res, owner: null, team: null, kind: null, birds: {}, pigeons: defaultPigeons(id) };
     o.birds = o.birds || {};
     // Friendly: station the birds.
     if (o.owner && o.team === p.team) {
@@ -1611,6 +1616,7 @@ async function tick() {
     if (!p.trickleAt) p.trickleAt = t;
     if (t - p.trickleAt >= (TRICKLE.everyHours * HOUR) / speed()) { (p.nests.find((n) => n.main) || p.nests[0]).birds++; p.trickleAt = t; log('A new bird joined your nest.'); }
   } else p.trickleAt = t;
+  npcs.tick();
   scoutTick(p, t);
   stashTick(p, t);
   // flights landing
@@ -1633,6 +1639,36 @@ async function tick() {
   if (S.sheet) refreshSheet(true);
   savePlayer();
 }
+
+// ---------- NPC players ----------
+// They fill in for real players where there aren't enough nearby (see npc.js). This is how they reach into the game.
+const npcs = makeNpcs({
+  S, now, speed, me, level: (p) => levelOf(p.xp), lookout: (p) => lookoutMinutes(p), notify,
+  env: { strOf: (id) => birdStrength(S.players[id]), bonus: (o) => outpostDefence(o) * treeFight(o.team, o), helpers: (o) => helpStrength(towerHelpers(o.team, o, null)) },
+  alert: (team, a) => S.store.postAlert(team, a),
+  towersAfter: (o, out, who) => { const h = o.owner ? towerHelpers(o.team, o, null) : []; if (h.length) towerAfter(h, out.r.attackerWins ? out.r.loserLossShare : out.r.winnerLossShare, o.name, !out.r.attackerWins, who); },
+  changed: () => { renderFlights(); if (S.sheet?.kind === 'teams') refreshSheet(true); },
+  // Things that happened to your own birds.
+  tell: (what, { o, who, back, lost, count, reserves, at }) => {
+    const flew = back > 0 ? `${back} of your birds ${back === 1 ? 'is' : 'are'} flying home.` : 'Your birds there were beaten.';
+    if (what === 'won' || what === 'wave') {
+      returnHome(back, { lat: o.lat, lng: o.lng }); stat('birdsLost', lost);
+      if (what === 'won') stat('outpostsLost');
+      const title = what === 'won' ? `You lost ${o.name}` : `A wave was beaten at ${o.name}`;
+      log(what === 'won' ? `${who} took ${o.name}. ${flew}` : `${who} beat a wave of defenders at ${o.name}. ${flew} ${reserves} reserve bird${reserves === 1 ? ' still holds' : 's still hold'} it.`, true);
+      pop({ warn: true, title, sub: what === 'won' ? `${who} took it. ${flew}` : `${reserves} reserve bird${reserves === 1 ? ' still holds' : 's still hold'} it.`, icon: '🚩', tap: tapOutpost(o.id) });
+    } else if (what === 'held') {
+      bump('defend'); badgePoints(o, BADGE_POINTS.defend);
+      log(`Your birds at ${o.name} fought off ${count} of ${who}'s birds.`, true);
+      pop({ title: 'Attack fought off!', sub: `Your birds held ${o.name} against ${who}.`, icon: '🛡️', tap: tapOutpost(o.id) });
+    } else if (what === 'help') {
+      log(`🤝 ${who} is sending ${count} bird${count === 1 ? '' : 's'} to help hold ${o.name}. They land in ${timeLeft(at - now())}.`, true);
+      quick(`${who} is sending ${count} bird${count === 1 ? '' : 's'} to ${o.name}`, '🤝');
+    }
+    savePlayer(true);
+  },
+});
+const npcTag = (id) => (isNpc(id) ? ' <span class="npc-tag">NPC</span>' : '');
 
 const pigeonPending = new Set();
 // Pigeons give warning: an attack is announced, then lands PIGEON.warnMinutes later.
@@ -1666,6 +1702,7 @@ async function pigeonCheck(o, t) {
       }
       if (t < r0.at) return undefined;
       const pigeons = r0.count;
+      cur = landHelp(cur, r0.at); // an NPC teammate's birds may have got there in time
       cur.pigeonRaid = null; cur.lastPigeonCheck = r0.at;
       const bonus = outpostDefence(cur) * treeFight(cur.team, cur);
       const defence = Object.entries(cur.birds || {}).reduce((a, [pid, n]) => a + n * birdStrength(S.players[pid]) * bonus, 0) + outpostCover(cur);
@@ -2390,7 +2427,7 @@ function countPicker(max) {
 function holdersTable(o, p) {
   const rows = Object.entries(o.birds || {}).filter(([, n]) => n > 0).sort((a, b) => (b[0] === o.owner) - (a[0] === o.owner) || b[1] - a[1]);
   const total = stationedTotal(o), waves = Math.max(1, Math.ceil(total / SHARE.wave)), helping = (q) => (S.players[q]?.helping || []).some((h) => h.tid === o.id);
-  return `<table class="holders"><tr><th>Player</th><th>Birds</th></tr>${rows.map(([q, n]) => `<tr class="${q === p.id ? 'me' : ''}"><td>${esc(S.players[q]?.name || 'someone')}${q === o.owner ? ' <span class="tag">owner</span>' : ''}${q === p.id ? ' <span class="tag">you</span>' : ''}</td><td>${n}${n > SHARE.perPlayer ? ' <small>(helping)</small>' : ''}</td></tr>`).join('')}</table>
+  return `<table class="holders"><tr><th>Player</th><th>Birds</th></tr>${rows.map(([q, n]) => `<tr class="${q === p.id ? 'me' : ''}"><td>${esc(S.players[q]?.name || 'someone')}${npcTag(q)}${q === o.owner ? ' <span class="tag">owner</span>' : ''}${q === p.id ? ' <span class="tag">you</span>' : ''}</td><td>${n}${n > SHARE.perPlayer ? ' <small>(helping)</small>' : ''}</td></tr>`).join('')}</table>
   <p class="note">${rows.length} of ${SHARE.seats} places taken, up to ${SHARE.perPlayer} birds each. ${total > SHARE.wave ? `Attackers face ${waves} waves of up to ${SHARE.wave} birds: the rest wait as reserves.` : `Up to ${SHARE.wave} birds defend at once.`}</p>`;
 }
 function outpostSheet() {
@@ -2407,7 +2444,7 @@ function outpostSheet() {
   const fly = flyFrom(p, o), flight = fly.flight;
   const friendly = o.owner && o.team === p.team;
   const mineHere = o.birds?.[p.id] || 0;
-  const held = o.owner ? `${esc(ownerP?.name || 'A player')} · ${TEAMS[o.team].name} team` : 'Held by pigeons';
+  const held = o.owner ? `${esc(ownerP?.name || 'A player')}${npcTag(o.owner)} · ${TEAMS[o.team].name} team` : 'Held by pigeons';
   const kindText = o.owner ? `${RES_NAME[o.res] || 'Grain'} mine` : `Take it to make it your ${RES_NAME[o.res]?.toLowerCase() || 'grain'} mine`;
   const towersHere = o.owner ? towerHelpers(o.team, o, null) : [];
   const stationed = (o.owner ? Object.entries(o.birds).filter(([, n]) => n > 0).map(([pid, n]) => `${esc(S.players[pid]?.name || 'someone')} ${n}`).join(', ') : `${o.pigeons} pigeons`) + (towersHere.length ? `, +${helpCount(towersHere)} from ${TEAMS[o.team].name} watchtower${towersHere.length > 1 ? 's' : ''} if attacked` : '');
@@ -2649,7 +2686,7 @@ function incoming() {
   const soon = ((20 + lookoutMinutes(p)) * 60e3) / speed();     // your Lookout spots them sooner
   const seen = (rec, kind, name) => {
     for (const x of Object.values(rec.inbound || {})) {
-      if (x.team === p.team || x.at < t || x.at - t > soon) continue;
+      if (x.team === p.team || x.at < t || (x.at - t > soon && !x.npc)) continue;
       out.push({ who: x.who, team: x.team, count: x.count, at: x.at, id: rec.id, name, kind });
     }
   };
@@ -3084,17 +3121,24 @@ function journalSheet() {
 function teamsSheet() {
   const p = me();
   const rows = Object.entries(TEAMS).map(([k, t]) => {
-    const players = S.store.shared ? [] : Object.values(S.players).filter((x) => x.team === k);
+    const players = S.store.shared ? [] : Object.values(S.players).filter((x) => x.team === k && !x.npc), extra = npcs.started() ? npcs.here().filter((n) => n.team === k) : [];
     const count = S.store.shared ? (S.teamCounts?.[k] || 0) : players.length;
     const held = Object.values(S.outposts).filter((o) => o.team === k && o.owner).length;
     const mine = k === p.team;
     return `<div class="team-row${mine ? ' mine' : ''}" style="--c:${t.color}">${emblemSvg(k, 44)}<div><b>${t.name}${mine ? ' · your team' : ''}</b>
       <small>${count} player${count === 1 ? '' : 's'} · ${held} outpost${held === 1 ? '' : 's'}${S.store.shared ? ' near you' : ''}</small>
-      <small>${players.slice(0, 6).map((x) => esc(x.name)).join(', ')}</small></div></div>`;
+      <small>${players.slice(0, 6).map((x) => esc(x.name)).join(', ')}</small>${extra.length ? `<small>${extra.map((n) => esc(n.name) + npcTag(n.id)).join(', ')} playing near you</small>` : ''}</div></div>`;
   }).join('');
   const pig = allOutpostIds().size - Object.values(S.outposts).filter((o) => o.owner).length;
   return `<div class="head"><h2>Teams</h2><p>${S.store.shared ? 'Everyone playing, everywhere' : 'Solo for now: only you are here'}</p></div>${rows}
-  <div class="team-row" style="--c:${PIGEON_COLOR}">${emblemSvg('pigeon', 44)}<div><b>Pigeons</b><small>Holding ${pig} places near you</small></div></div>`;
+  <div class="team-row" style="--c:${PIGEON_COLOR}">${emblemSvg('pigeon', 44)}<div><b>Pigeons</b><small>Holding ${pig} places near you</small></div></div>${newsHtml()}`;
+}
+
+// What the NPCs have been up to round here.
+function newsHtml() {
+  const list = npcs.started() ? npcs.news() : [];
+  const rows = list.length ? `<ul class="olist">${list.slice(0, 8).map((x) => `<li><span class="ot"><b>${esc(x.text)}</b><small>${ago(x.at)}</small></span></li>`).join('')}</ul>` : '<p class="note">Nothing yet.</p>';
+  return `<h3>Local news</h3>${rows}<p class="note">Players marked <span class="npc-tag">NPC</span> are run by the game. They fill in where there aren't enough real players nearby, and move on when real ones turn up.</p>`;
 }
 
 // The test switches (pretend walking, fast time, free resources) are only for solo play: in the shared world they'd be cheating.
@@ -3757,7 +3801,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 141;
+const APP_VERSION = 142;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -3838,10 +3882,11 @@ async function main() {
         if (mine && players[S.meId]) S.players[S.meId] = mergeMe(mine, players[S.meId]);
         else if (mine && !first) S.players[S.meId] = mine;
         first = false;
+        npcs.addCards();
         renderMarkers(); renderHud();
       },
-      (outposts) => { for (const o of Object.values(outposts)) if (o?.owner) o.kind = 'mine'; S.outposts = outposts; wantCards(); renderMarkers(); if (S.sheet) refreshSheet(); },
-      (structs) => { S.structs = structs || {}; S.structsLoaded = true; wantCards(); renderMarkers(); if (S.sheet) refreshSheet(); },
+      (outposts) => { for (const o of Object.values(outposts)) if (o?.owner) o.kind = 'mine'; S.outposts = outposts; wantCards(); npcs.addCards(); renderMarkers(); if (S.sheet) refreshSheet(); },
+      (structs) => { S.structs = structs || {}; S.structsLoaded = true; wantCards(); npcs.addCards(); renderMarkers(); if (S.sheet) refreshSheet(); },
     );
     if (S.store.shared) {
       if (S.store.linkError) toast('That sign-in link did not work: ' + (S.store.linkError.message || S.store.linkError.code));
