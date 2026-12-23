@@ -462,6 +462,12 @@ body.in-nest .compass { display: none; }
 .nv-head h3 { flex: 1; min-width: 0; }
 .nv-x { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 0; background: #eadcc0; color: var(--ink); font-weight: 900; }
 .nv-card .note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.nv-tally { margin: 2px 0 8px; color: var(--ink); }
+.nv-tally b { font-size: 15px; font-weight: 900; }
+.nv-tally i { display: block; height: 8px; margin: 3px 0; border-radius: 99px; background: #eadcc0; overflow: hidden; }
+.nv-tally u { display: block; height: 100%; border-radius: 99px; background: #4f9a3a; }
+.nv-tally.full u { background: #d9822b; }
+.nv-tally small { font-size: 12px; font-weight: 700; color: #6b5a48; }
 .nv-acts { display: flex; gap: 8px; }
 .nv-acts .go { flex: 1; margin-top: 4px !important; padding: 8px 10px !important; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
 .nv-acts .go small { font-size: 11px; font-weight: 700; opacity: .9; }

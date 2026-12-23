@@ -1,31 +1,31 @@
-import { ADMIN_IDS } from '../config.js?v=166';
+import { ADMIN_IDS } from '../config.js?v=167';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=166';
-import { makeStore, cellOf } from './store.js?v=166';
-import { placesAround } from './places.js?v=166';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=166';
-import { photoFor } from './photos.js?v=166';
-import { GameMap } from './gamemap.js?v=166';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=166';
-import { Overview, OV_RADIUS } from './overview.js?v=166';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=166';
-import { NestScene, stageOf } from './nestscene.js?v=166';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=166';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=166';
+} from './rules.js?v=167';
+import { makeStore, cellOf } from './store.js?v=167';
+import { placesAround } from './places.js?v=167';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=167';
+import { photoFor } from './photos.js?v=167';
+import { GameMap } from './gamemap.js?v=167';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=167';
+import { Overview, OV_RADIUS } from './overview.js?v=167';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=167';
+import { NestScene, stageOf } from './nestscene.js?v=167';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=167';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=167';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=166';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=166';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=166';
-import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=166';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=166';
-import { makeLink } from './link.js?v=166';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=166';
+} from './structures.js?v=167';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=167';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=167';
+import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=167';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=167';
+import { makeLink } from './link.js?v=167';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=167';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -2782,14 +2782,14 @@ function renderNestView() {
   const labels = Object.keys(NV_NAMES).map((k) => `<button class="nv-label" data-k="${k}" data-act="nv-${k}"><b>${NV_NAMES[k]}</b><i>${lockedAt(k) ? "🔒" : lv(k)}</i></button>`).join('');
   const lab = $('#nestView .nv-labels'); if (lab._html !== labels) { lab.innerHTML = labels; lab._html = labels; }
   // Top: one slim bar. With more than one nest, arrows step through them and tapping the name lists them all.
-  const many = p.nests.length > 1;
+  const many = p.nests.length > 1, tally = birdTally(p, n);
   const top = `<div class="nv-bar" style="--c:${team.color}">
       ${many ? '<button class="nv-arrow" data-act="nvgo-prev" aria-label="Previous nest">‹</button>' : ''}
-      <button class="nv-name" ${many ? 'data-act="nvgo-list"' : 'disabled'}><b>${esc(nestName(n, i))}${n.main ? ' ★' : ''}${many ? ' <i>▾</i>' : ''}</b><span>Lv ${n.level} · ${n.birds}/${nestCap(n)} birds${many ? ` · ${i + 1} of ${p.nests.length}` : ''}</span></button>
+      <button class="nv-name" ${many ? 'data-act="nvgo-list"' : 'disabled'}><b>${esc(nestName(n, i))}${n.main ? ' ★' : ''}${many ? ' <i>▾</i>' : ''}</b><span>Lv ${n.level} · ${tally.have} of ${tally.cap} birds · ${n.birds} ${many ? 'here' : 'at home'}</span></button>
       ${many ? '<button class="nv-arrow" data-act="nvgo-next" aria-label="Next nest">›</button>' : ''}
       <button class="nv-more" data-act="manage" aria-label="Manage this nest">⋯</button>
     </div>
-    ${S.nv.list && many ? `<div class="nv-list">${p.nests.map((x, j) => `<button class="${x === n ? 'on' : ''}" data-act="nvgo-${x.id}"><b>${esc(nestName(x, j))}${x.main ? ' ★' : ''}</b><span>Lv ${x.level} · ${x.birds}/${nestCap(x)} birds${S.pos ? ' · ' + (distance(x, S.pos) < 1000 ? metres(distance(x, S.pos)) : (distance(x, S.pos) / MILE).toFixed(1) + ' mi') + ' away' : ''}</span></button>`).join('')}</div>` : ''}`;
+    ${S.nv.list && many ? `<div class="nv-list">${p.nests.map((x, j) => `<button class="${x === n ? 'on' : ''}" data-act="nvgo-${x.id}"><b>${esc(nestName(x, j))}${x.main ? ' ★' : ''}</b><span>Lv ${x.level} · ${x.birds} of ${nestCap(x)} at home${S.pos ? ' · ' + (distance(x, S.pos) < 1000 ? metres(distance(x, S.pos)) : (distance(x, S.pos) / MILE).toFixed(1) + ' mi') + ' away' : ''}</span></button>`).join('')}</div>` : ''}`;
   const tp = $('#nestView .nv-top'); if (tp._html !== top) { tp.innerHTML = top; tp._html = top; }
   // Bottom: nothing until you tap something, then a small card with just the main action.
   let card = '';
@@ -2804,6 +2804,7 @@ function renderNestView() {
   } else if (sel === 'nest') {
     const canRaise = roomAt(p, n) && afford(p.res, COST.bird);
     card = `${head(esc(nestName(n, i)), `Level ${n.level} of ${MAX_LEVEL}`)}
+      ${tallyHtml(p, n)}
       <p class="note">Birds fly ${(nestReach(n) / MILE).toFixed(2).replace(/0$/, '')} miles from this nest${n.level < MAX_LEVEL ? ` (${(nestReach({ level: n.level + 1 }) / MILE).toFixed(2).replace(/0$/, '')} at level ${n.level + 1})` : ''}. Each level adds room for 5 more birds, a little more range, and lets buildings go a level higher. ${nextLook(n.level)}</p>
       <div class="nv-acts">${nestButton(p, n, true)}<button class="go alt" data-act="raise" data-nest="${n.id}" ${canRaise ? '' : 'disabled'}>Raise a bird<small>${costText(COST.bird)}</small></button><button class="go feather" data-act="feather-bird" data-nest="${n.id}" ${(p.feathers || 0) >= FEATHER.perBird && roomAt(p, n) ? '' : 'disabled'}>Recruit with feathers<small>${FEATHER.perBird} of your ${p.feathers || 0} ${featherIcon(14)}</small></button></div>`;
   } else {
@@ -3631,6 +3632,18 @@ function roomAt(p, n) {
   if (n.camp) return !n.closing && campAlive(p) < nestCap(n);
   const c = campOf(p);
   return n.birds < nestCap(n) && birdsTotal(p) - campAlive(p) < birdCap(p) - (c ? nestCap(c) : 0);
+}
+// All your birds against your limit, wherever they are: { have, cap, home, out }. The camp's are counted apart, as in roomAt.
+function birdTally(p, n) {
+  const c = campOf(p);
+  const have = n.camp ? campAlive(p) : birdsTotal(p) - campAlive(p), cap = n.camp ? nestCap(n) : birdCap(p) - (c ? nestCap(c) : 0);
+  const home = n.camp ? n.birds : realNests(p).reduce((a, x) => a + x.birds, 0);
+  return { have, cap, home, out: Math.max(0, have - home) };
+}
+function tallyHtml(p, n) {
+  const t = birdTally(p, n), many = !n.camp && realNests(p).length > 1, full = t.have >= t.cap;
+  return `<div class="nv-tally${full ? ' full' : ''}"><b>${n.camp ? 'Camp birds' : 'All your birds'}: ${t.have} of ${t.cap}${full ? ' (full)' : ''}</b><i><u style="width:${Math.min(100, (t.have / Math.max(1, t.cap)) * 100)}%"></u></i>
+    <small>${many ? `${n.birds} of ${nestCap(n)} in this nest · ${t.home} at home in all` : `${t.home} at home`} · ${t.out} out</small></div>`;
 }
 const bestPerch = (p) => Math.max(1, ...realNests(p).map((n) => n.buildings?.perch || 1));
 function pitchCamp(p) {
@@ -4546,7 +4559,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 166;
+const APP_VERSION = 167;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
