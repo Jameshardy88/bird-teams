@@ -1,11 +1,11 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=167';
-import { EMBLEM } from './art.js?v=167';
-import { buildHouses, setHouseNight } from './houses.js?v=167';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=167';
-import { ReachRipples } from './reach.js?v=167';
+import { buildCharacter, animateCharacter } from './character.js?v=170';
+import { EMBLEM } from './art.js?v=170';
+import { buildHouses, setHouseNight } from './houses.js?v=170';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=170';
+import { ReachRipples } from './reach.js?v=170';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -880,6 +880,17 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     part(g.cyl, dark, [0.6, 18, 0.6], [9, 46, 9], o);
     flag(o, team, color, 8, 6, [9, 52, 9.6]);
     part(g.cyl, dark, [0.25, 4, 0.25], [0, 19.5, 9], o); lantern(o, 0, 15.5, 9, 1.5);
+  } else if (kind === 'secret') {
+    // A secret waystation: a low hollow boulder under a mossy roof, with a diamond on top and a bird resting in the doorway.
+    shadow(o, 14);
+    const moss = mat('#5f8a45');
+    for (let i = 0; i < 9; i++) { const a = 0.55 + (i / 9) * (Math.PI * 2 - 0.5); part(g.ball, stone, [5, 6 + (i % 3), 5], [Math.sin(a) * 9, 4, Math.cos(a) * 9], o); }
+    part(g.cyl6, dark, [8, 12, 8], [0, 6, -1], o);
+    part(g.cone, moss, [15, 9, 15], [0, 16, 0], o);
+    for (const [x, z] of [[-11, 7], [12, 5], [8, -11]]) part(g.ball, moss, [3.4, 2.4, 3.4], [x, 1.4, z], o);
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(1), new THREE.MeshStandardMaterial({ color: '#bdefff', emissive: '#6fd3f2', emissiveIntensity: 0.5, flatShading: true }));
+    gem.scale.set(3, 4.2, 3); gem.position.y = 25; o.add(gem);
+    const b = birdModel(team, color).group; b.scale.setScalar(0.32); b.position.set(0, 1, 11); o.add(b);
   } else if (kind === 'table') {
     shadow(o, 9);
     part(g.box, dark, [2, 20, 2], [0, 10, 0], o);
@@ -1043,7 +1054,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
 // small, quiet or natural things have a gentle light of their own, and a rookery is secret, so it stays dark.
 const STRUCT_LIGHT = {
   tower: { spots: 4 }, banner: { spots: 2 },
-  waystation: { glow: 0.75, reach: 16, pool: 1.3 }, table: { glow: 0.7, reach: 12, pool: 1.3 }, scout: { glow: 0.7, reach: 18, pool: 1 }, post: { glow: 0.45, reach: 11, pool: 0.9 },
+  waystation: { glow: 0.75, reach: 16, pool: 1.3 }, secret: { glow: 0.45, reach: 14, pool: 0.9 }, table: { glow: 0.7, reach: 12, pool: 1.3 }, scout: { glow: 0.7, reach: 18, pool: 1 }, post: { glow: 0.45, reach: 11, pool: 0.9 },
   fire: { glow: 0.9, reach: 9, pool: 3.4, fire: true }, tree: { glow: 0.3, reach: 40, pool: 0.9 }, rookery: null,
 };
 // Floodlights: at night and in bad weather every nest and outpost has four spotlights on the ground aimed up

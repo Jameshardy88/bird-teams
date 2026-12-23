@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><clipPath id="r"><rect width="512" height="512" rx="90"/></clipPath></defs><g clip-path="url(#r)"><svg x="0" y="0" width="256.5" height="256.5" viewBox="0 0 256.5 256.5"><rect width="257" height="257" fill="#2563eb"/><g><g transform="translate(-17.9 -4.1) scale(1.14)"><path d="M44 262 C36 200 38 150 50 118 L46 44 C70 52 88 64 100 76 Q128 68 156 76 C168 64 186 52 210 44 L206 118 C218 150 220 200 212 262 Z" fill="#8a6238"/>
+<path d="M128 104 L100 76 C88 64 70 52 46 44 C56 74 84 96 128 104 Z M128 104 L156 76 C168 64 186 52 210 44 C200 74 172 96 128 104 Z" fill="#5f3f20"/>
+<path d="M128 112 C100 78 48 96 50 142 C52 186 104 200 128 168 C152 200 204 186 206 142 C208 96 156 78 128 112 Z" fill="#f0dcb8"/>
+<circle cx="91" cy="139" r="29" fill="#ffb21a"/><circle cx="165" cy="139" r="29" fill="#ffb21a"/><circle cx="91" cy="139" r="17" fill="#24150c"/><circle cx="165" cy="139" r="17" fill="#24150c"/><circle cx="97" cy="132" r="5.5" fill="#fff"/><circle cx="171" cy="132" r="5.5" fill="#fff"/>
+<path d="M128 142 C140 150 140 166 128 182 C116 166 116 150 128 142 Z" fill="#3b2817"/>
+<path d="M84 212 q10 16 20 0 M118 212 q10 16 20 0 M152 212 q10 16 20 0 M101 236 q10 16 20 0 M135 236 q10 16 20 0" stroke="#f0dcb8" stroke-width="8" fill="none" stroke-linecap="round"/></g></g></svg><svg x="256" y="0" width="256.5" height="256.5" viewBox="0 0 256.5 256.5"><rect width="257" height="257" fill="#ea580c"/><g transform="translate(256 0) scale(-1 1)"><g transform="translate(-17.9 -4.1) scale(1.14)"><path d="M34 262 C28 206 46 176 62 160 C42 92 82 50 128 50 C174 50 214 92 194 160 C210 176 228 206 222 262 Z" fill="#6e4a2a"/>
+<path d="M128 78 C92 78 66 100 68 136 C70 160 60 176 58 200 C56 240 90 262 128 262 C166 262 200 240 198 200 C196 176 186 160 188 136 C190 100 164 78 128 78 Z" fill="#aebccb"/>
+<path d="M128 90 C100 90 78 108 80 136 C82 162 72 178 70 198 C68 230 98 246 128 246 C158 246 188 230 186 198 C184 178 174 162 176 136 C178 108 156 90 128 90 Z" fill="#ff5a1f"/>
+
+<circle cx="92" cy="122" r="13" fill="#24150c"/><circle cx="164" cy="122" r="13" fill="#24150c"/><circle cx="96" cy="117" r="4.5" fill="#fff"/><circle cx="168" cy="117" r="4.5" fill="#fff"/>
+<path d="M112 132 Q128 122 144 132 L128 156 Z" fill="#3b2817"/></g></g></svg><svg x="0" y="256" width="256.5" height="256.5" viewBox="0 0 256.5 256.5"><rect width="257" height="257" fill="#a16207"/><g><g transform="translate(-17.9 -36.1) scale(1.14)"><path d="M22 262 C24 214 42 184 66 166 L168 172 C190 196 200 226 202 262 V340 H22 Z" fill="#3f2410"/>
+<path d="M56 190 C44 120 72 54 138 52 C176 52 198 76 200 106 L192 140 C178 152 172 166 178 196 L160 184 L150 212 L130 190 L112 218 L96 192 L74 212 Z" fill="#fff"/>
+<path d="M176 84 C214 76 246 98 242 142 C241 156 236 164 230 168 C228 150 220 140 200 138 L166 136 C160 116 164 94 176 84 Z" fill="#ffc021"/>
+<path d="M166 136 L200 138 C206 138 211 139 215 142 C204 152 184 154 170 148 Z" fill="#dd8d08"/>
+<circle cx="146" cy="102" r="14" fill="#ffc021"/><circle cx="148" cy="102" r="8.5" fill="#24150c"/><path d="M124 86 Q144 80 164 92" stroke="#b9ab98" stroke-width="8" fill="none" stroke-linecap="round"/></g></g></svg><svg x="256" y="256" width="256.5" height="256.5" viewBox="0 0 256.5 256.5"><rect width="257" height="257" fill="#db2777"/><g transform="translate(256 0) scale(-1 1)"><g transform="translate(-17.9 -36.1) scale(1.14)"><path d="M20 262 C16 212 60 178 116 190 C160 200 186 226 190 262 V340 H20 Z" fill="#ffc3da"/><path d="M20 340 V262 C22 222 62 206 108 218 C84 236 78 262 78 340 Z" fill="#ff8ab8"/>
+<path d="M140 232 C196 206 176 168 132 148 C88 126 92 66 138 64" stroke="#ffc3da" stroke-width="35" fill="none" stroke-linecap="round"/>
+<ellipse cx="148" cy="72" rx="37" ry="31" fill="#ffc3da"/>
+<path d="M170 48 C206 50 228 74 224 108 C222 124 214 134 206 138 C200 120 194 108 168 98 Z" fill="#fff4e2"/>
+<path d="M223 94 C226 118 216 134 206 138 C202 124 198 116 190 109 C204 108 214 103 223 94 Z" fill="#24150c"/>
+<circle cx="154" cy="66" r="10" fill="#ffd84a"/><circle cx="155" cy="66" r="6" fill="#24150c"/></g></g></svg></g></svg>

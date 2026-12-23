@@ -1,5 +1,5 @@
 // Feathers and forage spots you find while walking, daily challenges, daily streaks and outpost badges.
-import { hash, seeded } from './rules.js?v=167';
+import { hash, seeded } from './rules.js?v=170';
 
 // ---------- feathers ----------
 // Feathers appear in "spawns" around you, like wild creatures in other walking games.
@@ -147,10 +147,11 @@ export const rewardText = (r) => Object.entries(r).map(([k, n]) => `${n} ${k ===
 // ---------- outpost badges ----------
 // You earn a badge for each outpost you spend time at, and it levels up the more you do there.
 export const BADGE_POINTS = { attack: 10, take: 25, station: 5, defend: 15, perHour: 3 };
+// bonus: how much more its mine pays. afar: how hard your birds fight there when you order the attack from afar.
 export const BADGE_TIERS = [
-  { name: 'Bronze', at: 100, colour: '#c47a3c', bonus: 0.05 },
-  { name: 'Silver', at: 500, colour: '#a8b3bd', bonus: 0.1 },
-  { name: 'Gold', at: 1500, colour: '#e0a93a', bonus: 0.2 },
+  { name: 'Bronze', at: 100, colour: '#c47a3c', bonus: 0.05, afar: 0.35 },
+  { name: 'Silver', at: 500, colour: '#a8b3bd', bonus: 0.1, afar: 0.5 },
+  { name: 'Gold', at: 1500, colour: '#e0a93a', bonus: 0.2, afar: 0.65 },
 ];
 // Which tier a badge is at (-1 for none yet), and how far to the next.
 export function badgeTier(pts = 0) {

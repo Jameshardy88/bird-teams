@@ -18,6 +18,7 @@ export const RES_RATE = { wood: 1, grain: 1, stone: 0.5, diamonds: 0.06 };
 
 export const RANGE = {
   outpostAttack: 60,          // metres: you must be this close to order an attack
+  afarHours: 12,              // after an outpost is taken, it can't be attacked from afar for this long
   nestRaid: MILE / 4,         // a quarter of a mile
   extraNestMin: 3 * MILE,     // extra nests at least 3 miles from your first nest
   defenceCover: MILE,         // defence posts help your nests within a mile
@@ -218,8 +219,8 @@ export function levelReward(L) {
   return r;
 }
 // Easing new players in: what each player level unlocks.
-export const UNLOCK = { banner: 2, tower: 3, help: 3, lookout: 4, waystation: 5, post: 6, ambush: 6, fire: 7, tree: 8, signal: 8, rookery: 10, scout: 10, scouts: 4 };
-export const UNLOCK_NAME = { ambush: 'ambushes', banner: 'territory banners', tower: 'watchtowers', help: 'answering calls for help', lookout: 'the Lookout Tower', waystation: 'waystations', post: 'lookout posts', fire: 'signal fires', tree: 'great trees', signal: 'the Migration Tree (expeditions)', rookery: 'rookeries', scout: 'scouting towers', scouts: 'scout birds' };
+export const UNLOCK = { banner: 2, tower: 3, help: 3, lookout: 4, waystation: 5, post: 6, ambush: 6, fire: 7, tree: 8, signal: 8, rookery: 10, scout: 10, secret: 10, scouts: 4 };
+export const UNLOCK_NAME = { secret: 'secret waystations', ambush: 'ambushes', banner: 'territory banners', tower: 'watchtowers', help: 'answering calls for help', lookout: 'the Lookout Tower', waystation: 'waystations', post: 'lookout posts', fire: 'signal fires', tree: 'great trees', signal: 'the Migration Tree (expeditions)', rookery: 'rookeries', scout: 'scouting towers', scouts: 'scout birds' };
 // The player level needed to own this many nests: a 2nd at level 5, a 3rd at 12, then one more every 4 levels.
 export const nestsUnlockLevel = (count) => (count <= 1 ? 1 : count === 2 ? 5 : count === 3 ? 12 : 16 + 4 * (count - 4));
 export function levelForNest(n) { return n <= 1 ? 1 : 2 * (n - 1); }
