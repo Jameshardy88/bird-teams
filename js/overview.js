@@ -1,7 +1,7 @@
 // The town map: a flat, top-down map of the area around you (about 2 km each way), with switches to show
 // or hide outposts by resource and holder, the things players have built, territory and how far your birds reach.
-import { resIcon } from './art.js?v=148';
-import { trailLayers, trailFeatures } from './trails.js?v=148';
+import { resIcon } from './art.js?v=149';
+import { trailLayers, trailFeatures } from './trails.js?v=149';
 
 export const OV_RADIUS = 2000; // metres around you
 

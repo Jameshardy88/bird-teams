@@ -24,8 +24,6 @@ function kindOf(code) {
   if (code >= 2) return 'cloudy';
   return 'clear';
 }
-const ICON = { clear: '☀️', cloudy: '☁️', rain: '🌧️', snow: '❄️', fog: '🌫️', storm: '⛈️' };
-const NIGHT_ICON = { clear: '🌙' };
 
 // Previews for the Settings menu, so you can see each look without waiting for it.
 // Time of day and weather are picked separately, so you can see rain at night and so on.
@@ -133,7 +131,7 @@ export class Sky {
     this.fx = { night, clouds: clouds * (1 - night * 0.8), fog: wx.kind === 'fog' ? 1 : 0, kind: wx.kind, amount: wx.kind === 'rain' || wx.kind === 'storm' ? Math.min(1, 0.25 + wx.rain / 6) : wx.kind === 'snow' ? Math.min(1, 0.3 + wx.rain / 3) : 0, wind: wx.wind || 0 };
     this.applied = true;
     const isNight = night > 0.6;
-    this.onChange?.({ icon: (isNight && NIGHT_ICON[wx.kind]) || ICON[wx.kind], temp: wx.temp, kind: wx.kind, night: isNight });
+    this.onChange?.({ temp: wx.temp, kind: wx.kind, night: isNight });
   }
   draw(t) {
     requestAnimationFrame((tt) => this.draw(tt));

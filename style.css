@@ -432,7 +432,7 @@ body.in-nest .compass { display: none; }
 .ks-row i { font-style: normal; width: 26px; height: 26px; display: grid; place-items: center; font-size: 18px; background: #fff; border-radius: 8px; }
 .ks-row i.gap { background: #efe3c8; color: #b9a57c; font-weight: 900; font-size: 13px; }
 /* Nest view, tidied: a slim bar at the top and a small card at the bottom only when something is picked */
-.nv-top { top: calc(env(safe-area-inset-top) + 142px); flex-direction: column; align-items: stretch; gap: 6px; }
+.nv-top { top: max(calc(env(safe-area-inset-top) + 142px), calc(var(--hud-h, 0px) + 8px)); flex-direction: column; align-items: stretch; gap: 6px; }
 .nv-bar { display: flex; align-items: stretch; gap: 6px; }
 .nv-bar button { pointer-events: auto; border: 0; font: inherit; color: var(--ink); background: rgba(255,250,240,.94); box-shadow: 0 3px 8px rgba(0,0,0,.18); }
 .nv-name { flex: 1; min-width: 0; text-align: left; border-left: 6px solid var(--c) !important; border-radius: 12px; padding: 5px 10px; display: flex; flex-direction: column; }
@@ -511,7 +511,7 @@ body.in-nest .compass { display: none; }
 .bsum button { display: flex; flex-direction: column; align-items: center; gap: 2px; background: #fff; border: 0; border-radius: 14px; padding: 10px 4px; box-shadow: 0 2px 6px rgba(0,0,0,.06); font-family: Nunito, sans-serif; color: var(--ink); }
 .bsum span { font-size: 20px; } .bsum b { font-size: 20px; font-weight: 900; } .bsum small { font-size: 11px; font-weight: 800; color: #6b6255; text-align: center; line-height: 1.15; }
 /* Lookout Tower view: a bar along the bottom while you look around from a nest's tower */
-.look-bar { position: fixed; left: 10px; right: 10px; top: calc(env(safe-area-inset-top) + 132px); z-index: 30; display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #fffaf0; border: 2px solid #e0a43a; border-radius: 18px; box-shadow: 0 6px 20px rgba(0,0,0,.2); font-family: Nunito, sans-serif; }
+.look-bar { position: fixed; left: 10px; right: 10px; top: max(calc(env(safe-area-inset-top) + 132px), calc(var(--hud-h, 0px) + 8px)); z-index: 30; display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #fffaf0; border: 2px solid #e0a43a; border-radius: 18px; box-shadow: 0 6px 20px rgba(0,0,0,.2); font-family: Nunito, sans-serif; }
 .look-bar span { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .look-bar b { font-size: 16px; font-weight: 900; color: var(--bark); }
 .look-bar small { font-size: 12px; font-weight: 700; color: #6b6255; line-height: 1.25; }
@@ -578,15 +578,16 @@ body.in-look #buildBtn, body.in-look #centreBtn, body.in-look #ovBtn { display: 
 .overview .maplibregl-ctrl-bottom-right, .exp .maplibregl-ctrl-bottom-right { bottom: 0; right: 0; }
 .nv-card { bottom: calc(env(safe-area-inset-bottom) + 92px); }
 .centre { right: auto; left: 14px; bottom: calc(env(safe-area-inset-bottom) + 22px); }
-.hud .top { padding-right: 62px; }
-/* Top right: compass, with the weather underneath in the same round style */
-.compass { right: 12px; top: calc(env(safe-area-inset-top) + 10px); width: 52px; height: 52px; }
-.wx-btn { position: fixed; right: 12px; top: calc(env(safe-area-inset-top) + 72px); z-index: 500; width: 52px; height: 52px; border-radius: 50%; padding: 0;
-  border: 2px solid var(--amber); background: linear-gradient(var(--bark2), var(--bark)); box-shadow: 0 3px 8px rgba(0,0,0,.3); display: grid; place-items: center; align-content: center; gap: 0; color: #ffd36b; }
-.wx-btn[hidden] { display: none; }
-.wx-btn .wx-i { font-size: 20px; line-height: 20px; }
-.wx-btn small { font: 900 12px/13px Nunito, sans-serif; color: #fff3d6; }
-body.in-nest .wx-btn { display: none; }
+.hud .top { padding-right: 66px; }
+body.in-nest .hud .top { padding-right: 0; }
+/* Top right: compass, with the weather as its background and the temperature on its bottom edge */
+.compass { right: 12px; top: calc(env(safe-area-inset-top) + 10px); width: 56px; height: 56px; background: #fbf1dc; }
+.compass > * { grid-area: 1 / 1; }
+.wx-bg { width: 52px; height: 52px; border-radius: 50%; overflow: hidden; }
+.wx-bg svg { display: block; width: 100%; height: 100%; }
+.compass #compassDial { position: relative; }
+.wx-temp { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); background: var(--bark); border: 1.5px solid var(--amber); border-radius: 999px; padding: 0 5px 0 7px; font: 900 11px/15px Nunito, sans-serif; color: #fff3d6; }
+.wx-temp[hidden] { display: none; }
 .chips .gps[hidden], .chips .mode[hidden] { display: none; }
 /* The menu button, bottom right, and the buttons it fans out */
 .menu-btn { position: fixed; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 18px); z-index: 910; width: 64px; height: 64px; border-radius: 50%; padding: 0;
