@@ -1,27 +1,27 @@
-import { ADMIN_IDS } from '../config.js?v=141';
+import { ADMIN_IDS } from '../config.js?v=142';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
-  costText, seeded, hash, SCOUTS, STASH,
-} from './rules.js?v=141';
-import { makeStore, cellOf } from './store.js?v=141';
-import { placesAround } from './places.js?v=141';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=141';
-import { photoFor } from './photos.js?v=141';
-import { GameMap } from './gamemap.js?v=141';
-import { Overview, OV_RADIUS } from './overview.js?v=141';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=141';
-import { NestScene, stageOf } from './nestscene.js?v=141';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=141';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=141';
+  costText, seeded, hash, SCOUTS, STASH, AMBUSH,
+} from './rules.js?v=142';
+import { makeStore, cellOf } from './store.js?v=142';
+import { placesAround } from './places.js?v=142';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=142';
+import { photoFor } from './photos.js?v=142';
+import { GameMap } from './gamemap.js?v=142';
+import { Overview, OV_RADIUS } from './overview.js?v=142';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=142';
+import { NestScene, stageOf } from './nestscene.js?v=142';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=142';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=142';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
-} from './structures.js?v=141';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=141';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=141';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=141';
+} from './structures.js?v=142';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=142';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=142';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=142';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -87,7 +87,7 @@ let meMarker = null, followMe = true, walkAnim = null, walkStop = null;
 map.on('dragstart', () => { if (!map.locked) followMe = false; });
 map.setLocked(!dbg('freeCam'));
 map.on('click', (e) => {
-  if (S.look?.pick) return openSheet('scout', { lat: e.latlng.lat, lng: e.latlng.lng, nest: S.look.pick });
+  if (S.look?.pick) return openSheet(S.look.mode === 'ambush' ? 'ambush' : 'scout', { lat: e.latlng.lat, lng: e.latlng.lng, nest: S.look.pick });
   if (dbg('testWalk') && !S.look) setPos({ lat: e.latlng.lat, lng: e.latlng.lng, acc: 5 });
 });
 
@@ -153,9 +153,9 @@ function renderMarkers() {
     if (!wayVisible(st)) continue;
     const key = 's' + st.id, color = TEAMS[st.team]?.color || '#333', siv = intel(st, 'struct'), n = siv.fog ? '?' : birdsAt(siv.snap ? { ...st, ...siv.snap } : st);
     seen.add(key);
-    clear.push({ lat: st.lat, lng: st.lng, r: st.kind === 'tree' ? 10 + 6 * (st.stage || 1) : 8 });
-    placeModel(key, 'struct', { kind: st.kind, team: st.team, color, level: st.level || 1, stage: st.stage || 1, size: 1.25, ...(st.kind === 'tower' ? { birds: birdsAt(st), rangeM: TOWER.range(st.level || 1) } : {}) }, [st.lat, st.lng]);
-    const tag = st.kind === 'tower' || st.kind === 'tree' ? `<span class="count" style="background:${color}">${n}</span>` : st.kind === 'waystation' && wayOut(st, now()) ? '<span class="count" style="background:#64748b">Knocked out</span>' : '';
+    if (st.kind !== 'ambush') clear.push({ lat: st.lat, lng: st.lng, r: st.kind === 'tree' ? 10 + 6 * (st.stage || 1) : 8 });
+    placeModel(key, 'struct', { kind: st.kind, team: st.team, color, level: st.level || 1, stage: st.stage || 1, size: 1.25, ...(st.kind === 'tower' ? { birds: birdsAt(st), rangeM: TOWER.range(st.level || 1) } : st.kind === 'ambush' ? { birds: birdsAt(st), rangeM: AMBUSH.range } : {}) }, [st.lat, st.lng]);
+    const tag = st.kind === 'ambush' ? `<span class="count" style="background:${color}">🌩 ${n}</span>` : st.kind === 'tower' || st.kind === 'tree' ? `<span class="count" style="background:${color}">${n}</span>` : st.kind === 'waystation' && wayOut(st, now()) ? '<span class="count" style="background:#64748b">Knocked out</span>' : '';
     const html = `<span class="hit" data-sid="${esc(st.id)}"></span>${tag}`;
     let m = markers.get(key);
     if (!m) { m = map.marker([st.lat, st.lng], { className: 'pin struct', onClick: () => openSheet('struct', { id: st.id }) }); markers.set(key, m); }
@@ -275,7 +275,7 @@ function revealRookeries(p) {
 }
 // Other teams' waystations only show when you walk close to one.
 // Lookout posts are only ever seen by the person who built them. Other teams' rookeries only once revealed.
-const wayVisible = (st) => (st.kind === 'post' ? st.owner === me()?.id : st.kind === 'rookery' ? st.team === me()?.team || (st.seen?.[me()?.team] || 0) > now() : st.kind !== 'waystation' || st.team === me()?.team || (S.pos && waySeeRange(st, now()) > 0 && distance(S.pos, st) <= waySeeRange(st, now())));
+const wayVisible = (st) => (st.kind === 'ambush' ? ambushVisible(st) : st.kind === 'post' ? st.owner === me()?.id : st.kind === 'rookery' ? st.team === me()?.team || (st.seen?.[me()?.team] || 0) > now() : st.kind !== 'waystation' || st.team === me()?.team || (S.pos && waySeeRange(st, now()) > 0 && distance(S.pos, st) <= waySeeRange(st, now())));
 const territory = () => territorySources(structList(), now());
 function renderTerritory() {
   map.setTerritory(territory().map((c) => ({ lat: c.lat, lng: c.lng, r: c.r, color: TEAMS[c.team]?.color || '#333', k: Math.min(1, c.w / 1.5) })));
@@ -294,7 +294,7 @@ function placeBoost(p, o) {
 const treeFight = (team, pos) => 1 + TREE.fightBonus(bestTree(team, pos));
 // Outposts used to be mines or defence posts. Now every outpost is a mine, and defence comes from its upgrades.
 function teamCover() { return 0; }
-const structDefence = (st) => (st.kind === 'tree' ? TREE.defence(st.stage || 1) : st.kind === 'tower' ? 2 * (st.level || 1) : st.kind === 'waystation' ? 4 : st.kind === 'post' ? POST.defence(st.level) : st.kind === 'scout' ? 3 : 2);
+const structDefence = (st) => (st.kind === 'ambush' ? 0 : st.kind === 'tree' ? TREE.defence(st.stage || 1) : st.kind === 'tower' ? 2 * (st.level || 1) : st.kind === 'waystation' ? 4 : st.kind === 'post' ? POST.defence(st.level) : st.kind === 'scout' ? 3 : 2);
 // Great trees you're helping (planted or tended), still standing. You can help at most TREE.helpMax at once.
 function treesHelping(p) {
   const live = new Set(structList().filter((x) => x.kind === 'tree').map((x) => x.id));
@@ -380,7 +380,7 @@ function renderFlights() {
         ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count pigeons">⚠ ${f.count} pigeons</span>` })
         : f.purpose === 'scout'
           ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<button class="count scout-tag" style="background:${color}" aria-label="Fly with this scout">🔭 Scout</button>`, onClick: () => startRide(f.id) })
-          : map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count" style="background:${color}">${f.purpose === 'haul' || f.load ? '📦 ' : ''}${f.count}</span>` });
+          : map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count" style="background:${color}">${f.purpose === 'haul' || f.load ? '📦 ' : f.purpose === 'ambush' ? '🌩 ' : ''}${f.count}</span>` });
       m.model = f.pigeon
         ? map.world.add('birds', { team: 'pigeon', color: PIGEON_COLOR, count: f.count, size: 1.5 }, [f.from.lat, f.from.lng])
         : map.world.add('birds', { team: p.team, color, count: f.count, size: 1.7 }, [f.from.lat, f.from.lng]);
@@ -856,6 +856,10 @@ function sendFlight(purpose, target, toPos, count, fromNest, opts = {}) {
   if (purpose === 'station' && target?.type === 'outpost' && !firstStationOK(p, tRec || outpostView(target.id)) && !help) { toast(`Walk within ${RANGE.outpostAttack} m to station your first birds here.`); return; }
   from.birds -= count;
   count = intercept(p, [from, ...plan.stops, toPos], count, target, purpose === 'attack' && tRec?.owner ? tRec.team : null);
+  if (count >= 1 && AMBUSH_HITS.has(purpose)) {
+    const am = ambushStrike(p, [from, ...plan.stops, toPos], count, nestStrength(from), { skip: target?.type === 'struct' ? target.id : null, to: target?.name || tRec?.name, what: purpose === 'haul' ? 'convoy' : 'birds' });
+    count = am.count; if (am.back > 0) returnHome(am.back, am.at, from.id);
+  }
   if (count < 1) { savePlayer(true); renderHud(); return; }
   useWaystations(plan.stops);
   const fl = { id: uid(), purpose, target, from: { lat: from.lat, lng: from.lng }, fromId: from.id, str: nestStrength(from), toPos, count, depart: plan.depart || now(), arrive: plan.arrive, stops: plan.stops };
@@ -901,6 +905,7 @@ function readMail(m) {
   const p = me(); if (!p || !m) return;
   if (m.birds > 0 && m.lat != null) { const home = nearestNest(p, m).nest; if (home) home.birds += m.birds; }
   if (m.gold > 0) p.res.gold += Math.min(200, m.gold);
+  if (m.stat) bump(m.stat);
   if (m.res) for (const [k, v] of Object.entries(m.res)) { if (!(v > 0)) continue; if (k === 'feathers') p.feathers = (p.feathers || 0) + v; else p.res[k] = (p.res[k] || 0) + v; }
   if (m.cancelFire) { // a signal fire was put out: birds still waiting to set off stay home
     const keep = []; for (const f of p.flights || []) { if (f.fire === m.cancelFire && f.depart > now()) { const n = p.nests.find((x) => x.id === f.fromId) || p.nests[0]; n.birds += f.count; } else keep.push(f); }
@@ -954,6 +959,166 @@ function returnHome(count, fromPos, nestId, load) {
   if (count < 1) return;
   useWaystations(plan.stops);
   p.flights = [...(p.flights || []), { id: uid(), purpose: 'return', target: { type: 'nest', id: home.id }, from: fromPos, toPos: { lat: home.lat, lng: home.lng }, count, depart: now(), arrive: plan.arrive, stops: plan.stops, ...(load ? { load } : {}) }];
+}
+
+// ---- Ambushes ----
+// A hidden flock circling high above a spot: it dives on enemy flights (not pigeons) within 150 m, fighting 50% harder.
+// Stored as a structure { kind: 'ambush', birds, str, until, nestId, seen: { team: until } }.
+const AMBUSH_HITS = new Set(['attack', 'station', 'haul', 'ambush']);
+function ambushVisible(st) {
+  const p = me(); if (!p) return false;
+  if (st.team === p.team) return true;
+  if ((st.seen?.[p.team] || 0) > now()) return true;
+  const s = seenOf(st.id); if (s && now() - s.t < SCOUTS.keepHours * HOUR) return true;
+  for (const n of p.nests || []) if (distance(n, st) <= lookoutView(n.buildings?.lookout) * AMBUSH.lookShare) return true;
+  for (const x of myPosts(p)) if (postPaid(x, now()) && distance(x, st) <= POST.view(x.level)) return true;
+  return false;
+}
+function ambushesOn(p, pts) {
+  const t = now();
+  return structList().filter((st) => st.kind === 'ambush' && st.team !== p.team && (st.until || 0) > t && birdsAt(st) > 0 && Math.min(...pts.slice(1).map((b, i) => distToPath(st, pts[i], b))) <= AMBUSH.range);
+}
+const cutBirds = (birds, k) => { const out = { ...(birds || {}) }; for (const pid of Object.keys(out)) { const x = Math.min(k, out[pid]); out[pid] -= x; k -= x; if (out[pid] <= 0) delete out[pid]; } return out; };
+// A flight meets enemy ambushes on its way. If an ambush wins, the flight is stopped: some birds are lost, the rest
+// fly home, and any load is taken. If the flight wins, the ambush is broken and the flight flies on.
+function ambushStrike(p, pts, count, str, { cargo = null, skip = null, to = '', what: kind = 'birds' } = {}) {
+  const convoy = kind === 'convoy';
+  for (const st of ambushesOn(p, pts)) {
+    if (st.id === skip) continue; // birds attacking this ambush meet it head on, not by surprise
+    if (count < 1) break;
+    const n = birdsAt(st), r = fight(n * (st.str || 1) * AMBUSH.surprise, count * str), sp = scoutSpot(st), place = sp !== 'that spot' ? `near ${sp}` : to === 'home' ? 'on the way home' : to && to !== 'that spot' ? `on the way to ${to}` : 'on the way there', tn = TEAMS[st.team]?.name || 'An enemy';
+    if (r.attackerWins) {
+      const lost = lose(count, r.loserLossShare), back = count - lost, hurt = Math.min(n - 1, lose(n, r.winnerLossShare));
+      const took = cargo ? cargoTake(cargo, cargo.loaded) : {}, gold = Math.max(1, Math.round(count * AMBUSH.gold));
+      S.store.txStruct(st.id, (c) => (c ? { ...c, birds: cutBirds(c.birds, hurt), seen: { ...(c.seen || {}), [p.team]: now() + (AMBUSH.revealHours * HOUR) / speed() }, caught: (c.caught || 0) + 1 } : undefined)).catch(() => {});
+      notify(st.owner, { pop: 'good', icon: '🌩', title: 'Your ambush struck!', sid: st.id, gold, stat: 'ambushes', ...(Object.keys(took).length ? { res: took } : {}),
+        text: `Your ambush ${place} stopped ${count} of ${p.name}'s ${convoy ? 'convoy' : 'birds'}${lost ? `; ${lost} were lost` : ''}${hurt ? `. You lost ${hurt}` : ''}.${Object.keys(took).length ? ` You took ${costText(took)}.` : ''} It's still waiting, but the ${TEAMS[p.team].name} team can see it for an hour.` });
+      const what = convoy ? 'Your convoy' : 'Your birds';
+      log(`${what} ${convoy ? 'was' : 'were'} ambushed by the ${tn} team ${place}! ${lost} lost${Object.keys(took).length ? `, and they took ${costText(took)}` : ''}. ${back} flying home.`, true);
+      pop({ warn: true, icon: '🌩', title: `${what} ${convoy ? 'was' : 'were'} ambushed ${place}`, sub: `A ${tn} ambush stopped ${convoy ? 'it' : 'them'}: ${lost} lost${Object.keys(took).length ? `, and they took ${costText(took)}` : ''}. Your team can see the ambush for an hour.`, tap: tapStruct(st.id) });
+      stat('birdsLost', lost);
+      return { count: 0, back, at: { lat: st.lat, lng: st.lng } };
+    }
+    const hurt = lose(n, r.loserLossShare), lost = Math.min(count, lose(count, r.winnerLossShare)), took = cargo ? cargoLoss(cargo, lost) : {};
+    count -= lost;
+    S.store.txStruct(st.id, () => null).catch(() => {});
+    notify(st.owner, { birds: n - hurt, lat: st.lat, lng: st.lng, pop: 'warn', icon: '🌩', title: 'Your ambush was beaten', ...(Object.keys(took).length ? { res: took } : {}),
+      text: `${p.name}'s ${convoy ? 'convoy' : 'birds'} fought through your ambush ${place}. ${hurt} of yours were lost and ${n - hurt} flew home${lost ? `; they lost ${lost}` : ''}.${Object.keys(took).length ? ` You still took ${costText(took)}.` : ''}` });
+    log(`${convoy ? 'Your convoy' : 'Your birds'} fought through a ${tn} ambush ${place}${lost ? `, losing ${lost}` : ''}${Object.keys(took).length ? ` and ${costText(took)}` : ''}.`, true);
+    pop({ icon: '🌩', title: `Fought through an ambush ${place}`, sub: `A ${tn} ambush dived on ${convoy ? 'your convoy' : 'your birds'}, and lost.${lost ? ` ${lost} of yours were lost.` : ''}` });
+    stat('birdsLost', lost);
+  }
+  return { count, back: 0 };
+}
+// Ambushes from a nest: one at a time, two with a level 5 Lookout Tower.
+function ambushSlots(p, n) {
+  const max = AMBUSH.max(n.buildings?.lookout || 1);
+  const out = Object.values(S.structs || {}).filter((st) => st?.kind === 'ambush' && st.owner === p.id && st.nestId === n.id && (st.until || 0) > now()).length
+    + (p.flights || []).filter((f) => f.purpose === 'ambush' && f.fromId === n.id).length;
+  return { max, out, free: max - out };
+}
+const myAmbushes = (p) => Object.values(S.structs || {}).filter((st) => st?.kind === 'ambush' && st.owner === p.id);
+const ambushCost = (birds, hours) => ({ grain: birds * hours * AMBUSH.grain });
+const ambushRefund = (st) => Math.floor(Math.max(0, (((st.until || 0) - now()) * speed()) / HOUR) * birdsAt(st) * AMBUSH.grain);
+function ambushPanel(p, n) {
+  const lk = lockedAt('ambush');
+  if (lk) return `<h4 class="nv-sub">🌩 Ambushes</h4><p class="note">🔒 Ambushes unlock at player level ${lk}.</p>`;
+  const sl = ambushSlots(p, n), mine = myAmbushes(p).filter((st) => st.nestId === n.id && (st.until || 0) > now()), going = (p.flights || []).filter((f) => f.purpose === 'ambush' && f.fromId === n.id);
+  return `<h4 class="nv-sub">🌩 Ambushes · ${sl.out} of ${sl.max}</h4>
+    <p class="note">Send a hidden flock to circle high above a spot. It dives on enemy convoys, attacks and other flights within ${AMBUSH.range} m, fighting ${Math.round((AMBUSH.surprise - 1) * 100)}% harder, and takes anything they carry. ${AMBUSH.grain} grain per bird per hour.${sl.max < 2 ? ' Two at once from Lookout level 5.' : ''}</p>
+    ${going.map((f) => `<div class="scout-row"><span>${f.count} on the way to ${esc(f.target?.name || 'the spot')} · ${timeLeft(f.arrive - now())}</span></div>`).join('')}
+    ${mine.map((st) => `<div class="scout-row"><span>${birdsAt(st)} near ${esc(scoutSpot(st))} · ${timeLeft(st.until - now())} left${st.caught ? ` · struck ${st.caught}×` : ''}${Object.entries(st.seen || {}).some(([tm, v]) => tm !== st.team && v > now()) ? ' · ⚠ spotted' : ''}</span><span class="scout-acts"><button class="mini" data-act="amb-look-${esc(st.id)}">Look</button><button class="mini" data-act="amb-home-${esc(st.id)}">Call home</button></span></div>`).join('')}
+    <div class="nv-acts"><button class="go alt" data-act="amb-pick" ${sl.free > 0 && n.birds > 0 ? '' : 'disabled'}>Set an ambush<small>${sl.free > 0 ? (n.birds > 0 ? 'Pick a spot on the map' : 'No birds at home') : 'All out'}</small></button></div>`;
+}
+function startAmbushPick(nestId) {
+  const p = me(), n = p?.nests.find((x) => x.id === nestId); if (!n) return;
+  lookFrom(n, nestReach(n) * 3, '🌩 Set an ambush', 'this nest');
+  S.look.pick = n.id; S.look.mode = 'ambush';
+  $('#lookSub').textContent = 'Tap the spot to ambush: somewhere enemy birds fly past, like the way to their mines. Drag to look around.';
+  map.setView([n.lat, n.lng], 14);
+  map.setRange(n.lat, n.lng, nestReach(n), TEAMS[p.team].color);
+}
+function ambushSheet() {
+  const p = me(), s = S.sheet, at = { lat: s.lat, lng: s.lng }, name = scoutSpot(at), n = p.nests.find((x) => x.id === s.nest) || p.nests[0];
+  const head = `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>🌩 Ambush ${esc(name)}</h2><p>From ${esc(nestName(n, p.nests.indexOf(n)))}</p></div>`;
+  const about = `<p class="note">Your birds fly there and circle high in the clouds. Any enemy convoy, attack or flight that passes within ${AMBUSH.range} m gets a surprise attack, ${Math.round((AMBUSH.surprise - 1) * 100)}% stronger. Beat it and you stop it, take anything it carries, and earn gold. They stay until time's up or they lose a fight. Other teams can't see them unless their scouts or lookouts spot them. Pigeons are left alone.</p>`;
+  const lk = lockedAt('ambush');
+  if (lk) return `${head}<p class="note">🔒 Ambushes unlock at player level ${lk}.</p>`;
+  const sl = ambushSlots(p, n), team = structList().find((st) => st.kind === 'ambush' && st.team === p.team && distance(st, at) < AMBUSH.teamGap);
+  const why = sl.free < 1 ? `This nest's ambushes are all out (${sl.max} at a time)` : !n.birds ? 'No birds at home' : !canFlyFrom(p, n, at) ? 'No route from this nest' : team ? `Your team already has an ambush ${metres(distance(team, at))} away` : '';
+  if (why) return `${head}${about}<button class="go" disabled>${why}</button>`;
+  if (s.acount == null) s.acount = Math.min(10, n.birds);
+  s.acount = Math.max(1, Math.min(n.birds, s.acount)); s.ahrs = s.ahrs || 3;
+  const cost = ambushCost(s.acount, s.ahrs), flight = flightMinutes(p, n, at);
+  return `${head}${about}
+    <div class="picker"><button data-act="aless" aria-label="Fewer birds">−</button><b>${s.acount}</b><button data-act="amore" aria-label="More birds">+</button><small>birds of ${n.birds} at home</small></div>
+    <div class="fchips">${AMBUSH.hours.map((h) => `<button class="fchip ${s.ahrs === h ? 'on' : ''}" data-act="ahrs-${h}">${h} hour${h === 1 ? '' : 's'}</button>`).join('')}</div>
+    <p class="note">Costs ${costText(cost)} (${AMBUSH.grain} grain per bird per hour). Call them home early and you get back the grain for the time left.</p>
+    <button class="go danger" data-act="amb-send" ${afford(p.res, cost) ? '' : 'disabled'}>🌩 Send ${s.acount} bird${s.acount === 1 ? '' : 's'} · ${mins(flight)}<small>${costText(cost)}</small></button>`;
+}
+function sendAmbush() {
+  const p = me(), s = S.sheet, at = { lat: s.lat, lng: s.lng }, n = p.nests.find((x) => x.id === s.nest) || p.nests[0];
+  if (lockedAt('ambush') || ambushSlots(p, n).free < 1) return;
+  const cost = ambushCost(s.acount, s.ahrs);
+  if (!afford(p.res, cost)) return toast(`That needs ${costText(cost)}.`);
+  spend(p.res, cost);
+  const fl = sendFlight('ambush', { type: 'spot', name: scoutSpot(at) }, at, s.acount, n);
+  if (!fl) { gain(p, 'grain', cost.grain); return; }
+  fl.amb = { hours: s.ahrs, grain: cost.grain };
+  savePlayer(true);
+  quick(`Ambush flock on its way to ${scoutSpot(at)}`, '🌩');
+  return fl;
+}
+async function landAmbush(f) {
+  const p = me(), at = { lat: f.toPos.lat, lng: f.toPos.lng }, t = now(), place = scoutSpot(at), hours = f.amb?.hours || 1;
+  let count = f.count, spottedBy = null;
+  // A rival ambush within 500 m: the two flocks find each other and fight.
+  const rival = structList().filter((st) => st.kind === 'ambush' && st.team !== p.team && (st.until || 0) > t && birdsAt(st) > 0 && distance(st, at) <= AMBUSH.rivalGap).sort((a, b) => distance(a, at) - distance(b, at))[0];
+  if (rival) {
+    const n = birdsAt(rival), r = fight(count * (f.str || 1), n * (rival.str || 1)), tn = TEAMS[rival.team]?.name || 'enemy', reveal = now() + (AMBUSH.revealHours * HOUR) / speed();
+    if (r.attackerWins) {
+      const hurt = lose(n, r.loserLossShare); count -= lose(count, r.winnerLossShare);
+      S.store.txStruct(rival.id, () => null).catch(() => {});
+      notify(rival.owner, { birds: n - hurt, lat: rival.lat, lng: rival.lng, pop: 'warn', icon: '🌩', title: 'Your ambush was found', text: `A ${TEAMS[p.team].name} ambush flock arrived nearby and drove yours off. ${hurt} lost, ${n - hurt} flying home. You can see where theirs is for an hour.` });
+      pop({ icon: '🌩', title: 'Your flock drove off a rival ambush', sub: `A ${tn} ambush was waiting near ${scoutSpot(rival)}. Yours won and is now in place, but they know where it is for an hour.` });
+      log(`Your ambush flock found a ${tn} ambush near ${scoutSpot(rival)} and drove it off.`);
+      spottedBy = rival.team;
+    } else {
+      const lost = lose(count, r.loserLossShare);
+      S.store.txStruct(rival.id, (c) => (c ? { ...c, birds: cutBirds(c.birds, Math.min(n - 1, lose(n, r.winnerLossShare))), seen: { ...(c.seen || {}), [p.team]: reveal } } : undefined)).catch(() => {});
+      notify(rival.owner, { pop: 'good', icon: '🌩', title: 'Your ambush fought off a rival', sid: rival.id, text: `A ${TEAMS[p.team].name} ambush flock arrived near yours and lost. Your ambush is still waiting, but they can see it for an hour.` });
+      pop({ warn: true, icon: '🌩', title: 'Your ambush flock was beaten', sub: `A ${tn} ambush was already waiting near ${scoutSpot(rival)}. ${lost} lost, the rest are flying home. You can see theirs for an hour.`, tap: tapStruct(rival.id) });
+      log(`Your ambush flock ran into a ${tn} ambush near ${scoutSpot(rival)} and lost. ${lost} lost.`, true);
+      stat('birdsLost', lost);
+      returnHome(count - lost, at, f.fromId);
+      return;
+    }
+  }
+  if (count < 1) return;
+  const id = 'amb' + uid(), until = t + (hours * HOUR) / speed();
+  await S.store.txStruct(id, () => ({ id, kind: 'ambush', team: p.team, owner: p.id, ownerName: p.name, lat: at.lat, lng: at.lng, birds: { [p.id]: count }, str: f.str || birdStrength(p), built: t, until, hours, nestId: f.fromId, ...(spottedBy ? { seen: { [spottedBy]: now() + (AMBUSH.revealHours * HOUR) / speed() } } : {}) }));
+  watchCell(at);
+  log(`Your ambush is in place near ${place}: ${count} birds circling high above for ${hours} hour${hours === 1 ? '' : 's'}.`);
+  quick(`Ambush in place near ${place}`, '🌩');
+  renderMarkers();
+}
+// Your ambushes: when time's up (or every bird is gone) they fly home.
+function ambushTick(p, t) {
+  S.ambDone ||= {};
+  for (const st of myAmbushes(p)) {
+    if (S.ambDone[st.id] || ((st.until || 0) > t && birdsAt(st) > 0)) continue;
+    S.ambDone[st.id] = true;
+    endAmbush(p, st, false);
+  }
+}
+function endAmbush(p, st, early) {
+  const n = birdsAt(st), refund = early ? ambushRefund(st) : 0;
+  S.store.txStruct(st.id, () => null).catch(() => {});
+  if (refund) p.res.grain = (p.res.grain || 0) + refund; // you paid for this time, so it comes back even when the store is full
+  if (n > 0) returnHome(n, st, st.nestId);
+  const msg = early ? `You called your ambush near ${scoutSpot(st)} home${refund ? ` (+${refund} grain back)` : ''}.` : `Your ambush near ${scoutSpot(st)} is over${st.caught ? ` after striking ${st.caught} time${st.caught === 1 ? '' : 's'}` : ''}. ${n} bird${n === 1 ? ' is' : 's are'} flying home.`;
+  log(msg); quick(early ? 'Ambush called home' : 'Ambush over', '🌩');
+  savePlayer(true); renderFlights(); renderMarkers();
 }
 
 // ---- Mine stashes and convoys ----
@@ -1033,12 +1198,13 @@ function stashBlock(p, o, fly) {
   if (sh.haul == null || sh.haulFor !== n.id) { sh.haul = Math.min(hp.need, n.birds); sh.haulFor = n.id; }
   sh.haul = Math.max(1, Math.min(n.birds, sh.haul));
   const c = sh.haul, carry = Math.min(hp.amt, c * STASH.carry);
-  const towers = towersOnPath(p, [n, ...hp.plan.stops, o]);
+  const towers = towersOnPath(p, [n, ...hp.plan.stops, o]), ambs = ambushesOn(p, [n, ...hp.plan.stops, o]).filter(ambushVisible);
   const say = c > hp.need ? `${hp.need} carry it all, and ${c - hp.need} extra fly along to protect the load.` : c === hp.need ? 'Just enough to bring it all home.' : `They'll bring back ${carry} of about ${hp.amt}. The rest stays in the stash.`;
   return h + `<h3>Send a convoy</h3><p class="note">By the time they land (${mins(hp.mins)}), it will hold about <b>${hp.amt}</b> ${res}. That needs <b>${hp.need} bird${hp.need === 1 ? '' : 's'}</b> (each carries ${STASH.carry}).</p>
     ${fly.html}<div class="picker"><button data-act="hless" aria-label="Fewer birds">−</button><b>${c}</b><button data-act="hmore" aria-label="More birds">+</button><small>of ${n.birds} at home${c !== Math.min(hp.need, n.birds) ? `<br><button class="link" data-act="hrec">use ${Math.min(hp.need, n.birds)}</button>` : ''}</small></div>
     <p class="note">${say}${hp.need > n.birds ? ` You only have ${n.birds} at home there.` : ''}</p>
     ${towers.length ? `<p class="note alarm-note">⚠ The route passes ${towers.length === 1 ? `a ${TEAMS[towers[0].team].name} watchtower` : `${towers.length} enemy watchtowers`}: it may catch some birds there and back. Spare birds are caught first, and anything a caught bird carried goes to them.</p>` : ''}
+    ${ambs.length ? `<p class="note alarm-note">🌩 A ${TEAMS[ambs[0].team].name} ambush has been spotted on the route. If it beats your convoy, it takes the whole load. More escorts make that less likely.</p>` : ''}
     <button class="go" data-act="haul-go">📦 Send ${c} bird${c === 1 ? '' : 's'} · ${mins(hp.mins)}</button></div>`;
 }
 function sendHaul(o) {
@@ -1070,20 +1236,28 @@ async function landHaul(f) {
 // Enemy watchtowers along the way home: spare (empty) birds are caught first, then loaded ones, whose share of the
 // load goes to the tower's owner.
 function convoyGauntlet(p, pts, count, load) {
-  let loaded = Math.min(count, Math.max(1, Math.ceil(load.amt / STASH.carry))), spare = count - loaded;
+  const loaded = Math.min(count, Math.max(1, Math.ceil(load.amt / STASH.carry))), cargo = { load, loaded, spare: count - loaded };
   const left = intercept(p, pts, count, null, null, (st, caught) => {
-    const s = Math.min(spare, caught); spare -= s;
-    const k = Math.min(loaded, caught - s); if (k <= 0) return { text: ' They were spare escort birds, so the load got through.' };
-    const lost = { [load.res]: Math.round((load.amt * k) / loaded) };
-    for (const [x, v] of Object.entries(load.finds || {})) lost[x] = Math.floor((v * k) / loaded);
-    load.amt -= lost[load.res]; for (const x of Object.keys(load.finds || {})) load.finds[x] -= lost[x];
-    loaded -= k;
-    const got = Object.fromEntries(Object.entries(lost).filter(([, v]) => v > 0));
-    log(`${TEAMS[st.team].name} watchtower caught ${k} loaded bird${k === 1 ? '' : 's'} from your convoy, and took ${costText(got)}.`);
+    const got = cargoLoss(cargo, caught);
+    if (!Object.keys(got).length) return { text: ' They were spare escort birds, so the load got through.' };
+    log(`${TEAMS[st.team].name} watchtower caught loaded birds from your convoy, and took ${costText(got)}.`);
     return { title: 'Your watchtower caught a convoy', res: got, text: ` They were carrying ${costText(got)}, which is now yours.` };
   });
-  return left;
+  if (left < 1) return left;
+  const am = ambushStrike(p, pts, left, birdStrength(p), { cargo, what: 'convoy', to: 'home' });
+  return am.count + (am.back || 0); // a stopped convoy loses its load, and the survivors still fly home
 }
+// Part of a convoy's load: k loaded birds' share. cargoLoss: birds caught, spare (empty) ones first.
+function cargoTake(cargo, k) {
+  const L = cargo.load, out = {};
+  if (k <= 0 || cargo.loaded <= 0) return out;
+  const share = Math.min(1, k / cargo.loaded);
+  out[L.res] = Math.round(L.amt * share); L.amt -= out[L.res];
+  for (const [x, v] of Object.entries(L.finds || {})) { out[x] = Math.floor(v * share); L.finds[x] -= out[x]; }
+  cargo.loaded -= Math.min(k, cargo.loaded);
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v > 0));
+}
+function cargoLoss(cargo, caught) { const s = Math.min(cargo.spare, caught); cargo.spare -= s; return cargoTake(cargo, Math.min(cargo.loaded, caught - s)); }
 function convoyHome(p, f, n) {
   const r = loadR(f.load);
   stat('hauled', f.load.amt || 0);
@@ -1171,15 +1345,15 @@ function scoutCatch(p, f, fromT = f.depart) {
   const pts = [{ lat: f.from.lat, lng: f.from.lng, dep: f.depart }, ...f.stops, { lat: f.toPos.lat, lng: f.toPos.lng, arr: f.arrive }];
   const hits = [];
   for (const st of structList()) {
-    if (st.kind !== 'tower' || st.team === p.team || !birdsAt(st)) continue;
-    const r = TOWER.range(st.level || 1);
+    if ((st.kind !== 'tower' && st.kind !== 'ambush') || st.team === p.team || !birdsAt(st)) continue;
+    const r = st.kind === 'ambush' ? AMBUSH.range : TOWER.range(st.level || 1);
     for (let i = 1; i < pts.length; i++) {
       if ((pts[i].arr ?? 0) < fromT) continue;
       if (distToPath(st, pts[i - 1], pts[i]) <= r) { hits.push({ st, at: Math.max(fromT, pts[i - 1].dep ?? pts[i - 1].arr) + 1000 }); break; }
     }
   }
   hits.sort((a, b) => a.at - b.at);
-  for (const h of hits) if (Math.random() < SCOUTS.catch) return { caughtAt: h.at, by: h.st.id, byTeam: h.st.team, byOwner: h.st.owner };
+  for (const h of hits) if (h.st.kind === 'ambush' || Math.random() < SCOUTS.catch) return { caughtAt: h.at, by: h.st.id, byTeam: h.st.team, byOwner: h.st.owner, byKind: h.st.kind };
   return null;
 }
 function sendScout(n, at, name) {
@@ -1226,10 +1400,10 @@ function scoutTick(p, t) {
     if (sc.caughtAt && t >= sc.caughtAt) {
       p.flights = p.flights.filter((x) => x !== f);
       const n = p.nests.find((x) => x.id === f.fromId); if (n) n.scouts = Math.max(0, (n.scouts || 0) - 1);
-      const tn = TEAMS[sc.byTeam]?.name || 'An enemy';
-      log(`A ${tn} watchtower caught your scout near ${sc.name}. What it saw is kept.`, true);
-      pop({ warn: true, title: 'Your scout was caught', sub: `A ${tn} watchtower caught it near ${sc.name}. What it saw is kept.`, icon: '🔭' });
-      notify(sc.byOwner, { pop: 'good', icon: '🗼', title: 'Your watchtower caught a scout', sid: sc.by, text: `Your watchtower caught a ${TEAMS[p.team].name} scout near ${sc.name}.` });
+      const tn = TEAMS[sc.byTeam]?.name || 'An enemy', what = sc.byKind === 'ambush' ? 'ambush' : 'watchtower';
+      log(`A ${tn} ${what} caught your scout near ${sc.name}. What it saw is kept.`, true);
+      pop({ warn: true, title: 'Your scout was caught', sub: `A ${tn} ${what} caught it near ${sc.name}. What it saw is kept.`, icon: '🔭' });
+      notify(sc.byOwner, { pop: 'good', icon: sc.byKind === 'ambush' ? '🌩' : '🗼', title: `Your ${what} caught a scout`, sid: sc.by, text: `Your ${what} caught a ${TEAMS[p.team].name} scout near ${sc.name}.` });
       shareSeen(p, f, true); savePlayer(true); renderFlights();
     }
   }
@@ -1260,7 +1434,7 @@ function scoutLook(p, f, t0, t1) {
   const sc = f.scout, step = Math.max(50, 40 * scoutMsPerM()), n = Math.min(400, Math.ceil((t1 - t0) / step));
   const items = [
     ...Object.values(S.outposts).filter((o) => o?.owner && o.team !== p.team).map((o) => ({ rec: o, type: 'outpost', at: outpostView(o.id) || o })),
-    ...structList().filter((st) => st.owner && st.team !== p.team && FOG_KINDS.has(st.kind)).map((st) => ({ rec: st, type: 'struct', at: st })),
+    ...structList().filter((st) => st.owner && st.team !== p.team && (FOG_KINDS.has(st.kind) || st.kind === 'ambush')).map((st) => ({ rec: st, type: 'struct', at: st })),
   ];
   if (!items.length) return;
   const got = new Set();
@@ -1304,7 +1478,7 @@ function scoutPanel(p, n) {
 function startScoutPick(nestId) {
   const p = me(), n = p?.nests.find((x) => x.id === nestId); if (!n) return;
   lookFrom(n, nestReach(n) * 3, '🔭 Send a scout', 'this nest');
-  S.look.pick = n.id; map.setTrails(p.trails || []);
+  S.look.pick = n.id; S.look.mode = 'scout'; map.setTrails(p.trails || []);
   $('#lookSub').textContent = 'Tap the spot to scout, or an outpost or build. Drag to look around.';
   map.setView([n.lat, n.lng], 14);
   map.setRange(n.lat, n.lng, nestReach(n), TEAMS[p.team].color);
@@ -1333,6 +1507,7 @@ async function landFlight(f) {
     log(`${f.count} bird${f.count > 1 ? 's' : ''} ${f.purpose === 'migrate' ? 'moved in at' : 'got home to'} ${nestName(n, p.nests.indexOf(n))}.`); return;
   }
   if (f.purpose === 'haul') return landHaul(f);
+  if (f.purpose === 'ambush') return landAmbush(f);
   if (f.purpose === 'raid') { returnHome(f.count, f.toPos, f.fromId); log('Nest raids have ended, so your raiders are flying home.'); return; }
   if (f.target?.type === 'struct') return landStruct(f);
   const id = f.target.id;
@@ -1613,6 +1788,7 @@ async function tick() {
   } else p.trickleAt = t;
   scoutTick(p, t);
   stashTick(p, t);
+  ambushTick(p, t);
   // flights landing
   if (!S.busy) {
     const due = (p.flights || []).filter((f) => f.arrive <= t && !(f.scout && scoutHeld(p, f, t)));
@@ -1836,7 +2012,7 @@ function refreshSheet(fromTick = false) {
   if (S.nv) renderNestView();
   const s = S.sheet; if (!s) return;
   if (fromTick && !['birds', 'outpost', 'journal', 'struct'].includes(s.kind)) return; // avoid redrawing forms every second
-  const html = { scout: scoutSheet, outpost: outpostSheet, nest: nestSheet, birds: birdsSheet, settings: settingsSheet, journal: journalSheet, teams: teamsSheet, build: buildSheet, struct: structSheet, seed: seedSheet }[s.kind]();
+  const html = { ambush: ambushSheet, scout: scoutSheet, outpost: outpostSheet, nest: nestSheet, birds: birdsSheet, settings: settingsSheet, journal: journalSheet, teams: teamsSheet, build: buildSheet, struct: structSheet, seed: seedSheet }[s.kind]();
   const body = $('#sheetBody');
   if (body._html === html) return;
   body._html = html; body.innerHTML = html;
@@ -2033,6 +2209,7 @@ function profileStats(p) {
     ${tile(featherIcon(26), fmt(st.feathers || 0), 'feathers collected')}
     ${tile('🌾', fmt(st.forage || 0), 'forage spots gathered')}
     ${tile('📦', fmt(st.hauled || 0), 'brought home by convoys')}
+    ${tile('🌩', fmt(st.ambushes || 0), 'ambushes sprung')}
     ${tile('🔨', fmt(st.build || 0), 'things built')}
     ${tile('🧭', `${fmt(p.expDone || 0)}`, `expeditions back${st.expFailed ? ` · ${st.expFailed} failed` : ''}`)}
   </div><p class="note">Counted since profiles were added, so older play isn't included.</p>`;
@@ -2357,7 +2534,7 @@ function renderNestView() {
     card = `${head(b.name, `Level ${lvl} of ${MAX_LEVEL}`)}
       <p class="note">${b.does}${extra}</p>
       <div class="nv-acts">${lk ? '' : sel === 'signal' ? expButton(p, n) : ''}${!lk && sel === 'lookout' ? `<button class="go alt" data-act="nv-look">Look out<small>${metres(lookoutView(lvl))} around</small></button>` : ''}${up}</div>
-      ${sel === 'lookout' && !lk ? scoutPanel(p, n) : ''}
+      ${sel === 'lookout' && !lk ? scoutPanel(p, n) + ambushPanel(p, n) : ''}
       ${sel === 'lookout' && myPosts(p).length ? `<h4 class="nv-sub">Your lookout posts</h4><div class="nv-posts">${myPosts(p).map((x) => `<button class="ghost" data-act="postlook-${esc(x.id)}">${esc(postName(x))}<small>${metres(POST.view(x.level))} around</small></button>`).join('')}</div>` : ''}`;
   }
   if (!sel) card = `<p class="nv-hint">${S.nvHinted ? 'Tap a building to see it' : 'Tap a building to see it. Drag to look around, pinch to zoom'}</p>`;
@@ -2737,7 +2914,7 @@ function birdsSheet() {
   const flights = (p.flights || []).map((f) => {
     const left = Math.max(0, f.arrive - now());
     const toNest = p.nests.find((n) => n.id === f.target?.id);
-    const what = f.purpose === 'haul' ? `📦 Convoy to ${esc(f.target?.name || 'an outpost')}` : f.load ? `📦 Convoy home with ${costText(loadR(f.load))}` : f.purpose === 'scout' ? `🔭 ${esc(scoutStatus(f))}` : f.purpose === 'migrate' ? `Moving to ${esc(toNest ? nestName(toNest, p.nests.indexOf(toNest)) : 'another nest')}` : f.purpose === 'return' ? `Flying home${toNest ? ' to ' + esc(nestName(toNest, p.nests.indexOf(toNest))) : ''}` : f.target?.type === 'struct' ? `${f.purpose === 'attack' ? 'Attacking' : 'Going to'} ${esc(f.target.name || 'a structure')}` : f.purpose === 'attack' ? `Attacking ${esc(outpostView(f.target.id)?.name || 'an outpost')}` : `Going to ${esc(outpostView(f.target.id)?.name || 'an outpost')}`;
+    const what = f.purpose === 'ambush' ? `🌩 Setting an ambush near ${esc(f.target?.name || 'a spot')}` : f.purpose === 'haul' ? `📦 Convoy to ${esc(f.target?.name || 'an outpost')}` : f.load ? `📦 Convoy home with ${costText(loadR(f.load))}` : f.purpose === 'scout' ? `🔭 ${esc(scoutStatus(f))}` : f.purpose === 'migrate' ? `Moving to ${esc(toNest ? nestName(toNest, p.nests.indexOf(toNest)) : 'another nest')}` : f.purpose === 'return' ? `Flying home${toNest ? ' to ' + esc(nestName(toNest, p.nests.indexOf(toNest))) : ''}` : f.target?.type === 'struct' ? `${f.purpose === 'attack' ? 'Attacking' : 'Going to'} ${esc(f.target.name || 'a structure')}` : f.purpose === 'attack' ? `Attacking ${esc(outpostView(f.target.id)?.name || 'an outpost')}` : `Going to ${esc(outpostView(f.target.id)?.name || 'an outpost')}`;
     return `<li>${f.count} · ${what} · <b>${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}</b>${f.scout ? ` <button class="mini" data-act="scout-ride-${f.id}">Fly with it</button>` : ''}</li>`;
   }).join('') || '<li>None</li>';
   // what your mines bring in each hour, for each resource
@@ -2883,7 +3060,7 @@ function structBirds(p, st, here) {
         html += room > 0 ? `<h3>Send birds to defend it</h3>${fly.html}${countPicker(Math.min(fly.from.birds, room))}<button class="go" data-act="st-station">Send ${S.sheet.count} · ${mins(fly.flight)}</button>` : '<p class="note">It\'s full. Upgrade it to hold more birds.</p>';
       } else {
         html += `<h3>Attack</h3>${fly.html}${countPicker(fly.from.birds)}`;
-        const reach = st.kind === 'banner' ? Math.max(BUILD_NEAR, bannerRadius(st, now())) : BUILD_NEAR;
+        const reach = st.kind === 'ambush' ? Infinity : st.kind === 'banner' ? Math.max(BUILD_NEAR, bannerRadius(st, now())) : BUILD_NEAR;
         html += here <= reach ? `<button class="go danger" data-act="st-attack">Attack with ${S.sheet.count} · ${mins(fly.flight)} flight</button>` : `<button class="go" disabled>Walk closer to attack (${metres(here)} away)</button>`;
         if (st.kind !== 'rookery') html += rookLaunchHtml(p, st, here <= reach);
       }
@@ -3004,8 +3181,17 @@ function structSheet() {
     if (!friendly) body += `<p class="note">Beat its defenders to knock it down a stage and win gold. A seedling that loses is destroyed.</p>`;
     body += structBirds(p, st, here);
   }
+  if (st.kind === 'ambush') {
+    const left = (st.until || 0) - t, spotted = Object.entries(st.seen || {}).filter(([tm, v]) => tm !== st.team && v > t).map(([tm]) => TEAMS[tm]?.name);
+    stats = `<div><b>${birdsAt(st)}</b><small>birds</small></div><div><b>${timeLeft(left)}</b><small>left</small></div>` + stats;
+    if (friendly) {
+      body += `<p class="note">${st.owner === p.id ? 'Your' : `${esc(st.ownerName || 'A teammate')}'s`} flock is circling high in the clouds. It dives on any enemy convoy, attack or flight that passes within ${AMBUSH.range} m, fighting ${Math.round((AMBUSH.surprise - 1) * 100)}% harder. It stays until its time is up or it loses a fight.${st.caught ? ` It has struck ${st.caught} time${st.caught === 1 ? '' : 's'}.` : ''}</p>`;
+      body += spotted.length ? `<p class="note alarm-note">⚠ Spotted by the ${spotted.join(' and ')} team. They can see it and attack it.</p>` : '<p class="note">Hidden: other teams can\'t see it unless their scouts or lookouts spot it.</p>';
+      if (st.owner === p.id) body += `<button class="ghost" data-act="amb-home-${esc(st.id)}">Call home early${ambushRefund(st) ? ` (+${ambushRefund(st)} grain back)` : ''}</button>`;
+    } else body += `<p class="note">An enemy ambush, circling high in the clouds. Your flights that pass within ${AMBUSH.range} m risk being caught. You can attack it from anywhere your birds can reach.</p>` + structBirds(p, st, here);
+  }
   if (st.kind === 'waystation' && friendly) body += wayRemoval(p, st, here, t);
-  else if (st.owner === p.id && Object.keys(st.birds || {}).every((pid) => pid === p.id)) body += `<button class="ghost" data-act="st-remove">Take it down</button>`;
+  else if (st.kind !== 'ambush' && st.owner === p.id && Object.keys(st.birds || {}).every((pid) => pid === p.id)) body += `<button class="ghost" data-act="st-remove">Take it down</button>`;
   const title = st.kind === 'post' && st.owner === p.id ? postName(st) : d.name;
   if (st.kind === 'post' && st.owner === p.id) body = `<label class="post-row">Name <input class="post-name" maxlength="24" value="${esc(st.name || '')}" placeholder="${esc(postName({ ...st, name: '' }))}" aria-label="Name this lookout post"></label>` + body;
   return `<div class="head" style="--c:${color}"><h2>${esc(title)}</h2><p>${st.kind === 'post' && st.owner === p.id ? 'Your lookout post' : who}</p></div>${seenNote}<div class="stats">${stats}</div>${body}${iv.snap ? `<h3>Scout it again</h3>${scoutButton(p, st, structName(st))}` : ''}`;
@@ -3201,6 +3387,12 @@ async function onAct(e) {
     return refreshSheet();
   }
   if (act.startsWith('fire-nest-')) { s.fnest = act.slice(10); s.fcount = 0; return refreshSheet(); }
+  if (act === 'amb-pick') { const id = S.nv?.nest; startAmbushPick(id); setTab('map'); return; }
+  if (act === 'aless' || act === 'amore') { s.acount = Math.max(1, (s.acount || 1) + (act === 'amore' ? 1 : -1)); return refreshSheet(); }
+  if (act.startsWith('ahrs-')) { s.ahrs = +act.slice(5); return refreshSheet(); }
+  if (act === 'amb-send') { const fl = sendAmbush(); if (fl && S.look?.pick) { closeSheet(); endLookout(); return; } return refreshSheet(); }
+  if (act.startsWith('amb-home-')) { const st = S.structs[act.slice(9)]; if (st && st.owner === p.id) { S.ambDone ||= {}; S.ambDone[st.id] = true; endAmbush(p, st, true); } if (S.nv) return renderNestView(); return closeSheet(); }
+  if (act.startsWith('amb-look-')) { const st = S.structs[act.slice(9)]; if (st) { closeNestView(); setTab('map'); map.setView([st.lat, st.lng], 16); openSheet('struct', { id: st.id }); } return; }
   if (act === 'hless' || act === 'hmore') { s.haul = Math.max(1, (s.haul || 1) + (act === 'hmore' ? 1 : -1)); return refreshSheet(); }
   if (act === 'hrec') { s.haul = null; return refreshSheet(); }
   if (act === 'haul-go') { const o = outpostView(s.id); if (o) sendHaul(o); return; }
@@ -3757,7 +3949,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 141;
+const APP_VERSION = 142;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
