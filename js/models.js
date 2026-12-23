@@ -1,11 +1,11 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=163';
-import { EMBLEM } from './art.js?v=163';
-import { buildHouses, setHouseNight } from './houses.js?v=163';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=163';
-import { ReachRipples } from './reach.js?v=163';
+import { buildCharacter, animateCharacter } from './character.js?v=164';
+import { EMBLEM } from './art.js?v=164';
+import { buildHouses, setHouseNight } from './houses.js?v=164';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=164';
+import { ReachRipples } from './reach.js?v=164';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -107,7 +107,7 @@ function flag(parent, team, color, w, h, [x, y, z]) {
 // bar: the height of the bar's middle; t: how thick the bar is.
 function hung(parent, team, color, w, h, x, bar, t) {
   const z = t / 2 + 0.7, top = bar - t / 2 - t * 0.35, rope = mat('#fff3d6');
-  for (const k of [-0.38, 0, 0.38]) part(g.box, rope, [w * 0.13, t * 1.7 + 1.6, z + t / 2 + 0.7], [x + k * w, bar - t * 0.2 - 0.4, (z - t / 2 - 0.1) / 2], parent);
+  for (const k of [-0.38, 0, 0.38]) part(g.box, rope, [w * 0.13, t * 1.7 + 1.6, z + t / 2 + 0.7], [x + k * w, bar - t * 0.2 - 0.4, (z - t / 2 - 0.1) / 2], parent).userData.loop = true;
   return flag(parent, team, color, w, h, [x, top - h / 2, z]);
 }
 // Bright, shiny gold for the strongest outposts, so they stand out from the wooden poles.
@@ -671,6 +671,27 @@ function bannerModelBase(opts) {
   return { group: o, spin: t, sway: f };
 }
 
+// A travel camp: a tent in the team's colour, a little fire, a log to sit on and the team's banner.
+function campModel({ team, color }) {
+  const o = new THREE.Group(), wood = mat('#6b4423'), cloth = mat(color), cream = mat('#f6ead2');
+  shadow(o, 30);
+  part(g.cyl, mat('#b9b483'), [30, 1.2, 30], [0, 0.6, 0], o);
+  part(prism, cloth, [30, 26, 34], [-4, 1, -6], o);
+  part(prism, cream, [31.5, 4, 35], [-4, 24, -6], o).scale.set(5.5, 3.6, 35.5);
+  part(prism, mat('#4a3424'), [13, 17, 0.8], [-4, 1, 11.2], o);
+  part(prism, cream, [15, 19.5, 0.5], [-4, 1, 11.1], o);
+  for (const z of [-24, 12]) part(g.cyl, wood, [0.7, 29, 0.7], [-4, 14.5, z], o);
+  for (const [x, z] of [[-22, 14], [14, 14], [-22, -26], [14, -26]]) part(g.cyl, wood, [0.6, 4, 0.6], [x, 2, z], o);
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; part(g.rock, mat('#a8a298'), [1.8, 1.4, 1.8], [15 + Math.cos(a) * 4.5, 1.6, 20 + Math.sin(a) * 4.5], o); }
+  for (const r of [0.5, -0.6]) { const l = part(g.cyl, wood, [0.9, 8, 0.9], [15, 2, 20], o); l.rotation.set(0, r, Math.PI / 2); }
+  part(g.cone, mat('#ff9a2e', { emissive: '#ff7a00', emissiveIntensity: 0.9 }), [2.6, 7, 2.6], [15, 5, 20], o);
+  part(g.cyl, wood, [2.4, 13, 2.4], [-14, 3, 22], o).rotation.z = Math.PI / 2;
+  part(g.cyl, wood, [1, 48, 1], [22, 24, -4], o);
+  part(g.box, wood, [17, 1.6, 1.6], [22, 46, -4], o);
+  const fl = hung(o, team, color, 14, 20, 22, 46, 1.6); fl.position.z -= 4;
+  for (const m of o.children) if (m.userData.loop) m.position.z -= 4;
+  return { group: o, spin: null, sway: null };
+}
 export function castleModel({ team, color, main }) {
   const o = new THREE.Group();
   shadow(o, 36);
@@ -1442,7 +1463,7 @@ export class World3D {
   }
   add(kind, opts, [lat, lng]) {
     const self = this;
-    const model = kind === 'person' ? personModel(opts.color, opts.look) : kind === 'castle' ? castleModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
+    const model = kind === 'person' ? personModel(opts.color, opts.look) : kind === 'camp' ? campModel(opts) : kind === 'castle' ? castleModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
     if (opts.alarm) alarmMark(model);
     const root = new THREE.Group(); root.add(model.group); this.scene.add(root);
     root.traverse((o) => { if (o.isMesh && o.material !== shadowMat && o.material !== FOOT_MIST) o.castShadow = true; });

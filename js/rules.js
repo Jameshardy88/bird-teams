@@ -86,7 +86,9 @@ export function normaliseNests(p) {
   return p;
 }
 // How many birds a nest can house. The main nest starts with room for 50, extra nests 15.
+export const CAMP_ROOM = 35; // a travel camp's room, wherever its birds are: see camp.js
 export function nestCap(n) {
+  if (n.camp) return CAMP_ROOM;
   // scouts live at the nest too, so each one takes a place
   return (n.main ? 50 : 15) + 3 * ((n.buildings?.roost || 1) - 1) + 5 * ((n.level || 1) - 1) - (n.scouts || 0);
 }
@@ -115,7 +117,7 @@ export function protectedShare(n) {
   return Math.min(0.8, 0.3 + 0.1 * (n?.buildings?.storehouse || 1));
 }
 // How much wood, grain and stone you can hold: every nest's Storehouse adds to it.
-export function storageCap(p) { return (p?.nests || []).reduce((a, n) => a + 600 + 400 * (n.buildings?.storehouse || 1), 0); }
+export function storageCap(p) { return (p?.nests || []).reduce((a, n) => a + (n.camp ? 0 : 1) * (600 + 400 * (n.buildings?.storehouse || 1)), 0); }
 // Extra warning of attacks from your best Lookout Tower: 10 minutes a level above 1.
 // How far you can see from a nest's Lookout Tower: 600 m at level 1, up to 2.4 km at level 10.
 export const lookoutView = (level) => 400 + 200 * Math.max(1, level || 1);
