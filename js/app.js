@@ -1,31 +1,31 @@
-import { ADMIN_IDS } from '../config.js?v=166';
+import { ADMIN_IDS } from '../config.js?v=167';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=166';
-import { makeStore, cellOf } from './store.js?v=166';
-import { placesAround } from './places.js?v=166';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=166';
-import { photoFor } from './photos.js?v=166';
-import { GameMap } from './gamemap.js?v=166';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=166';
-import { Overview, OV_RADIUS } from './overview.js?v=166';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=166';
-import { NestScene, stageOf } from './nestscene.js?v=166';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=166';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=166';
+} from './rules.js?v=167';
+import { makeStore, cellOf } from './store.js?v=167';
+import { placesAround } from './places.js?v=167';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=167';
+import { photoFor } from './photos.js?v=167';
+import { GameMap } from './gamemap.js?v=167';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=167';
+import { Overview, OV_RADIUS } from './overview.js?v=167';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=167';
+import { NestScene, stageOf } from './nestscene.js?v=167';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=167';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=167';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=166';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=166';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=166';
-import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=166';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=166';
-import { makeLink } from './link.js?v=166';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=166';
+} from './structures.js?v=167';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=167';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=167';
+import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=167';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=167';
+import { makeLink } from './link.js?v=167';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=167';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -988,6 +988,7 @@ function sendFlight(purpose, target, toPos, count, fromNest, opts = {}) {
   const fl = { id: uid(), purpose, target, from: { lat: from.lat, lng: from.lng }, fromId: from.id, str: nestStrength(from), toPos, count, depart: plan.depart || now(), arrive: plan.arrive, stops: plan.stops };
   if (help) fl.help = help;
   if (opts.fire) { fl.fire = opts.fire; fl.str *= FIRE.bonus; }
+  if (opts.afar) { fl.afar = opts.afar; fl.str *= opts.afar; }
   p.flights = [...(p.flights || []), fl];
   watchCell(toPos);
   if (!fl.fire) announceAttack(p, fl, tRec); // signal fire strikes are only seen once they set off
@@ -1003,7 +1004,7 @@ function announceAttack(p, fl, tRec) {
     const note = (cur) => {
       if (!cur) return undefined;
       const t = now(), inb = Object.fromEntries(Object.entries(cur.inbound || {}).filter(([, x]) => x.npc || x.at > t - 60e3));
-      inb[fl.id] = { who: p.name, team: p.team, by: p.id, count, at: fl.arrive };
+      inb[fl.id] = { who: p.name, team: p.team, by: p.id, count, at: fl.arrive, ...(fl.afar ? { str: fl.str } : {}) };
       return { ...cur, inbound: inb };
     };
     (target.type === 'struct' ? S.store.txStruct(target.id, note) : S.store.txOutpost(target.id, note)).catch(() => {});
@@ -1510,7 +1511,7 @@ function fogOutpostCard(p, o) {
   const here = S.pos ? distance(S.pos, o) : Infinity;
   return `<div class="op-nav"><button class="op-back" data-act="op-all">‹ All my outposts</button></div>${photoBlock(o)}<div class="head" style="--c:${TEAMS[o.team].color}"><h2>${esc(o.name)}</h2><p>Held by the ${TEAMS[o.team].name} team</p></div>
   <div class="stats"><div><b>?</b><small>birds here</small></div><div><b>${metres(here)}</b><small>from you</small></div><div><b>${RES_NAME[o.res] || 'Grain'}</b><small>mine</small></div></div>
-  ${fogBox()}${scoutButton(p, o, o.name)}`;
+  ${afarShare(p, o) ? `${badgeBlock(p, o)}<p class="note">Get a look at it first, then you can attack from afar.</p>` : ''}${fogBox()}${scoutButton(p, o, o.name)}`;
 }
 function fogStructCard(p, st) {
   const d = STRUCTS[st.kind], here = S.pos ? distance(S.pos, st) : Infinity;
@@ -1740,7 +1741,8 @@ async function landFlight(f) {
       o.lastTopUp = now();
       return o;
     }
-    if (f.purpose === 'station') { outcome = { type: 'lost-it' }; return undefined; }
+    // Sent from afar, but someone took it while they were flying: the newcomers get their quiet spell.
+    if (f.purpose === 'station' || (f.afar && o.owner && (o.takenAt || 0) > f.depart)) { outcome = { type: 'lost-it' }; return undefined; }
     // Attack. It's over once it lands, so take it off the incoming list.
     if (o.inbound?.[f.id]) { o.inbound = { ...o.inbound }; delete o.inbound[f.id]; }
     const wave = o.owner ? waveOf(o.birds) : null; // only one wave defends at a time
@@ -1786,7 +1788,7 @@ async function landFlight(f) {
   }
   if (outcome.type === 'stationed') { gainXp(5); badgePoints(place, BADGE_POINTS.station); notePostFrom(p, id, f.fromId); noteHelp(f, place); }
   if (outcome.type === 'won') { notePostFrom(p, id, f.fromId, true); const extra = outcome.survivors - outcome.keep; if (extra > 0) { returnHome(extra, f.toPos, f.fromId); log(`Only ${SHARE.perPlayer} of your birds can stay at ${place.name}, so ${extra} are flying home.`); } }
-  if (outcome.type === 'won' || outcome.type === 'lost') badgePoints(place, BADGE_POINTS.attack + (outcome.type === 'won' ? BADGE_POINTS.take : 0));
+  if (!f.afar && (outcome.type === 'won' || outcome.type === 'lost')) badgePoints(place, BADGE_POINTS.attack + (outcome.type === 'won' ? BADGE_POINTS.take : 0));
   if (outcome.type === 'lost') { stat('lost'); stat('birdsLost', outcome.lost || 0); }
   if (outcome.type === 'won') stat('birdsLost', f.count - outcome.survivors);
   if (outcome.type === 'stationed') {
@@ -2850,6 +2852,25 @@ function holdersTable(o, p) {
   return `<table class="holders"><tr><th>Player</th><th>Birds</th></tr>${rows.map(([q, n]) => `<tr class="${q === p.id ? 'me' : ''}"><td>${esc(S.players[q]?.name || 'someone')}${npcTag(q)}${q === o.owner ? ' <span class="tag">owner</span>' : ''}${q === p.id ? ' <span class="tag">you</span>' : ''}</td><td>${n}${n > SHARE.perPlayer ? ' <small>(helping)</small>' : ''}</td></tr>`).join('')}</table>
   <p class="note">${rows.length} of ${SHARE.seats} places taken, up to ${SHARE.perPlayer} birds each. ${total > SHARE.wave ? `Attackers face ${waves} waves of up to ${SHARE.wave} birds: the rest wait as reserves.` : `Up to ${SHARE.wave} birds defend at once.`}</p>`;
 }
+// ---------- attacking from afar ----------
+// An outpost you have a badge at can be attacked without being there, as long as your birds have a route. They fight
+// at a fraction of their strength (more with a better badge). Only one at a time, and never just after it's been taken.
+const afarShare = (p, o) => badgeTier(p.badges?.[o.id]?.pts).tier?.afar || 0;
+function afarWhy(p, o) {
+  if (!afarShare(p, o)) return 'You need a badge here to attack from afar';
+  if (o.owner && intel(o, 'outpost').fog) return 'Scout it first';
+  const wait = o.owner && o.takenAt ? o.takenAt + (RANGE.afarHours * HOUR) / speed() - now() : 0;
+  if (wait > 0) return `Just taken. Can be attacked from afar in ${timeLeft(wait)}`;
+  const out = (p.flights || []).find((f) => f.afar && f.purpose === 'attack');
+  return out ? `You already have an attack from afar in the air. It lands in ${timeLeft(out.arrive - now())}` : '';
+}
+function afarHtml(p, o, here, flight) {
+  const share = afarShare(p, o), why = afarWhy(p, o), n = S.sheet.count, pc = (x) => `${Math.round(x * 100)}%`;
+  if (!share) return `<button class="go" disabled>Walk closer to attack (${metres(here)} away)</button><p class="note">Earn a ${BADGE_TIERS[0].name} badge here and you can attack it from afar.</p>`;
+  const next = badgeTier(p.badges[o.id].pts).next, like = (n * share).toFixed(1).replace(/\.0$/, '');
+  return `<p class="note">🏠 You're not there, so your birds fight at <b>${pc(share)}</b> strength: ${n} fight${n === 1 ? 's' : ''} like ${like}.${next ? ` With a ${next.name} badge it's ${pc(next.afar)}.` : ''} Walk within ${RANGE.outpostAttack} m for full strength.</p>`
+    + (why ? `<button class="go" disabled>${esc(why)}</button>` : `<button class="go danger" data-act="attack-afar">Attack from afar with ${n} · ${mins(flight)} flight</button>`);
+}
 function outpostSheet() {
   const p = me(); let o = outpostView(S.sheet.id);
   if (!o) return '<p>That outpost is gone.</p>';
@@ -2894,7 +2915,7 @@ function outpostSheet() {
       actions += `<h3>Attack</h3>${fly.html}${ambushWarn(p, fly.from, o)}${countPicker(fly.from.birds)}`;
       actions += inRange
         ? `<button class="go danger" data-act="attack">Attack with ${S.sheet.count} · ${mins(flight)} flight</button>`
-        : `<button class="go" disabled>Walk closer to attack (${Math.round(here)} m away)</button>`;
+        : afarHtml(p, o, here, flight);
       actions += rookLaunchHtml(p, o, inRange);
     }
   } else actions += '<p class="note">No birds at home right now.</p>';
@@ -2928,7 +2949,7 @@ function badgeBlock(p, o) {
   const pts = p.badges?.[o.id]?.pts || 0, b = badgeTier(pts);
   const title = b.tier ? `${b.tier.name} badge` : 'No badge yet';
   const sub = b.next ? `${Math.floor(pts)} of ${b.next.at} points to ${b.next.name}` : 'Top badge!';
-  const perk = b.tier ? ` Mines here pay you ${Math.round(b.tier.bonus * 100)}% more.` : '';
+  const perk = b.tier ? ` Mines here pay you ${Math.round(b.tier.bonus * 100)}% more, and your birds can attack it from afar at ${Math.round(b.tier.afar * 100)}% strength.` : '';
   return `<div class="badge-box">${badgeSvg(b.i, 40)}<span><b>${title}</b><small>${sub}.${perk}</small><span class="bar"><i style="width:${Math.round(b.pct * 100)}%;background:${(b.next || b.tier).colour}"></i></span>
     <small>Earn points by attacking here, taking it, sending birds and fighting off pigeons, and for every hour your birds hold it.</small></span></div>`;
 }
@@ -3942,6 +3963,12 @@ async function onAct(e) {
   if (act.startsWith('exp')) return expAct(act, btn);
   if (act === 'less') { s.count = Math.max(1, s.count - 1); return refreshSheet(); }
   if (act === 'more') { s.count = Math.min(s.max ?? 1, s.count + 1); return refreshSheet(); }
+  if (act === 'attack-afar') {
+    const o = outpostView(s.id), why = o ? afarWhy(p, o) : 'That outpost is gone'; if (why) { toast(`${why}.`); return refreshSheet(); }
+    const fl = sendFlight('attack', { type: 'outpost', id: o.id, name: o.name, res: o.res }, { lat: o.lat, lng: o.lng }, s.count, p.nests.find((n) => n.id === s.from), { afar: afarShare(p, o) });
+    if (fl) { log(`${fl.count} birds on their way to attack ${o.name} from afar.`, true); quick(`Birds on their way to ${o.name}`, '🐦'); s.count = null; }
+    return refreshSheet();
+  }
   if (act === 'attack' || act === 'station') {
     const o = outpostView(s.id);
     sendFlight(act, { type: 'outpost', id: o.id, name: o.name, res: o.res }, { lat: o.lat, lng: o.lng }, s.count, p.nests.find((n) => n.id === s.from));
@@ -4546,7 +4573,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 166;
+const APP_VERSION = 167;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

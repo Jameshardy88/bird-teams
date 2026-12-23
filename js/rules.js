@@ -18,6 +18,7 @@ export const RES_RATE = { wood: 1, grain: 1, stone: 0.5, diamonds: 0.06 };
 
 export const RANGE = {
   outpostAttack: 60,          // metres: you must be this close to order an attack
+  afarHours: 12,              // after an outpost is taken, it can't be attacked from afar for this long
   nestRaid: MILE / 4,         // a quarter of a mile
   extraNestMin: 3 * MILE,     // extra nests at least 3 miles from your first nest
   defenceCover: MILE,         // defence posts help your nests within a mile
