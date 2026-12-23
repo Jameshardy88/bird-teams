@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=167';
+import { distance, MILE } from './rules.js?v=168';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
@@ -12,6 +12,10 @@ export const STRUCTS = {
   waystation: {
     name: 'Waystation', cost: { wood: 150, grain: 60, stone: 60 }, max: Infinity,
     does: 'A resting stop for your whole team: your team\'s birds can reach anywhere within a mile of it, and rest there on long flights, flying 25% faster after each one (up to 11 times as fast), with shorter rests too. Waystations chain outwards: one links up if its mile reaches your range. One per team within a mile. Fades if no birds rest there for two weeks; unused for a week, any teammate can take it down. Other teams only see it up close, and beating it knocks it out for 48 hours.',
+  },
+  secret: {
+    name: 'Secret waystation', cost: {}, max: Infinity, // the price goes up with each one: see secretCost
+    does: 'Your own permanent resting stop. Your birds can reach anywhere within a mile of it, and it links up with your nests and other waystations like a normal one. Only you can see it or use it. It can\'t be attacked, never fades and has no upkeep, so it\'s good for routes you need to rely on while you\'re away. It gives no speed boost, and each one costs more than the last.',
   },
   table: {
     name: 'Bird table', cost: { wood: 60, grain: 40 }, max: Infinity,
@@ -46,7 +50,7 @@ export const STRUCTS = {
     does: 'A huge tree your team grows together, only in parks. Grows through 5 stages as people tend it.',
   },
 };
-export const BUILDABLE = ['banner', 'waystation', 'table', 'tower', 'post', 'fire', 'rookery', 'scout'];
+export const BUILDABLE = ['banner', 'waystation', 'secret', 'table', 'tower', 'post', 'fire', 'rookery', 'scout'];
 // Signal fires: a timed team strike. Birds that join land together and fight harder.
 export const FIRE = { reach: 1609, times: [15, 30, 60], bonus: 1.25, lifeHours: 24, afterMins: 30 };
 export const fireOut = (s, t, speed = 1) => (s.plan ? s.plan.at + (FIRE.afterMins * 60e3) / speed : (s.built || 0) + (FIRE.lifeHours * 3600e3) / speed) < t;
@@ -143,6 +147,10 @@ export const WAY_LEVELS = {
 export const WAY_BOOST = { each: 0.25, max: 10 };
 export const wayBoost = (k) => Math.min(WAY_BOOST.max, WAY_BOOST.each * k);
 export const WAY = { fadeDays: 14, clearDays: 7, noticeHours: 24, refund: 0.5, outHours: 48, seeRange: 100, restMins: 1, repairCost: { wood: 40, stone: 20, diamonds: 1 } };
+// Secret waystations: permanent, and only for the player who builds them. They're kept in the player's own private save
+// (p.secrets), never in the shared world, so nobody else's phone ever hears about them. The nth costs 15 diamonds more than the last.
+export const secretCost = (have) => ({ stone: 200, gold: 50, diamonds: 30 + 15 * have });
+export const secretList = (p) => (p?.secrets || []).map((x) => ({ ...x, kind: 'secret', owner: p.id, ownerName: p.name, team: p.team, level: 1, birds: {} }));
 export const wayLastUsed = (s) => s.used || s.built || 0;
 // Fading and idle times always run in real time, even with Fast time on (like banners and bird tables), so
 // waystations don't vanish overnight while testing.
@@ -164,7 +172,7 @@ export function allStructures(structs, t, speed = 1) {
 // Knocked-out waystations don't count until they recover or are repaired.
 export function reachSources(p, all, t = Date.now()) {
   const src = (p.nests || []).map((n) => ({ lat: n.lat, lng: n.lng, r: nestReach(n), kind: 'nest', id: n.id }));
-  const ways = all.filter((s) => s.team === p.team && s.kind === 'waystation' && !wayOut(s, t)); // shared by the whole team
+  const ways = all.filter((s) => (s.kind === 'secret' ? s.owner === p.id : s.team === p.team && s.kind === 'waystation' && !wayOut(s, t))); // waystations are shared by the whole team, secret ones aren't
   for (const tr of all.filter((s) => s.kind === 'tree' && s.team === p.team)) src.push({ lat: tr.lat, lng: tr.lng, r: REACH.waystation, kind: 'tree', id: tr.id });
   let added = true;
   const used = new Set();
@@ -172,7 +180,7 @@ export function reachSources(p, all, t = Date.now()) {
     added = false;
     for (const w of ways) {
       if (used.has(w.id)) continue;
-      if (src.some((s) => distance(s, w) <= s.r + REACH.waystation)) { used.add(w.id); src.push({ lat: w.lat, lng: w.lng, r: REACH.waystation, kind: 'waystation', id: w.id }); added = true; }
+      if (src.some((s) => distance(s, w) <= s.r + REACH.waystation)) { used.add(w.id); src.push({ lat: w.lat, lng: w.lng, r: REACH.waystation, kind: w.kind, id: w.id }); added = true; }
     }
   }
   return src;
@@ -209,6 +217,41 @@ export function routeVia(p, all, from, to, t = Date.now()) {
   for (let i = best; i > 0; i = prev[i]) stops.unshift(nodes[i]);
   // Skip stops that are the nest the birds set off from.
   return stops.filter((x) => distance(x, from) > 30).map((x) => ({ lat: x.lat, lng: x.lng, kind: x.kind, id: x.id }));
+}
+// The fastest way there, rather than the shortest: a longer route with more waystations to rest at can win, as each one
+// speeds up the rest of the trip. minsPerM: flying time without boosts. Works through (stop, waystations rested at so far),
+// quickest first, never using the same stop twice. Same answers as routeVia: null if there's no route, [] to fly straight.
+export function routeFast(p, all, from, to, minsPerM, t = Date.now()) {
+  const fromR = from.level ? nestReach(from) : nestReach((p.nests || []).find((n) => n.id === from.id) || from);
+  if (distance(from, to) <= fromR) return [];
+  const nodes = [{ lat: from.lat, lng: from.lng, r: fromR }, ...reachSources(p, all, t).filter((s) => distance(s, from) > 30)];
+  const toEnd = nodes.map((n) => distance(n, to)), links = [];
+  const linksOf = (u) => (links[u] ||= nodes.flatMap((n, v) => { const d = v && v !== u ? distance(nodes[u], n) : Infinity; return d <= nodes[u].r + n.r ? [[v, d]] : []; }));
+  const open = [{ u: 0, ways: 0, mins: 0, prev: null }], most = nodes.map(() => -1);
+  const push = (x) => { let i = open.length; open.push(x); while (i) { const j = (i - 1) >> 1; if (open[j].mins <= x.mins) break; open[i] = open[j]; i = j; } open[i] = x; };
+  const pop = () => {
+    const top = open[0], x = open.pop(), n = open.length; if (!n) return top;
+    let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && open[c + 1].mins < open[c].mins) c++; if (open[c].mins >= x.mins) break; open[i] = open[c]; i = c; }
+    open[i] = x; return top;
+  };
+  let best = null, bestMins = Infinity;
+  while (open.length) {
+    const x = pop(); if (x.mins >= bestMins) break;
+    if (x.ways <= most[x.u]) continue; // been here sooner, and at least as fast
+    most[x.u] = x.ways;
+    const speed = 1 + wayBoost(x.ways), endOnly = x.u > 0 && nodes[x.u].kind === 'nest';
+    if (endOnly ? toEnd[x.u] < 30 : toEnd[x.u] <= nodes[x.u].r) { const m = x.mins + (toEnd[x.u] * minsPerM) / speed; if (m < bestMins) { bestMins = m; best = x; } }
+    if (endOnly) continue;
+    const been = new Set(); for (let y = x; y; y = y.prev) been.add(y.u);
+    for (const [v, d] of linksOf(x.u)) {
+      const ways = x.ways + (nodes[v].kind === 'waystation' ? 1 : 0);
+      if (been.has(v) || ways <= most[v]) continue;
+      push({ u: v, ways, mins: x.mins + (d * minsPerM + WAY.restMins) / speed, prev: x });
+    }
+  }
+  if (!best) return null;
+  const stops = []; for (let y = best; y.prev; y = y.prev) stops.unshift(nodes[y.u]);
+  return stops.map((s) => ({ lat: s.lat, lng: s.lng, kind: s.kind, id: s.id }));
 }
 export const inReach = (sources, pos) => sources.some((s) => distance(s, pos) <= s.r);
 

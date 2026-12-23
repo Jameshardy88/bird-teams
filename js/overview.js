@@ -1,8 +1,8 @@
 // The town map: a flat, top-down map of the area around you (about 2 km each way), with switches to show
 // or hide outposts by resource and holder, the things players have built, territory, how far your birds reach,
 // and birds in the air with the paths they're flying.
-import { resIcon } from './art.js?v=167';
-import { trailLayers, trailFeatures } from './trails.js?v=167';
+import { resIcon } from './art.js?v=168';
+import { trailLayers, trailFeatures } from './trails.js?v=168';
 
 export const OV_RADIUS = 2000; // metres around you
 
@@ -20,12 +20,12 @@ const STYLE = {
   ],
 };
 
-const STRUCT_ICON = { tree: '🌳', tower: '🗼', waystation: '🛖', banner: '🚩', table: '🐦' };
+const STRUCT_ICON = { tree: '🌳', tower: '🗼', waystation: '🛖', secret: '💎', banner: '🚩', table: '🐦' };
 export const OV_FILTERS = [
   { group: 'Show', items: [['territory', 'Territory'], ['range', 'Bird range'], ['scouted', 'Scouted'], ['birds', 'Birds'], ['paths', 'Flight paths']] },
   { group: 'Resources', items: [['wood', 'Wood'], ['grain', 'Grain'], ['stone', 'Stone'], ['diamonds', 'Diamonds']] },
   { group: 'Held by', items: [['mine', 'You'], ['team', 'Your team'], ['enemy', 'Other teams'], ['pigeon', 'Pigeons']] },
-  { group: 'Built', items: [['tree', 'Great trees'], ['tower', 'Watchtowers'], ['waystation', 'Waystations'], ['banner', 'Banners'], ['table', 'Bird tables']] },
+  { group: 'Built', items: [['tree', 'Great trees'], ['tower', 'Watchtowers'], ['waystation', 'Waystations'], ['secret', 'Secret waystations'], ['banner', 'Banners'], ['table', 'Bird tables']] },
 ];
 
 function circle(lat, lng, r, n = 48) {
