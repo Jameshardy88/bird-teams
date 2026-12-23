@@ -1,30 +1,30 @@
-import { ADMIN_IDS } from '../config.js?v=155';
+import { ADMIN_IDS } from '../config.js?v=156';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=155';
-import { makeStore, cellOf } from './store.js?v=155';
-import { placesAround } from './places.js?v=155';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=155';
-import { photoFor } from './photos.js?v=155';
-import { GameMap } from './gamemap.js?v=155';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=155';
-import { Overview, OV_RADIUS } from './overview.js?v=155';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=155';
-import { NestScene, stageOf } from './nestscene.js?v=155';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=155';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=155';
+} from './rules.js?v=156';
+import { makeStore, cellOf } from './store.js?v=156';
+import { placesAround } from './places.js?v=156';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=156';
+import { photoFor } from './photos.js?v=156';
+import { GameMap } from './gamemap.js?v=156';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=156';
+import { Overview, OV_RADIUS } from './overview.js?v=156';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=156';
+import { NestScene, stageOf } from './nestscene.js?v=156';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=156';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=156';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=155';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=155';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=155';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=155';
-import { makeLink } from './link.js?v=155';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=155';
+} from './structures.js?v=156';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=156';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=156';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=156';
+import { makeLink } from './link.js?v=156';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=156';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -65,7 +65,10 @@ function loadSettings() {
 function saveSettings() { try { localStorage.setItem('bt-settings', JSON.stringify(S.settings)); } catch { /* */ } }
 
 // ---------- map ----------
-const map = new GameMap('map');
+// Where you last were, kept only on this device, so the map opens there instead of somewhere random. It's just the
+// picture: you can't do anything from there, as S.pos stays empty until your real location arrives.
+const lastSpot = (() => { try { const x = JSON.parse(localStorage.getItem('bt-spot')); return Number.isFinite(x?.lat) && Number.isFinite(x?.lng) && Math.abs(x.lat) <= 85 && Math.abs(x.lng) <= 180 ? x : null; } catch { return null; } })();
+const map = new GameMap('map', lastSpot);
 // Shadows off means the phone is struggling (or you chose it), so the compass weather holds still too.
 { const set = map.world.setShadows.bind(map.world); map.world.setShadows = (on) => { set(on); document.body.classList.toggle('lite', !on); }; }
 map.world.setShadows(S.settings?.shadows !== false);
@@ -452,9 +455,30 @@ function shownPos(pos) {
   return pos;
 }
 // You: a 3D person who walks smoothly to each new GPS fix and turns to face the way they're going.
+let spotSaved = null;
+function saveSpot(pos) {
+  if (dbg('testWalk') || (spotSaved && distance(spotSaved, pos) < 50)) return;
+  spotSaved = { lat: +pos.lat.toFixed(4), lng: +pos.lng.toFixed(4) };
+  try { localStorage.setItem('bt-spot', JSON.stringify(spotSaved)); } catch { /* */ }
+}
+const forgetSpot = () => { try { localStorage.removeItem('bt-spot'); } catch { /* */ } };
+// No last spot on this device: open on your main nest while the phone finds you.
+function openOnNest() {
+  const n = me()?.nests?.find((x) => x.main) || me()?.nests?.[0];
+  if (S.pos || lastSpot || !n) return;
+  map.setView([n.lat, n.lng], 17); $('#finding').hidden = true;
+}
+// The phone won't share its location: say so, on the pill and on the "Finding you" screen.
+function gpsOff(text) {
+  $('#gps').hidden = false; $('#gps').textContent = 'Location is off';
+  $('#findT').textContent = "We can't find you"; $('#findS').textContent = text; $('#findAgain').hidden = false;
+}
+$('#finding').hidden = !!lastSpot;
+$('#findAgain').onclick = () => location.reload();
 function setPos(pos) {
   const prev = S.pos;
   S.pos = pos;
+  $('#finding').hidden = true; saveSpot(pos);
   S.store.setArea(S.look ? S.look.centre : pos);
   // Other teams' waystations appear and disappear as you walk near them.
   const seeSig = structList().filter((x) => x.kind === 'waystation' && wayVisible(x)).map((x) => x.id).join();
@@ -556,11 +580,14 @@ function startGps() {
     if (!S.pos) toast('Waiting for the linked phone. Open Bird Teams on it.');
     return;
   }
-  if (!('geolocation' in navigator)) { toast('This browser has no location. Turn on test walk in settings.'); return; }
+  if (!('geolocation' in navigator)) { gpsOff("This browser can't share its location. Try another one."); toast('This browser has no location. Turn on test walk in settings.'); return; }
   if (watchId != null) return;
   watchId = navigator.geolocation.watchPosition(
     (p) => setPos({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }),
-    (e) => toast(e.code === 1 ? 'Location is blocked. Allow it in your browser settings, or use test walk.' : 'Still looking for your location…'),
+    (e) => {
+      if (e.code === 1 && !S.pos) gpsOff('Location is blocked. Allow it for Bird Teams in your phone or browser settings, then try again.');
+      toast(e.code === 1 ? 'Location is blocked. Allow it in your browser settings, or use test walk.' : 'Still looking for your location…');
+    },
     { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
   );
 }
@@ -4105,7 +4132,7 @@ async function onAct(e) {
     await S.store.txPlayer(p.id, () => null);
     delete S.players[p.id];
     if (!S.store.shared) await S.store.reset();
-    try { localStorage.removeItem('bt-me'); } catch { /* */ }
+    forgetSpot(); try { localStorage.removeItem('bt-me'); } catch { /* */ }
     location.reload();
   }
   if (act === 'acct-google') {
@@ -4119,7 +4146,7 @@ async function onAct(e) {
   }
   if (act === 'acct-out') {
     if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Tap again to sign out'; return; }
-    savePlayer(true); await S.store.signOut(); return;
+    savePlayer(true); forgetSpot(); await S.store.signOut(); return;
   }
 }
 $('#sheetBody').addEventListener('click', onAct);
@@ -4285,7 +4312,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 155;
+const APP_VERSION = 156;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -4377,7 +4404,7 @@ async function main() {
       if (!S.store.uid) await showSignIn();
       S.meId = S.store.uid;
       link.start(); $('#linkFirst').hidden = false;
-      map.setLocked(!dbg('freeCam')); startGps();
+      map.setLocked(!dbg('freeCam')); openOnNest(); startGps();
       if (!me()) {
         const old = soloSave();
         if (old) {
@@ -4402,7 +4429,7 @@ async function main() {
   for (const m of S.mailWaiting || []) readMail(m);
   S.mailWaiting = null;
   if (!me()) showOnboarding();
-  else { renderHud(); startGps(); }
+  else { renderHud(); openOnNest(); startGps(); }
   setInterval(tick, 1000);
 }
 
