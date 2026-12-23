@@ -3685,7 +3685,15 @@ async function clearCamp(p, c) {
 // What happens when it closes, in a couple of sentences.
 function campEndText(p) {
   const c = campOf(p), mine = Math.min(campAlive(p), c.owned), posts = campPosts(p), stay = posts.filter((o) => realNests(p).some((n) => canFlyFrom(p, n, o))).length, go = posts.length - stay;
-  return `${mine ? `${mine} of your own birds will fly home` : 'None of the birds here are your own, so none will fly home'}, bringing anything in your stashes. The locals stay here.${go ? ` You'll give up ${go} outpost${go === 1 ? '' : 's'} your nests can't reach.` : ''}${stay ? ` You'll keep ${stay} that ${stay === 1 ? 'is' : 'are'} in range of a nest.` : ''}`;
+  return `${mine ? `${mine} of your own birds will fly home` : 'None of the birds here are your own, so they all stay here'}. You'll get anything in your stashes.${mine ? ' The locals stay here.' : ''}${go ? ` You'll give up ${go} outpost${go === 1 ? '' : 's'} your nests can't reach.` : ''}${stay ? ` You'll keep ${stay} that ${stay === 1 ? 'is' : 'are'} in range of a nest.` : ''}${campOver(p, c, mine)}`;
+}
+// A warning when the birds coming home won't fit: they all come, but you can't raise more until you're back under.
+function campOver(p, c, mine) {
+  if (mine < 1) return '';
+  const home = p.nests.find((n) => n.main) || p.nests[0];
+  const all = birdsTotal(p) - campAlive(p) + mine - (birdCap(p) - nestCap(c)), nest = home.birds + incomingTo(p, home) + mine - nestCap(home);
+  if (all > 0) return ` You'll be ${all} over your bird limit, so you can't raise more until you've used some.`;
+  return nest > 0 ? ` Your main nest will be ${nest} over its limit until you use some.` : '';
 }
 // Why the camp can't be made into a proper nest yet ('' if it can, cost aside).
 function campNestWhy(p, c) {
