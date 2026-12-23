@@ -1,29 +1,29 @@
-import { ADMIN_IDS } from '../config.js?v=145';
+import { ADMIN_IDS } from '../config.js?v=146';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=145';
-import { makeStore, cellOf } from './store.js?v=145';
-import { placesAround } from './places.js?v=145';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=145';
-import { photoFor } from './photos.js?v=145';
-import { GameMap } from './gamemap.js?v=145';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=145';
-import { Overview, OV_RADIUS } from './overview.js?v=145';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=145';
-import { NestScene, stageOf } from './nestscene.js?v=145';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=145';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=145';
+} from './rules.js?v=146';
+import { makeStore, cellOf } from './store.js?v=146';
+import { placesAround } from './places.js?v=146';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=146';
+import { photoFor } from './photos.js?v=146';
+import { GameMap } from './gamemap.js?v=146';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=146';
+import { Overview, OV_RADIUS } from './overview.js?v=146';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=146';
+import { NestScene, stageOf } from './nestscene.js?v=146';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=146';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=146';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=145';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=145';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=145';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=145';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=145';
+} from './structures.js?v=146';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=146';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=146';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=146';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=146';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -1008,7 +1008,7 @@ function returnHome(count, fromPos, nestId, load) {
 // ---- Ambushes ----
 // A hidden flock circling high above a spot: it dives on enemy flights (not pigeons) within 150 m, fighting 50% harder.
 // Stored as a structure { kind: 'ambush', birds, str, until, nestId, seen: { team: until } }.
-const AMBUSH_HITS = new Set(['attack', 'station', 'haul', 'ambush']);
+const AMBUSH_HITS = new Set(['attack', 'station', 'ambush']); // not empty convoys heading out: ambushes wait to catch them loaded on the way home
 function ambushVisible(st) {
   const p = me(); if (!p) return false;
   if (st.team === p.team) return true;
@@ -1085,7 +1085,7 @@ function startAmbushPick(nestId) {
 function ambushSheet() {
   const p = me(), s = S.sheet, at = { lat: s.lat, lng: s.lng }, name = scoutSpot(at), n = p.nests.find((x) => x.id === s.nest) || p.nests[0];
   const head = `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>🌩 Ambush ${esc(name)}</h2><p>From ${esc(nestName(n, p.nests.indexOf(n)))}</p></div>`;
-  const about = `<p class="note">Your birds fly there and circle high in the clouds. Any enemy convoy, attack or flight that passes within ${AMBUSH.range} m gets a surprise attack, ${Math.round((AMBUSH.surprise - 1) * 100)}% stronger. Beat it and you stop it, take anything it carries, and earn gold. They stay until time's up or they lose a fight. Other teams can't see them unless their scouts or lookouts spot them. Pigeons are left alone.</p>`;
+  const about = `<p class="note">Your birds fly there and circle high in the clouds. Any enemy convoy, attack or flight that passes within ${AMBUSH.range} m gets a surprise attack, ${Math.round((AMBUSH.surprise - 1) * 100)}% stronger. Beat it and you stop it, take anything it carries, and earn gold. Empty convoys heading out are let past, so you can catch them loaded on the way home. They stay until time's up or they lose a fight. Other teams can't see them unless their scouts or lookouts spot them. Pigeons are left alone.</p>`;
   const lk = lockedAt('ambush');
   if (lk) return `${head}<p class="note">🔒 Ambushes unlock at player level ${lk}.</p>`;
   const sl = ambushSlots(p, n), team = structList().find((st) => st.kind === 'ambush' && st.team === p.team && distance(st, at) < AMBUSH.teamGap);
@@ -4051,7 +4051,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 145;
+const APP_VERSION = 146;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
