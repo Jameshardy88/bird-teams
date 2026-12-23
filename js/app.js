@@ -1,29 +1,29 @@
-import { ADMIN_IDS } from '../config.js?v=148';
+import { ADMIN_IDS } from '../config.js?v=152';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=148';
-import { makeStore, cellOf } from './store.js?v=148';
-import { placesAround } from './places.js?v=148';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=148';
-import { photoFor } from './photos.js?v=148';
-import { GameMap } from './gamemap.js?v=148';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=148';
-import { Overview, OV_RADIUS } from './overview.js?v=148';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=148';
-import { NestScene, stageOf } from './nestscene.js?v=148';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=148';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=148';
+} from './rules.js?v=152';
+import { makeStore, cellOf } from './store.js?v=152';
+import { placesAround } from './places.js?v=152';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=152';
+import { photoFor } from './photos.js?v=152';
+import { GameMap } from './gamemap.js?v=152';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=152';
+import { Overview, OV_RADIUS } from './overview.js?v=152';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=152';
+import { NestScene, stageOf } from './nestscene.js?v=152';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=152';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=152';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=148';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=148';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=148';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=148';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=148';
+} from './structures.js?v=152';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=152';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=152';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=152';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=152';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -4272,7 +4272,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 148;
+const APP_VERSION = 152;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
