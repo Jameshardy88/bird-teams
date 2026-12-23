@@ -1,11 +1,11 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=153';
-import { EMBLEM } from './art.js?v=153';
-import { buildHouses, setHouseNight } from './houses.js?v=153';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=153';
-import { ReachRipples } from './reach.js?v=153';
+import { buildCharacter, animateCharacter } from './character.js?v=154';
+import { EMBLEM } from './art.js?v=154';
+import { buildHouses, setHouseNight } from './houses.js?v=154';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=154';
+import { ReachRipples } from './reach.js?v=154';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1406,7 +1406,7 @@ export class World3D {
     }
     s.crowns.instanceMatrix.needsUpdate = true;
   }
-  setReach(lat, lng, metres, color) { const [x, z] = this.local(lat, lng); this.reach.show(x, z, metres, color); }
+  setReach(lat, lng, metres) { const [x, z] = this.local(lat, lng); this.reach.show(x, z, metres); }
   hideReach() { this.reach.hide(); }
   local(lat, lng) {
     if (!this.origin) this.origin = maplibregl.MercatorCoordinate.fromLngLat([lng, lat], 0);
