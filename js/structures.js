@@ -6,8 +6,8 @@ const DAY = 24 * 3600e3, HOUR = 3600e3;
 
 export const STRUCTS = {
   banner: {
-    name: 'Territory banner', cost: { wood: 60, stone: 20 }, max: 3,
-    does: 'Pushes your team\'s ground outwards for 3 days, then it\'s gone. Plant it on your team\'s ground or just past the border, to shove a rival back or join two patches together. One per team within 250 m.',
+    name: 'Territory banner', cost: { wood: 60, stone: 20 }, max: Infinity,
+    does: 'Pushes your team\'s ground outwards for 3 days, then it\'s gone. Plant it on your team\'s ground or just past the border, to shove a rival back or join two patches together. One per team within 500 m.',
   },
   waystation: {
     name: 'Waystation', cost: { wood: 150, grain: 60, stone: 60 }, max: Infinity,
@@ -77,7 +77,9 @@ export const postPaidUntil = (s) => s.paidUntil || (s.built || 0) + POST.upkeepD
 export const postPaid = (s, t) => postPaidUntil(s) > t;
 
 // Area limits: how close another one may be. team: only your own team's count; otherwise every team's do.
-export const AREA = { banner: { r: 250, team: true, near: 'within 250 m' }, waystation: { r: MILE, team: true, near: 'within a mile' }, table: { r: 250, team: false, near: 'within 250 m' }, tower: { r: 300, team: true, near: 'within 300 m' }, rookery: { r: 500, team: true, near: 'within 500 m' }, fire: { r: 300, team: true, near: 'within 300 m' }, scout: { r: 400, team: true, near: 'within 400 m' } };
+// Banners: 500 m apart also means they can't leapfrog. One only reaches 250 m and the next must go within 150 m of your ground,
+// so every banner has to start from an outpost or great tree.
+export const AREA = { banner: { r: 500, team: true, near: 'within 500 m' }, waystation: { r: MILE, team: true, near: 'within a mile' }, table: { r: 250, team: false, near: 'within 250 m' }, tower: { r: 300, team: true, near: 'within 300 m' }, rookery: { r: 500, team: true, near: 'within 500 m' }, fire: { r: 300, team: true, near: 'within 300 m' }, scout: { r: 400, team: true, near: 'within 400 m' } };
 // Watchtowers also can't go within 500 m of another team's watchtower, so rival towers' areas don't overlap.
 export const RIVAL_TOWER_GAP = 500;
 export function rivalTowerClash(team, pos, all) {

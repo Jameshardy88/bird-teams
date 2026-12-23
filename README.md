@@ -14,7 +14,7 @@ This is an early test version to see how the rules feel.
 - **Territory** works like spilled paint. Every outpost your team holds spreads your colour over the ground around it: about 150 m with a bird or two, up to 450 m when full, growing over its first 3 days. Teammates' ground joins into patches. Where two teams meet, the stronger side pushes the border back.
   - **Joined-up outposts pay more:** 3 in a patch pay 10% more, 6 pay 20% more (and enemy birds fly 20% slower over it), 10 pay 30% more (and attacks show 20 minutes sooner).
   - **Safe middle:** an outpost with your colour at least 150 m all round defends 15% harder.
-  - **Banners** push the border outwards for 3 days. Plant one on your team's ground or within 150 m of it.
+  - **Banners** push the border outwards for 3 days. Plant one on your team's ground or within 150 m of it, at least 500 m from your team's other banners. There's no limit on how many you can have.
   - Other teams' ground is hidden by the fog of war until you've seen what's making it. Nests never colour the ground. The town map and Teams page show who holds how much near you.
 - **Raid another player's nest** from anywhere within a quarter of a mile. How much you take depends on how clear the win is. Their Storehouse keeps part of their stuff safe. A main nest can never be captured.
 - **Pigeons push back:** if you don't top up an outpost for a day, pigeons may attack it. Station more birds there to keep it.
