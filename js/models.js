@@ -1,10 +1,11 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=152';
-import { EMBLEM } from './art.js?v=152';
-import { buildHouses, setHouseNight } from './houses.js?v=152';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=152';
+import { buildCharacter, animateCharacter } from './character.js?v=153';
+import { EMBLEM } from './art.js?v=153';
+import { buildHouses, setHouseNight } from './houses.js?v=153';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=153';
+import { ReachRipples } from './reach.js?v=153';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1136,6 +1137,7 @@ export class World3D {
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.groundMat);
     this.ground.receiveShadow = true; this.ground.renderOrder = -2; this.ground.frustumCulled = false; this.scene.add(this.ground);
     this.haze = new HazeSheet(this.scene); this.hazeOn = false;
+    this.reach = new ReachRipples(this.scene);
     this.wind = 1; this.windT = 0; this.lastT = 0;
     this.camera = new THREE.Camera();
     this.clock = new THREE.Clock();
@@ -1178,6 +1180,7 @@ export class World3D {
         const px = 0.8 / (512 * 2 ** REF_ZOOM * s);
         const t = self.clock.getElapsedTime();
         { const c = self.map.getCenter(), [hx, hz] = self.local(c.lat, c.lng); self.haze.frame(hx, hz, self.hazeOn ? 1 : 0, t - self.lastT); }
+        self.reach.frame(t, t - self.lastT, self.light);
         self.windT += (t - self.lastT) * self.wind; self.lastT = t;
         WIND.value = self.windT; twinkle(t);
         for (const it of self.items) it.frame(px, t);
@@ -1403,6 +1406,8 @@ export class World3D {
     }
     s.crowns.instanceMatrix.needsUpdate = true;
   }
+  setReach(lat, lng, metres, color) { const [x, z] = this.local(lat, lng); this.reach.show(x, z, metres, color); }
+  hideReach() { this.reach.hide(); }
   local(lat, lng) {
     if (!this.origin) this.origin = maplibregl.MercatorCoordinate.fromLngLat([lng, lat], 0);
     const c = maplibregl.MercatorCoordinate.fromLngLat([lng, lat], 0), s = this.origin.meterInMercatorCoordinateUnits();

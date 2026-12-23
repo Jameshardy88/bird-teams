@@ -1,6 +1,6 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=152';
-import { trailLayers, trailFeatures } from './trails.js?v=152';
+import { World3D, REF_ZOOM } from './models.js?v=153';
+import { trailLayers, trailFeatures } from './trails.js?v=153';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A bright, cheery pastel palette: fresh green grass, sunny paths, buttery fields and clear turquoise water.
@@ -794,8 +794,15 @@ export class GameMap {
     }
     return { polys, lines };
   }
+  // How far you can reach from where you stand: ripples on the ground (reach.js), in place of the outlined circle below.
+  setReach(lat, lng, metres, color) {
+    this.world.setReach(lat, lng, metres, color);
+    if (this.ranged) { this.ranged = false; this.ready.then(() => { if (!this.ranged) this.map.getSource('range').setData(EMPTY); }); }
+  }
+  // An outlined circle, for looking round from somewhere else (lookout, scouts, ambushes).
   async setRange(lat, lng, metres, color) {
-    await this.ready;
+    this.ranged = true; this.world.hideReach();
+    await this.ready; if (!this.ranged) return;
     this.map.getSource('range').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { color }, geometry: { type: 'Polygon', coordinates: [circle(lat, lng, metres)] } }] });
   }
 }
