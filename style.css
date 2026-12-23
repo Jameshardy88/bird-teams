@@ -57,7 +57,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #f59e0b; outline-
 .tabs .badge:empty { display: none; }
 .centre { position: fixed; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 112px); z-index: 500; width: 50px; height: 50px; border-radius: 50%; border: 2px solid var(--amber); background: linear-gradient(var(--bark2), var(--bark)); color: #ffd36b; display: grid; place-items: center; box-shadow: 0 3px 8px rgba(0,0,0,.3); }
 
-.toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 130px); transform: translateX(-50%); width: min(92vw, 420px); background: #111827; color: #fff; border-radius: 14px; padding: 10px 14px; font-weight: 700; font-size: 14px; z-index: 900; pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+.toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 130px); transform: translateX(-50%); width: min(92vw, 420px); background: #111827; color: #fff; border-radius: 14px; padding: 10px 14px; font-weight: 700; font-size: 14px; z-index: 900; touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
 
 .sheet { position: fixed; inset: 0 0 calc(env(safe-area-inset-bottom) + 70px); z-index: 800; background: rgba(15,23,42,.25); display: flex; align-items: flex-end; justify-content: center; }
 .sheet[hidden], .onboard[hidden], .toast[hidden] { display: none; }
@@ -688,7 +688,7 @@ body.sheet-open .menu-btn, body.sheet-open .tabs.fan, body.sheet-open .centre { 
 /* Reward pop-ups for challenges and streaks */
 .rpop { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 12px); z-index: 9500; width: min(380px, calc(100% - 24px)); transform: translateX(-50%);
   display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 20px; background: #fff8ea; border: 3px solid var(--amber, #e0a43a);
-  box-shadow: 0 10px 30px rgba(0,0,0,.35); animation: rpopIn .45s cubic-bezier(.2, 1.4, .4, 1); cursor: pointer; }
+  box-shadow: 0 10px 30px rgba(0,0,0,.35); animation: rpopIn .45s cubic-bezier(.2, 1.4, .4, 1); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
 .rpop.out { animation: rpopOut .3s ease-in forwards; }
 .rpop-ic { font-size: 34px; line-height: 1; animation: rpopIc .8s ease-out; }
 .rpop-body { display: grid; gap: 2px; min-width: 0; }

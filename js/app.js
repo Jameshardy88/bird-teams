@@ -723,6 +723,25 @@ function giveReward(r, title, sub, icon) {
 //   pop({ title, sub, r: rewards, icon, warn: red style, tap: () => open something })
 //   quick(text, icon): a small tick that's gone in about a second, for "got it" moments
 const popQueue = [];
+// Swipe a message up to send it away. It follows your finger, and drops back if you didn't mean it.
+function swipeUp(el, away) {
+  let y0 = null, t0 = 0, dy = 0, swiped = false;
+  el.addEventListener('pointerdown', (e) => { if (!e.isPrimary) return; y0 = e.clientY; t0 = performance.now(); dy = 0; swiped = false; el.setPointerCapture(e.pointerId); el.style.transition = ''; });
+  el.addEventListener('pointermove', (e) => {
+    if (y0 == null || !e.isPrimary) return;
+    dy = Math.min(0, e.clientY - y0); if (dy < -8) swiped = true;
+    el.style.translate = `0 ${dy}px`;
+  });
+  const end = (e) => {
+    if (y0 == null || !e.isPrimary) return; y0 = null;
+    const flick = dy < -12 && -dy / Math.max(1, performance.now() - t0) > 0.4;
+    if (e.type === 'pointerup' && (dy < -30 || flick)) return away();
+    el.style.transition = 'translate .2s'; el.style.translate = '';
+  };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  // a swipe isn't a tap, so it doesn't open what the message is about
+  el.addEventListener('click', (e) => { if (swiped) { swiped = false; e.stopImmediatePropagation(); } }, true);
+}
 function rewardPop(title, sub, r, icon = '⭐', tap = null) { pop({ title, sub, r, icon, tap }); }
 function pop(x) {
   popQueue.push(x);
@@ -739,6 +758,7 @@ function nextPop() {
   try { navigator.vibrate?.(x.warn ? [200, 100, 200] : 40); } catch { /* */ }
   let gone = false;
   const done = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => { el.remove(); popQueue.shift(); nextPop(); }, 300); };
+  swipeUp(el, done);
   el.addEventListener('click', () => { done(); try { x.tap?.(); } catch { /* it may have gone */ } });
   setTimeout(done, x.warn ? 6500 : 4500);
 }
@@ -2216,8 +2236,10 @@ function setTab(name) {
 }
 
 let toastTimer;
+swipeUp($('#toast'), () => { const el = $('#toast'); clearTimeout(toastTimer); el.style.transition = 'translate .2s, opacity .2s'; el.style.translate = '0 -90px'; el.style.opacity = 0; toastTimer = setTimeout(() => (el.hidden = true), 200); });
 function toast(text) {
   const el = $('#toast');
+  el.style.transition = el.style.translate = el.style.opacity = ''; // it may have been swiped away last time
   el.textContent = text; el.hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), 4500);
 }
