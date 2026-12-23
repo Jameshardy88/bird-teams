@@ -1,7 +1,8 @@
 // The town map: a flat, top-down map of the area around you (about 2 km each way), with switches to show
-// or hide outposts by resource and holder, the things players have built, territory and how far your birds reach.
-import { resIcon } from './art.js?v=160';
-import { trailLayers, trailFeatures } from './trails.js?v=160';
+// or hide outposts by resource and holder, the things players have built, territory, how far your birds reach,
+// and birds in the air with the paths they're flying.
+import { resIcon } from './art.js?v=161';
+import { trailLayers, trailFeatures } from './trails.js?v=161';
 
 export const OV_RADIUS = 2000; // metres around you
 
@@ -21,10 +22,10 @@ const STYLE = {
 
 const STRUCT_ICON = { tree: '🌳', tower: '🗼', waystation: '🛖', banner: '🚩', table: '🐦' };
 export const OV_FILTERS = [
+  { group: 'Show', items: [['territory', 'Territory'], ['range', 'Bird range'], ['scouted', 'Scouted'], ['birds', 'Birds'], ['paths', 'Flight paths']] },
   { group: 'Resources', items: [['wood', 'Wood'], ['grain', 'Grain'], ['stone', 'Stone'], ['diamonds', 'Diamonds']] },
   { group: 'Held by', items: [['mine', 'You'], ['team', 'Your team'], ['enemy', 'Other teams'], ['pigeon', 'Pigeons']] },
   { group: 'Built', items: [['tree', 'Great trees'], ['tower', 'Watchtowers'], ['waystation', 'Waystations'], ['banner', 'Banners'], ['table', 'Bird tables']] },
-  { group: 'Show', items: [['territory', 'Territory'], ['range', 'Bird range'], ['scouted', 'Scouted']] },
 ];
 
 function circle(lat, lng, r, n = 48) {
@@ -32,6 +33,8 @@ function circle(lat, lng, r, n = 48) {
   for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2; out.push([lng + (Math.cos(a) * r) / kx, lat + (Math.sin(a) * r) / ky]); }
   return out;
 }
+
+const BIRD = '<svg width="13" height="8" viewBox="-7 -3 14 6" aria-hidden="true"><path d="M-6 1q3-4 6 0q3-4 6 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
 
 export class Overview {
   constructor(el, { onPick, onEmpty, filters, onFilters }) {
@@ -42,7 +45,7 @@ export class Overview {
       const b = e.target.closest('button[data-f]'); if (!b) return;
       this.on[b.dataset.f] = !this.on[b.dataset.f];
       this.onFilters?.(this.on);
-      this.draw(); this.drawScouts();
+      this.draw(); this.drawAir();
     });
   }
   open(data) {
@@ -57,6 +60,12 @@ export class Overview {
       bounds[0] = [Math.min(bounds[0][0], lng - pad / kx), Math.min(bounds[0][1], lat - pad / ky)];
       bounds[1] = [Math.max(bounds[1][0], lng + pad / kx), Math.max(bounds[1][1], lat + pad / ky)];
     }
+    // and the whole of your own birds' flights
+    for (const q of data.flights.filter((f) => f.own).flatMap((f) => f.pts)) {
+      const pad = 600;
+      bounds[0] = [Math.min(bounds[0][0], q[0] - pad / kx), Math.min(bounds[0][1], q[1] - pad / ky)];
+      bounds[1] = [Math.max(bounds[1][0], q[0] + pad / kx), Math.max(bounds[1][1], q[1] + pad / ky)];
+    }
     if (!this.map) {
       this.map = new maplibregl.Map({ container: this.el.querySelector('.ov-map'), style: STYLE, center: centre, zoom: 13.6, minZoom: 12.5, maxZoom: 17, pitchWithRotate: false, dragRotate: false, attributionControl: { compact: true } });
       this.map.touchZoomRotate.disableRotation();
@@ -69,31 +78,54 @@ export class Overview {
         this.map.addLayer({ id: 'areas-line', type: 'line', source: 'areas', paint: { 'line-color': ['get', 'color'], 'line-width': 1.5, 'line-opacity': ['*', 3, ['get', 'op']], 'line-dasharray': [2, 2] } });
         this.map.addSource('trails', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         for (const l of trailLayers('trails')) this.map.addLayer(l);
-        this.loaded = true; this.draw(); this.drawScouts();
+        this.map.addSource('paths', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        this.map.addLayer({ id: 'paths', type: 'line', source: 'paths', layout: { 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-dasharray': [0.1, 2], 'line-opacity': 0.9 } });
+        this.loaded = true; this.draw(); this.drawAir();
       });
     } else {
       this.map.resize();
       this.map.jumpTo({ center: centre, zoom: 13.6 });
     }
     this.map.setMaxBounds(bounds);
-    this.draw(); this.drawScouts();
+    this.draw(); this.drawAir();
     this.map.resize(); // the switches below the map have just been drawn, so its size has changed
   }
   close() { this.el.hidden = true; document.body.classList.remove('in-town'); }
   // Bring the map back just as you left it: same spot, same zoom.
   show() { this.el.hidden = false; document.body.classList.add('in-town'); }
   // Redraw with the latest news, without moving the map.
-  refresh(data) { this.data = data; this.draw(); this.drawScouts(); }
+  refresh(data) { this.data = data; this.draw(); this.drawAir(); }
   // Ring the thing whose card is open (null for none).
   select(key) { this.sel = key; for (const m of this.markers) m.getElement().classList.toggle('sel', !!key && m.key === key); }
-  // Your scouts as they fly, and the ground they've covered. Called every second while the map is open.
-  setScouts(scouts, trails) { if (this.data && !this.el.hidden) { this.data.scouts = scouts; this.data.trails = trails; this.drawScouts(); } }
+  // Everything in the air, and the ground your scouts have covered. air() gives { scouts, trails, flights } and is only
+  // asked for while the map is open. Called every second.
+  setAir(air) { if (this.data && !this.el.hidden) { Object.assign(this.data, air()); this.drawAir(); } }
+  drawAir() { this.drawScouts(); this.drawFlights(); }
+  // Birds in the air (scouts have their own markers), and dotted lines along the way they're going.
+  drawFlights() {
+    const d = this.data; if (!d || !this.map) return;
+    if (this.loaded) {
+      const lines = this.on.paths ? d.flights.map((f) => ({ type: 'Feature', properties: { color: f.color }, geometry: { type: 'LineString', coordinates: f.pts } })) : [];
+      const sig = JSON.stringify(lines);
+      if (sig !== this.pathSig) { this.pathSig = sig; this.map.getSource('paths').setData({ type: 'FeatureCollection', features: lines }); }
+    }
+    const had = (this.birdMks ||= new Map()), show = this.on.birds ? d.flights.filter((f) => !f.scout) : [], ids = new Set(show.map((f) => f.id));
+    for (const [id, m] of had) if (!ids.has(id)) { m.remove(); had.delete(id); }
+    for (const f of show) {
+      let m = had.get(f.id);
+      if (!m) {
+        const el = document.createElement('div'); el.className = 'ov-mk ov-bird'; el.style.background = f.color; el.innerHTML = BIRD + f.label;
+        m = new maplibregl.Marker({ element: el }).setLngLat(f.at).addTo(this.map); had.set(f.id, m);
+      }
+      m.setLngLat(f.at);
+    }
+  }
   drawScouts() {
     const d = this.data; if (!d || !this.map) return;
     if (this.loaded) this.map.getSource('trails').setData(trailFeatures(this.on.scouted ? d.trails : []));
-    const had = (this.scoutMks ||= new Map()), ids = new Set(d.scouts.map((s) => s.id));
+    const had = (this.scoutMks ||= new Map()), scouts = this.on.birds ? d.scouts : [], ids = new Set(scouts.map((s) => s.id));
     for (const [id, m] of had) if (!ids.has(id)) { m.remove(); had.delete(id); }
-    for (const s of d.scouts) {
+    for (const s of scouts) {
       let m = had.get(s.id);
       if (!m) {
         const el = document.createElement('button'); el.className = 'ov-mk ov-scout'; el.style.background = s.color; el.textContent = '🔭'; el.setAttribute('aria-label', 'Fly with this scout');

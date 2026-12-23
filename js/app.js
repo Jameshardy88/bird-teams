@@ -1,30 +1,30 @@
-import { ADMIN_IDS } from '../config.js?v=160';
+import { ADMIN_IDS } from '../config.js?v=161';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=160';
-import { makeStore, cellOf } from './store.js?v=160';
-import { placesAround } from './places.js?v=160';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=160';
-import { photoFor } from './photos.js?v=160';
-import { GameMap } from './gamemap.js?v=160';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=160';
-import { Overview, OV_RADIUS } from './overview.js?v=160';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=160';
-import { NestScene, stageOf } from './nestscene.js?v=160';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=160';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=160';
+} from './rules.js?v=161';
+import { makeStore, cellOf } from './store.js?v=161';
+import { placesAround } from './places.js?v=161';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=161';
+import { photoFor } from './photos.js?v=161';
+import { GameMap } from './gamemap.js?v=161';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=161';
+import { Overview, OV_RADIUS } from './overview.js?v=161';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=161';
+import { NestScene, stageOf } from './nestscene.js?v=161';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=161';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=161';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=160';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=160';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=160';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=160';
-import { makeLink } from './link.js?v=160';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=160';
+} from './structures.js?v=161';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=161';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=161';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=161';
+import { makeLink } from './link.js?v=161';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=161';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -420,10 +420,21 @@ function pigeonFlights() {
   return out;
 }
 const flightMarkers = new Map();
+// Everything you can see in the air: your own birds, pigeons coming for your places, and NPCs.
+const flightsInAir = (p) => [...(p?.flights || []), ...pigeonFlights(), ...(p ? npcs.flights() : [])];
+// The same for the town map. Like the main map, NPC birds show whose they are, not how many.
+function townFlights(p) {
+  return flightsInAir(p).map((f) => {
+    const at = flightAt(f, now());
+    return { id: f.id, at: [at.lng, at.lat], own: !f.pigeon && !f.npc, scout: f.purpose === 'scout',
+      pts: [f.from, ...(f.stops || []), f.toPos].map((q) => [q.lng, q.lat]),
+      color: f.pigeon ? '#c0392b' : TEAMS[f.npc ? f.team : p.team]?.color || TEAMS[p.team].color,
+      label: f.pigeon ? `⚠ ${f.count}` : f.npc ? esc(f.name) : `${f.purpose === 'haul' || f.load ? '📦 ' : f.purpose === 'ambush' ? '🌩 ' : ''}${f.count}` };
+  });
+}
 function renderFlights() {
   const p = me();
-  const pg = pigeonFlights();
-  const flights = [...(p?.flights || []), ...pg, ...(p ? npcs.flights() : [])];
+  const flights = flightsInAir(p);
   const color = p ? TEAMS[p.team].color : '#7a5232';
   map.setFlights(flights.map((f) => ({ pts: [f.from, ...(f.stops || []), f.toPos], color: f.pigeon ? '#c0392b' : f.npc ? TEAMS[f.team]?.color || color : color })));
   const ids = new Set();
@@ -1593,7 +1604,7 @@ function scoutTick(p, t) {
   const keep = (p.trails || []).filter((tr) => flying.has(tr.id) || trailKnown(tr, t));
   if (keep.length !== (p.trails || []).length) { p.trails = keep; syncWatch(p); }
   if (S.look && !S.look.pick) map.setTrails(p.trails || []);
-  overview.setScouts(scoutSpots(p), p.trails || []);
+  overview.setAir(() => ({ scouts: scoutSpots(p), trails: p.trails || [], flights: townFlights(p) }));
   rideTick(p, t);
 }
 // The strip of ground a scout has flown over: made when it sets off, and kept as long as what it saw stays known.
@@ -4218,7 +4229,7 @@ function townData() {
     outposts, structs,
     territory: territoryShapes(), ground: groundBar(p),
     range: reachSources(p, structList(), now()),
-    trails, scouts: scoutSpots(p),
+    trails, scouts: scoutSpots(p), flights: townFlights(p),
   };
 }
 // Compass: turns with the camera so the red needle always points north. Tap it to face north.
@@ -4330,7 +4341,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 160;
+const APP_VERSION = 161;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
