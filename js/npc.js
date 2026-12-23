@@ -6,9 +6,9 @@
 //     before making it, so two phones never make the same move twice.
 //   - Their attacks are noted on the target like anyone else's (its `inbound` list), and any phone can settle one that has landed.
 // They play by the same rules as people: same fights, same limits, same rewards for beating them.
-import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=146';
-import { cellOf } from './store.js?v=146';
-import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=146';
+import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=147';
+import { cellOf } from './store.js?v=147';
+import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=147';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
 export const NPC = {
@@ -106,9 +106,10 @@ export function landAttack(cur, fid, env, t, full = false) {
   const r = fight(x.count * (x.str || 1), defence);
   if (!r.attackerWins) {
     const lost = lose(x.count, r.loserLossShare);
+    const before = { ...o.birds };
     if (o.owner) for (const [id, n] of defenders) o.birds[id] = Math.max(1, o.birds[id] - lose(n, r.winnerLossShare)); // as with pigeons, someone always lives to hold it
     else o.pigeons = Math.max(1, o.pigeons - lose(o.pigeons, r.winnerLossShare));
-    return { next: o, out: { type: 'held', r, back: x.count - lost, lost, wasOwner: o.owner } };
+    return { next: o, out: { type: 'held', r, back: x.count - lost, lost, wasOwner: o.owner, hurt: Object.fromEntries(Object.entries(before).map(([id, n]) => [id, n - o.birds[id]])) } };
   }
   const survivors = x.count - lose(x.count, r.winnerLossShare);
   const goneHome = o.owner ? defenders.map(([id, n]) => ({ id, had: n, back: n - lose(n, r.loserLossShare) })) : [];
@@ -209,11 +210,11 @@ export function makeNpcs(g) {
     for (const h of out.goneHome || []) {
       if (isNpc(h.id)) continue;
       const lost = h.had - h.back;
-      if (h.id === S.meId) { g.tell(out.type, { o, back: h.back, lost, who: label(n), reserves: out.reserves }); continue; }
+      if (h.id === S.meId) { g.tell(out.type, { o, back: h.back, lost, who: label(n), reserves: out.reserves, raidCount: x.count }); continue; }
       const fate = h.back > 0 ? `${h.back} of your birds flew home` : 'your birds there were beaten';
-      g.notify(h.id, { birds: h.back, lat: o.lat, lng: o.lng, pop: 'warn', icon: '🚩', oid: o.id, title: out.type === 'won' ? `You lost ${name}` : `A wave was beaten at ${name}`, text: `${label(n)} ${out.type === 'won' ? `took ${name}` : `beat a wave of defenders at ${name}`}, and ${fate}.` });
+      g.notify(h.id, { birds: h.back, lat: o.lat, lng: o.lng, pop: 'warn', icon: '🚩', oid: o.id, def: { res: out.type === 'won' ? 'lost' : 'wave', name, who: label(n), npc: true, count: x.count, lost, back: h.back }, title: out.type === 'won' ? `You lost ${name}` : `A wave was beaten at ${name}`, text: `${label(n)} ${out.type === 'won' ? `took ${name}` : `beat a wave of defenders at ${name}`}, and ${fate}.` });
     }
-    if (out.type === 'held' && o.birds?.[S.meId] > 0) g.tell('held', { o, who: label(n), count: x.count });
+    if (out.type === 'held' && o.birds?.[S.meId] > 0) g.tell('held', { o, who: label(n), count: x.count, lost: out.hurt?.[S.meId] || 0 });
     return { cell: npcArea(x.by), news, lost: out.lost || 0, id: x.by, value: r.value };
   }
 
@@ -230,8 +231,8 @@ export function makeNpcs(g) {
       for (const id of new Set([st.owner, ...Object.keys(back)])) {
         if (isNpc(id)) continue;
         const b = back[id]?.back || 0, lost = (back[id]?.had || 0) - b;
-        if (id === S.meId) g.tell('down', { o: { ...st, name }, back: b, lost, who: label(n) });
-        else g.notify(id, { birds: b, lat: st.lat, lng: st.lng, pop: 'warn', icon: '💥', title: `Your ${what} was knocked down`, text: `${label(n)} knocked down your ${what}${nearestTo(st)}.${b > 0 ? ` ${b} of your birds flew home.` : ''}` });
+        if (id === S.meId) g.tell('down', { o: { ...st, name }, back: b, lost, who: label(n), raidCount: x.count });
+        else g.notify(id, { birds: b, lat: st.lat, lng: st.lng, pop: 'warn', icon: '💥', def: { res: 'lost', name: `Your ${what}`, who: label(n), npc: true, count: x.count, lost, back: b }, title: `Your ${what} was knocked down`, text: `${label(n)} knocked down your ${what}${nearestTo(st)}.${b > 0 ? ` ${b} of your birds flew home.` : ''}` });
       }
     } else if (out.type === 'stood') {
       news.push({ at: x.at, team: st.team, text: `The ${TEAMS[st.team].name}s' ${what}${nearestTo(st)} stood firm against ${teamed(n)}.` });
@@ -541,5 +542,5 @@ export function makeNpcs(g) {
     } catch (e) { console.warn('npc', e); } finally { busy = false; }
   }
   const newsHere = () => (S.pos && stateOf(cellOf(S.pos.lat, S.pos.lng))?.news) || [];
-  return { tick, beaten, flights, addCards, here: () => (S.pos ? here(cellOf(S.pos.lat, S.pos.lng)) : []), started: () => !!(S.pos && stateOf(cellOf(S.pos.lat, S.pos.lng))), news: newsHere };
+  return { tick, beaten, nameOf: (id) => npcOf(id)?.name || 'a teammate', flights, addCards, here: () => (S.pos ? here(cellOf(S.pos.lat, S.pos.lng)) : []), started: () => !!(S.pos && stateOf(cellOf(S.pos.lat, S.pos.lng))), news: newsHere };
 }

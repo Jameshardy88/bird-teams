@@ -96,6 +96,7 @@ export const TAB_ICON = {
   map: '<path d="M12 22 Q5 14 5 9.5 A7 7 0 0 1 19 9.5 Q19 14 12 22 Z" fill="#f5c400"/><circle cx="12" cy="9.5" r="3" fill="#4a2f1b"/>',
   nest: '<path d="M3 21 L3 10 L6 10 L6 7 L9 7 L9 10 L15 10 L15 7 L18 7 L18 10 L21 10 L21 21 Z" fill="#f5c400"/><path d="M10 21 L10 16 Q12 13.5 14 16 L14 21 Z" fill="#92400e"/>',
   birds: '<ellipse cx="11" cy="14" rx="7" ry="6" fill="#f5c400"/><circle cx="16" cy="8.5" r="4.5" fill="#f5c400"/><path d="M20 8 L23 9 L20 10.5 Z" fill="#f97316"/><circle cx="17" cy="7.5" r="1" fill="#4a2f1b"/>',
+  defence: '<path d="M12 2 L20.5 5 V11 C20.5 16.5 17 20.4 12 22.5 C7 20.4 3.5 16.5 3.5 11 V5 Z" fill="#f5c400"/><path d="M12 5 L17.8 7 V11 C17.8 14.8 15.5 17.7 12 19.4 Z" fill="#92400e"/>',
   journal: '<path d="M2 5 Q7 3 12 6 Q17 3 22 5 L22 20 Q17 18 12 20.5 Q7 18 2 20 Z" fill="#f5c400"/><path d="M12 6 L12 20.5" stroke="#92400e" stroke-width="1.5"/>',
   teams: '<path d="M6 3 L18 3 L18 9 Q18 15 12 15 Q6 15 6 9 Z" fill="#f5c400"/><path d="M6 5 L3 5 Q3 10 7 11 M18 5 L21 5 Q21 10 17 11" stroke="#f5c400" stroke-width="1.8" fill="none"/><rect x="10.5" y="15" width="3" height="4" fill="#f5c400"/><rect x="7" y="19" width="10" height="2.5" rx="1" fill="#f5c400"/>',
 };
