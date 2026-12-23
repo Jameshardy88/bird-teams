@@ -8,6 +8,7 @@
 // They play by the same rules as people: same fights, same limits, same rewards for beating them.
 import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes } from './rules.js?v=142';
 import { cellOf } from './store.js?v=142';
+import { allStructures, areaClash, rivalTowerClash, bannerLife, bannerRadius, birdsAt, towerCap, today, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=142';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
 export const NPC = {
@@ -22,8 +23,13 @@ export const NPC = {
   attackGapHours: 3,   // time between NPC attacks on the same player
   freshHours: 3,       // an outpost someone has just taken is left alone this long
   attackChance: 0.5, helpChance: 0.7,
+  raidShare: 0.3,      // how often an attack on you goes for something you built, not an outpost
   activeDays: 7,       // a real player counts as playing here if they've played within this long
   leaveHours: 6,       // an NPC making way for a real player gives up one outpost this often
+  buildHours: 4,       // time between one NPC's building jobs
+  banners: 2, towers: 1, // how many of each an NPC has standing at once
+  bannerLevel: 2, towerLevel: 3, // the same levels real players need
+  grudgeDays: 3,       // how long an NPC wants an outpost back from the player who took it
   regrowHours: 1,      // birds lost in fights come back at one per this long
 };
 
@@ -88,11 +94,12 @@ export function landHelp(o, t) {
 // ---------- fights ----------
 // An NPC's birds reach their target. Same sums as a real player's attack (landFlight in app.js).
 // env: strOf(id), bonus(o), helpers(o) -> birds' worth of help from watchtowers.
-export function landAttack(cur, fid, env, t) {
+// full: they've taken as many outposts as they can hold since setting off (several phones can send them out at once).
+export function landAttack(cur, fid, env, t, full = false) {
   const x = cur?.inbound?.[fid]; if (!x) return null;
   const o = { ...landHelp(cur, x.at) }; o.birds = { ...(o.birds || {}) }; o.inbound = { ...o.inbound }; delete o.inbound[fid];
   // Someone else holds it now: they turn back, so nobody is attacked without a warning.
-  if ((o.owner || null) !== (x.vs || null) || o.team === x.team) return { next: o, out: { type: 'home', back: x.count } };
+  if (full || (o.owner || null) !== (x.vs || null) || o.team === x.team) return { next: o, out: { type: 'home', back: x.count } };
   const wave = o.owner ? waveOf(o.birds) : { pigeons: o.pigeons || 0 }, defenders = Object.entries(wave);
   const held = defenders.reduce((a, [, n]) => a + n, 0), reserves = o.owner ? Object.values(o.birds).reduce((a, n) => a + n, 0) - held : 0;
   const defence = defenders.reduce((a, [id, n]) => a + n * (id === 'pigeons' ? PIGEON.strength : env.strOf(id) * env.bonus(o)), 0) + (o.owner ? env.helpers(o) : 0);
@@ -115,6 +122,22 @@ export function landAttack(cur, fid, env, t) {
   delete next.npcHelp;
   return { next, out: { type: 'won', r, back: survivors - keep, lost: x.count - survivors, goneHome, wasOwner: cur.owner, wasTeam: cur.team } };
 }
+// The same for a flock sent at a banner or a watchtower (landStruct in app.js). next: null means it was knocked down.
+// env.base(st): the building's own defence, in birds.
+export function landRaid(cur, fid, env) {
+  const x = cur?.inbound?.[fid]; if (!x) return null;
+  const st = { ...cur, birds: { ...(cur.birds || {}) }, inbound: { ...cur.inbound } }; delete st.inbound[fid];
+  if (st.team === x.team || st.owner !== x.vs) return { next: st, out: { type: 'home', back: x.count } };
+  const defenders = Object.entries(st.birds).filter(([, n]) => n > 0);
+  const r = fight(x.count * (x.str || 1), defenders.reduce((a, [id, n]) => a + n * env.strOf(id), 0) + env.base(st) + env.helpers(st));
+  if (r.attackerWins) {
+    const back = x.count - lose(x.count, r.winnerLossShare);
+    return { next: null, out: { type: 'down', r, back, lost: x.count - back, goneHome: defenders.map(([id, n]) => ({ id, had: n, back: n - lose(n, r.loserLossShare) })) } };
+  }
+  const lost = lose(x.count, r.loserLossShare);
+  for (const [id, n] of defenders) { st.birds[id] = n - lose(n, r.winnerLossShare); if (st.birds[id] <= 0) delete st.birds[id]; }
+  return { next: st, out: { type: 'stood', r, back: x.count - lost, lost } };
+}
 // Their mines build up a stash like anyone's, so taking one is worth just as much.
 const npcStash = (x, o, t) => ({ [x.by]: { team: x.team, base: 0, hrs: 0, at: t, rate: outpostRate(MILE, { res: o.res }) * STASH.share } });
 
@@ -128,7 +151,7 @@ function startOf(n, to, minutes) {
 
 // ---------- playing ----------
 // g: the game's side. S, now(), speed(), me(), level(p), env, lookout(p) minutes, notify(id, msg), tell(what, data),
-// alert(team, a), towersAfter(o, out, who), changed(), rnd(), hour()
+// alert(team, a), towersAfter(o, out, who), changed(), rnd(), hour(), stashAt(entry), wet(pos), nameOf(structure)
 export function makeNpcs(g) {
   const { S } = g, rnd = g.rnd || Math.random, hour = g.hour || (() => new Date(g.now()).getHours());
   const pick = (a) => a[Math.floor(rnd() * a.length)];
@@ -139,12 +162,15 @@ export function makeNpcs(g) {
   const totalAt = (o) => Object.values(o.birds || {}).reduce((a, b) => a + b, 0);
   let busy = false, lastRun = 0, lastTry = 0;
   const asked = new Set();
+  const standing = (structs) => allStructures(structs, g.now(), g.speed()).filter((x) => x.kind);
+  const nearestTo = (pos) => { let best = null, d = 600; for (const x of Object.values(S.places)) { const k = distance(x, pos); if (k < d && x.name) { d = k; best = x; } } return best ? ` near ${best.name}` : ''; };
 
   // Put the NPCs' cards in with everyone else's, so their names and strength show wherever a player's would.
   function addCards() {
     const cell = S.pos && cellOf(S.pos.lat, S.pos.lng), ids = new Set();
     if (cell && stateOf(cell)) for (const n of here(cell)) ids.add(n.id);
     for (const o of Object.values(S.outposts)) { if (isNpc(o?.owner)) ids.add(o.owner); for (const id of Object.keys(o?.birds || {})) if (isNpc(id)) ids.add(id); }
+    for (const st of Object.values(S.structs)) { if (isNpc(st?.owner)) ids.add(st.owner); for (const id of Object.keys(st?.birds || {})) if (isNpc(id)) ids.add(id); }
     for (const id of Object.keys(S.players)) if (S.players[id]?.npc && !ids.has(id)) delete S.players[id];
     for (const id of ids) { const c = cardOf(id); if (c) S.players[id] = c; }
   }
@@ -155,7 +181,7 @@ export function makeNpcs(g) {
   // Flocks to draw on the map.
   function flights() {
     const t = g.now(), out = [];
-    for (const o of Object.values(S.outposts)) {
+    for (const o of [...Object.values(S.outposts), ...Object.values(S.structs)]) {
       for (const [id, x] of Object.entries(o?.inbound || {})) if (x.npc && x.at > t) out.push({ id, count: x.count, from: x.from, toPos: { lat: o.lat, lng: o.lng }, depart: x.start, arrive: x.at, npc: true, team: x.team, name: x.who });
       const h = o?.npcHelp; if (h && !h.in && h.at > t && h.from) out.push({ id: 'nh' + o.id + h.at, count: h.n, from: h.from, toPos: { lat: o.lat, lng: o.lng }, depart: h.start, arrive: h.at, npc: true, team: parse(h.id)?.team, name: label(npcOf(h.id) || { name: 'Teammate' }) });
     }
@@ -173,7 +199,8 @@ export function makeNpcs(g) {
   // A flock has reached its target: settle the fight and tell whoever it matters to.
   async function settle(o, fid) {
     const t = g.now(), x = o.inbound[fid], n = npcOf(x.by); let res = null;
-    const r = await S.store.txOutpost(o.id, (cur) => { res = landAttack(cur, fid, g.env, t); return res ? res.next : undefined; });
+    const full = Object.values(S.outposts).filter((q) => q?.owner === x.by).length >= NPC.holdMax;
+    const r = await S.store.txOutpost(o.id, (cur) => { res = landAttack(cur, fid, g.env, t, full); return res ? res.next : undefined; });
     if (!r.committed || !res || !n) return null;
     const out = res.out, name = o.name, news = [];
     if (out.type !== 'home') g.towersAfter(o, out, label(n));
@@ -188,6 +215,35 @@ export function makeNpcs(g) {
     }
     if (out.type === 'held' && o.birds?.[S.meId] > 0) g.tell('held', { o, who: label(n), count: x.count });
     return { cell: npcArea(x.by), news, lost: out.lost || 0, id: x.by, value: r.value };
+  }
+
+  // A flock has reached a banner or watchtower.
+  async function settleRaid(st, fid) {
+    const t = g.now(), x = st.inbound[fid], n = npcOf(x.by); let res = null;
+    const r = await S.store.txStruct(st.id, (cur) => { res = landRaid(cur, fid, g.env); return res ? res.next : undefined; });
+    if (!r.committed || !res || !n) return null;
+    const out = res.out, name = g.nameOf(st), what = STRUCTS[st.kind].name.toLowerCase(), news = [];
+    if (out.type !== 'home') g.towersAfter({ ...st, name }, out, label(n));
+    if (out.type === 'down') {
+      news.push({ at: x.at, team: n.team, text: `${teamed(n)} knocked down the ${TEAMS[st.team].name}s' ${what}${nearestTo(st)}.` });
+      const back = Object.fromEntries(out.goneHome.map((h) => [h.id, h]));
+      for (const id of new Set([st.owner, ...Object.keys(back)])) {
+        if (isNpc(id)) continue;
+        const b = back[id]?.back || 0, lost = (back[id]?.had || 0) - b;
+        if (id === S.meId) g.tell('down', { o: { ...st, name }, back: b, lost, who: label(n) });
+        else g.notify(id, { birds: b, lat: st.lat, lng: st.lng, pop: 'warn', icon: '💥', title: `Your ${what} was knocked down`, text: `${label(n)} knocked down your ${what}${nearestTo(st)}.${b > 0 ? ` ${b} of your birds flew home.` : ''}` });
+      }
+    } else if (out.type === 'stood') {
+      news.push({ at: x.at, team: st.team, text: `The ${TEAMS[st.team].name}s' ${what}${nearestTo(st)} stood firm against ${teamed(n)}.` });
+      if (st.owner === S.meId) g.tell('stood', { o: { ...st, name }, who: label(n), count: x.count });
+    }
+    return { cell: npcArea(x.by), news, lost: out.lost || 0, id: x.by, value: r.value };
+  }
+
+  // You've taken an outpost from an NPC: they'll want it back.
+  async function beaten(id, o) {
+    const n = npcOf(id), p = g.me(), t = g.now(); if (!n) return;
+    await note(npcArea(id), (st) => { st.grudge = { ...(st.grudge || {}), [id]: { pid: p.id, oid: o.id, at: t } }; return addNews(st, [{ at: t, team: n.team, text: `${p.name} took ${o.name} from ${teamed(n)}, who wants it back.` }]); });
   }
 
   // NPC teammates: some answer when something of yours is about to be attacked, then go home afterwards.
@@ -222,8 +278,10 @@ export function makeNpcs(g) {
     });
   }
 
-  function freeBirds(n, st, list, t) {
+  // Birds given to watchtowers belong to them for good, as with real players, so only ones flying at a building count.
+  function freeBirds(n, st, list, t, structs = S.structs) {
     let out = lostNow(st, n.id, t);
+    for (const s of Object.values(structs)) for (const x of Object.values(s?.inbound || {})) if (x.by === n.id) out += x.count;
     for (const o of list) { out += o?.birds?.[n.id] || 0; for (const x of Object.values(o?.inbound || {})) if (x.by === n.id) out += x.count; if (o?.npcHelp?.id === n.id && !o.npcHelp.in) out += o.npcHelp.n; }
     return Math.max(0, flock(npcLevel(n, st?.lvl)) - out);
   }
@@ -261,23 +319,34 @@ export function makeNpcs(g) {
     const coming = (o) => Object.values(o.inbound || {}).some((x) => x.at > t);
     const wanted = (n) => list().filter((o) => Object.values(o.inbound || {}).some((x) => x.by === n.id)).length;
 
+    // Everything built, kept up to date in the same way.
+    const structs = { ...S.structs }, built = {}, dropped = [];
+    const saveStruct = async (id, fn) => { const x = await S.store.txStruct(id, fn); if (x.committed) { if (x.value) structs[id] = x.value; else delete structs[id]; } return x.committed; };
+    const owned = (n) => standing(structs).filter((x) => x.owner === n.id);
+
     const most = Math.floor(spots.size * NPC.areaShare);
     const npcHeld = () => list().filter((o) => isNpc(o.owner) || Object.values(o.inbound || {}).some((x) => x.npc)).length;
 
     // Making way for real players: one outpost at a time, the birds fly off and the pigeons move back in.
     const leave = (NPC.leaveHours * HOUR) / g.speed();
     let leftAt = st.leftAt || 0;
-    const going = all.filter((n) => !staying(n, players) && holds(n).length);
-    if (claim.n && going.length && t - leftAt >= leave) {
-      const n = pick(going), o = holds(n).sort((a, b) => (a.takenAt || 0) - (b.takenAt || 0))[0], last = holds(n).length === 1;
-      const x = await S.store.txOutpost(o.id, (cur) => {
+    const going = all.filter((n) => !staying(n, players) && (holds(n).length || owned(n).length));
+    // (Also how one that's ended up with too many puts it right: attacks on two players can land at the same moment.)
+    const over = all.find((n) => holds(n).length > NPC.holdMax);
+    if (claim.n && (over || (going.length && t - leftAt >= leave))) {
+      const n = over || pick(going), mine = holds(n).sort((a, b) => (a.takenAt || 0) - (b.takenAt || 0)), own = owned(n), o = mine[0], last = mine.length + own.length === 1;
+      if (!o) { // outposts first, then whatever they built
+        const b = own[0];
+        if (await saveStruct(b.id, (cur) => (cur?.owner === n.id ? null : undefined))) { leftAt = t; news.push({ at: t, team: n.team, text: `${teamed(n)} took down their ${STRUCTS[b.kind].name.toLowerCase()}${nearestTo(b)}${last ? ' and moved on to another area' : ''}.` }); }
+      }
+      const x = o && await S.store.txOutpost(o.id, (cur) => {
         if (!cur || cur.owner !== n.id) return undefined;
         const c = { ...cur, birds: { ...cur.birds } }; delete c.birds[n.id];
         const next = Object.entries(c.birds).filter(([, k]) => k > 0).sort((a, b) => b[1] - a[1])[0];
         if (next) return { ...c, owner: next[0] };
         return { ...c, owner: null, team: null, kind: null, birds: {}, stash: null, upgrades: null, pigeonRaid: null, pigeons: defaultPigeons(o.id) };
       });
-      if (x.committed && x.value) { leftAt = t; spots.set(o.id, x.value); news.push({ at: t, team: n.team, text: last ? `${teamed(n)} has left ${o.name} and moved on to another area.` : `${teamed(n)} is packing up and has left ${o.name}.` }); }
+      if (x && x.committed && x.value) { if (!over) leftAt = t; spots.set(o.id, x.value); news.push({ at: t, team: n.team, text: last ? `${teamed(n)} has left ${o.name} and moved on to another area.` : over ? `${teamed(n)} has left ${o.name}.` : `${teamed(n)} is packing up and has left ${o.name}.` }); }
     }
 
     // Send a flock: noted on the target like anyone's attack. Made-up turns land at once.
@@ -296,17 +365,98 @@ export function makeNpcs(g) {
     }
     const cardOfLevel = (n) => npcCard(n.id, st.lvl).str;
 
+    // The same at a banner or watchtower.
+    async function sendRaid(n, b, count, mins, instant) {
+      const fid = 'nf' + Math.floor(rnd() * 1e12).toString(36) + t.toString(36), at = instant ? t : t + (mins * 60e3) / g.speed();
+      const x = { npc: true, who: label(n), team: n.team, by: n.id, count, str: cardOfLevel(n), at, start: t, vs: b.owner, from: startOf(n, b, mins) };
+      if (!await saveStruct(b.id, (cur) => (cur && cur.owner === x.vs && cur.team !== n.team ? { ...cur, inbound: { ...(cur.inbound || {}), [fid]: x } } : undefined))) return null;
+      if (instant) { const s = await settleRaid(structs[b.id], fid); if (s) { if (s.value) structs[b.id] = s.value; else delete structs[b.id]; news.push(...s.news); if (s.lost) lost.push([s.id, s.lost]); } }
+      return { x, fid };
+    }
+
+    // ---------- building ----------
+    // They build by the same rules as people: the same levels, limits and gaps. They pay in time instead of resources.
+    // A spot a short walk from one of their outposts, clear of everything else.
+    function buildSpot(n, kind, near) {
+      const all = standing(structs), me = p.nests || [];
+      for (let i = 0; i < 12; i++) {
+        const a = rnd() * 2 * Math.PI, d = 40 + rnd() * 70;
+        const pos = { lat: near.lat + (Math.cos(a) * d) / 110540, lng: near.lng + (Math.sin(a) * d) / (111320 * Math.cos((near.lat * Math.PI) / 180)) };
+        if (cellOf(pos.lat, pos.lng) !== cell || g.wet?.(pos)) continue;
+        if (all.some((x) => distance(x, pos) < STRUCT_GAP) || list().some((o) => distance(o, pos) < STRUCT_GAP) || me.some((x) => distance(x, pos) < AWAY_FROM_NEST)) continue;
+        if (kind === 'banner' && all.some((x) => x.kind === 'banner' && distance(x, pos) <= bannerRadius(x, t))) continue;
+        if (areaClash(kind, n.team, pos, all) || (kind === 'tower' && rivalTowerClash(n.team, pos, all))) continue;
+        return pos;
+      }
+      return null;
+    }
+    async function build(n, mine, free, instant) {
+      const level = npcLevel(n, st.lvl), own = owned(n), near = pick(mine), jobs = [];
+      const add = (weight, job) => { for (let i = 0; i < weight; i++) jobs.push(job); };
+      const put = async (kind, birds) => {
+        const pos = buildSpot(n, kind, near); if (!pos) return false;
+        const id = 'nb' + Math.floor(rnd() * 1e12).toString(36) + t.toString(36), what = STRUCTS[kind].name.toLowerCase();
+        const ok = await saveStruct(id, (cur) => (cur ? undefined : { id, kind, owner: n.id, ownerName: label(n), team: n.team, ...pos, built: t, refreshed: t, level: 1, birds: birds ? { [n.id]: birds } : {} }));
+        if (ok) news.push({ at: t, team: n.team, text: `${teamed(n)} built a ${what} near ${near.name}.` });
+        return ok;
+      };
+      // Outpost upgrades
+      const plain = mine.map((o) => [o, ['tower', 'hut', 'scarecrow'].filter((k) => !o.upgrades?.[k])]).filter(([, k]) => k.length);
+      if (plain.length) add(2, async () => {
+        const [o, ks] = pick(plain), likes = { defender: 'tower', builder: 'hut' }[n.style], k = ks.includes(likes) ? likes : pick(ks);
+        const x = await S.store.txOutpost(o.id, (cur) => {
+          if (cur?.owner !== n.id || cur.upgrades?.[k]) return undefined;
+          const next = { ...cur, upgrades: { ...(cur.upgrades || {}), [k]: 1 } }, e = cur.stash?.[n.id];
+          if (k === 'hut' && e) { const s = g.stashAt(e); next.stash = { ...cur.stash, [n.id]: { ...e, base: s.amt, hrs: s.hrs, at: t, rate: outpostRate(MILE, next) * STASH.share } }; }
+          return next;
+        });
+        if (x.committed) spots.set(o.id, x.value);
+        return x.committed;
+      });
+      if (level >= NPC.bannerLevel && own.filter((x) => x.kind === 'banner').length < NPC.banners) add(n.style === 'raider' ? 3 : 2, () => put('banner', 0));
+      // Watchtowers: build one, fill it with birds, then make it bigger
+      const tower = own.find((x) => x.kind === 'tower');
+      if (level >= NPC.towerLevel && !tower && free >= STRUCTS.tower.birds && own.filter((x) => x.kind === 'tower').length < NPC.towers) add(n.style === 'defender' ? 4 : 2, () => put('tower', STRUCTS.tower.birds));
+      if (tower && birdsAt(tower) < towerCap(tower) && free >= 1) add(2, () => saveStruct(tower.id, (cur) => { const k = cur?.owner === n.id ? Math.min(2, free, towerCap(cur) - birdsAt(cur)) : 0; return k > 0 ? { ...cur, birds: { ...(cur.birds || {}), [n.id]: (cur.birds?.[n.id] || 0) + k } } : undefined; }));
+      else if (tower && (tower.level || 1) < Math.min(TOWER.maxLevel, Math.floor(level / 3))) add(1, () => saveStruct(tower.id, (cur) => (cur?.owner === n.id ? { ...cur, level: (cur.level || 1) + 1 } : undefined)));
+      // Bird tables only last 3 hours, so they're put out while someone's about to enjoy them
+      if (!instant) add(n.style === 'builder' ? 2 : 1, () => put('table', 0));
+      // Helping their team's great trees along, once a day each, like everyone else
+      const day = today(), tree = pick(standing(structs).filter((x) => x.kind === 'tree' && x.team === n.team && cellOf(x.lat, x.lng) === cell && (x.stage || 1) < TREE.stages && x.tended?.[n.id] !== day));
+      if (tree) add(3, async () => {
+        let grew = 0;
+        const ok = await saveStruct(tree.id, (cur) => {
+          grew = 0; if (!cur || cur.team !== n.team || (cur.stage || 1) >= TREE.stages || cur.tended?.[n.id] === day) return undefined;
+          let stage = cur.stage || 1, visits = (cur.visits || 0) + 1;
+          if (visits >= TREE.visits[stage]) { stage++; visits = 0; grew = stage; }
+          return { ...cur, stage, visits, tended: { ...Object.fromEntries(Object.entries(cur.tended || {}).filter(([, d]) => d === day)), [n.id]: day } };
+        });
+        if (ok && grew) news.push({ at: t, team: n.team, text: `${teamed(n)} helped the ${TEAMS[n.team].name}s' great tree${nearestTo(tree)} grow into a ${STAGE_NAMES[grew].toLowerCase()}.` });
+        return ok;
+      });
+      const job = pick(jobs); if (!job || !await job()) return false;
+      built[n.id] = t; return true;
+    }
+
     const playing = all.filter((n) => staying(n, players));
+    // Walking past their team's banners keeps them up, one at a time.
+    const faded = claim.n && standing(structs).find((x) => x.kind === 'banner' && isNpc(x.owner) && playing.some((n) => n.id === x.owner) && bannerLife(x, t) < 0.6);
+    if (faded) await saveStruct(faded.id, (cur) => (cur ? { ...cur, refreshed: t } : undefined));
     for (let i = 0; i < claim.n; i++) {
       const instant = claim.first || i < claim.n - 1; // only the latest turn is played out live
       const n = pick(playing.filter((q) => instant || awake(q, hour()))); if (!n) continue;
-      const mine = holds(n), free = freeBirds(n, st, list(), t) - lost.filter(([id]) => id === n.id).reduce((a, [, k]) => a + k, 0);
+      const mine = holds(n), free = freeBirds(n, st, list(), t, structs) - lost.filter(([id]) => id === n.id).reduce((a, [, k]) => a + k, 0);
       const weak = mine.filter((o) => !coming(o) && (o.birds[n.id] || 0) < (n.style === 'defender' ? 7 : 5)).sort((a, b) => totalAt(a) - totalAt(b))[0];
       if (weak && free >= 2 && rnd() < (n.style === 'defender' ? 0.7 : 0.35)) {
         const r2 = await S.store.txOutpost(weak.id, (cur) => (cur?.owner === n.id ? { ...cur, lastTopUp: t, birds: { ...cur.birds, [n.id]: Math.min(SHARE.perPlayer, (cur.birds[n.id] || 0) + 2) } } : undefined));
         if (r2.committed) spots.set(weak.id, r2.value);
         continue;
       }
+      const rested = t - (built[n.id] || st.built?.[n.id] || 0) > (NPC.buildHours * HOUR) / g.speed();
+      if (mine.length && rested && rnd() < { builder: 0.6, defender: 0.4, raider: 0.25 }[n.style] && await build(n, mine, free, instant)) continue;
+      // Now and then a raider goes for something another team's NPC built.
+      const walls = claim.first || free < 5 ? [] : standing(structs).filter((x) => (x.kind === 'banner' || x.kind === 'tower') && isNpc(x.owner) && x.team !== n.team && !coming(x) && cellOf(x.lat, x.lng) === cell && t - x.built > (NPC.freshHours * HOUR) / g.speed());
+      if (walls.length && rnd() < (n.style === 'raider' ? 0.08 : 0.02)) { await sendRaid(n, pick(walls), Math.min(10, free, 5 + Math.floor(rnd() * 5)), 8 + rnd() * 10, instant); continue; }
       if (free < 4 || mine.length + wanted(n) >= NPC.holdMax) continue;
       const rivals = list().filter((o) => isNpc(o.owner) && o.team !== n.team && !coming(o) && (claim.first || t - (o.takenAt || 0) > (NPC.freshHours * HOUR) / g.speed()));
       const wild = npcHeld() < most - 2 ? list().filter((o) => !o.owner && !coming(o)) : [];
@@ -316,19 +466,34 @@ export function makeNpcs(g) {
       if (target) await send(n, target, Math.min(SHARE.perPlayer, free, 4 + Math.floor(rnd() * 4)), 8 + rnd() * 10, instant);
     }
 
+    // Somewhere new starts with a few things already built.
+    if (claim.first) for (const n of playing) { const mine = holds(n); if (mine.length && rnd() < 0.6) await build(n, mine, freeBirds(n, st, list(), t, structs), true); }
+
     // And now and then, one of them comes for you: only while you're playing, never at night, and always with a warning.
     const targets = list().filter((o) => o.owner === p.id && !coming(o) && !(o.pigeonRaid?.at > t) && t - (o.takenAt || 0) > (NPC.freshHours * HOUR) / g.speed());
-    const quiet = Object.values(S.outposts).some((o) => o?.birds?.[p.id] > 0 && Object.values(o.inbound || {}).some((x) => x.npc && x.team !== p.team && x.at > t));
+    const mineBuilt = standing(structs).filter((x) => x.owner === p.id && (x.kind === 'banner' || x.kind === 'tower') && cellOf(x.lat, x.lng) === cell && !coming(x) && t - x.built > (NPC.freshHours * HOUR) / g.speed());
+    const quiet = [...Object.values(S.outposts), ...Object.values(structs)].some((o) => (o?.birds?.[p.id] > 0 || (o?.kind && o.owner === p.id)) && Object.values(o.inbound || {}).some((x) => x.npc && x.team !== p.team && x.at > t));
     if (tryMe) lastTry = t;
-    if (tryMe && pl >= NPC.minLevel && npcHeld() < most && targets.length && !quiet && t - (p.npcHit || 0) > (NPC.attackGapHours * HOUR) / g.speed() && rnd() < NPC.attackChance) {
-      const foes = playing.filter((n) => n.team !== p.team && awake(n, hour()) && hour() < 21 && holds(n).length + wanted(n) < NPC.holdMax), n = pick([...foes, ...foes.filter((q) => q.style === 'raider')]);
-      const count = n ? Math.min(10, freeBirds(n, st, list(), t), 2 + Math.floor(npcLevel(n, st.lvl) / 2) + Math.floor(rnd() * 3)) : 0;
+    if (tryMe && pl >= NPC.minLevel && (targets.length || mineBuilt.length) && !quiet && t - (p.npcHit || 0) > (NPC.attackGapHours * HOUR) / g.speed() && rnd() < NPC.attackChance) {
+      const awakeFoes = playing.filter((n) => n.team !== p.team && awake(n, hour()) && hour() < 21);
+      const angry = (n) => { const k = st.grudge?.[n.id]; return k && k.pid === p.id && t - k.at < (NPC.grudgeDays * DAY) / g.speed() ? targets.find((o) => o.id === k.oid) : null; };
+      // Usually an outpost, if they've room for another. Sometimes something you built.
+      const raid = mineBuilt.length > 0 && rnd() < NPC.raidShare;
+      const room = (n) => targets.length && npcHeld() < most && holds(n).length + wanted(n) < NPC.holdMax;
+      const foes = awakeFoes.filter((n) => raid || room(n));
+      const n = pick(foes.flatMap((q) => Array(1 + (q.style === 'raider' ? 1 : 0) + (room(q) && angry(q) ? 4 : 0)).fill(q)));
+      const count = n ? Math.min(10, freeBirds(n, st, list(), t, structs), 2 + Math.floor(npcLevel(n, st.lvl) / 2) + Math.floor(rnd() * 3)) : 0;
       if (count >= 2) {
-        const o = pick(targets), sent = await send(n, o, count, NPC.warnMins + g.lookout(p), false);
-        if (sent) { p.npcHit = t; g.alert(p.team, { kind: 'outpost', tid: o.id, name: o.name, lat: o.lat, lng: o.lng, at: sent.x.at, who: sent.x.who, count, owner: p.id }); }
+        const back = room(n) ? angry(n) : null, atBuild = !back && raid, o = back || pick(atBuild ? mineBuilt : targets);
+        const mins = NPC.warnMins + g.lookout(p), sent = atBuild ? await sendRaid(n, o, count, mins, false) : await send(n, o, count, mins, false);
+        if (sent) {
+          p.npcHit = t;
+          if (back) { dropped.push(n.id); g.tell('grudge', { o, who: label(n) }); }
+          if (!atBuild || o.kind === 'tower') g.alert(p.team, { kind: atBuild ? 'struct' : 'outpost', tid: o.id, name: atBuild ? g.nameOf(o) : o.name, lat: o.lat, lng: o.lng, at: sent.x.at, who: sent.x.who, count, owner: p.id });
+        }
       }
     }
-    if (met || news.length || lost.length || leftAt !== (st.leftAt || 0)) await note(cell, (s) => { s.leftAt = leftAt; s.real = { ...players }; for (const [id, k] of lost) addLost(s, id, k, t); return addNews(s, news); });
+    if (met || news.length || lost.length || dropped.length || Object.keys(built).length || leftAt !== (st.leftAt || 0)) await note(cell, (s) => { s.leftAt = leftAt; s.real = { ...players }; s.built = { ...(s.built || {}), ...built }; if (dropped.length) { s.grudge = { ...(s.grudge || {}) }; for (const id of dropped) delete s.grudge[id]; } for (const [id, k] of lost) addLost(s, id, k, t); return addNews(s, news); });
   }
 
   async function tick() {
@@ -340,11 +505,15 @@ export function makeNpcs(g) {
         const s = await settle(o, fid);
         if (s && (s.news.length || s.lost)) await note(s.cell, (st) => addNews(addLost(st, s.id, s.lost, t), s.news));
       }
+      for (const b of Object.values(S.structs)) for (const [fid, x] of Object.entries(b?.inbound || {})) if (x.npc && x.at <= t) {
+        const s = await settleRaid(b, fid);
+        if (s && (s.news.length || s.lost)) await note(s.cell, (st) => addNews(addLost(st, s.id, s.lost, t), s.news));
+      }
       await helpOut(t);
       if (!S.look) await turns(t); // not while looking at somewhere far off
       addCards(); g.changed();
     } catch (e) { console.warn('npc', e); } finally { busy = false; }
   }
   const newsHere = () => (S.pos && stateOf(cellOf(S.pos.lat, S.pos.lng))?.news) || [];
-  return { tick, flights, addCards, here: () => (S.pos ? here(cellOf(S.pos.lat, S.pos.lng)) : []), started: () => !!(S.pos && stateOf(cellOf(S.pos.lat, S.pos.lng))), news: newsHere };
+  return { tick, beaten, flights, addCards, here: () => (S.pos ? here(cellOf(S.pos.lat, S.pos.lng)) : []), started: () => !!(S.pos && stateOf(cellOf(S.pos.lat, S.pos.lng))), news: newsHere };
 }

@@ -17,7 +17,7 @@ import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=142';
 import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=142';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
-  birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, treeSpots, treeSpotOK,
+  birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, wetAt, treeSpots, treeSpotOK,
 } from './structures.js?v=142';
 import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=142';
 import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=142';
@@ -1428,6 +1428,7 @@ async function landFlight(f) {
     if (loot) log(`You took their stash at ${place.name} too: ${costText(lootR)}.`);
     log(`You took ${place.name}! ${outcome.keep} bird${outcome.keep === 1 ? '' : 's'} hold it. +${outcome.gold} gold. Its ${RES_NAME[place.res] || 'grain'} mine is now yours.`, true);
     pop({ title: `You took ${place.name}!`, sub: `Its ${(RES_NAME[place.res] || 'grain').toLowerCase()} mine is now yours. ${outcome.keep} bird${outcome.keep === 1 ? '' : 's'} hold it.${loot ? ' You took their stash too.' : ''}`, r: { ...lootR, gold: outcome.gold + (lootR.gold || 0) }, icon: '🚩', tap: tapOutpost(id) });
+    if (isNpc(outcome.wasOwner)) npcs.beaten(outcome.wasOwner, place);
     for (const [pid, n] of outcome.goneHome) {
       if (pid === p.id) continue;
       const lost = (outcome.defenders?.[pid] || n) - n;
@@ -1644,9 +1645,11 @@ async function tick() {
 // They fill in for real players where there aren't enough nearby (see npc.js). This is how they reach into the game.
 const npcs = makeNpcs({
   S, now, speed, me, level: (p) => levelOf(p.xp), lookout: (p) => lookoutMinutes(p), notify,
-  env: { strOf: (id) => birdStrength(S.players[id]), bonus: (o) => outpostDefence(o) * treeFight(o.team, o), helpers: (o) => helpStrength(towerHelpers(o.team, o, null)) },
+  env: { strOf: (id) => birdStrength(S.players[id]), bonus: (o) => outpostDefence(o) * treeFight(o.team, o), helpers: (o) => helpStrength(towerHelpers(o.team, o, o.id)), base: (st) => structDefence(st) },
+  stashAt: (e) => stashAt(e), nameOf: (st) => structName(st),
+  wet: (pos) => { try { return wetAt(pos, map.waterShapes()); } catch { return false; } },
   alert: (team, a) => S.store.postAlert(team, a),
-  towersAfter: (o, out, who) => { const h = o.owner ? towerHelpers(o.team, o, null) : []; if (h.length) towerAfter(h, out.r.attackerWins ? out.r.loserLossShare : out.r.winnerLossShare, o.name, !out.r.attackerWins, who); },
+  towersAfter: (o, out, who) => { const h = o.owner ? towerHelpers(o.team, o, o.id) : []; if (h.length) towerAfter(h, out.r.attackerWins ? out.r.loserLossShare : out.r.winnerLossShare, o.name, !out.r.attackerWins, who); },
   changed: () => { renderFlights(); if (S.sheet?.kind === 'teams') refreshSheet(true); },
   // Things that happened to your own birds.
   tell: (what, { o, who, back, lost, count, reserves, at }) => {
@@ -1661,6 +1664,18 @@ const npcs = makeNpcs({
       bump('defend'); badgePoints(o, BADGE_POINTS.defend);
       log(`Your birds at ${o.name} fought off ${count} of ${who}'s birds.`, true);
       pop({ title: 'Attack fought off!', sub: `Your birds held ${o.name} against ${who}.`, icon: '🛡️', tap: tapOutpost(o.id) });
+    } else if (what === 'down') {
+      if (back > 0) returnHome(back, { lat: o.lat, lng: o.lng }); if (lost > 0) stat('birdsLost', lost);
+      const mine = STRUCTS[o.kind].name.toLowerCase(), home = back > 0 ? ` ${flew}` : '';
+      log(`${who} knocked down your ${mine}.${home}`, true);
+      pop({ warn: true, title: `Your ${mine} was knocked down`, sub: `${who} did it.${home}`, icon: '💥' });
+      renderMarkers();
+    } else if (what === 'stood') {
+      const mine = STRUCTS[o.kind].name.toLowerCase(); bump('defend');
+      log(`Your ${mine} stood firm against ${count} of ${who}'s birds.`, true);
+      pop({ title: 'Attack fought off!', sub: `Your ${mine} stood firm against ${who}.`, icon: '🛡️', tap: tapStruct(o.id) });
+    } else if (what === 'grudge') {
+      log(`${who} hasn't forgotten you took ${o.name}, and is coming to take it back.`, true);
     } else if (what === 'help') {
       log(`🤝 ${who} is sending ${count} bird${count === 1 ? '' : 's'} to help hold ${o.name}. They land in ${timeLeft(at - now())}.`, true);
       quick(`${who} is sending ${count} bird${count === 1 ? '' : 's'} to ${o.name}`, '🤝');
@@ -2939,9 +2954,9 @@ function structSheet() {
   const seenNote = iv.snap ? `<p class="note seen-note">🔭 Seen by a scout ${ago(iv.t)}. It may have changed since.</p>` : iv.scout ? '<p class="note seen-note">🔭 Your team\'s scout is watching it now.</p>' : '';
   const d = STRUCTS[st.kind], color = TEAMS[st.team]?.color || '#333', t = now();
   const here = S.pos ? distance(S.pos, st) : Infinity, friendly = st.team === p.team;
-  const who = st.owner === p.id ? 'Yours' : `${esc(st.ownerName || 'A player')} · ${TEAMS[st.team]?.name} team`;
+  const who = st.owner === p.id ? 'Yours' : `${isNpc(st.owner) ? esc(S.players[st.owner]?.name || 'A player') + npcTag(st.owner) : esc(st.ownerName || 'A player')} · ${TEAMS[st.team]?.name} team`;
   const towersNear = towerHelpers(st.team, st, st.id);
-  const stationed = Object.entries(st.birds || {}).filter(([, n]) => n > 0).map(([pid, n]) => `${esc(S.players[pid]?.name || 'someone')} ${n}`).join(', ') + (towersNear.length ? `${Object.keys(st.birds || {}).length ? ', ' : ''}+${helpCount(towersNear)} from ${TEAMS[st.team].name} watchtower${towersNear.length > 1 ? 's' : ''} if attacked` : '');
+  const stationed = Object.entries(st.birds || {}).filter(([, n]) => n > 0).map(([pid, n]) => `${esc(S.players[pid]?.name || 'someone')}${npcTag(pid)} ${n}`).join(', ') + (towersNear.length ? `${Object.keys(st.birds || {}).length ? ', ' : ''}+${helpCount(towersNear)} from ${TEAMS[st.team].name} watchtower${towersNear.length > 1 ? 's' : ''} if attacked` : '');
   let stats = `<div><b>${metres(here)}</b><small>from you</small></div>`, body = `<p class="note">${d.does}</p>`;
   if (st.kind === 'banner') {
     const life = bannerLife(st, t);
