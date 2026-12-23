@@ -1,32 +1,32 @@
-import { ADMIN_IDS } from '../config.js?v=171';
+import { ADMIN_IDS } from '../config.js?v=172';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=171';
-import { makeStore, cellOf } from './store.js?v=171';
-import { placesAround } from './places.js?v=171';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=171';
-import { photoFor } from './photos.js?v=171';
-import { GameMap } from './gamemap.js?v=171';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=171';
-import { Overview, OV_RADIUS } from './overview.js?v=171';
-import { makeViews, BEEN } from './mapviews.js?v=171';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=171';
-import { NestScene, stageOf } from './nestscene.js?v=171';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=171';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=171';
+} from './rules.js?v=172';
+import { makeStore, cellOf } from './store.js?v=172';
+import { placesAround } from './places.js?v=172';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=172';
+import { photoFor } from './photos.js?v=172';
+import { GameMap } from './gamemap.js?v=172';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=172';
+import { Overview, OV_RADIUS } from './overview.js?v=172';
+import { makeViews, BEEN } from './mapviews.js?v=172';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=172';
+import { NestScene, stageOf } from './nestscene.js?v=172';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=172';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=172';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=171';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=171';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=171';
-import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=171';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=171';
-import { makeLink } from './link.js?v=171';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=171';
+} from './structures.js?v=172';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=172';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=172';
+import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=172';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=172';
+import { makeLink } from './link.js?v=172';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=172';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -881,12 +881,18 @@ function birdsTotal(p) {
   return n;
 }
 // The closest of your nests to a spot that has at least one bird at home (or the closest at all).
-// How far a mine is for paying out: from the nest your birds there flew from (the furthest, if from more than
-// one), so far-off mines reached along a corridor pay well, wherever in the world your nests are.
-function mineDist(p, o) {
-  const n = p.nests.find((x) => x.id === p.postFrom?.[o.id]);
-  return n ? distance(n, o) : nearestNest(p, o).metres;
+// What a mine pays you an hour: each bird there earns for how far it is from the nest it flew from, so with birds from
+// more than one nest it's the average. Far-off mines reached along a corridor pay well, wherever in the world your nests are.
+// p.postFrom[outpost] is { nest: birds sent from it } (only the proportions matter, as birds are lost and called home).
+// Older saves hold a single nest there. Birds from a nest that's gone count as coming from your nearest one.
+function postShares(p, o) {
+  const x = p.postFrom?.[o.id], got = {}, near = nearestNest(p, o).nest?.id;
+  for (const [id, n] of Object.entries(typeof x === 'string' ? { [x]: 1 } : x || {})) if (n > 0) { const k = p.nests.some((q) => q.id === id) ? id : near; got[k] = (got[k] || 0) + n; }
+  if (!Object.keys(got).length) got[near] = 1;
+  const all = Object.values(got).reduce((a, n) => a + n, 0);
+  return Object.entries(got).map(([id, n]) => ({ nest: p.nests.find((q) => q.id === id), share: n / all }));
 }
+const mineRate = (p, o) => postShares(p, o).reduce((a, { nest, share }) => a + share * outpostRate(distance(nest, o), o), 0);
 // A mine none of your nests can reach any more (its waystation corridor is cut) pays half until a route is back.
 // Checked every 10 seconds, not every tick, as finding routes takes a little work.
 const CUT_PAY = 0.5, cutCache = { at: 0, map: new Map() };
@@ -909,11 +915,13 @@ function firstStationOK(p, o) { return !!o && ((o.birds?.[p.id] || 0) > 0 || (S.
 // Birds there only to help hold off an attack don't earn from the mine; they fly home once it's over.
 function helpingAt(p, oid) { return (p.helping || []).filter((h) => h.tid === oid).reduce((a, h) => a + h.count, 0); }
 const earnsAt = (p, o) => !!o.owner && (o.birds?.[p.id] || 0) - helpingAt(p, o.id) > 0;
-function notePostFrom(p, oid, nestId, fresh) {
-  const n = p.nests.find((x) => x.id === nestId), o = S.outposts[oid] || outpostView(oid);
-  if (!n || !o) return;
-  const old = p.nests.find((x) => x.id === p.postFrom?.[oid]);
-  if (fresh || !old || distance(n, o) > distance(old, o)) p.postFrom = { ...(p.postFrom || {}), [oid]: nestId };
+// n birds from a nest have joined the ones you already had earning there (had).
+function notePostFrom(p, oid, nestId, n, had = 0) {
+  const o = outpostView(oid); if (!o || !(n > 0)) return;
+  const next = {};
+  if (had > 0) for (const x of postShares(p, o)) next[x.nest.id] = Math.round(x.share * had * 1000) / 1000;
+  next[nestId] = (next[nestId] || 0) + n;
+  p.postFrom = { ...(p.postFrom || {}), [oid]: next };
 }
 // Nests whose birds can get there: within 2 miles, or along a chain of waystations and great trees.
 const canFlyFrom = (p, n, toPos) => routeVia(p, structList(), n, toPos, now()) != null;
@@ -1277,7 +1285,7 @@ function endAmbush(p, st, early) {
 // ---- Mine stashes and convoys ----
 // Each player's stash at a mine: { team, base, hrs, at, rate }. It grows from base at rate (an hour) since at, up to
 // 7 days' worth. hrs counts how long it's been building, for the rare finds.
-const stashRate = (p, o) => outpostRate(mineDist(p, o), o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich() * STASH.share;
+const stashRate = (p, o) => mineRate(p, o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich() * STASH.share;
 function stashAt(e, t = now()) {
   if (!e) return { amt: 0, hrs: 0, cap: 0 };
   const dt = (Math.max(0, t - e.at) * speed()) / HOUR, cap = Math.max(e.base || 0, e.rate * STASH.fullHours);
@@ -1756,7 +1764,7 @@ async function landFlight(f) {
     if (o.owner && o.team === p.team) {
       // Room: 8 birds each, and 5 players at most. Birds answering a call for help get in regardless (they leave after).
       const n = f.help ? f.count : Math.min(f.count, shareRoom(o, p.id));
-      outcome = { type: 'stationed', n, back: f.count - n };
+      outcome = { type: 'stationed', n, back: f.count - n, had: (o.birds[p.id] || 0) - helpingAt(p, id) };
       if (!n) return undefined;
       o.birds[p.id] = (o.birds[p.id] || 0) + n;
       o.lastTopUp = now();
@@ -1807,8 +1815,8 @@ async function landFlight(f) {
     towerAfter(helpers, fightR.attackerWins ? fightR.loserLossShare : fightR.winnerLossShare, place.name, !fightR.attackerWins, p.name);
     log(`${helpCount(helpers)} birds from ${TEAMS[helpers[0].st.team].name} watchtower${helpers.length > 1 ? 's' : ''} joined the defence of ${place.name}.`);
   }
-  if (outcome.type === 'stationed') { gainXp(5); badgePoints(place, BADGE_POINTS.station); notePostFrom(p, id, f.fromId); noteHelp(f, place); }
-  if (outcome.type === 'won') { noteBeen(id, BEEN.taken); notePostFrom(p, id, f.fromId, true); const extra = outcome.survivors - outcome.keep; if (extra > 0) { returnHome(extra, f.toPos, f.fromId); log(`Only ${SHARE.perPlayer} of your birds can stay at ${place.name}, so ${extra} are flying home.`); } }
+  if (outcome.type === 'stationed') { gainXp(5); badgePoints(place, BADGE_POINTS.station); if (!f.help) notePostFrom(p, id, f.fromId, outcome.n, outcome.had); noteHelp(f, place); }
+  if (outcome.type === 'won') { noteBeen(id, BEEN.taken); notePostFrom(p, id, f.fromId, outcome.keep); const extra = outcome.survivors - outcome.keep; if (extra > 0) { returnHome(extra, f.toPos, f.fromId); log(`Only ${SHARE.perPlayer} of your birds can stay at ${place.name}, so ${extra} are flying home.`); } }
   if (!f.afar && (outcome.type === 'won' || outcome.type === 'lost')) badgePoints(place, BADGE_POINTS.attack + (outcome.type === 'won' ? BADGE_POINTS.take : 0));
   if (outcome.type === 'lost') { stat('lost'); stat('birdsLost', outcome.lost || 0); }
   if (outcome.type === 'won') stat('birdsLost', f.count - outcome.survivors);
@@ -2013,7 +2021,7 @@ async function tick() {
   // mines: everyone stationed gets their own full share
   for (const o of Object.values(S.outposts)) {
     if (earnsAt(p, o)) {
-      const rate = outpostRate(mineDist(p, o), o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o);
+      const rate = mineRate(p, o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o);
       gain(p, o.res, (rate * rich() * dt * speed()) / HOUR);
     }
   }
@@ -2922,7 +2930,7 @@ function outpostSheet() {
         : `<div class="bld"><span class="lv">+</span><span class="txt"><b>${u.name}</b><small>${u.does}</small></span><button data-act="oup-${k}" ${afford(p.res, u.cost) ? '' : 'disabled'}>Build<small>${costText(u.cost)}</small></button></div>`;
     }
   }
-  if (o.owner && mineHere > 0) actions += `<p class="note">You earn about ${rateText(outpostRate(mineDist(p, o), o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich())} ${o.res} an hour here.${placeBoost(p, o) > 1 ? ` That includes +${Math.round((placeBoost(p, o) - 1) * 100)}% from your team's territory.` : ''}${mineCut(p, o) ? ' <b>Cut off:</b> none of your nests has a route here any more, so it pays half until one does (fix or rebuild the waystations on the way).' : ''}</p>`;
+  if (o.owner && mineHere > 0) actions += `<p class="note">You earn about ${rateText(mineRate(p, o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich())} ${o.res} an hour here.${placeBoost(p, o) > 1 ? ` That includes +${Math.round((placeBoost(p, o) - 1) * 100)}% from your team's territory.` : ''}${postShares(p, o).length > 1 ? ' Your birds here flew from different nests, and each earns for the distance from its own, so this is the average.' : ''}${mineCut(p, o) ? ' <b>Cut off:</b> none of your nests has a route here any more, so it pays half until one does (fix or rebuild the waystations on the way).' : ''}</p>`;
   if (homeBirds(p) > 0 && !canReach(p, o)) actions += `<h3>${friendly ? 'Send birds here' : 'Attack'}</h3><p class="note">${tooFarNote}</p>${campOffer(p)}`;
   else if (homeBirds(p) > 0) {
     if (friendly) {
@@ -3368,7 +3376,7 @@ function birdsSheet() {
   const mineOps = myOutposts(p);
   const rows = mineOps.map(({ o, st }) => {
     const ups = Object.keys(OUTPOST_UPGRADES).filter((k) => o.upgrades?.[k]).map((k) => OUTPOST_UPGRADES[k].name.toLowerCase());
-    const kind = `${RES_NAME[o.res]} mine · ${rateText(outpostRate(mineDist(p, o), o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich())}/h` + (mineCut(p, o) ? ' · cut off, half pay' : '') + (ups.length ? ' · ' + ups.join(', ') : '');
+    const kind = `${RES_NAME[o.res]} mine · ${rateText(mineRate(p, o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich())}/h` + (mineCut(p, o) ? ' · cut off, half pay' : '') + (ups.length ? ' · ' + ups.join(', ') : '');
     const src = launchNest(p, o), send = st.send > 0 ? Math.min(st.send, src.birds) : Math.min(1, src.birds);
     const btn = send > 0 ? `<button class="mini${st.send > 0 ? ' hot' : ''}" data-act="topup-${esc(o.id)}" data-n="${send}">Send ${send}</button>` : '';
     const bt = badgeTier(p.badges?.[o.id]?.pts).i;
@@ -3383,7 +3391,7 @@ function birdsSheet() {
   }).join('') || '<li>None</li>';
   // what your mines bring in each hour, for each resource
   const rate = Object.fromEntries(RESOURCES.map((k) => [k, 0]));
-  for (const o of Object.values(S.outposts)) if (earnsAt(p, o)) rate[o.res] += outpostRate(mineDist(p, o), o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich();
+  for (const o of Object.values(S.outposts)) if (earnsAt(p, o)) rate[o.res] += mineRate(p, o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich();
   const income = `<div class="income">${RESOURCES.filter((k) => k !== 'gold').map((k) => `<span class="${rate[k] ? '' : 'none'}">${resIcon(k, 22)}<b>${rate[k] ? '+' + rateText(rate[k]) : '0'}</b><small>/hour</small></span>`).join('')}</div>
     <p class="note">${Object.values(rate).some(Boolean) ? 'What your mines bring in each hour, even while the game is closed.' : 'No mines yet. Take an outpost and make it a mine to start earning.'} Gold comes from winning fights.</p>`;
   const nestRows = p.nests.map((n, i) => `<div class="nest-birds"><span><b>${esc(nestName(n, i))}</b><small>${n.birds} of ${nestCap(n)} at home</small></span>
@@ -4485,7 +4493,7 @@ const views = makeViews({
   S, now, speed, birdStrength, homeBirds, intel, outpostView, canFlyFrom, groundFight, helpStrength, towerHelpers, myOutposts, ratedAttacks, attacksOn, incoming,
   myStashes, findsText, convoyPlan, afarWhy, ground, earnsAt, mineCut, rateText, shareRoom, helpOption, structs: structList, resName: RES_NAME,
   here: () => S.pos || me().nests[0], teamColor: (t) => TEAMS[t]?.color || '#333',
-  mineRate: (p, o) => outpostRate(mineDist(p, o), o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich(),
+  mineRate: (p, o) => mineRate(p, o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich(),
   structIcon: { tower: '🗼', tree: '🌳', waystation: '🛖', post: '🔭', scout: '🔭', rookery: '🐦', fire: '🔥', table: '🐦', banner: '🚩' },
   resColor: { wood: '#a0612b', grain: '#c08a10', stone: '#64748b', diamonds: '#2b8fbf' },
   // Outposts on the town map. more: also ones a bit further off where you have birds or a badge.
@@ -4643,7 +4651,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 171;
+const APP_VERSION = 172;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

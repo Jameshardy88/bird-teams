@@ -4,10 +4,10 @@
 //   ground, air, range   whether to also show territory, birds in the air, and how far your birds reach
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=171';
-import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=171';
-import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=171';
-import { birdsAt } from './structures.js?v=171';
+import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=172';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=172';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=172';
+import { birdsAt } from './structures.js?v=172';
 
 export const VIEWS = [
   { id: 'all', icon: '🗺️', name: 'Everything' },

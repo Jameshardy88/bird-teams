@@ -2,9 +2,9 @@
 // (mapviews.js). "Everything" is the plain map, with switches behind the Show button to show
 // or hide outposts by resource and holder, the things players have built, territory, how far your birds reach,
 // and birds in the air with the paths they're flying.
-import { resIcon } from './art.js?v=171';
-import { VIEWS } from './mapviews.js?v=171';
-import { trailLayers, trailFeatures } from './trails.js?v=171';
+import { resIcon } from './art.js?v=172';
+import { VIEWS } from './mapviews.js?v=172';
+import { trailLayers, trailFeatures } from './trails.js?v=172';
 
 export const OV_RADIUS = 2000; // metres around you
 
