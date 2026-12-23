@@ -103,6 +103,16 @@ function flag(parent, team, color, w, h, [x, y, z]) {
   return m;
 }
 
+// A flag hung from a crossbar: cream loops go over the bar and are sewn to the top of the cloth.
+// bar: the height of the bar's middle; t: how thick the bar is.
+function hung(parent, team, color, w, h, x, bar, t) {
+  const z = t / 2 + 0.7, top = bar - t / 2 - t * 0.35, rope = mat('#fff3d6');
+  for (const k of [-0.38, 0, 0.38]) part(g.box, rope, [w * 0.13, t * 1.7 + 1.6, z + t / 2 + 0.7], [x + k * w, bar - t * 0.2 - 0.4, (z - t / 2 - 0.1) / 2], parent);
+  return flag(parent, team, color, w, h, [x, top - h / 2, z]);
+}
+// Bright, shiny gold for the strongest outposts, so they stand out from the wooden poles.
+const shinyGold = new THREE.MeshPhongMaterial({ color: '#ffc61a', emissive: '#a86a00', emissiveIntensity: 0.3, specular: '#fff2b0', shininess: 70 });
+
 // The little spinning thing over an outpost that says what it gives.
 function token(res, kind) {
   const t = new THREE.Group();
@@ -139,17 +149,17 @@ const EXTRA_LOOKS = ['postbox', 'phonebox', 'plaque', 'board', 'viewpoint', 'mus
 // 4 very strong (three banners on golden poles, more birds than can defend at once).
 export const strengthOf = (birds) => (birds >= 15 ? 4 : birds >= 8 ? 3 : birds >= 4 ? 2 : 1);
 function banner(o, team, color, strength = 2, { x = 20, z = 18, scale = 1 } = {}) {
-  const b = new THREE.Group(); b.position.set(x, 0, z); b.scale.setScalar(scale); o.add(b);
-  const gold = mat('#e0a43a'), wood = strength === 4 ? gold : mat('#6b4423');
+  // three banners are wide, so beside a building they stand further out and don't cover it
+  const b = new THREE.Group(); b.position.set(x && strength >= 3 ? x + 15 : x, 0, z); b.scale.setScalar(scale); o.add(b);
+  const gold = strength === 4 ? shinyGold : mat('#e0a43a'), wood = strength === 4 ? gold : mat('#6b4423');
   const beam = [22, 14, 22, 46, 46][strength], top = strength === 1 ? 40 : 50;
   part(g.cyl, wood, [strength === 4 ? 1.5 : 1.1, top, strength === 4 ? 1.5 : 1.1], [0, top / 2, 0], b);
   part(g.box, wood, [beam, 2, 2], [0, top - 1, 0], b);
   if (strength === 0) {
     part(g.cyl, mat(color), [2.6, 19, 2.6], [0, top - 4.5, 1.8], b).rotation.z = Math.PI / 2;
     for (const k of [-6, 6]) part(g.box, gold, [1.2, 6, 6], [k, top - 4.5, 1.8], b);
-  } else if (strength === 1) flag(b, team, color, 11, 14, [0, top - 9, 1.6]);
-  else flag(b, team, color, 18, 25, [0, 35, 1.6]);
-  if (strength >= 3) for (const k of [-16, 16]) flag(b, team, color, 11, 17, [k, 39, 1.6]);
+  } else hung(b, team, color, ...(strength === 1 ? [11, 14] : [18, 25]), 0, top - 1, 2);
+  if (strength >= 3) for (const k of [-16, 16]) hung(b, team, color, 11, 17, k, top - 1, 2);
   if (strength === 4) for (const k of [-23, 0, 23]) part(g.ball, gold, k ? [2.4, 2.4, 2.4] : [3.4, 3.4, 3.4], [k, k ? 49 : 53, 0], b);
 }
 // A big red ! over a place that's being attacked. It takes the spinning token's place.
@@ -686,7 +696,7 @@ export function castleModel({ team, color, main }) {
   part(g.cyl, mat('#4a3424'), [0.9, 34, 0.9], [0, 52, 0], o);
   part(g.box, mat('#6b4423'), [16, 1.6, 1.6], [0, 67, 0], o);
   part(g.ball, mat('#e0a43a'), [2, 2, 2], [0, 69, 0], o);
-  flag(o, team, color, 15, 21, [0, 56, 2.6]);
+  hung(o, team, color, 15, 21, 0, 67, 1.6);
   const f = null;
   let spin = null;
   if (main) {
@@ -838,7 +848,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     part(g.cyl, dark, [1.1, 56, 1.1], [0, 28, 0], o);
     part(g.box, dark, [22, 1.6, 1.6], [0, 54, 0], o);
     part(g.ball, mat('#e0a43a'), [2.2, 2.2, 2.2], [0, 57.5, 0], o);
-    flag(o, team, color, 20, 28, [0, 39, 2.6]);
+    hung(o, team, color, 20, 28, 0, 54, 1.6);
   } else if (kind === 'waystation') {
     shadow(o, 16);
     for (const [x, z] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) part(g.box, dark, [1.6, 22, 1.6], [x, 11, z], o);
