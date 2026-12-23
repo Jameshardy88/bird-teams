@@ -1,29 +1,29 @@
-import { ADMIN_IDS } from '../config.js?v=147';
+import { ADMIN_IDS } from '../config.js?v=148';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=147';
-import { makeStore, cellOf } from './store.js?v=147';
-import { placesAround } from './places.js?v=147';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=147';
-import { photoFor } from './photos.js?v=147';
-import { GameMap } from './gamemap.js?v=147';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=147';
-import { Overview, OV_RADIUS } from './overview.js?v=147';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=147';
-import { NestScene, stageOf } from './nestscene.js?v=147';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=147';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=147';
+} from './rules.js?v=148';
+import { makeStore, cellOf } from './store.js?v=148';
+import { placesAround } from './places.js?v=148';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=148';
+import { photoFor } from './photos.js?v=148';
+import { GameMap } from './gamemap.js?v=148';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=148';
+import { Overview, OV_RADIUS } from './overview.js?v=148';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=148';
+import { NestScene, stageOf } from './nestscene.js?v=148';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=148';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=148';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=147';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=147';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=147';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=147';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=147';
+} from './structures.js?v=148';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=148';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=148';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=148';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=148';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -898,13 +898,13 @@ function sendFlight(purpose, target, toPos, count, fromNest, opts = {}) {
   }
   // Your first birds at an outpost need you there in person (answering a call for help aside).
   if (purpose === 'station' && target?.type === 'outpost' && !firstStationOK(p, tRec || outpostView(target.id)) && !help) { toast(`Walk within ${RANGE.outpostAttack} m to station your first birds here.`); return; }
-  from.birds -= count;
+  from.birds -= count; const sent = count;
   count = intercept(p, [from, ...plan.stops, toPos], count, target, purpose === 'attack' && tRec?.owner ? tRec.team : null);
   if (count >= 1 && AMBUSH_HITS.has(purpose)) {
     const am = ambushStrike(p, [from, ...plan.stops, toPos], count, nestStrength(from), { skip: target?.type === 'struct' ? target.id : null, to: target?.name || tRec?.name, what: purpose === 'haul' ? 'convoy' : 'birds' });
     count = am.count; if (am.back > 0) returnHome(am.back, am.at, from.id);
   }
-  if (count < 1) { savePlayer(true); renderHud(); return; }
+  if (count < 1) { if (purpose === 'haul') noteConvoy({ res: 'out', name: target?.name || 'an outpost', birds: sent }); savePlayer(true); renderHud(); return; }
   useWaystations(plan.stops);
   const fl = { id: uid(), purpose, target, from: { lat: from.lat, lng: from.lng }, fromId: from.id, str: nestStrength(from), toPos, count, depart: plan.depart || now(), arrive: plan.arrive, stops: plan.stops };
   if (help) fl.help = help;
@@ -1000,7 +1000,13 @@ function returnHome(count, fromPos, nestId, load) {
     const pts = [fromPos, ...back, home], legs = pts.slice(1).map((b, i) => distance(pts[i], b)), total = legs.reduce((a, d) => a + d, 0) || 1;
     return timeLegs(back, legs, total, (travelMinutes(total) * 60e3) / speed(), (WAY.restMins * 60e3) / speed(), now());
   })() : { stops: [], arrive: now() + (travelMinutes(distance(fromPos, home)) * 60e3) / speed() };
-  if (load) count = convoyGauntlet(p, [fromPos, ...plan.stops, home], count, load);
+  if (load) {
+    const had = loadR(load), n0 = count;
+    count = convoyGauntlet(p, [fromPos, ...plan.stops, home], count, load);
+    const kept = loadR(load), lost = Object.fromEntries(Object.entries(had).map(([k, v]) => [k, v - (kept[k] || 0)]).filter(([, v]) => v > 0));
+    if (count < 1) noteConvoy({ res: 'lost', name: load.name, lost: had, birds: n0 });
+    else if (Object.keys(lost).length || n0 > count) load = { ...load, lost, caught: n0 - count };
+  }
   if (count < 1) return;
   useWaystations(plan.stops);
   p.flights = [...(p.flights || []), { id: uid(), purpose: 'return', target: { type: 'nest', id: home.id }, from: fromPos, toPos: { lat: home.lat, lng: home.lng }, count, depart: now(), arrive: plan.arrive, stops: plan.stops, ...(load ? { load } : {}) }];
@@ -1206,7 +1212,7 @@ function stashTick(p, t) {
     if (mine) {
       const s = stashAt(mine, t);
       if (s.cap > 0 && s.amt >= s.cap - 0.5) {
-        if (!p.stashFull?.[o.id]) { p.stashFull = { ...(p.stashFull || {}), [o.id]: t }; pop({ title: `Your stash at ${o.name} is full`, sub: 'Send a convoy to bring it home. It stops growing until you do.', icon: '📦', tap: tapOutpost(o.id) }); }
+        if (!p.stashFull?.[o.id]) { p.stashFull = { ...(p.stashFull || {}), [o.id]: t }; pop({ title: `Your stash at ${o.name} is full`, sub: 'Send a convoy to bring it home. It stops growing until you do.', icon: '📦', tap: () => { closeProfile?.(); openSheet('birds', { tab: 'convoys' }); } }); }
       } else if (p.stashFull?.[o.id]) delete p.stashFull[o.id];
       if (Math.abs(mine.rate - rate) <= rate * 0.05 && (rate > 0) === (mine.rate > 0)) continue;
     }
@@ -1241,7 +1247,7 @@ function stashBlock(p, o, fly) {
   const grow = full ? 'Full: it stops growing until you collect it.' : e.rate > 0 ? `Full in ${timeLeft((((s.cap - s.amt) / e.rate) * HOUR) / speed())}.` : 'Not growing: you have no birds here.';
   let h = `<div class="stash"><h3>📦 Your stash</h3><p class="stash-amt">${resIcon(o.res, 22)}<b>${amt}</b>${findsText(f) ? `<small>+ ${findsText(f)}</small>` : ''}</p>
     <p class="note">${grow} Extra ${res} builds up here at a third of the mine's pay, for up to ${STASH.fullHours / 24} days. If another team takes this outpost, they take up to ${STASH.lootHours / 24} days' worth.</p>`;
-  const busy = (p.flights || []).find((x) => (x.purpose === 'haul' && x.target?.id === o.id) || x.load?.oid === o.id);
+  const busy = convoyTo(p, o.id);
   if (busy) return h + `<p class="note">📦 ${busy.purpose === 'haul' ? 'A convoy is on its way here' : 'A convoy is flying home from here'}: ${timeLeft(busy.arrive - now())} to go.</p></div>`;
   if (amt < 1 && !findsText(f)) return h + '</div>';
   const n = fly.from;
@@ -1263,7 +1269,7 @@ function stashBlock(p, o, fly) {
 function sendHaul(o) {
   const p = me(), n = flyFrom(p, o).from, c = S.sheet.haul;
   if (!myStash(p, o) || !n || !c) return;
-  const fl = sendFlight('haul', { type: 'outpost', id: o.id, name: o.name, res: o.res }, { lat: o.lat, lng: o.lng }, c, n);
+  const fl = sendConvoy(p, o, c, n);
   if (fl) quick(`Convoy of ${fl.count} on its way to ${o.name}`, '📦');
   S.sheet.haul = null; refreshSheet();
 }
@@ -1279,7 +1285,7 @@ async function landHaul(f) {
     got = { take, finds: Object.fromEntries(Object.keys(fa).map((k) => [k, fa[k] - fb[k]])), left: Math.floor(s.amt - take) };
     return { ...cur, stash: { ...cur.stash, [p.id]: { ...e, base: s.amt - take, hrs: hrs2, at: t } } };
   });
-  if (!got || (got.take < 1 && !findsText(got.finds))) { returnHome(f.count, f.toPos, f.fromId); log(`There was nothing to collect at ${name}, so your convoy is flying home empty.`); return; }
+  if (!got || (got.take < 1 && !findsText(got.finds))) { returnHome(f.count, f.toPos, f.fromId); noteConvoy({ res: 'empty', name }); log(`There was nothing to collect at ${name}, so your convoy is flying home empty.`); return; }
   if (p.stashFull?.[id]) delete p.stashFull[id];
   const res = f.target.res || S.outposts[id]?.res || 'grain';
   returnHome(f.count, f.toPos, f.fromId, { oid: id, name, res, amt: got.take, finds: got.finds });
@@ -1314,9 +1320,84 @@ function cargoLoss(cargo, caught) { const s = Math.min(cargo.spare, caught); car
 function convoyHome(p, f, n) {
   const r = loadR(f.load);
   stat('hauled', f.load.amt || 0);
+  noteConvoy({ res: Object.keys(r).length ? 'home' : 'lost', name: f.load.name, got: r, lost: f.load.lost, birds: f.load.caught });
   if (!Object.keys(r).length) { log(`Your convoy got home to ${nestName(n, p.nests.indexOf(n))} empty-handed.`); return; }
   giveReward(r, `Convoy home from ${f.load.name}`, `${f.count} bird${f.count === 1 ? '' : 's'} brought the haul home.`, '📦');
   log(`Your convoy got home from ${f.load.name} with ${costText(r)}.`);
+}
+
+// Remember how each convoy went, for the list on the Convoys tab.
+function noteConvoy(x) { const p = me(); if (p) p.hauls = [JSON.parse(JSON.stringify({ at: now(), ...x })), ...(p.hauls || [])].slice(0, 20); }
+const convoyTo = (p, oid) => (p.flights || []).find((x) => (x.purpose === 'haul' && x.target?.id === oid) || x.load?.oid === oid);
+// The convoy to send to a stash: just enough birds, from the quickest nest that has them (or the nest with the most).
+// left: birds still free at each nest, when several convoys are being planned together.
+function convoyPlan(p, o, left = {}) {
+  const free = (n) => left[n.id] ?? n.birds;
+  const opts = p.nests.filter((n) => free(n) > 0 && canFlyFrom(p, n, o)).map((n) => ({ nest: n, ...haulPlan(p, o, n) })).sort((x, y) => x.mins - y.mins);
+  if (!opts.length) return { why: p.nests.some((n) => canFlyFrom(p, n, o)) ? 'No birds at home to send' : 'None of your nests can reach it right now' };
+  const best = opts.find((x) => free(x.nest) >= x.need) || opts.reduce((x, y) => (free(y.nest) > free(x.nest) ? y : x));
+  const path = [best.nest, ...best.plan.stops, o];
+  return { ...best, n: Math.min(best.need, free(best.nest)), towers: towersOnPath(p, path), ambs: ambushesOn(p, path).filter(ambushVisible) };
+}
+// Every stash of yours, the ones that need you soonest first: full, then about to be attacked, then the fullest.
+function myStashes(p) {
+  const out = [];
+  for (const o of Object.values(S.outposts)) {
+    const e = myStash(p, o); if (!e) continue;
+    const s = stashAt(e), amt = Math.floor(s.amt), finds = stashFinds(s.hrs), full = s.cap > 0 && s.amt >= s.cap - 0.5;
+    if (amt < 1 && !(e.rate > 0) && !findsText(finds)) continue;
+    const raid = ratedAttacks(p, attacksOn(o, 'outpost', p))[0] || null;
+    out.push({ o, amt, finds, full, raid, part: s.cap > 0 ? s.amt / s.cap : 0, left: e.rate > 0 && !full ? (((s.cap - s.amt) / e.rate) * HOUR) / speed() : null, busy: convoyTo(p, o.id) });
+  }
+  const rank = (x) => (x.busy ? 3 : x.full ? 0 : x.raid ? 1 : 2);
+  return out.sort((x, y) => rank(x) - rank(y) || y.part - x.part || (x.o.id < y.o.id ? -1 : 1));
+}
+// The convoys to send for the ticked stashes, sharing out the birds at home. Until you tick or untick one, it's every
+// safe stash with at least a full bird's load.
+function convoyBatch(p, list) {
+  const left = Object.fromEntries(p.nests.map((n) => [n.id, n.birds])), tick = S.sheet?.tick || {}, on = {}, plans = [];
+  for (const x of list) {
+    if (x.busy || (x.amt < 1 && !findsText(x.finds)) || tick[x.o.id] === false) continue;
+    const pl = convoyPlan(p, x.o, left);
+    if (tick[x.o.id] !== true && (pl.why || pl.n < pl.need || pl.towers.length || pl.ambs.length || (x.raid && x.raid.odds.level !== 'hold') || (x.amt < STASH.carry && !x.full))) continue;
+    on[x.o.id] = true;
+    if (pl.why) { plans.push({ x, why: pl.why }); continue; }
+    left[pl.nest.id] -= pl.n; plans.push({ x, pl });
+  }
+  return { on, plans };
+}
+function sendConvoy(p, o, n, nest) { return sendFlight('haul', { type: 'outpost', id: o.id, name: o.name, res: o.res }, { lat: o.lat, lng: o.lng }, n, nest); }
+const fullStashes = (p) => Object.keys(p.stashFull || {}).filter((id) => myStash(p, S.outposts[id]) && !convoyTo(p, id)).length;
+function convoysTab(p) {
+  const list = myStashes(p), t = now(), batch = convoyBatch(p, list), tot = {};
+  for (const x of list) { tot[x.o.res] = (tot[x.o.res] || 0) + x.amt; for (const [k, v] of Object.entries(x.finds)) if (v) tot[k] = (tot[k] || 0) + v; }
+  const cards = list.map((x) => {
+    const { o } = x, act = `data-id="${esc(o.id)}"`, some = x.amt >= 1 || findsText(x.finds), pl = !x.busy && some ? convoyPlan(p, o) : null;
+    const grow = x.full ? 'Full, so it has stopped growing' : x.left != null ? `Full in ${timeLeft(x.left)}` : 'Not growing: none of your birds are working here';
+    const risks = [];
+    if (x.raid) risks.push(`⚠ ${raiderHtml(x.raid.a)} attack in ${timeLeft(x.raid.a.at - t)} ${oddsChip(x.raid.odds)}`);
+    if (pl?.towers?.length) risks.push(`🗼 The route passes ${pl.towers.length === 1 ? 'an enemy watchtower' : `${pl.towers.length} enemy watchtowers`}, which may catch some birds`);
+    if (pl?.ambs?.length) risks.push(`🌩 An enemy ambush is on the route, and could take the whole load`);
+    const say = x.busy ? `${x.busy.purpose === 'haul' ? 'A convoy is on its way there' : 'A convoy is flying home from there'}: ${timeLeft(x.busy.arrive - t)} to go.`
+      : !some ? 'Nothing to collect yet.' : pl.why ? `${pl.why}.`
+      : `From ${esc(nestName(pl.nest, p.nests.indexOf(pl.nest)))}, ${mins(pl.mins)} each way.${pl.n < pl.need ? ` You only have enough birds to bring ${pl.n * STASH.carry} of about ${pl.amt}.` : ''}`;
+    const on = !!batch.on[o.id];
+    return `<li class="raid ${x.raid && x.raid.odds.level === 'fall' ? 'fall' : x.full || risks.length ? 'even' : ''}"><div class="raid-top"><span><button class="link" data-act="goto-${esc(o.id)}">${esc(o.name)}</button><small>${grow}</small></span><b class="raid-t cv-amt">${resIcon(o.res, 22)}${x.amt}</b></div>
+      <div class="cv-bar" role="img" aria-label="${Math.round(x.part * 100)}% full"><i style="width:${Math.round(x.part * 100)}%"></i></div>${findsText(x.finds) ? `<small>Also found: ${findsText(x.finds)}</small>` : ''}${risks.map((w) => `<p class="note alarm-note">${w}</p>`).join('')}<p class="note">${say}</p>
+      ${pl ? `<div class="raid-acts">${pl.why ? '' : `<button class="mini" data-act="cv-send" ${act}>Send ${pl.n}</button>`}<button class="mini plain" data-act="goto-${esc(o.id)}">Change</button>${pl.why ? '' : `<button class="mini plain cv-tick${on ? ' on' : ''}" data-act="cv-tick" ${act} data-on="${on ? 1 : ''}" aria-pressed="${on}">${on ? '☑' : '☐'} Send together</button>`}</div>` : ''}</li>`;
+  }).join('');
+  const go = batch.plans.filter((x) => x.pl), short = batch.plans.filter((x) => !x.pl || x.pl.n < x.pl.need).length, birds = go.reduce((a, x) => a + x.pl.n, 0), risky = go.filter((x) => x.pl.towers.length || x.pl.ambs.length).length;
+  const all = go.length > 1 || (go.length && short) ? `<div class="cv-all"><button class="go" data-act="cv-all">📦 Send ${go.length} convoy${go.length === 1 ? '' : 's'} · ${birds} birds</button><p class="note">${short ? `Not enough birds at home for ${short === 1 ? 'one' : short} of the ones you ticked. ` : ''}${risky ? `${risky} on a risky route. ` : ''}Tick or untick stashes below. Risky routes are left out unless you tick them.</p></div>` : '';
+  const air = (p.flights || []).filter((f) => f.purpose === 'haul' || f.load).sort((a, b) => a.arrive - b.arrive).map((f) => `<li class="ok"><span class="ot"><b>${f.load ? `Home from ${esc(f.load.name)}` : `To ${esc(f.target?.name || 'an outpost')}`}</b><small>${f.count} bird${f.count === 1 ? '' : 's'}${f.load ? ` carrying ${costText(loadR(f.load))}` : ', empty on the way out'}</small></span><b>${countdown(f.arrive - t)}</b></li>`).join('');
+  const recent = (p.hauls || []).map((h) => {
+    const got = Object.keys(h.got || {}).length ? costText(h.got) : '', lost = Object.keys(h.lost || {}).length ? costText(h.lost) : '';
+    const word = h.res === 'home' ? (lost ? 'home, but some was taken' : 'home safely') : h.res === 'empty' ? 'nothing to collect' : h.res === 'out' ? 'caught on the way out' : 'load lost';
+    return `<li class="${h.res === 'home' && !lost ? 'ok' : h.res === 'home' || h.res === 'empty' ? 'low' : 'bad'}"><span class="ot"><b>${esc(h.name)}: ${word}</b>${got ? `<small>Brought home ${got}</small>` : ''}${lost ? `<small>Lost ${lost}</small>` : ''}<small>${h.birds ? `${h.birds} bird${h.birds === 1 ? '' : 's'} caught · ` : ''}${ago(h.at)}</small></span></li>`;
+  }).join('');
+  const total = Object.entries(tot).filter(([, v]) => v > 0);
+  return `<h3>Waiting in your stashes</h3>${total.length ? `<p class="cv-tot">${costText(Object.fromEntries(total))}</p>` : ''}<p class="note">${list.length ? `${homeBirds(p)} birds at home. Each one carries up to ${STASH.carry}.` : 'No stashes yet. Your mines put a little extra aside, and convoys bring it home.'}</p>${all}
+  ${cards ? `<ul class="raids">${cards}</ul>` : ''}<h3>In the air</h3>${air ? `<ul class="olist">${air}</ul>` : '<p class="note">No convoys flying.</p>'}
+  <h3>Recent convoys</h3>${recent ? `<ul class="olist">${recent}</ul>` : '<p class="note">None yet. How each convoy went will show here.</p>'}`;
 }
 
 // ---- Fog of war and scouts ----
@@ -2039,7 +2120,7 @@ function renderHud() {
   if ($('#who')._html !== html) { $('#who').innerHTML = html; $('#who')._html = html; }
   const capR = storageCap(p);
   $('#res').innerHTML = RESOURCES.map((k) => `<span class="pill p-${k}${!dbg('unlimited') && ['wood', 'grain', 'stone'].includes(k) && (p.res[k] || 0) >= capR ? ' full' : ''}" aria-label="${RES_NAME[k]} ${fmt(p.res[k] || 0)}">${resIcon(k, 20)}<b>${dbg('unlimited') ? '∞' : fmt(p.res[k] || 0)}</b></span>`).join('');
-  $('#birdsBadge').textContent = homeBirds(p);
+  $('#birdsBadge').textContent = homeBirds(p); $('#stashMark').hidden = !fullStashes(p);
   const dd = dailyFor(p), left = dd.picks.length - dd.done.length;
   $('#journalBadge').textContent = left > 0 ? left : '';
   const inc = incoming(), al = $('#alertChip');
@@ -3179,11 +3260,12 @@ function birdsSheet() {
   const inOutposts = mineOps.reduce((a, x) => a + (x.o.birds[p.id] || 0), 0), inPosts = posts.reduce((a, x) => a + x.birds[p.id], 0);
   const flying = (p.flights || []).reduce((a, f) => a + f.count, 0);
   const tab = S.sheet.tab || 'all';
-  const tabs = [['all', 'Overview', ''], ['outposts', 'Outposts', inOutposts], ['posts', 'Towers', inPosts], ['nests', 'Nests', homeBirds(p)]];
-  const tabBar = `<div class="prof-tabs btabs">${tabs.map(([k, label, n]) => `<button class="${tab === k ? 'on' : ''}" data-act="btab-${k}">${label}${n !== '' ? ` <small>${n}</small>` : ''}</button>`).join('')}</div>`;
+  const tabs = [['all', 'Overview', ''], ['outposts', 'Outposts', inOutposts], ['posts', 'Towers', inPosts], ['nests', 'Nests', homeBirds(p)], ['convoys', 'Convoys', '']];
+  const tabBar = `<div class="prof-tabs btabs">${tabs.map(([k, label, n]) => `<button class="${tab === k ? 'on' : ''}" data-act="btab-${k}">${label}${k === 'convoys' && fullStashes(p) ? ' 📦' : ''}${n !== '' ? ` <small>${n}</small>` : ''}</button>`).join('')}</div>`;
   const summary = `<div class="bsum">${[['🏠', homeBirds(p), 'at home', 'nests'], ['📍', inOutposts, 'in outposts', 'outposts'], ['🗼', inPosts, 'in towers & trees', 'posts'], ['🪽', flying, 'flying', 'all']].map(([i, n, l, k]) => `<button data-act="btab-${k}"><span>${i}</span><b>${n}</b><small>${l}</small></button>`).join('')}</div>`;
   const body = tab === 'outposts' ? `<h3>Your outposts</h3><ul class="olist">${rows}</ul>`
     : tab === 'posts' ? `<h3>Watchtowers and great trees</h3><ul class="olist">${postRows}</ul>`
+    : tab === 'convoys' ? convoysTab(p)
     : tab === 'nests' ? `<h3>At home</h3>${nestRows}
   <div class="feather-row"><span>${FEATHER_SVG(false)}</span><span><b>${p.feathers || 0} feather${(p.feathers || 0) === 1 ? '' : 's'}</b><small>Recruit a new bird for ${FEATHER.perBird} feathers. Find them on the map as you walk.${total >= cap ? ' Your nest is full, so save them for later.' : ''}</small></span>
     <button class="mini hot" data-act="feather-bird" ${(p.feathers || 0) >= FEATHER.perBird && total < cap ? '' : 'disabled'}>Recruit a bird</button></div>`
@@ -3933,6 +4015,18 @@ async function onAct(e) {
   if (act === 'build-nest') { const nc = nestCost(p, S.pos); if (!afford(p.res, nc)) return; spend(p.res, nc); const nn = { id: uid(), lat: S.pos.lat, lng: S.pos.lng, main: false, birds: 0, buildings: NEST_BUILDINGS(), level: 1 }; p.nests.push(nn); s.nest = nn.id; gainXp(60); bump('build'); log('New nest built.'); savePlayer(true); renderMarkers(); return refreshSheet(); }
   if (act.startsWith('main-')) { const id = act.slice(5); p.nests.forEach((n) => (n.main = n.id === id)); savePlayer(true); renderMarkers(); return refreshSheet(); }
   if (act === 'defence') return openSheet('defence');
+  if (act === 'cv-tick') { s.tick = { ...(s.tick || {}), [btn.dataset.id]: !btn.dataset.on }; return refreshSheet(); }
+  if (act === 'cv-send') {
+    const o = S.outposts[btn.dataset.id], pl = o && myStash(p, o) && !convoyTo(p, o.id) ? convoyPlan(p, o) : null;
+    if (!pl || pl.why) return refreshSheet();
+    const fl = sendConvoy(p, o, pl.n, pl.nest); if (fl) quick(`Convoy of ${fl.count} on its way to ${o.name}`, '📦');
+    return refreshSheet();
+  }
+  if (act === 'cv-all') {
+    const go = convoyBatch(p, myStashes(p)).plans.filter((x) => x.pl), sent = go.filter((x) => sendConvoy(p, x.x.o, x.pl.n, x.pl.nest)).length;
+    if (sent) quick(`${sent} convoy${sent === 1 ? '' : 's'} on the way`, '📦');
+    s.tick = null; return refreshSheet();
+  }
   if (act === 'def-send') {
     const { id, kind, n, nest, at } = btn.dataset, rec = kind === 'struct' ? S.structs[id] : S.outposts[id], from = p.nests.find((x) => x.id === nest);
     if (!rec || !from || planFlight(p, from, rec).arrive >= +at) { toast("Your birds can't get there in time any more."); return refreshSheet(); }
@@ -4178,7 +4272,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 147;
+const APP_VERSION = 148;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
