@@ -1,29 +1,30 @@
-import { ADMIN_IDS } from '../config.js?v=147';
+import { ADMIN_IDS } from '../config.js?v=148';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=147';
-import { makeStore, cellOf } from './store.js?v=147';
-import { placesAround } from './places.js?v=147';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=147';
-import { photoFor } from './photos.js?v=147';
-import { GameMap } from './gamemap.js?v=147';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=147';
-import { Overview, OV_RADIUS } from './overview.js?v=147';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=147';
-import { NestScene, stageOf } from './nestscene.js?v=147';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=147';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=147';
+} from './rules.js?v=148';
+import { makeStore, cellOf } from './store.js?v=148';
+import { placesAround } from './places.js?v=148';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=148';
+import { photoFor } from './photos.js?v=148';
+import { GameMap } from './gamemap.js?v=148';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=148';
+import { Overview, OV_RADIUS } from './overview.js?v=148';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=148';
+import { NestScene, stageOf } from './nestscene.js?v=148';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=148';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=148';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=147';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=147';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=147';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=147';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=147';
+} from './structures.js?v=148';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=148';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=148';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=148';
+import { makeLink } from './link.js?v=148';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=148';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -532,6 +533,7 @@ async function loadPlaces(pos, quiet = false, silent = false) { // silent: no me
 
 // ---------- GPS ----------
 let watchId = null;
+const link = makeLink({ S, $, esc, toast, setPos, restartGps: startGps, myName: () => me()?.name || '', testWalk: () => dbg('testWalk') });
 function startGps() {
   if (dbg('testWalk')) {
     if (watchId != null) navigator.geolocation.clearWatch(watchId), (watchId = null);
@@ -543,6 +545,12 @@ function startGps() {
       if ('geolocation' in navigator) navigator.geolocation.getCurrentPosition((p) => !S.pos && setPos({ lat: p.coords.latitude, lng: p.coords.longitude, acc: 5 }), fallback, { timeout: 8000 });
       else fallback();
     }
+    return;
+  }
+  // A linked phone does the finding for us: this device's own guess would only pull us off course.
+  if (link.role() === 'tablet') {
+    if (watchId != null) navigator.geolocation.clearWatch(watchId), (watchId = null);
+    if (!S.pos) toast('Waiting for the linked phone. Open Bird Teams on it.');
     return;
   }
   if (!('geolocation' in navigator)) { toast('This browser has no location. Turn on test walk in settings.'); return; }
@@ -3549,7 +3557,7 @@ function playerIdBox() {
 function settingsSheet() {
   const s = S.settings;
   return `<div class="head"><h2>Settings</h2><p>${S.store.shared ? 'Shared world: everyone playing sees the same map.' : 'Solo: progress is kept on this phone only.'}</p></div>
-  ${homeScreenTip()}${S.store.shared ? accountBox() + playerIdBox() : ''}
+  ${homeScreenTip()}${S.store.shared ? accountBox() + link.box() + playerIdBox() : ''}
   ${testTools() ? `<label class="toggle"><input type="checkbox" id="setWalk" ${s.testWalk ? 'checked' : ''}><span><b>Test walk</b><small>Ignore GPS. Tap the map to walk there.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setFast" ${s.fast ? 'checked' : ''}><span><b>Fast time</b><small>Everything runs 60 times faster, for testing.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setRich" ${s.rich ? 'checked' : ''}><span><b>Rich mode</b><small>Mines pay 100 times as much, for testing.</small></span></label>
@@ -4178,7 +4186,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 147;
+const APP_VERSION = 148;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -4248,7 +4256,7 @@ function wantCards() {
 async function main() {
   try { S.meId = localStorage.getItem('bt-me'); } catch { /* */ }
   let first = true;
-  S.store.onMail((m) => { if (me()) readMail(m); else (S.mailWaiting ||= []).push(m); });
+  S.store.onMail((m) => { if (m?.link) link.read(m); else if (me()) readMail(m); else (S.mailWaiting ||= []).push(m); });
   try {
     await S.store.start(
       (players) => {
@@ -4269,6 +4277,7 @@ async function main() {
       if (S.store.linkError) toast('That sign-in link did not work: ' + (S.store.linkError.message || S.store.linkError.code));
       if (!S.store.uid) await showSignIn();
       S.meId = S.store.uid;
+      link.start(); $('#linkFirst').hidden = false;
       map.setLocked(!dbg('freeCam')); startGps();
       if (!me()) {
         const old = soloSave();

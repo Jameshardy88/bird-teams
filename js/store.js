@@ -6,9 +6,10 @@
 //   public/{uid}         your player card: name, team, level, bird strength. Any signed-in player can read it.
 //   teams/{team}/{uid}   true, so team sizes can be counted without reading anyone's save.
 //   inbox/{uid}/{id}     notes other players leave you ("3 of your birds flew home"). Only you can read them.
+//   cells/link-{code}    a tablet waiting to be linked to a phone (link.js), only while its code is showing.
 //   cells/{cell}/o/{id}  outposts, and cells/{cell}/s/{id} things players built, in squares about 2 km across.
 //                        Each phone only listens to the squares around it, plus squares where it has birds or builds.
-import { FIREBASE_CONFIG } from '../config.js?v=147';
+import { FIREBASE_CONFIG } from '../config.js?v=148';
 
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 // Firebase drops empty lists and objects, so saves and map records are stored as JSON text inside a small wrapper.
@@ -121,12 +122,13 @@ class FirebaseStore {
   }
   async start(onPlayers, onOutposts, onStructs) {
     this.onPlayers = onPlayers; this.onOutposts = onOutposts; this.onStructs = onStructs || (() => {});
-    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=147`);
+    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=148`);
     const fb = window.firebase;
     this.app = fb.initializeApp(EMULATOR ? EMU_CONFIG : FIREBASE_CONFIG);
     this.auth = this.app.auth();
     this.db = this.app.database();
     if (EMULATOR) { this.auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); this.db.useEmulator('127.0.0.1', 9000); }
+    this.db.ref('.info/serverTimeOffset').on('value', (s) => { this.clockOff = s.val() || 0; });
     // Coming back from an email sign-in link?
     await this.finishEmailLink().catch((e) => { this.linkError = e; });
     const user = await new Promise((ok) => { const off = this.auth.onAuthStateChanged((u) => { off(); ok(u); }); });
@@ -166,6 +168,20 @@ class FirebaseStore {
   }
   dropAlert(team, id) { this.db.ref(`alerts/${team}/${id}`).remove().catch(() => {}); }
   mail(pid, msg) { if (pid && pid !== 'pigeons' && !pid.startsWith('npc-')) this.db.ref('inbox/' + pid).push({ ...msg, from: this.uid }); }
+  // ---- a phone lending its location to a tablet (link.js) ----
+  // Put a code up for the phone to find, until the returned function is called or we go offline.
+  showLinkCode(code, failed) {
+    const ref = this.db.ref(`cells/link-${code}/s/tablet`), on = this.db.ref('.info/connected');
+    const put = (s) => { if (!s.val()) return; ref.onDisconnect().remove(); ref.set({ lat: 0, lng: 0, uid: this.uid }).catch(failed); };
+    on.on('value', put);
+    return () => { on.off('value', put); ref.onDisconnect().cancel(); ref.remove().catch(() => {}); };
+  }
+  async findLinkCode(code) { return (await this.db.ref(`cells/link-${code}/s/tablet/uid`).get()).val(); }
+  // One fixed place per sender, which the rules won't let us write over: so only one position ever waits to be read.
+  sendLinkPos(pid, pos) {
+    return this.db.ref(`inbox/${pid}/pos-${this.uid}`).set({ ...pos, link: 'pos', from: this.uid, at: window.firebase.database.ServerValue.TIMESTAMP });
+  }
+  serverNow() { return Date.now() + (this.clockOff || 0); }
   emitPlayers() {
     const out = { ...clone(this.cards) };
     if (this.me) out[this.uid] = clone(this.me);

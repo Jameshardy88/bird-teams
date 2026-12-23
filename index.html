@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=147">
+<link rel="stylesheet" href="style.css?v=148">
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -25,7 +25,7 @@
     <div id="who" class="who"></div>
   </div>
   <div id="res" class="res"></div>
-  <div class="chips"><span id="gps" class="gps">Looking for you…</span><span id="mode" class="mode"></span><button id="alertChip" class="alert-chip" hidden></button><span id="boostChip" class="gps boost-chip" hidden></span></div>
+  <div class="chips"><span id="gps" class="gps">Looking for you…</span><span id="mode" class="mode"></span><button id="alertChip" class="alert-chip" hidden></button><button id="linkChip" class="gps link-chip" data-link="open" hidden></button><span id="boostChip" class="gps boost-chip" hidden></span></div>
 </header>
 
 <div id="lookBar" class="look-bar" hidden><span><b id="lookTitle">Lookout</b><small id="lookSub"></small></span><button id="lookBack" class="go">Back to me</button></div>
@@ -123,12 +123,15 @@
     <label class="toggle"><input type="checkbox" id="walkStart"><span><b>Test walk</b><small>Tap the map to move instead of walking</small></span></label>
     <button type="button" id="locate" class="ghost">Find me</button>
     <button type="submit" class="go">Build my nest here</button>
+    <button type="button" id="linkFirst" class="ghost" data-link="open" hidden>Link a phone and a tablet (no GPS)</button>
     <button type="button" id="exploreFirst" class="ghost">Explore first, build later</button>
     <p class="small">Your main nest goes where you are when you build it, so if home is somewhere else, explore first and build it when you get there. Only you can see your nests.</p>
   </form>
 </div>
 
-<script src="vendor/maplibre-gl.js?v=147"></script>
-<script type="module" src="js/app.js?v=147"></script>
+<div id="linkBox" class="onboard link-box" role="dialog" aria-modal="true" aria-label="Link a phone and a tablet" hidden><div class="card"></div></div>
+
+<script src="vendor/maplibre-gl.js?v=148"></script>
+<script type="module" src="js/app.js?v=148"></script>
 </body>
 </html>

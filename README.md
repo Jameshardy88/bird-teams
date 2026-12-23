@@ -22,6 +22,7 @@ This is an early test version to see how the rules feel.
 - **NPC players:** where there aren't enough real players nearby, the game fills in with its own, always marked **NPC**. Each team is topped up to 2 players in each area of about 2 km, your own team included. They take and hold outposts, attack each other, attack you (from level 3, with at least 30 minutes' warning, never at night), and NPC teammates sometimes send birds to help you. They also build: outpost upgrades, territory banners, watchtowers and bird tables, by the same rules and level limits as you, and they tend their team's great trees. They raid other teams' banners and watchtowers, yours included. Your ambushes can catch their flocks. Take an outpost from one and they'll want it back for 3 days. When real players hold places nearby, their team's NPCs leave one outpost at a time, take down what they built and move on. The Teams page lists who's near you and the local news.
 - **Nest button:** upgrade your nest and buildings, or build an extra nest (at least 3 miles from your first).
 - **Scouts:** train them at a nest's Lookout Tower and send them anywhere your birds can fly. Tap a flying scout (or **Fly with it**) to follow it from the air. Everywhere it flies over is shaded and opens up in the Lookout Tower view and on the town map for 2 hours, even past the tower's own range.
+- **Tablet with no GPS** (such as a Kindle Fire on a phone's hotspot): in Settings, or on the first screen, tap **Link a phone and a tablet** on both, and type the tablet's code into the phone. The tablet's player then walks wherever the phone goes. The phone needs to be signed in as a different player (a guest is fine), with Bird Teams open and its screen on. Only that tablet's player gets the location, and either device can stop it.
 - **Birds button:** raise new birds with grain, see who's flying where, and read your news.
 
 ### Test mode (in Settings, the ☰ button)
@@ -79,6 +80,7 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - `js/rules.js`: all the game numbers (costs, travel times, fight maths). Change balance here.
 - `js/app.js`: the game itself.
 - `js/npc.js`: the NPC players. There's no server: whichever phone is open in an area makes their moves, one shared turn at a time. Its numbers (how many, how often they attack) are at the top.
+- `js/link.js`: a phone lending its location to a tablet that has no GPS.
 - `js/places.js`: finds outposts from OpenStreetMap.
 - `js/overview.js`: the town map, a flat map of about 2 km around you with switches for what to show.
 - `js/trails.js`: the ground your scouts have flown over, for the Lookout Tower view and the town map.
