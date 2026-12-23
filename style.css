@@ -351,6 +351,8 @@ figure.photo { margin-top: -22px; }
 .ov-nest { display: block; padding: 3px 8px; border-radius: 999px; color: #fff; font: 900 11px Nunito, sans-serif; border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,.3); white-space: nowrap; }
 .ov-me { display: block; width: 18px; height: 18px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(37,99,235,.25), 0 2px 4px rgba(0,0,0,.3); }
 .ov-you { z-index: 5; pointer-events: none; }
+/* Birds in the air: taps go through to whatever is underneath */
+.ov-bird { display: flex; align-items: center; gap: 3px; padding: 1px 7px 1px 5px; border-radius: 999px; border: 2px solid #fff; color: #fff; font: 900 11px/16px Nunito, sans-serif; white-space: nowrap; box-shadow: 0 2px 5px rgba(0,0,0,.35); z-index: 6; pointer-events: none; }
 /* Cards slide up over the town map. The map above the card still works: drag it, tap another pin, or tap empty ground to put the card away. */
 body.in-town .sheet { z-index: 955; background: none; pointer-events: none; }
 body.in-town .panel { max-height: 58vh; pointer-events: auto; }
