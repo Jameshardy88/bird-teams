@@ -1,11 +1,11 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=157';
-import { EMBLEM } from './art.js?v=157';
-import { buildHouses, setHouseNight } from './houses.js?v=157';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=157';
-import { ReachRipples } from './reach.js?v=157';
+import { buildCharacter, animateCharacter } from './character.js?v=159';
+import { EMBLEM } from './art.js?v=159';
+import { buildHouses, setHouseNight } from './houses.js?v=159';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=159';
+import { ReachRipples } from './reach.js?v=159';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -134,8 +134,14 @@ const g4 = { spire: new THREE.ConeGeometry(1, 1, 4).rotateY(Math.PI / 4), obelis
   dome: new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2) };
 
 const EXTRA_LOOKS = ['postbox', 'phonebox', 'plaque', 'board', 'viewpoint', 'museum', 'manor', 'clock', 'well', 'cross', 'tree', 'mural', 'hall'];
+// The banner on a pole beside a landmark. On the map (plain) it's left out: the flag with the bird count takes its place.
+function banner(o, team, color) {
+  part(g.cyl, mat('#6b4423'), [1.1, 50, 1.1], [20, 25, 14], o);
+  part(g.box, mat('#6b4423'), [20, 2, 2], [20, 49, 14], o);
+  flag(o, team, color, 18, 25, [20, 35, 15.6]);
+}
 // Landmark outposts: churches, other places of worship, statues and monuments, each flying its team's banner.
-function landmarkModel({ look, team, color, res, kind }) {
+function landmarkModel({ look, team, color, res, kind, plain }) {
   const o = new THREE.Group();
   const stone = mat('#e6dccb'), dark = mat('#b9ad98'), glass = win('#4b6a8a'), slate = mat('#6f7f91');
   let tokenY = 110;
@@ -150,7 +156,7 @@ function landmarkModel({ look, team, color, res, kind }) {
     part(g.box, mat('#e0a43a'), [6, 1.4, 1.4], [0, 79.5, 19], o);
     part(g.box, mat('#6b4423'), [7, 11, 1], [0, 5.5, 26.6], o);
     part(g.cyl, glass, [3, 0.8, 3], [0, 36, 26.6], o).rotation.x = Math.PI / 2;
-    flag(o, team, color, 11, 15, [0, 22, 27.6]);
+    if (!plain) flag(o, team, color, 11, 15, [0, 22, 27.6]);
     tokenY = 96;
   } else if (look === 'dome') {
     shadow(o, 38);
@@ -164,7 +170,7 @@ function landmarkModel({ look, team, color, res, kind }) {
     part(g.box, mat('#6b4423'), [8, 12, 1], [0, 6, 18.4], o);
     for (const k of [-10.5, 10.5]) for (const z of [-18.1, 18.1]) { part(g.box, glass, [3.6, 9, 0.6], [k, 10, z], o); part(g.box, glass, [0.6, 9, 3.6], [z, 10, k], o); }
     for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 4; part(g.box, glass, [2.4, 5, 24.4], [0, 25.5, 0], o).rotation.y = a; }
-    flag(o, team, color, 12, 16, [0, 22, 18.6]);
+    if (!plain) flag(o, team, color, 12, 16, [0, 22, 18.6]);
     tokenY = 70;
   } else if (['fountain', 'library', 'windmill', 'war', 'bench', 'pond', 'pub'].includes(look)) {
     const ground = (c, r, y = 0.5) => { const d = part(g.disc, mat(c), [r, r, 1], [0, y, 0], o); d.rotation.x = -Math.PI / 2; return d; };
@@ -256,9 +262,7 @@ function landmarkModel({ look, team, color, res, kind }) {
       part(g.cyl, wood, [2.8, 6, 2.8], [-6, 3, 13], o);
       tokenY = 48;
     }
-    part(g.cyl, mat('#6b4423'), [1.1, 50, 1.1], [20, 25, 14], o);
-    part(g.box, mat('#6b4423'), [20, 2, 2], [20, 49, 14], o);
-    flag(o, team, color, 18, 25, [20, 35, 15.6]);
+    if (!plain) banner(o, team, color);
   } else if (EXTRA_LOOKS.includes(look)) {
     // Newer landmark types: post boxes, phone boxes, plaques, boards, viewpoints, museums, clocks, wells,
     // crosses, notable trees, murals, halls and grand old buildings.
@@ -406,9 +410,7 @@ function landmarkModel({ look, team, color, res, kind }) {
       part(g.box, dark, [3, 6, 3], [10, 21, -3], o);                                                 // chimney
       tokenY = 46;
     }
-    part(g.cyl, mat('#6b4423'), [1.1, 50, 1.1], [20, 25, 14], o);
-    part(g.box, mat('#6b4423'), [20, 2, 2], [20, 49, 14], o);
-    flag(o, team, color, 18, 25, [20, 35, 15.6]);
+    if (!plain) banner(o, team, color);
   } else if (['playground', 'allotment', 'park', 'wild'].includes(look)) {
     const ground = (c, r) => { const d = part(g.disc, mat(c), [r, r, 1], [0, 0.5, 0], o); d.rotation.x = -Math.PI / 2; };
     const wood = mat('#8a5a2b'), leaf = mat('#4f9a3a'), leaf2 = mat('#3f8530');
@@ -470,9 +472,7 @@ function landmarkModel({ look, team, color, res, kind }) {
         }
       }
     }
-    part(g.cyl, mat('#6b4423'), [1.1, 50, 1.1], [20, 25, 14], o);
-    part(g.box, mat('#6b4423'), [20, 2, 2], [20, 49, 14], o);
-    flag(o, team, color, 18, 25, [20, 35, 15.6]);
+    if (!plain) banner(o, team, color);
     tokenY = look === 'park' ? 62 : 52;
   } else {
     shadow(o, 30);
@@ -491,9 +491,7 @@ function landmarkModel({ look, team, color, res, kind }) {
       part(g4.spire, stone, [4.6, 7, 4.6], [0, 71.5, 0], o);
       tokenY = 92;
     }
-    part(g.cyl, mat('#6b4423'), [1.1, 50, 1.1], [20, 25, 14], o);
-    part(g.box, mat('#6b4423'), [20, 2, 2], [20, 49, 14], o);
-    flag(o, team, color, 18, 25, [20, 35, 15.6]);
+    if (!plain) banner(o, team, color);
   }
   const t = token(res, kind);
   if (t) { t.position.set(0, tokenY, 0); o.add(t); }
@@ -629,18 +627,20 @@ export function bannerModel(opts) {
 }
 function bannerModelBase(opts) {
   if (opts.look && opts.look !== 'banner') return landmarkModel(opts);
-  const { team, color, res, kind } = opts;
+  const { team, color, res, kind, plain } = opts;
   const o = new THREE.Group();
   shadow(o, 26);
   part(g.cyl, mat('#9c958c'), [22, 8, 22], [0, 4, 0], o);
   part(g.cyl, mat('#cfc9bf'), [17, 6, 17], [0, 11, 0], o);
-  part(g.cyl, mat('#6b4423'), [1.6, 72, 1.6], [0, 50, 0], o);
-  part(g.box, mat('#6b4423'), [38, 3, 3], [0, 84, 0], o);
-  part(g.ball, mat('#e0a43a'), [3.4, 3.4, 3.4], [0, 89, 0], o);
-  flag(o, team, color, 32, 45, [0, 60, 4.2]);
+  if (!plain) {
+    part(g.cyl, mat('#6b4423'), [1.6, 72, 1.6], [0, 50, 0], o);
+    part(g.box, mat('#6b4423'), [38, 3, 3], [0, 84, 0], o);
+    part(g.ball, mat('#e0a43a'), [3.4, 3.4, 3.4], [0, 89, 0], o);
+    flag(o, team, color, 32, 45, [0, 60, 4.2]);
+  }
   const f = null;
   const t = token(res, kind);
-  if (t) { t.position.set(0, 106, 0); o.add(t); }
+  if (t) { t.position.set(0, plain ? 34 : 106, 0); o.add(t); }
   return { group: o, spin: t, sway: f };
 }
 
@@ -811,7 +811,7 @@ function lantern(o, x, y, z, k = 1) {
 }
 
 // Things players build: territory banners, waystations, bird tables, watchtowers and great trees.
-function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, rangeM = 0 }) {
+function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, rangeM = 0, plain }) {
   const o = new THREE.Group();
   const wood = mat('#8a5a2b'), dark = mat('#6b4423'), tm = mat(color), stone = mat('#cfc9bf');
   let spin = null, patrolBirds = null, fairy = null;
@@ -905,8 +905,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     for (const [x, z] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) part(g.box, dark, [1.2, 11, 1.2], [x, h + 6.5, z], o);
     part(g.cone, tm, [15, 10, 15], [0, h + 17, 0], o).rotation.y = Math.PI / 8;
     for (let i = 0; i < level; i++) part(g.box, mat('#e0a43a'), [2, 2, 0.6], [-6 + i * 3, h - 3, 8.4], o);
-    part(g.cyl, dark, [0.5, 10, 0.5], [0, h + 26, 0], o);
-    flag(o, team, color, 7, 5, [0, h + 28, 0.6]);
+    if (!plain) { part(g.cyl, dark, [0.5, 10, 0.5], [0, h + 26, 0], o); flag(o, team, color, 7, 5, [0, h + 28, 0.6]); }
     part(g.cyl, dark, [0.25, 3, 0.25], [0, h + 12, 7], o); lantern(o, 0, h + 8.5, 7, 1.5);
     // The tower's birds patrol: they circle out as far as the edge of its range, and now and then
     // come back to land on the platform for a rest before taking off again.

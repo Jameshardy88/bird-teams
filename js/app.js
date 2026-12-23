@@ -1,30 +1,30 @@
-import { ADMIN_IDS } from '../config.js?v=157';
+import { ADMIN_IDS } from '../config.js?v=159';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=157';
-import { makeStore, cellOf } from './store.js?v=157';
-import { placesAround } from './places.js?v=157';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=157';
-import { photoFor } from './photos.js?v=157';
-import { GameMap } from './gamemap.js?v=157';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=157';
-import { Overview, OV_RADIUS } from './overview.js?v=157';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=157';
-import { NestScene, stageOf } from './nestscene.js?v=157';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=157';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=157';
+} from './rules.js?v=159';
+import { makeStore, cellOf } from './store.js?v=159';
+import { placesAround } from './places.js?v=159';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=159';
+import { photoFor } from './photos.js?v=159';
+import { GameMap } from './gamemap.js?v=159';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=159';
+import { Overview, OV_RADIUS } from './overview.js?v=159';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=159';
+import { NestScene, stageOf } from './nestscene.js?v=159';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=159';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=159';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=157';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=157';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=157';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=157';
-import { makeLink } from './link.js?v=157';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=157';
+} from './structures.js?v=159';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=159';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=159';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=159';
+import { makeLink } from './link.js?v=159';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=159';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -125,6 +125,12 @@ function placeModel(key, kind, opts, ll) {
 // How much ground each model takes up, in metres: map buildings and trees there are hidden.
 const CLEAR_R = { banner: 9, statue: 11, monument: 10, church: 18, dome: 17, playground: 15, allotment: 14, park: 13, wild: 11, castle: 18, fountain: 13, library: 19, windmill: 12, war: 11, bench: 10, pond: 15, pub: 19,
   postbox: 8, phonebox: 9, plaque: 13, board: 10, viewpoint: 13, museum: 20, manor: 19, clock: 11, well: 10, cross: 11, tree: 14, mural: 15, hall: 19 };
+// The flag flown over an outpost, watchtower or great tree: the team's colour, with how many birds are there ('?' if
+// you can't see). Red with a ! when it's under attack. raise: it has just changed hands, so the new flag goes up the pole.
+function flagHtml(n, color, { alarm = false, raise = false } = {}) {
+  const text = `${alarm ? '!' : ''}${n}`, w = 24 + 8 * Math.max(1, text.length);
+  return `<span class="flag${alarm ? ' alarm' : ''}${raise ? ' raise' : ''}"><i></i><svg class="cloth" width="${w}" height="24" viewBox="0 0 ${w} 24" aria-hidden="true"><path d="M1 1.5H${w - 1.5}L${w - 8} 12L${w - 1.5} 22.5H1Z" fill="${alarm ? '#d62828' : color}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><text x="${(w - 5) / 2}" y="17" text-anchor="middle">${esc(text)}</text></svg></span>`;
+}
 function renderMarkers() {
   const seen = new Set(), clear = [];
   for (const id of allOutpostIds()) {
@@ -134,13 +140,14 @@ function renderMarkers() {
     const iv = intel(o, 'outpost');
     const count = !o.owner ? o.pigeons : iv.fog ? '?' : stationedTotal(iv.snap ? { ...o, birds: iv.snap.birds || {} } : o);
     const raided = (o.pigeonRaid && o.pigeonRaid.at > now() - 5000) || (o.inbound && me() && o.team === me().team && attacksOn(o, 'outpost').length > 0);
-    const html = `<span class="hit"></span><span class="count${raided ? ' alarm' : ''}" style="background:${color}">${raided ? '⚠ ' : ''}${count}</span>`;
+    const html = `<span class="hit"></span>${flagHtml(count, color, { alarm: raided })}`;
     seen.add('o' + id);
     clear.push({ lat: o.lat, lng: o.lng, r: (CLEAR_R[o.look] || 9) + (o.upgrades && Object.values(o.upgrades).some(Boolean) ? 12 : 0) });
-    placeModel('o' + id, 'banner', { team: o.team || 'pigeon', color, res: o.res, kind: o.owner ? 'mine' : null, look: o.look, scarecrow: !!o.upgrades?.scarecrow, tower: !!o.upgrades?.tower, hut: !!o.upgrades?.hut, size: 1.25 }, [o.lat, o.lng]);
+    placeModel('o' + id, 'banner', { team: o.team || 'pigeon', color, res: o.res, kind: o.owner ? 'mine' : null, look: o.look, plain: true, scarecrow: !!o.upgrades?.scarecrow, tower: !!o.upgrades?.tower, hut: !!o.upgrades?.hut, size: 1.25 }, [o.lat, o.lng]);
     let m = markers.get('o' + id);
     if (!m) { m = map.marker([o.lat, o.lng], { className: 'pin', onClick: () => openOutpost(id) }); markers.set('o' + id, m); }
-    if (m._sig !== html) { m.setHtml(html); m._sig = html; }
+    if (m._sig !== html) { m.setHtml(performance.now() > 20000 && m._team !== undefined && m._team !== o.team ? `<span class="hit"></span>${flagHtml(count, color, { alarm: raided, raise: true })}` : html); m._sig = html; }
+    m._team = o.team;
   }
   // Only your own nests are shown: other players' nests stay hidden, so nobody's home is given away.
   for (const p of Object.values(S.players).filter((q) => q.id === S.meId)) {
@@ -150,7 +157,7 @@ function renderMarkers() {
       clear.push({ lat: n.lat, lng: n.lng, r: CLEAR_R.castle });
       const color = TEAMS[p.team]?.color || '#333';
       placeModel(key, 'castle', { team: p.team, color, main: !!n.main, size: 1.4 }, [n.lat, n.lng]);
-      const html = `<span class="hit wide"></span><span class="tag" style="background:${color}">${esc(nestName(n, p.nests.indexOf(n)))}</span>`;
+      const html = '<span class="hit wide"></span>'; // no label: tap it to see its name
       let m = markers.get(key);
       if (!m) { m = map.marker([n.lat, n.lng], { className: 'pin nest', onClick: () => openNest(n.id) }); markers.set(key, m); }
       m.setLatLng([n.lat, n.lng]);
@@ -163,8 +170,9 @@ function renderMarkers() {
     const key = 's' + st.id, color = TEAMS[st.team]?.color || '#333', siv = intel(st, 'struct'), n = siv.fog ? '?' : birdsAt(siv.snap ? { ...st, ...siv.snap } : st);
     seen.add(key);
     if (st.kind !== 'ambush') clear.push({ lat: st.lat, lng: st.lng, r: st.kind === 'tree' ? 10 + 6 * (st.stage || 1) : 8 });
-    placeModel(key, 'struct', { kind: st.kind, team: st.team, color, level: st.level || 1, stage: st.stage || 1, size: 1.25, ...(st.kind === 'tower' ? { birds: birdsAt(st), rangeM: TOWER.range(st.level || 1) } : st.kind === 'ambush' ? { birds: birdsAt(st), rangeM: AMBUSH.range } : {}) }, [st.lat, st.lng]);
-    const tag = st.kind === 'ambush' ? `<span class="count" style="background:${color}">🌩 ${n}</span>` : st.kind === 'tower' || st.kind === 'tree' ? `<span class="count" style="background:${color}">${n}</span>` : st.kind === 'waystation' && wayOut(st, now()) ? '<span class="count" style="background:#64748b">Knocked out</span>' : '';
+    placeModel(key, 'struct', { kind: st.kind, team: st.team, color, level: st.level || 1, stage: st.stage || 1, size: 1.25, ...(st.kind === 'tower' ? { plain: true, birds: birdsAt(st), rangeM: TOWER.range(st.level || 1) } : st.kind === 'ambush' ? { birds: birdsAt(st), rangeM: AMBUSH.range } : {}) }, [st.lat, st.lng]);
+    const hit = !!st.inbound && st.team === me()?.team && attacksOn(st, 'struct').length > 0;
+    const tag = st.kind === 'ambush' ? `<span class="count" style="background:${color}">🌩 ${n}</span>` : st.kind === 'tower' || st.kind === 'tree' ? flagHtml(n, color, { alarm: hit }) : hit ? flagHtml('', color, { alarm: true }) : st.kind === 'waystation' && wayOut(st, now()) ? '<span class="count" style="background:#64748b">Knocked out</span>' : '';
     const html = `<span class="hit" data-sid="${esc(st.id)}"></span>${tag}`;
     let m = markers.get(key);
     if (!m) { m = map.marker([st.lat, st.lng], { className: 'pin struct', onClick: () => openSheet('struct', { id: st.id }) }); markers.set(key, m); }
@@ -4312,7 +4320,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 157;
+const APP_VERSION = 159;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
