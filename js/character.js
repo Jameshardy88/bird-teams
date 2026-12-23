@@ -10,7 +10,7 @@ export const HAIR_STYLES = ['short', 'buzzed', 'long', 'buns'];
 const loader = new GLTFLoader();
 const cache = new Map();
 const load = (f) => {
-  if (!cache.has(f)) cache.set(f, new Promise((ok, no) => loader.load(DIR + f + '.glb?v=144', ok, null, no)).catch((e) => { cache.delete(f); throw e; }));
+  if (!cache.has(f)) cache.set(f, new Promise((ok, no) => loader.load(DIR + f + '.glb?v=145', ok, null, no)).catch((e) => { cache.delete(f); throw e; }));
   return cache.get(f);
 };
 export const preloadCharacter = (body = 'm') => Promise.all([load('body_' + body), load('outfit_' + body), load('anims')]).catch(() => null);
