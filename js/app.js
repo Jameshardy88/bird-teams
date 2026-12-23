@@ -1,30 +1,30 @@
-import { ADMIN_IDS } from '../config.js?v=162';
+import { ADMIN_IDS } from '../config.js?v=163';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=162';
-import { makeStore, cellOf } from './store.js?v=162';
-import { placesAround } from './places.js?v=162';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=162';
-import { photoFor } from './photos.js?v=162';
-import { GameMap } from './gamemap.js?v=162';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=162';
-import { Overview, OV_RADIUS } from './overview.js?v=162';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=162';
-import { NestScene, stageOf } from './nestscene.js?v=162';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=162';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=162';
+} from './rules.js?v=163';
+import { makeStore, cellOf } from './store.js?v=163';
+import { placesAround } from './places.js?v=163';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=163';
+import { photoFor } from './photos.js?v=163';
+import { GameMap } from './gamemap.js?v=163';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=163';
+import { Overview, OV_RADIUS } from './overview.js?v=163';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=163';
+import { NestScene, stageOf } from './nestscene.js?v=163';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=163';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=163';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=162';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=162';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=162';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=162';
-import { makeLink } from './link.js?v=162';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=162';
+} from './structures.js?v=163';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=163';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=163';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=163';
+import { makeLink } from './link.js?v=163';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=163';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -294,7 +294,7 @@ function ground(fresh = false) {
   const t = now();
   if (groundNow && !fresh && Math.abs(t - groundAt) < 1000) return groundNow;
   groundAt = t;
-  const src = groundSources(Object.values(S.outposts), structList(), t, speed(), (rec, type) => !intel(rec, type).fog);
+  const src = groundSources(Object.values(S.outposts), structList(), t, speed(), (o) => !intel(o, 'outpost').fog);
   const sig = JSON.stringify(src);
   if (sig !== groundSig || !groundNow) { groundSig = sig; groundNow = new Ground(src); groundShapes = null; }
   return groundNow;
@@ -4336,7 +4336,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 162;
+const APP_VERSION = 163;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

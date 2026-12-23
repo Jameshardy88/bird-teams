@@ -2,8 +2,8 @@
 // More birds and more time held make it spread further. Teammates' ground joins into patches, and where two teams
 // meet the stronger side pushes the border back. Banners push for 3 days; great trees are lasting anchors.
 // Nests never colour the ground: that would give away where people live.
-import { distance } from './rules.js?v=162';
-import { bannerLife, BANNER, TREE } from './structures.js?v=162';
+import { distance } from './rules.js?v=163';
+import { bannerLife, BANNER, TREE } from './structures.js?v=163';
 
 export const GROUND = {
   base: 150, perRoot: 56, max: 450,    // metres an outpost covers: base + perRoot x the square root of its birds
@@ -30,18 +30,20 @@ export function outpostSpread(birds, heldDays) {
   return Math.min(GROUND.max, GROUND.base + GROUND.perRoot * Math.sqrt(Math.max(0, birds) * settled));
 }
 
-// Everything that colours the ground. shown(record, type): whether you know enough about it to see its ground.
+// Everything that colours the ground. shown(record): whether you know how many birds are at an outpost. If you don't, it's
+// drawn as if it held a single bird, so you can see whose ground it is but not how strong it is. hide: metres left off for that.
+const UNKNOWN_R = GROUND.base + 40;
 export function groundSources(outposts, structs, t, speed = 1, shown = () => true) {
   const out = [];
   for (const o of outposts) {
     if (!o?.owner || !o.team || o.lat == null) continue;
     const birds = Object.values(o.birds || {}).reduce((a, n) => a + (n > 0 ? n : 0), 0);
     const r = Math.round(outpostSpread(birds, o.takenAt ? ((t - o.takenAt) * speed) / 864e5 : null) / 5) * 5; // 5 m steps, so it isn't redrawn every second
-    out.push({ id: o.id, outpost: true, team: o.team, lat: o.lat, lng: o.lng, r, w: r / 100, shown: shown(o, 'outpost') });
+    out.push({ id: o.id, outpost: true, team: o.team, lat: o.lat, lng: o.lng, r, w: r / 100, hide: shown(o) ? 0 : Math.max(0, r - UNKNOWN_R) });
   }
   for (const s of structs) {
-    if (s.kind === 'banner' && bannerLife(s, t) > 0) out.push({ id: s.id, team: s.team, lat: s.lat, lng: s.lng, r: BANNER.radius, w: GROUND.bannerPush, shown: shown(s, 'struct') });
-    if (s.kind === 'tree') out.push({ id: s.id, team: s.team, lat: s.lat, lng: s.lng, r: TREE.radius(s.stage || 1), w: GROUND.treePush(s.stage || 1), shown: shown(s, 'struct') });
+    if (s.kind === 'banner' && bannerLife(s, t) > 0) out.push({ id: s.id, team: s.team, lat: s.lat, lng: s.lng, r: BANNER.radius, w: GROUND.bannerPush, hide: 0 });
+    if (s.kind === 'tree') out.push({ id: s.id, team: s.team, lat: s.lat, lng: s.lng, r: TREE.radius(s.stage || 1), w: GROUND.treePush(s.stage || 1), hide: 0 });
   }
   return out;
 }
@@ -56,7 +58,7 @@ class Group {
     this.x0 = Math.floor(Math.min(...at.map((s) => s.x - s.rc))) - 3; this.y0 = Math.floor(Math.min(...at.map((s) => s.y - s.rc))) - 3;
     const W = (this.W = Math.ceil(Math.max(...at.map((s) => s.x + s.rc))) + 4 - this.x0), H = (this.H = Math.ceil(Math.max(...at.map((s) => s.y + s.rc))) + 4 - this.y0);
     const N = W * H;
-    // sum: all a team's push added up. edge: its strongest single push, running below zero just outside. known: the same, only for what you can see.
+    // sum: all a team's push added up. edge: its strongest single push, running below zero just outside. known: the same, as much as you can see.
     this.teams = [...new Set(at.map((s) => s.team))].sort();
     const layers = (this.layers = this.teams.map(() => ({ sum: new Float32Array(N), edge: new Float32Array(N).fill(OUT), known: new Float32Array(N).fill(OUT) })));
     for (const s of at) {
@@ -65,7 +67,8 @@ class Group {
         const v = s.w * (1 - Math.hypot(x - s.x, y - s.y) / s.rc), i = (y - this.y0) * W + (x - this.x0);
         if (v > 0) L.sum[i] += v;
         if (v > L.edge[i]) L.edge[i] = v;
-        if (s.shown && v > L.known[i]) L.known[i] = v;
+        const seen = v - (s.w * s.hide) / s.r; // the same slope, starting further in
+        if (seen > L.known[i]) L.known[i] = seen;
       }
     }
     // who owns each point (-1: nobody), then which patch it's part of
@@ -161,8 +164,8 @@ export class Ground {
     for (let i = 0; i <= N; i++) { const k = i / N, p = this.at({ lat: from.lat + (to.lat - from.lat) * k, lng: from.lng + (to.lng - from.lng) * k }); if (p && p.team !== myTeam) sum += tierOf(p.count).slow; }
     return sum / (N + 1);
   }
-  // For drawing: every patch as you'd see it. Your own team's borders are always exact; other teams' ground only shows
-  // around the things you can see. [{ team, count, rings }] with rings of [lng, lat].
+  // For drawing: every patch as you'd see it. Your own team's borders are always exact; other teams' ground is a
+  // standard size round outposts you haven't scouted. [{ team, count, rings }] with rings of [lng, lat].
   shapes(myTeam) {
     return this.groups.flatMap((g) => g.teams.flatMap((team, k) => g.outlines(k, team === myTeam).map((x) => ({ team, count: team === myTeam ? x.patch?.count || 0 : 0, rings: x.rings }))));
   }
