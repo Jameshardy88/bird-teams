@@ -1,28 +1,28 @@
-import { ADMIN_IDS } from '../config.js?v=143';
+import { ADMIN_IDS } from '../config.js?v=144';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=143';
-import { makeStore, cellOf } from './store.js?v=143';
-import { placesAround } from './places.js?v=143';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=143';
-import { photoFor } from './photos.js?v=143';
-import { GameMap } from './gamemap.js?v=143';
-import { Overview, OV_RADIUS } from './overview.js?v=143';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=143';
-import { NestScene, stageOf } from './nestscene.js?v=143';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=143';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=143';
+} from './rules.js?v=144';
+import { makeStore, cellOf } from './store.js?v=144';
+import { placesAround } from './places.js?v=144';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=144';
+import { photoFor } from './photos.js?v=144';
+import { GameMap } from './gamemap.js?v=144';
+import { Overview, OV_RADIUS } from './overview.js?v=144';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=144';
+import { NestScene, stageOf } from './nestscene.js?v=144';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=144';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=144';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=143';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=143';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=143';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=143';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=143';
+} from './structures.js?v=144';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=144';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=144';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=144';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=144';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -1183,6 +1183,14 @@ function haulPlan(p, o, n) {
   return { plan, amt, finds: stashFinds(s.hrs), need: Math.max(1, Math.ceil(amt / STASH.carry)), mins: ((plan.arrive - now()) * speed()) / 60e3 };
 }
 // Enemy watchtowers (with birds) whose range a path passes through.
+// A red note when a known enemy ambush sits on the route from this nest (hidden ones stay a surprise).
+function ambushWarn(p, from, to, skip = null) {
+  if (!from || !to) return '';
+  const pl = planFlight(p, from, to), am = ambushesOn(p, [from, ...pl.stops, to]).filter((st) => st.id !== skip && ambushVisible(st));
+  if (!am.length) return '';
+  const n = am.reduce((t, st) => t + birdsAt(st), 0);
+  return `<p class="note alarm-note">🌩 A ${TEAMS[am[0].team]?.name || 'rival'} ambush${am.length > 1 ? ` (and ${am.length - 1} more)` : ''} has been spotted on the way, with ${n} bird${n === 1 ? '' : 's'} that fight 50% harder by surprise. If it beats your birds, they're stopped before they get there.</p>`;
+}
 function towersOnPath(p, pts) {
   return structList().filter((st) => st.kind === 'tower' && st.team !== p.team && birdsAt(st) && Math.min(...pts.slice(1).map((b, i) => distToPath(st, pts[i], b))) <= TOWER.range(st.level || 1));
 }
@@ -2661,10 +2669,10 @@ function outpostSheet() {
       else if (mineHere > 0) { /* handled by the "Your birds here" control below */ }
       else if (!firstStationOK(p, o)) actions += `<h3>Send birds here</h3><p class="note">You have no birds here yet. Walk within ${RANGE.outpostAttack} m to send your first ones; after that you can add more or call them home from anywhere.</p><button class="go" disabled>Walk closer to send birds (${metres(here)} away)</button>`;
       else if (!shareRoom(o, p.id)) actions += `<h3>Send birds here</h3><p class="note">Full: all ${SHARE.seats} places are taken by teammates.</p>`;
-      else actions += `<h3>Send birds here</h3>${fly.html}${countPicker(Math.min(fly.from.birds, shareRoom(o, p.id)))}<button class="go" data-act="station">Send ${S.sheet.count} · ${mins(flight)}</button>`;
+      else actions += `<h3>Send birds here</h3>${fly.html}${ambushWarn(p, fly.from, o)}${countPicker(Math.min(fly.from.birds, shareRoom(o, p.id)))}<button class="go" data-act="station">Send ${S.sheet.count} · ${mins(flight)}</button>`;
     } else {
       const inRange = here <= RANGE.outpostAttack;
-      actions += `<h3>Attack</h3>${fly.html}${countPicker(fly.from.birds)}`;
+      actions += `<h3>Attack</h3>${fly.html}${ambushWarn(p, fly.from, o)}${countPicker(fly.from.birds)}`;
       actions += inRange
         ? `<button class="go danger" data-act="attack">Attack with ${S.sheet.count} · ${mins(flight)} flight</button>`
         : `<button class="go" disabled>Walk closer to attack (${Math.round(here)} m away)</button>`;
@@ -3110,9 +3118,9 @@ function structBirds(p, st, here) {
       const fly = flyFrom(p, st);
       if (friendly) {
         const room = st.kind === 'tower' ? Math.max(0, towerCap(st) - birdsAt(st)) : st.kind === 'scout' ? Math.max(0, SCOUT.cap - birdsAt(st)) : st.kind === 'rookery' ? Math.max(0, ROOK.cap(st.level) - birdsAt(st) - musterCount(st)) : Infinity;
-        html += room > 0 ? `<h3>Send birds to defend it</h3>${fly.html}${countPicker(Math.min(fly.from.birds, room))}<button class="go" data-act="st-station">Send ${S.sheet.count} · ${mins(fly.flight)}</button>` : '<p class="note">It\'s full. Upgrade it to hold more birds.</p>';
+        html += room > 0 ? `<h3>Send birds to defend it</h3>${fly.html}${ambushWarn(p, fly.from, st)}${countPicker(Math.min(fly.from.birds, room))}<button class="go" data-act="st-station">Send ${S.sheet.count} · ${mins(fly.flight)}</button>` : '<p class="note">It\'s full. Upgrade it to hold more birds.</p>';
       } else {
-        html += `<h3>Attack</h3>${fly.html}${countPicker(fly.from.birds)}`;
+        html += `<h3>Attack</h3>${fly.html}${ambushWarn(p, fly.from, st, st.id)}${countPicker(fly.from.birds)}`;
         const reach = st.kind === 'ambush' ? Infinity : st.kind === 'banner' ? Math.max(BUILD_NEAR, bannerRadius(st, now())) : BUILD_NEAR;
         html += here <= reach ? `<button class="go danger" data-act="st-attack">Attack with ${S.sheet.count} · ${mins(fly.flight)} flight</button>` : `<button class="go" disabled>Walk closer to attack (${metres(here)} away)</button>`;
         if (st.kind !== 'rookery') html += rookLaunchHtml(p, st, here <= reach);
@@ -4009,7 +4017,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 143;
+const APP_VERSION = 144;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
