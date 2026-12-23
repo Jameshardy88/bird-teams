@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=149">
+<link rel="stylesheet" href="style.css?v=150">
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -31,12 +31,16 @@
 <div id="lookBar" class="look-bar" hidden><span><b id="lookTitle">Lookout</b><small id="lookSub"></small></span><button id="lookBack" class="go">Back to me</button></div>
 <button id="compass" class="compass" aria-label="Compass: tap to face north">
   <span id="wx" class="wx-bg"></span>
-  <svg id="compassDial" width="48" height="48" viewBox="0 0 34 34" aria-hidden="true">
-    <g stroke="#fff" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"><path d="M17 4.5 L20.2 17 L13.8 17 Z" fill="#d62828"/>
-    <path d="M17 29.5 L20.2 17 L13.8 17 Z" fill="#6b5a48"/></g>
+  <svg id="compassDial" width="50" height="50" viewBox="0 0 34 34" aria-hidden="true">
+    <path fill="#f3e3bd" fill-rule="evenodd" d="M17 0a17 17 0 1 0 0 34a17 17 0 1 0 0-34zM17 5.8a11.2 11.2 0 1 1 0 22.4a11.2 11.2 0 1 1 0-22.4z"/>
+    <circle cx="17" cy="17" r="11.2" fill="none" stroke="#8a5f22" stroke-width=".8"/>
+    <path d="M20.88 2.51L21.24 1.16M24.50 4.01L25.20 2.80M29.99 9.50L31.20 8.80M31.49 13.12L32.84 12.76M31.49 20.88L32.84 21.24M29.99 24.50L31.20 25.20M24.50 29.99L25.20 31.20M20.88 31.49L21.24 32.84M13.12 31.49L12.76 32.84M9.50 29.99L8.80 31.20M4.01 24.50L2.80 25.20M2.51 20.88L1.16 21.24M2.51 13.12L1.16 12.76M4.01 9.50L2.80 8.80M9.50 4.01L8.80 2.80M13.12 2.51L12.76 1.16" stroke="#7a5a34" stroke-width=".5"/>
+    <path d="M26.33 7.67L28.60 5.40M26.33 26.33L28.60 28.60M7.67 26.33L5.40 28.60M7.67 7.67L5.40 5.40" stroke="#4a2f1b" stroke-width="1"/>
+    <g text-anchor="middle" font-size="5.6" font-weight="700" font-family="Georgia, 'Times New Roman', serif"><text x="17" y="5" fill="#b3261e">N</text><text x="31.3" y="18.9" fill="#3b2412">E</text><text x="17" y="33" fill="#3b2412">S</text><text x="2.9" y="18.9" fill="#3b2412">W</text></g>
+    <g stroke="#fff6df" stroke-width="1.3" stroke-linejoin="round" paint-order="stroke"><path d="M17 6.4 L19.5 14 L17 17 L14.5 14 Z" fill="#b3261e"/><path d="M17 27.6 L19.5 20 L17 17 L14.5 20 Z" fill="#2c3550"/></g>
+    <path d="M17 6.4 L19.5 14 L17 17 Z" fill="#7d1510"/><path d="M17 27.6 L19.5 20 L17 17 Z" fill="#151b30"/>
     <g id="huntNeedle" class="hunt-needle"><path d="M17 1.5 C21.5 5.5 21 11 17 14.5 C13 11 12.5 5.5 17 1.5 Z" fill="#3fbf5a" stroke="#1f7a33" stroke-width=".8"/><path d="M17 3.5 L17 13.5" stroke="#1f7a33" stroke-width=".7"/></g>
-    <circle cx="17" cy="17" r="1.8" fill="#4a2f1b"/>
-    <text x="17" y="11.6" text-anchor="middle" font-size="6.5" font-weight="900" fill="#fff" font-family="Nunito, system-ui, sans-serif">N</text>
+    <circle cx="17" cy="17" r="2" fill="#d9a441" stroke="#6b4413" stroke-width=".7"/>
   </svg>
   <small id="wxTemp" class="wx-temp" hidden></small>
 </button>
@@ -131,7 +135,7 @@
 
 <div id="linkBox" class="onboard link-box" role="dialog" aria-modal="true" aria-label="Link a phone and a tablet" hidden><div class="card"></div></div>
 
-<script src="vendor/maplibre-gl.js?v=149"></script>
-<script type="module" src="js/app.js?v=149"></script>
+<script src="vendor/maplibre-gl.js?v=150"></script>
+<script type="module" src="js/app.js?v=150"></script>
 </body>
 </html>
