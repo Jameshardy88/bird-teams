@@ -34,8 +34,8 @@ function circle(lat, lng, r, n = 48) {
 }
 
 export class Overview {
-  constructor(el, { onPick, filters, onFilters }) {
-    this.el = el; this.onPick = onPick; this.onFilters = onFilters;
+  constructor(el, { onPick, onEmpty, filters, onFilters }) {
+    this.el = el; this.onPick = onPick; this.onEmpty = onEmpty; this.onFilters = onFilters;
     this.on = { ...Object.fromEntries(OV_FILTERS.flatMap((g) => g.items.map(([k]) => [k, true]))), ...(filters || {}) };
     this.markers = [];
     el.querySelector('.ov-chips').addEventListener('click', (e) => {
@@ -46,8 +46,8 @@ export class Overview {
     });
   }
   open(data) {
-    this.data = data;
-    this.el.hidden = false;
+    this.data = data; this.sel = null;
+    this.show();
     const centre = [data.me.lng, data.me.lat];
     const kx = 111320 * Math.cos((data.me.lat * Math.PI) / 180), ky = 110540, R = OV_RADIUS * 1.6;
     const bounds = [[centre[0] - R / kx, centre[1] - R / ky], [centre[0] + R / kx, centre[1] + R / ky]];
@@ -60,6 +60,7 @@ export class Overview {
     if (!this.map) {
       this.map = new maplibregl.Map({ container: this.el.querySelector('.ov-map'), style: STYLE, center: centre, zoom: 13.6, minZoom: 12.5, maxZoom: 17, pitchWithRotate: false, dragRotate: false, attributionControl: { compact: true } });
       this.map.touchZoomRotate.disableRotation();
+      this.map.on('click', () => this.onEmpty?.());
       // The map credits start folded away as a small "i": tap it to read them.
       this.map.once('load', () => this.map.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
       this.map.on('load', () => {
@@ -78,7 +79,13 @@ export class Overview {
     this.draw(); this.drawScouts();
     this.map.resize(); // the switches below the map have just been drawn, so its size has changed
   }
-  close() { this.el.hidden = true; }
+  close() { this.el.hidden = true; document.body.classList.remove('in-town'); }
+  // Bring the map back just as you left it: same spot, same zoom.
+  show() { this.el.hidden = false; document.body.classList.add('in-town'); }
+  // Redraw with the latest news, without moving the map.
+  refresh(data) { this.data = data; this.draw(); this.drawScouts(); }
+  // Ring the thing whose card is open (null for none).
+  select(key) { this.sel = key; for (const m of this.markers) m.getElement().classList.toggle('sel', !!key && m.key === key); }
   // Your scouts as they fly, and the ground they've covered. Called every second while the map is open.
   setScouts(scouts, trails) { if (this.data && !this.el.hidden) { this.data.scouts = scouts; this.data.trails = trails; this.drawScouts(); } }
   drawScouts() {
@@ -113,24 +120,26 @@ export class Overview {
     // markers
     for (const m of this.markers) m.remove();
     this.markers = [];
-    const add = (lat, lng, html, cls, pick) => {
+    const add = (lat, lng, html, cls, pick, key) => {
       const el = document.createElement('div'); el.className = 'ov-mk ' + cls; el.innerHTML = html;
       if (pick) el.addEventListener('click', (e) => { e.stopPropagation(); pick(); });
-      this.markers.push(new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(this.map));
+      const m = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(this.map);
+      m.key = key; this.markers.push(m);
     };
     let shown = 0;
     for (const o of d.outposts) {
       if (!on[o.res] || !on[o.group]) continue;
       shown++;
-      add(o.lat, o.lng, `<span class="ov-res" style="border-color:${o.color}">${resIcon(o.res, 18)}</span>${o.count ? `<b style="background:${o.color}">${o.count}</b>` : ''}`, 'ov-op', () => this.onPick('outpost', o.id));
+      add(o.lat, o.lng, `<span class="ov-res" style="border-color:${o.color}">${resIcon(o.res, 18)}</span>${o.count ? `<b style="background:${o.color}">${o.count}</b>` : ''}`, 'ov-op', () => this.onPick('outpost', o.id), 'outpost:' + o.id);
     }
     for (const s of d.structs) {
       if (!on[s.kind]) continue;
       shown++;
-      add(s.lat, s.lng, `<span class="ov-st" style="border-color:${s.color}">${STRUCT_ICON[s.kind]}</span>${s.badge ? `<b style="background:${s.color}">${s.badge}</b>` : ''}`, 'ov-s', () => this.onPick('struct', s.id));
+      add(s.lat, s.lng, `<span class="ov-st" style="border-color:${s.color}">${STRUCT_ICON[s.kind]}</span>${s.badge ? `<b style="background:${s.color}">${s.badge}</b>` : ''}`, 'ov-s', () => this.onPick('struct', s.id), 'struct:' + s.id);
     }
     for (const n of d.nests) add(n.lat, n.lng, `<span class="ov-nest" style="background:${n.color}">${n.name}</span>`, 'ov-n', () => this.onPick('nest', n.id));
     add(d.me.lat, d.me.lng, `<span class="ov-me" style="background:${d.me.color}"></span>`, 'ov-you');
     this.el.querySelector('.ov-count').textContent = `${shown} shown within ${(OV_RADIUS / 1609).toFixed(1)} miles${d.trails.length ? ' or scouted' : ''}`;
+    this.select(this.sel);
   }
 }

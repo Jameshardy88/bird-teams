@@ -351,6 +351,12 @@ figure.photo { margin-top: -22px; }
 .ov-nest { display: block; padding: 3px 8px; border-radius: 999px; color: #fff; font: 900 11px Nunito, sans-serif; border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,.3); white-space: nowrap; }
 .ov-me { display: block; width: 18px; height: 18px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(37,99,235,.25), 0 2px 4px rgba(0,0,0,.3); }
 .ov-you { z-index: 5; pointer-events: none; }
+/* Cards slide up over the town map. The map above the card still works: drag it, tap another pin, or tap empty ground to put the card away. */
+body.in-town .sheet { z-index: 955; background: none; pointer-events: none; }
+body.in-town .panel { max-height: 58vh; pointer-events: auto; }
+body.in-town .toast { z-index: 975; }
+.ov-mk.sel { z-index: 7; }
+.ov-mk.sel .ov-res, .ov-mk.sel .ov-st { box-shadow: 0 0 0 4px #ffd36b, 0 0 0 6px var(--bark), 0 2px 8px rgba(0,0,0,.4); }
 .ov-map .maplibregl-ctrl-bottom-right, .ov-map .maplibregl-ctrl-bottom-left { bottom: 0 !important; }
 /* Normal camera: the game handles every finger on the map itself, so the browser mustn't take over one-finger drags as scrolling */
 .cam-locked .maplibregl-canvas-container, .cam-locked .maplibregl-canvas { touch-action: none !important; }

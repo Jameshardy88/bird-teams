@@ -187,6 +187,7 @@ const lockPadding = (z = LOCK_MIN_ZOOM) => {
 export class GameMap {
   // start: { lat, lng } to open on. Without one it opens on empty sea at 0, 0, behind the "Finding you" screen.
   constructor(el, start) {
+    this.adrift = !start; // until setView puts the map somewhere real
     this.map = new maplibregl.Map({
       container: el, style: STYLE, center: start ? [start.lng, start.lat] : [0, 0], zoom: 16.5, pitch: 55, bearing: 0,
       maxPitch: 80, minZoom: 12, maxZoom: 18.5, attributionControl: { compact: true }, dragRotate: true, pitchWithRotate: true,
@@ -353,6 +354,9 @@ export class GameMap {
     if (!this.waterSoft && polys.length) { this.waterSoft = true; m.setPaintProperty('water', 'fill-opacity', 0); }
   }
   scatter() {
+    // Still at the made-up starting point out at sea: place nothing yet. The 3D world measures from the first thing put
+    // in it, and from thousands of miles away its positions are too rough (specks on roofs) and its sizes are wrong.
+    if (this.adrift) return;
     const z = this.map.getZoom();
     if (z < 14.5) { this.world.setFoliage([]); this.world.setBuildings([]); this.world.setCritters([], []); this.houseCache = new Map(); this.fakeAt = new Map(); this.houseKey = ''; return; }
     const cl = this.clearings || [];
@@ -586,7 +590,7 @@ export class GameMap {
     if (type === 'click') this.map.on('click', (e) => { if (performance.now() - (this.justDragged || 0) < 300) return; cb({ latlng: { lat: e.lngLat.lat, lng: e.lngLat.lng } }); });
     else if (type === 'dragstart') this.map.on('dragstart', cb);
   }
-  setView([lat, lng], zoom) { this.lockAt = [lng, lat]; this.map.jumpTo({ center: [lng, lat], zoom: zoom ?? this.map.getZoom() }); }
+  setView([lat, lng], zoom) { this.adrift = false; this.lockAt = [lng, lat]; this.map.jumpTo({ center: [lng, lat], zoom: zoom ?? this.map.getZoom() }); }
   // Keep the camera on a moving point (your character as it walks), without easing, so it never lags or leads.
   follow([lat, lng]) { this.lockAt = [lng, lat]; if (!this.map.isEasing?.()) this.map.jumpTo({ center: this.lockAt }); }
   // Fly along with something: the camera sits behind it and turns as it turns. Dragging looks round, and it keeps that angle.
