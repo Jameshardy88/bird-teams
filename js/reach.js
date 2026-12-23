@@ -1,5 +1,5 @@
-// The ground you can reach from where you stand: one soft ripple at a time spreads out from you and melts away at the edge,
-// over a faint pale pool. There is no hard line, but the pool and the ripple both end where your reach does.
+// The ground you can reach from where you stand: one soft ripple at a time spreads out from you and melts away at the edge.
+// Between ripples the ground is left alone. With reduced motion on there is no ripple, so a faint still patch shows your reach instead.
 import * as THREE from '../vendor/three.module.min.js';
 
 const TRAVEL = 3.5, EVERY = 7; // seconds for a ripple to reach the edge, and from the start of one to the start of the next
@@ -15,7 +15,7 @@ export class ReachRipples {
         void main() {
           float r = length(vP); if (r > 1.0) discard;
           float melt = 1.0 - smoothstep(0.7, 1.0, r);                 // everything fades to nothing at the edge
-          float pool = (0.12 + 0.20 * smoothstep(0.25, 0.85, r)) * melt; // a little stronger further out, so you can tell how far it goes
+          float pool = (0.12 + 0.20 * smoothstep(0.25, 0.85, r)) * melt * (1.0 - uWaves); // the still patch, only when there's no ripple
           // the ripple: a bright front, then a longer, fainter trail. d: how far behind the front this spot is
           float d = uPhase - r, born = smoothstep(0.0, 0.12, uPhase);
           float crest = smoothstep(-0.03, 0.0, d) * exp(-max(d, 0.0) * 26.0) * born;
