@@ -1,6 +1,6 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=156';
-import { trailLayers, trailFeatures } from './trails.js?v=156';
+import { World3D, REF_ZOOM } from './models.js?v=157';
+import { trailLayers, trailFeatures } from './trails.js?v=157';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A bright, cheery pastel palette: fresh green grass, sunny paths, buttery fields and clear turquoise water.
@@ -185,9 +185,10 @@ const lockPadding = (z = LOCK_MIN_ZOOM) => {
   return { top: Math.round(innerHeight * (0.22 + 0.16 * k ** 1.4)), bottom: 0, left: 0, right: 0 };
 };
 export class GameMap {
-  constructor(el) {
+  // start: { lat, lng } to open on. Without one it opens on empty sea at 0, 0, behind the "Finding you" screen.
+  constructor(el, start) {
     this.map = new maplibregl.Map({
-      container: el, style: STYLE, center: [-0.09, 51.505], zoom: 16.5, pitch: 55, bearing: 0,
+      container: el, style: STYLE, center: start ? [start.lng, start.lat] : [0, 0], zoom: 16.5, pitch: 55, bearing: 0,
       maxPitch: 80, minZoom: 12, maxZoom: 18.5, attributionControl: { compact: true }, dragRotate: true, pitchWithRotate: true,
       // sharp enough; very sharp phone screens cost a lot to draw. After a graphics crash, a bit less sharp still.
       pixelRatio: Math.min(devicePixelRatio || 1, (() => { try { return localStorage.getItem('bt-lowgfx') ? 1.5 : 2; } catch { return 2; } })()),
