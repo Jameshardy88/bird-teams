@@ -102,21 +102,25 @@ export const TAB_ICON = {
 };
 
 // The weather, drawn as a round backdrop for the compass. Detail stays near the edges, clear of the needle.
+// The wa-* classes move gently (see style.css); with animation off, everything rests where it is drawn.
 export function weatherFace(kind, night) {
   const [top, low] = night ? { clear: ['#101a44', '#35407c'], fog: ['#3d4560', '#747b90'] }[kind] || ['#1c2340', '#454d6b']
     : { clear: ['#5dbcec', '#c9ecfa'], cloudy: ['#8fb4c8', '#d5e2e8'], fog: ['#b9c3c8', '#e9edee'], snow: ['#a3b8c9', '#e6eef4'], storm: ['#454d63', '#7d869a'] }[kind] || ['#6f8799', '#b3c2cc'];
   const cloud = (x, y, s, fill) => `<path transform="translate(${x} ${y}) scale(${s})" fill="${fill}" d="M5 14a5 5 0 0 1 .6-9.9A7 7 0 0 1 19 5.6 4.3 4.3 0 0 1 19 14z"/>`;
   const pale = night ? '#a9b2cc' : '#fff', dark = night ? '#7b86a6' : kind === 'storm' ? '#a5adbd' : '#e8eef2';
-  const clouds = cloud(1, 9, 0.95, pale) + cloud(28, 15, 0.9, dark);
+  const g = (cls, delay, inner) => `<g class="${cls}" style="animation-delay:${delay}s">${inner}</g>`;
+  const clouds = g('wa-drift', 0, cloud(1, 9, 0.95, pale)) + g('wa-drift', -6, cloud(28, 15, 0.9, dark));
+  const fall = (cls, secs, list, draw) => list.map((d, i) => g(cls, -(i * secs * 0.37 % secs).toFixed(2), draw(d))).join('');
+  const streak = ([x, y]) => `<path d="M${x} ${y}l-1.5 4"/>`;
   const drops = [[9, 28], [15, 34], [36, 32], [42, 36], [12, 40], [37, 42]];
   const art = {
-    clear: night ? '<path d="M41 9a8 8 0 1 0 4 12 7 7 0 0 1-4-12z" fill="#ffeeb0"/><g fill="#fff"><circle cx="11" cy="17" r="1.2"/><circle cx="16" cy="9" r=".9"/><circle cx="8" cy="30" r=".9"/><circle cx="42" cy="34" r="1"/></g>'
-      : '<circle cx="39" cy="14" r="11" fill="#ffe27a" opacity=".5"/><circle cx="39" cy="14" r="7" fill="#ffc928"/>',
-    cloudy: clouds + cloud(3, 29, 0.7, dark),
-    rain: clouds + `<g stroke="${night ? '#8cc4f5' : '#2673b8'}" stroke-width="2" stroke-linecap="round">${drops.map(([x, y]) => `<path d="M${x} ${y}l-1.5 4"/>`).join('')}</g>`,
-    snow: clouds + `<g fill="#fff">${drops.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8"/>`).join('')}</g>`,
-    storm: clouds + '<path d="M40 27l-6 8h4l-2 7 7-9h-4l3-6z" fill="#ffd23f"/><g stroke="#9fd0f7" stroke-width="2" stroke-linecap="round"><path d="M10 28l-1.5 4M15 35l-1.5 4"/></g>',
-    fog: `<g stroke="${night ? '#b4bacb' : '#fff'}" stroke-width="3" stroke-linecap="round"><path d="M6 15h22M34 15h10M4 24h12M22 24h26M8 33h26M40 33h5M14 42h22"/></g>`,
+    clear: night ? '<path d="M41 9a8 8 0 1 0 4 12 7 7 0 0 1-4-12z" fill="#ffeeb0"/><g fill="#fff">' + [[11, 17, 1.2], [16, 9, 0.9], [8, 30, 0.9], [42, 34, 1]].map(([x, y, rad], i) => g('wa-twinkle', -i * 1.3, `<circle cx="${x}" cy="${y}" r="${rad}"/>`)).join('') + '</g>'
+      : '<circle class="wa-glow" cx="39" cy="14" r="11" fill="#ffe27a" opacity=".5"/><circle cx="39" cy="14" r="7" fill="#ffc928"/>',
+    cloudy: clouds + g('wa-drift', -3, cloud(3, 29, 0.7, dark)),
+    rain: clouds + `<g stroke="${night ? '#8cc4f5' : '#2673b8'}" stroke-width="2" stroke-linecap="round">${fall('wa-rain', 1.3, drops, streak)}</g>`,
+    snow: clouds + `<g fill="#fff">${fall('wa-snow', 4.5, drops, ([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8"/>`)}</g>`,
+    storm: '<path class="wa-flash" d="M0 0h52v52H0z" fill="#dfe8ff" opacity="0"/>' + clouds + '<path class="wa-bolt" d="M40 27l-6 8h4l-2 7 7-9h-4l3-6z" fill="#ffd23f"/><g stroke="#9fd0f7" stroke-width="2" stroke-linecap="round">' + fall('wa-rain', 1.3, [[10, 28], [15, 34]], streak) + '</g>',
+    fog: `<g stroke="${night ? '#b4bacb' : '#fff'}" stroke-width="3" stroke-linecap="round">${g('wa-drift', 0, '<path d="M6 15h22M34 15h10M8 33h26M40 33h5"/>')}${g('wa-drift', -7, '<path d="M4 24h12M22 24h26M14 42h22"/>')}</g>`,
   }[kind] || '';
   const id = `wxg-${kind}${night ? 'n' : ''}`;
   return `<svg viewBox="0 0 52 52" aria-hidden="true"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${low}"/></linearGradient></defs><path d="M0 0h52v52H0z" fill="url(#${id})"/>${art}</svg>`;

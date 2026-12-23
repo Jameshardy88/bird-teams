@@ -586,6 +586,23 @@ body.in-nest .hud .top { padding-right: 0; }
   box-shadow: 0 3px 8px rgba(0,0,0,.35), inset 0 1.5px 1px rgba(255,220,160,.35), inset 0 -3px 5px rgba(0,0,0,.35); }
 .compass > * { grid-area: 1 / 1; }
 .wx-bg { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: #fbf1dc; box-shadow: 0 0 0 1.5px #e0a43a, 0 0 0 3px #2e1b0d, 0 2px 1px 3px rgba(255,220,160,.3); }
+/* Small slow movement in the compass weather. Off in reduced motion (the rule for everything, above) and when shadows are off. */
+.wx-bg { contain: strict; }
+.wa-drift { animation: waDrift 7s ease-in-out infinite alternate; }
+.wa-glow { transform-origin: 39px 14px; animation: waGlow 3.5s ease-in-out infinite alternate; }
+.wa-twinkle { animation: waTwinkle 2.6s ease-in-out infinite alternate; }
+.wa-rain { animation: waRain 1.3s linear infinite; }
+.wa-snow { animation: waSnow 4.5s linear infinite; }
+.wa-flash { animation: waFlash 8s linear infinite; }
+.wa-bolt { animation: waBolt 8s linear infinite; }
+@keyframes waDrift { from { transform: translateX(-2.5px); } to { transform: translateX(3px); } }
+@keyframes waGlow { from { transform: scale(.88); opacity: .4; } to { transform: scale(1.2); opacity: .65; } }
+@keyframes waTwinkle { from { opacity: 1; } to { opacity: .25; } }
+@keyframes waRain { 0% { transform: translate(2px, -6px); opacity: 0; } 25%, 75% { opacity: 1; } 100% { transform: translate(-2px, 6px); opacity: 0; } }
+@keyframes waSnow { 0% { transform: translate(-1.5px, -7px); opacity: 0; } 25% { opacity: 1; } 50% { transform: translate(1.5px, 0); } 75% { opacity: 1; } 100% { transform: translate(-1.5px, 7px); opacity: 0; } }
+@keyframes waFlash { 0%, 91% { opacity: 0; } 93% { opacity: .55; } 100% { opacity: 0; } }
+@keyframes waBolt { 0%, 91% { opacity: .45; } 93%, 96% { opacity: 1; } 100% { opacity: .45; } }
+body.lite .wx-bg * { animation: none; }
 .wx-bg svg { display: block; width: 100%; height: 100%; }
 .compass #compassDial { position: relative; }
 .compass .needle-lift { position: relative; display: grid; filter: drop-shadow(0 2px 1.2px rgba(0,0,0,.5)); }
