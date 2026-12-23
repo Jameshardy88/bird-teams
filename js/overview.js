@@ -1,7 +1,7 @@
 // The town map: a flat, top-down map of the area around you (about 2 km each way), with switches to show
 // or hide outposts by resource and holder, the things players have built, territory and how far your birds reach.
-import { resIcon } from './art.js?v=143';
-import { trailLayers, trailFeatures } from './trails.js?v=143';
+import { resIcon } from './art.js?v=144';
+import { trailLayers, trailFeatures } from './trails.js?v=144';
 
 export const OV_RADIUS = 2000; // metres around you
 
@@ -106,9 +106,10 @@ export class Overview {
     if (this.loaded) {
       const feats = [];
       if (on.range) for (const c of d.range) feats.push({ type: 'Feature', properties: { color: '#2563eb', op: 0.05 }, geometry: { type: 'Polygon', coordinates: [circle(c.lat, c.lng, c.r)] } });
-      if (on.territory) for (const c of d.territory) feats.push({ type: 'Feature', properties: { color: c.color, op: 0.18 * c.k }, geometry: { type: 'Polygon', coordinates: [circle(c.lat, c.lng, c.r)] } });
+      if (on.territory) for (const c of d.territory) feats.push({ type: 'Feature', properties: { color: c.color, op: 0.28 * c.k }, geometry: { type: 'Polygon', coordinates: c.rings } });
       this.map.getSource('areas').setData({ type: 'FeatureCollection', features: feats });
     }
+    this.el.querySelector('.ov-ground').innerHTML = on.territory ? d.ground : '';
     // markers
     for (const m of this.markers) m.remove();
     this.markers = [];

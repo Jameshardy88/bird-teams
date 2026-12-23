@@ -6,9 +6,9 @@
 //     before making it, so two phones never make the same move twice.
 //   - Their attacks are noted on the target like anyone else's (its `inbound` list), and any phone can settle one that has landed.
 // They play by the same rules as people: same fights, same limits, same rewards for beating them.
-import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=143';
-import { cellOf } from './store.js?v=143';
-import { allStructures, areaClash, rivalTowerClash, bannerLife, bannerRadius, birdsAt, towerCap, distToPath, today, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=143';
+import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=144';
+import { cellOf } from './store.js?v=144';
+import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=144';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
 export const NPC = {
@@ -414,7 +414,6 @@ export function makeNpcs(g) {
         const pos = { lat: near.lat + (Math.cos(a) * d) / 110540, lng: near.lng + (Math.sin(a) * d) / (111320 * Math.cos((near.lat * Math.PI) / 180)) };
         if (cellOf(pos.lat, pos.lng) !== cell || g.wet?.(pos)) continue;
         if (all.some((x) => x.kind !== 'ambush' && distance(x, pos) < STRUCT_GAP) || list().some((o) => distance(o, pos) < STRUCT_GAP) || me.some((x) => distance(x, pos) < AWAY_FROM_NEST)) continue;
-        if (kind === 'banner' && all.some((x) => x.kind === 'banner' && distance(x, pos) <= bannerRadius(x, t))) continue;
         if (areaClash(kind, n.team, pos, all) || (kind === 'tower' && rivalTowerClash(n.team, pos, all))) continue;
         return pos;
       }
@@ -469,9 +468,6 @@ export function makeNpcs(g) {
     }
 
     const playing = all.filter((n) => staying(n, players));
-    // Walking past their team's banners keeps them up, one at a time.
-    const faded = claim.n && standing(structs).find((x) => x.kind === 'banner' && isNpc(x.owner) && playing.some((n) => n.id === x.owner) && bannerLife(x, t) < 0.6);
-    if (faded) await saveStruct(faded.id, (cur) => (cur ? { ...cur, refreshed: t } : undefined));
     for (let i = 0; i < claim.n; i++) {
       const instant = claim.first || i < claim.n - 1; // only the latest turn is played out live
       const n = pick(playing.filter((q) => instant || awake(q, hour()))); if (!n) continue;

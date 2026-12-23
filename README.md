@@ -11,6 +11,11 @@ This is an early test version to see how the rules feel.
 - **Attack:** walk within about 60 m of an outpost, tap it, choose how many birds and attack. Your birds fly from your nearest nest, so there's travel time. Bigger total strength wins.
 - **When you win** an outpost it becomes your **mine**, paying wood, grain, stone or diamonds each hour (more the farther it is from your nearest nest). Upgrades such as a defence tower, scarecrow or gatherers' hut make it stronger or pay more.
 - **Resources:** wood (parks, woods), grain (playgrounds, allotments, many others), stone (all churches and memorials, a few wild spots; mines slower), diamonds (a few rare outposts; very slow). **Gold** only comes from winning attacks, including knocking down rival structures.
+- **Territory** works like spilled paint. Every outpost your team holds spreads your colour over the ground around it: about 150 m with a bird or two, up to 450 m when full, growing over its first 3 days. Teammates' ground joins into patches. Where two teams meet, the stronger side pushes the border back.
+  - **Joined-up outposts pay more:** 3 in a patch pay 10% more, 6 pay 20% more (and enemy birds fly 20% slower over it), 10 pay 30% more (and attacks show 20 minutes sooner).
+  - **Safe middle:** an outpost with your colour at least 150 m all round defends 15% harder.
+  - **Banners** push the border outwards for 3 days. Plant one on your team's ground or within 150 m of it.
+  - Other teams' ground is hidden by the fog of war until you've seen what's making it. Nests never colour the ground. The town map and Teams page show who holds how much near you.
 - **Raid another player's nest** from anywhere within a quarter of a mile. How much you take depends on how clear the win is. Their Storehouse keeps part of their stuff safe. A main nest can never be captured.
 - **Pigeons push back:** if you don't top up an outpost for a day, pigeons may attack it. Station more birds there to keep it.
 - **NPC players:** where there aren't enough real players nearby, the game fills in with its own, always marked **NPC**. Each team is topped up to 2 players in each area of about 2 km, your own team included. They take and hold outposts, attack each other, attack you (from level 3, with at least 30 minutes' warning, never at night), and NPC teammates sometimes send birds to help you. They also build: outpost upgrades, territory banners, watchtowers and bird tables, by the same rules and level limits as you, and they tend their team's great trees. They raid other teams' banners and watchtowers, yours included. Your ambushes can catch their flocks. Take an outpost from one and they'll want it back for 3 days. When real players hold places nearby, their team's NPCs leave one outpost at a time, take down what they built and move on. The Teams page lists who's near you and the local news.
@@ -76,7 +81,8 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - `js/places.js`: finds outposts from OpenStreetMap.
 - `js/overview.js`: the town map, a flat map of about 2 km around you with switches for what to show.
 - `js/trails.js`: the ground your scouts have flown over, for the Lookout Tower view and the town map.
-- `js/structures.js`: things players build (banners, waystations, bird tables, watchtowers, great trees), flight range and territory.
+- `js/structures.js`: things players build (banners, waystations, bird tables, watchtowers, great trees), and flight range.
+- `js/territory.js`: which team holds the ground, patches, borders and what they give. Its numbers are at the top.
 - `js/gamemap.js`: the tilted game map (MapLibre with OpenFreeMap tiles).
 - `js/models.js`: the 3D models on the map (you, outposts, nests), built with three.js.
 - `js/art.js`: flat drawings: team emblems, flags and icons.

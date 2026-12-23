@@ -1,6 +1,6 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=143';
-import { trailLayers, trailFeatures } from './trails.js?v=143';
+import { World3D, REF_ZOOM } from './models.js?v=144';
+import { trailLayers, trailFeatures } from './trails.js?v=144';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A bright, cheery pastel palette: fresh green grass, sunny paths, buttery fields and clear turquoise water.
@@ -68,9 +68,9 @@ const STYLE = {
         'fill-extrusion-height': ['+', WALL_H, 1.6],
         'fill-extrusion-opacity': 1,
       } },
-    // Team territory from banners and great trees: a soft wash of team colour with a dashed edge.
-    { id: 'territory-fill', type: 'fill', source: 'territory', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['*', 0.16, ['get', 'k']] } },
-    { id: 'territory-line', type: 'line', source: 'territory', paint: { 'line-color': ['get', 'color'], 'line-width': 2, 'line-opacity': ['*', 0.55, ['get', 'k']], 'line-dasharray': [2, 2] } },
+    // Team territory (territory.js): a soft wash of team colour, with a border just inside its edge so both sides show where two teams meet.
+    { id: 'territory-fill', type: 'fill', source: 'territory', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['*', 0.2, ['get', 'k']] } },
+    { id: 'territory-line', type: 'line', source: 'territory', paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-offset': 1.5, 'line-opacity': ['*', 0.75, ['get', 'k']] } },
     // Time of day and weather: a see-through colour over the map (set by sky.js).
     { id: 'tint', type: 'background', paint: { 'background-color': '#000000', 'background-opacity': 0 } },
     ...trailLayers('trails'),
@@ -762,11 +762,11 @@ export class GameMap {
     await this.ready;
     this.map.getSource('trails').setData(data);
   }
-  // circles: [{lat, lng, r, color, k}] where k (0 to 1) is how strong the colour is.
-  async setTerritory(circles) {
-    const sig = JSON.stringify(circles); if (sig === this.terrSig) return; this.terrSig = sig;
+  // patches: [{ color, k, rings }] where k (0 to 1) is how strong the colour is, and rings are [lng, lat] outlines (then holes).
+  async setTerritory(patches) {
+    const sig = JSON.stringify(patches); if (sig === this.terrSig) return; this.terrSig = sig;
     await this.ready;
-    this.map.getSource('territory')?.setData({ type: 'FeatureCollection', features: circles.map((c) => ({ type: 'Feature', properties: { color: c.color, k: c.k ?? 1 }, geometry: { type: 'Polygon', coordinates: [circle(c.lat, c.lng, c.r)] } })) });
+    this.map.getSource('territory')?.setData({ type: 'FeatureCollection', features: patches.map((c) => ({ type: 'Feature', properties: { color: c.color, k: c.k ?? 1 }, geometry: { type: 'Polygon', coordinates: c.rings } })) });
   }
   // Park outlines near the middle of the map (outer rings of [lng, lat]), for great tree spots.
   parks() {

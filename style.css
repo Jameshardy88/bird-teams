@@ -706,3 +706,10 @@ body.in-nest #menuBtn, body.in-nest .tabs.fan { display: none !important; }
 .stash-amt { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 18px; }
 .stash-amt small { font-size: 13px; color: #7a6a4a; }
 .npc-tag { display: inline-block; font: 800 10px Nunito, sans-serif; letter-spacing: .04em; padding: 1px 6px; border-radius: 6px; background: #475569; color: #fff; vertical-align: 1px; }
+
+/* Who holds the ground near you: a bar in team colours */
+.ground-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: #e2d6ba; }
+.ground-bar i { display: block; height: 100%; }
+.ground-bar + small { display: block; margin-top: 4px; font-size: 12px; font-weight: 800; color: var(--soft); }
+.ov-ground:not(:empty) { padding: 8px 14px; background: #fffdf6; }
+.sheet .ground-bar + small { margin-bottom: 12px; }

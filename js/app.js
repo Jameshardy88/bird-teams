@@ -1,28 +1,29 @@
-import { ADMIN_IDS } from '../config.js?v=143';
+import { ADMIN_IDS } from '../config.js?v=144';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=143';
-import { makeStore, cellOf } from './store.js?v=143';
-import { placesAround } from './places.js?v=143';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=143';
-import { photoFor } from './photos.js?v=143';
-import { GameMap } from './gamemap.js?v=143';
-import { Overview, OV_RADIUS } from './overview.js?v=143';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=143';
-import { NestScene, stageOf } from './nestscene.js?v=143';
-import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=143';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=143';
+} from './rules.js?v=144';
+import { makeStore, cellOf } from './store.js?v=144';
+import { placesAround } from './places.js?v=144';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=144';
+import { photoFor } from './photos.js?v=144';
+import { GameMap } from './gamemap.js?v=144';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=144';
+import { Overview, OV_RADIUS } from './overview.js?v=144';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=144';
+import { NestScene, stageOf } from './nestscene.js?v=144';
+import { faceSvg, resIcon, emblemSvg, TAB_ICON } from './art.js?v=144';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=144';
 import {
-  STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, bannerRadius, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
-  birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, territorySources, teamAt, enemyShare, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=143';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=143';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=143';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=143';
-import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=143';
+  STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
+  birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, distToPath, wetAt, treeSpots, treeSpotOK,
+} from './structures.js?v=144';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=144';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=144';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=144';
+import { structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=144';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -277,9 +278,55 @@ function revealRookeries(p) {
 // Other teams' waystations only show when you walk close to one.
 // Lookout posts are only ever seen by the person who built them. Other teams' rookeries only once revealed.
 const wayVisible = (st) => (st.kind === 'ambush' ? ambushVisible(st) : st.kind === 'post' ? st.owner === me()?.id : st.kind === 'rookery' ? st.team === me()?.team || (st.seen?.[me()?.team] || 0) > now() : st.kind !== 'waystation' || st.team === me()?.team || (S.pos && waySeeRange(st, now()) > 0 && distance(S.pos, st) <= waySeeRange(st, now())));
-const territory = () => territorySources(structList(), now());
-function renderTerritory() {
-  map.setTerritory(territory().map((c) => ({ lat: c.lat, lng: c.lng, r: c.r, color: TEAMS[c.team]?.color || '#333', k: Math.min(1, c.w / 1.5) })));
+// Who holds the ground (see territory.js). Worked out again only when something that colours it has changed.
+let groundNow = null, groundSig = '', groundAt = 0, groundShapes = null;
+function ground(fresh = false) {
+  const t = now();
+  if (groundNow && !fresh && Math.abs(t - groundAt) < 1000) return groundNow;
+  groundAt = t;
+  const src = groundSources(Object.values(S.outposts), structList(), t, speed(), (rec, type) => !intel(rec, type).fog);
+  const sig = JSON.stringify(src);
+  if (sig !== groundSig || !groundNow) { groundSig = sig; groundNow = new Ground(src); groundShapes = null; }
+  return groundNow;
+}
+// Every patch you can see, ready to draw. Your team's bigger patches are a stronger colour.
+function territoryShapes() {
+  const g = ground();
+  return (groundShapes ||= g.shapes(me()?.team).map((x) => ({ color: TEAMS[x.team]?.color || '#333', k: x.team === me()?.team ? 0.7 + 0.1 * (GROUND.tiers.indexOf(tierOf(x.count)) + 1) : 0.7, rings: x.rings })));
+}
+function renderTerritory() { ground(true); map.setTerritory(territoryShapes()); patchNews(); }
+// The patch of your team's ground a spot is in, or null.
+const myPatch = (p, pos) => { const x = ground().at(pos); return x?.team === p.team ? x : null; };
+const pct = (x) => `${Math.round(x * 100)}%`;
+const tierText = (T) => `mines pay ${pct(T.mine)} more${T.slow ? `, enemy birds fly ${pct(T.slow)} slower over it` : ''}${T.warnMins ? `, and attacks show ${T.warnMins} minutes sooner` : ''}`;
+// A pop-up the first time you're part of a patch of each size.
+function patchNews() {
+  const p = me(); if (!p || !S.pos) return;
+  let best = null;
+  for (const o of Object.values(S.outposts)) if (o.birds?.[p.id] > 0 && o.team === p.team) { const x = myPatch(p, o); if (x && x.count > (best?.count || 0)) best = x; }
+  const T = tierOf(best?.count || 0); if (T.at <= (p.patchBest || 0)) return;
+  p.patchBest = T.at; savePlayer();
+  pop({ title: `${best.count} outposts joined up!`, sub: `On this patch, ${tierText(T)}.`, icon: '🗺️' });
+  log(`Your team joined up ${best.count} outposts into one patch: ${tierText(T)}.`);
+}
+// What an outpost does for its team's ground, for its card.
+function groundHtml(p, o) {
+  if (!o.owner) return `<p class="note">🗺️ Take it and it spreads your team's colour over the ground around it.</p>`;
+  const birds = stationedTotal(o), days = o.takenAt ? ((now() - o.takenAt) * speed()) / DAY : null, r = outpostSpread(birds, days);
+  const x = ground().at(o), covers = `Spreads its colour about <b>${metres(Math.round(r / 10) * 10)}</b>`;
+  if (o.team !== p.team) return `<p class="note">🗺️ ${covers}.${x?.team === o.team && x.count > 1 && ground().middle(o, o.team) ? ` It's in the safe middle of ${TEAMS[o.team].name} ground, so its birds fight ${pct(GROUND.middleBonus)} harder. Outposts nearer the edge are easier.` : ''}</p>`;
+  const more = outpostSpread(birds + 4, days), tip = r < GROUND.max - 10 ? ` 4 more birds would make it ${metres(Math.round(more / 10) * 10)}.${days != null && days < GROUND.settleDays ? ' It also grows by itself over its first 3 days.' : ''}` : ' That\'s as far as it goes.';
+  if (x?.team !== p.team) return `<h3>Territory</h3><p class="note alarm-note">${TEAMS[x?.team]?.name || 'Another'} colour covers this outpost, so it gets nothing from your team's ground. Send more birds or plant a banner nearby to push back.</p><p class="note">${covers}.${tip}</p>`;
+  const T = tierOf(x.count), N = nextTier(x.count);
+  return `<h3>Territory</h3><p class="note">${covers}.${tip}</p>
+    <p class="note">${x.count > 1 ? `Joined up with <b>${x.count - 1}</b> other${x.count === 2 ? '' : 's'}` : 'Not joined up with any others yet'}${T.at ? `: ${tierText(T)}` : ''}.${N ? ` Join ${N.at} in all and ${tierText(N)}.` : ''}${ground().middle(o, p.team) ? ` It's in the safe middle, so birds here fight ${pct(GROUND.middleBonus)} harder.` : ''}</p>`;
+}
+// Who holds the ground near you, as a bar.
+function groundBar(p) {
+  const at = S.pos || p.nests?.[0]; if (!at) return '';
+  const by = ground().shares(at, p.team), list = Object.entries(by).sort((a, b) => (b[0] === p.team) - (a[0] === p.team) || b[1] - a[1]);
+  const show = (x) => (x > 0 && x < 0.01 ? 'under 1%' : pct(x));
+  return `<div class="ground-bar" aria-hidden="true">${list.map(([k, x]) => `<i style="width:${x * 100}%;background:${TEAMS[k].color}"></i>`).join('')}</div><small>${TEAMS[p.team].name}s hold ${show(by[p.team] || 0)} of the ground within ${metres(GROUND.scoreRadius)}${list.filter(([k]) => k !== p.team).map(([k, x]) => ` · ${TEAMS[k].name}s ${show(x)}`).join('')}</small>`;
 }
 // Where your birds can fly: 2 miles from a nest, a mile from your waystations (they chain) and your team's great trees.
 const canReach = (p, pos) => inReach(reachSources(p, structList(), now()), pos);
@@ -287,12 +334,12 @@ const tooFarNote = 'Too far for your birds. They can fly 1.5 to 2 miles from a n
 // Your team's great trees whose reach covers a spot.
 const teamTreesAt = (team, pos) => structList().filter((t) => t.kind === 'tree' && t.team === team && distance(t, pos) <= TREE.radius(t.stage || 1));
 const bestTree = (team, pos) => teamTreesAt(team, pos).reduce((a, t) => Math.max(a, t.stage || 1), 0);
-// How much more a mine pays: your team's territory, plus a great tree nearby.
+// How much more a mine pays: the size of the patch it's in, plus a great tree nearby.
 function placeBoost(p, o) {
-  return 1 + (teamAt(territory(), o) === p.team ? BANNER.mineBonus : 0) + TREE.mineBonus(bestTree(p.team, o));
+  return 1 + tierOf(myPatch(p, o)?.count || 0).mine + TREE.mineBonus(bestTree(p.team, o));
 }
-// Defenders near their team's great tree fight harder.
-const treeFight = (team, pos) => 1 + TREE.fightBonus(bestTree(team, pos));
+// Defenders fight harder near their team's great tree, and in the safe middle of its ground.
+const groundFight = (team, pos) => 1 + TREE.fightBonus(bestTree(team, pos)) + (ground().middle(pos, team) ? GROUND.middleBonus : 0);
 // Outposts used to be mines or defence posts. Now every outpost is a mine, and defence comes from its upgrades.
 function teamCover() { return 0; }
 const structDefence = (st) => (st.kind === 'ambush' ? 0 : st.kind === 'tree' ? TREE.defence(st.stage || 1) : st.kind === 'tower' ? 2 * (st.level || 1) : st.kind === 'waystation' ? 4 : st.kind === 'post' ? POST.defence(st.level) : st.kind === 'scout' ? 3 : 2);
@@ -311,13 +358,6 @@ function structName(st) {
   if (st.kind === 'post' && st.owner === me()?.id) return postName(st);
   const who = st.ownerName ? `${st.ownerName}'s` : 'A';
   return st.kind === 'tree' ? `${TEAMS[st.team]?.name || ''} team ${STAGE_NAMES[st.stage || 1].toLowerCase()}` : `${who} ${STRUCTS[st.kind].name.toLowerCase()}`;
-}
-// Banners: walking past one of your team's banners brings it back to full strength.
-const bannerBusy = new Set();
-function refreshBanner(st) {
-  if (bannerBusy.has(st.id)) return;
-  bannerBusy.add(st.id);
-  S.store.txStruct(st.id, (cur) => (cur ? { ...cur, refreshed: now() } : undefined)).finally(() => bannerBusy.delete(st.id));
 }
 // Great tree spots: worked out from the park outlines on the map, at most every 10 seconds.
 let seedsAt = null;
@@ -715,7 +755,6 @@ function walked(prev, pos) {
   p.tables = Object.fromEntries(Object.entries(p.tables || {}).filter(([, at]) => typeof at === 'number' && now() - at < refill));
   for (const st of structList()) {
     const m = distance(st, pos);
-    if (st.kind === 'banner' && st.team === p.team && m <= BUILD_NEAR && now() - (st.refreshed || st.built) > BANNER.refreshEveryMins * 60e3) refreshBanner(st);
     if (st.kind === 'table' && m <= TABLE.reach && !p.tables[st.id]) {
       p.tables[st.id] = now();
       const got = gain(p, 'grain', TABLE.grain);
@@ -795,7 +834,7 @@ function launchNest(p, toPos, want) {
   const ok = (n) => n.birds > 0 && canFlyFrom(p, n, toPos);
   return (want && byDist.find((n) => n.id === want && ok(n))) || byDist.find(ok) || byDist.find((n) => n.birds > 0) || byDist[0];
 }
-// Flight time: slower over another team's territory.
+// Flight time: slower over another team's bigger patches of ground.
 function flightMinutes(p, from, toPos) {
   const t = now(); return ((planFlight(p, from, toPos, t).arrive - t) * speed()) / 60e3;
 }
@@ -804,8 +843,8 @@ function planFlight(p, from, toPos, depart = now()) {
   const stops = routeVia(p, structList(), from, toPos, now()) || [];
   const pts = [from, ...stops, toPos];
   const legs = pts.slice(1).map((b, i) => distance(pts[i], b)), total = legs.reduce((a, d) => a + d, 0) || 1;
-  const slow = pts.slice(1).reduce((a, b, i) => a + legs[i] * enemyShare(territory(), pts[i], b, p.team), 0) / total;
-  const flyMs = (travelMinutes(total) * (1 + BANNER.slow * slow) * 60e3) / speed(), rest = (WAY.restMins * 60e3) / speed();
+  const slow = pts.slice(1).reduce((a, b, i) => a + legs[i] * ground().slow(pts[i], b, p.team), 0) / total;
+  const flyMs = (travelMinutes(total) * (1 + slow) * 60e3) / speed(), rest = (WAY.restMins * 60e3) / speed();
   return timeLegs(stops, legs, total, flyMs, rest, depart);
 }
 // Time each leg. Every waystation rested at so far speeds up the legs after it, and shortens the rests after it
@@ -1306,7 +1345,7 @@ function fogOutpostCard(p, o) {
 function fogStructCard(p, st) {
   const d = STRUCTS[st.kind], here = S.pos ? distance(S.pos, st) : Infinity;
   return `<div class="head" style="--c:${TEAMS[st.team]?.color || '#333'}"><h2>${esc(d.name)}</h2><p>${TEAMS[st.team]?.name} team</p></div>
-  <div class="stats"><div><b>?</b><small>${st.kind === 'banner' ? 'strength' : 'birds here'}</small></div><div><b>${metres(here)}</b><small>from you</small></div></div>
+  <div class="stats"><div><b>?</b><small>${st.kind === 'banner' ? 'time left' : 'birds here'}</small></div><div><b>${metres(here)}</b><small>from you</small></div></div>
   <p class="note">${d.does}</p>${fogBox()}${st.kind === 'banner' ? structBirds(p, st, here) : ''}${scoutButton(p, st, structName(st))}`;
 }
 // Scouts a nest has, and how many are home ready to go.
@@ -1538,7 +1577,7 @@ async function landFlight(f) {
     const reserves = o.owner ? stationedTotal(o) - Object.values(wave).reduce((a, n) => a + n, 0) : 0;
     const defenders = o.owner ? Object.entries(wave) : [['pigeons', o.pigeons || 0]];
     const defCount = defenders.reduce((a, [, n]) => a + n, 0);
-    const postBonus = outpostDefence(o) * (o.team ? treeFight(o.team, o) : 1);
+    const postBonus = outpostDefence(o) * (o.team ? groundFight(o.team, o) : 1);
     helpers = o.owner ? towerHelpers(o.team, o, null) : [];
     const defence = defenders.reduce((a, [pid, n]) => a + n * (pid === 'pigeons' ? PIGEON.strength : birdStrength(S.players[pid]) * postBonus), 0) + helpStrength(helpers);
     const attack = f.count * (f.str || birdStrength(p));
@@ -1645,7 +1684,7 @@ async function landStruct(f) {
       return null;
     }
     const defenders = Object.entries(cur.birds).filter(([, n]) => n > 0);
-    const k = cur.kind === 'tree' ? treeFight(cur.team, cur) : 1;
+    const k = cur.kind === 'tree' ? groundFight(cur.team, cur) : 1;
     helpers = towerHelpers(cur.team, cur, cur.id);
     const defence = defenders.reduce((a, [pid, n]) => a + n * birdStrength(S.players[pid]) * k, 0) + structDefence(cur) + teamCover(cur.team, cur) + helpStrength(helpers);
     const r = fight(f.count * (f.str || birdStrength(p)), defence);
@@ -1822,7 +1861,7 @@ async function tick() {
 const npcs = makeNpcs({
   S, now, speed, me, level: (p) => levelOf(p.xp), lookout: (p) => lookoutMinutes(p),
   notify: (id, m) => (id === me()?.id ? readMail({ at: now(), ...m }) : notify(id, m)), // your own phone may be the one making the moves
-  env: { strOf: (id) => birdStrength(S.players[id]), bonus: (o) => outpostDefence(o) * treeFight(o.team, o), helpers: (o) => helpStrength(towerHelpers(o.team, o, o.id)), base: (st) => structDefence(st) },
+  env: { strOf: (id) => birdStrength(S.players[id]), bonus: (o) => outpostDefence(o) * groundFight(o.team, o), helpers: (o) => helpStrength(towerHelpers(o.team, o, o.id)), base: (st) => structDefence(st) },
   stashAt: (e) => stashAt(e), nameOf: (st) => structName(st),
   wet: (pos) => { try { return wetAt(pos, map.waterShapes()); } catch { return false; } },
   alert: (team, a) => S.store.postAlert(team, a),
@@ -1896,7 +1935,7 @@ async function pigeonCheck(o, t) {
       const pigeons = r0.count;
       cur = landHelp(cur, r0.at); // an NPC teammate's birds may have got there in time
       cur.pigeonRaid = null; cur.lastPigeonCheck = r0.at;
-      const bonus = outpostDefence(cur) * treeFight(cur.team, cur);
+      const bonus = outpostDefence(cur) * groundFight(cur.team, cur);
       const defence = Object.entries(cur.birds || {}).reduce((a, [pid, n]) => a + n * birdStrength(S.players[pid]) * bonus, 0) + outpostCover(cur);
       const r = fight(pigeons * PIGEON.strength, defence);
       if (r.attackerWins) {
@@ -2694,7 +2733,7 @@ function outpostSheet() {
   <div class="stats"><div><b>${o.owner ? stationedTotal(o) : o.pigeons}</b><small>${o.owner ? 'birds here' : 'pigeons (half strength)'}</small></div><div><b>${here === Infinity ? '?' : here < 1000 ? Math.round(here) + ' m' : (here / MILE).toFixed(1) + ' mi'}</b><small>from you</small></div><div><b>${mins(flight)}</b><small>flight from nest</small></div></div>
   ${badgeBlock(p, o)}
   ${o.owner ? holdersTable(o, p) : ''}
-  <p class="note">${kindText}. ${o.owner ? (towersHere.length ? `Plus ${helpCount(towersHere)} from ${TEAMS[o.team].name} watchtower${towersHere.length > 1 ? 's' : ''} if attacked.` : '') : 'Birds here: ' + stationed + '.'}${outpostCover(o) ? ` Protected by ${outpostCover(o) / COVER_BONUS} defence post${outpostCover(o) / COVER_BONUS === 1 ? '' : 's'} nearby.` : ''}</p>${actions}${ups}`;
+  <p class="note">${kindText}. ${o.owner ? (towersHere.length ? `Plus ${helpCount(towersHere)} from ${TEAMS[o.team].name} watchtower${towersHere.length > 1 ? 's' : ''} if attacked.` : '') : 'Birds here: ' + stationed + '.'}${outpostCover(o) ? ` Protected by ${outpostCover(o) / COVER_BONUS} defence post${outpostCover(o) / COVER_BONUS === 1 ? '' : 's'} nearby.` : ''}</p>${actions}${groundHtml(p, o)}${ups}`;
 }
 
 function badgeBlock(p, o) {
@@ -2876,10 +2915,10 @@ function incoming() {
     out.push({ who: 'Pigeons', count: o.pigeonRaid.count, at: o.pigeonRaid.at, id: o.id, name: o.name, kind: 'outpost' });
   }
   // Attacks other players have launched, noted on the outposts and builds they're heading for.
-  const soon = ((20 + lookoutMinutes(p)) * 60e3) / speed();     // your Lookout spots them sooner
+  const soon = (rec) => ((20 + lookoutMinutes(p) + tierOf(myPatch(p, rec)?.count || 0).warnMins) * 60e3) / speed(); // your Lookout spots them sooner, and so does a big patch of ground
   const seen = (rec, kind, name) => {
     for (const x of Object.values(rec.inbound || {})) {
-      if (x.team === p.team || x.at < t || (x.at - t > soon && !x.npc)) continue;
+      if (x.team === p.team || x.at < t || (x.at - t > soon(rec) && !x.npc)) continue;
       out.push({ who: x.who, team: x.team, count: x.count, at: x.at, id: rec.id, name, kind });
     }
   };
@@ -3005,10 +3044,6 @@ function buildSheet() {
   const p = me(), mine = structList().filter((x) => x.owner === p.id);
   const nearNest = S.pos ? Math.min(...p.nests.map((n) => distance(n, S.pos))) : 0;
   const nearStruct = S.pos ? Math.min(Infinity, ...structList().filter(wayVisible).map((x) => distance(x, S.pos))) : Infinity; // others' lookout posts are invisible, so they don't block you
-  // Banners can't overlap: the ground under you may already belong to a banner.
-  const coverBanner = S.pos ? structList().filter((x) => x.kind === 'banner' && distance(x, S.pos) <= bannerRadius(x, now())).sort((a, b) => (a.team === p.team) - (b.team === p.team))[0] : null;
-  let bannerNote = '';
-  if (coverBanner && coverBanner.team !== p.team) bannerNote = `<p class="note alarm-note">This is ${TEAMS[coverBanner.team]?.name} team ground. Knock down their banner before you can plant your own here. <button class="link" data-act="stgo-${esc(coverBanner.id)}">Attack their banner</button></p>`;
   // Pictures of the real models: drawn once, the first time the menu opens, then kept.
   const want = [...BUILDABLE.map((k) => ({ kind: k, level: 1 })), { kind: 'tree', stage: 4 }];
   const thumbs = structThumbsReady(want, p.team, TEAMS[p.team].color) || {};
@@ -3023,7 +3058,7 @@ function buildSheet() {
     else if (!S.pos) why = 'Waiting for your location';
     else if (have >= d.max) why = `You have the most allowed (${d.max})`;
     else if (nearNest < AWAY_FROM_NEST) why = `Too close to your nest. Walk ${Math.ceil(AWAY_FROM_NEST - nearNest)} m further away`;
-    else if (k === 'banner' && coverBanner) why = coverBanner.team === p.team ? 'Your team already holds this ground' : 'Enemy ground: knock down their banner first';
+    else if (k === 'banner' && !ground().canPlant(S.pos, p.team)) why = `Needs to be on your team's ground, or within ${GROUND.plantNear} m of it. Take an outpost first to claim some`;
     else if (nearStruct < STRUCT_GAP) why = `Too close to another structure. Walk ${Math.ceil(STRUCT_GAP - nearStruct)} m away`;
     else if (k === 'tower' && (clash = rivalTowerClash(p.team, S.pos, structList()))) why = `Too close to ${TEAMS[clash.team]?.name || 'another'} team's watchtower (${metres(distance(clash, S.pos))} away). Rival watchtowers must be at least ${RIVAL_TOWER_GAP} m apart`;
     else if ((clash = areaClash(k, p.team, S.pos, structList()))) why = `${AREA[k].team ? 'Your team already has' : 'There\'s already'} a ${d.name.toLowerCase()} ${AREA[k].near} (${clash.ownerName ? clash.ownerName + '\'s, ' : ''}${metres(distance(clash, S.pos))} away)`;
@@ -3036,9 +3071,9 @@ function buildSheet() {
       ${k === 'waystation' && !why && !wayLinks(p, structList(), S.pos, now()) ? `<p class="why">⚠ This spot is too far out to link up with your range, so a waystation here won't extend it on its own. Build within a mile of your range's edge for it to link. It starts working once your range reaches it.</p>` : ''}
       ${why ? `<p class="why">${esc(why)}${clash ? ` <button class="link" data-act="stgo-${esc(clash.id)}">See it</button>` : ''}</p>` : `<button data-act="build-${k}">Build here</button>`}</div>`;
   }).join('');
-  const list = mine.length ? `<ul class="olist">${mine.map((x) => `<li class="ok"><span class="ot"><button class="link" data-act="stgo-${esc(x.id)}">${esc(STRUCTS[x.kind].name)}</button><small>${x.kind === 'tree' ? STAGE_NAMES[x.stage || 1] : x.kind === 'tower' ? `Level ${x.level || 1} · ${birdsAt(x)} of ${towerCap(x)} birds` : x.kind === 'post' ? `Level ${x.level || 1} · sees ${metres(POST.view(x.level))}` : x.kind === 'banner' ? `${Math.round(bannerLife(x, now()) * 100)}% strength` : x.kind === 'table' ? `${timeLeft(tableLeft(x, now()))} left` : ''}${S.pos ? ' · ' + metres(distance(x, S.pos)) + ' away' : ''}</small></span></li>`).join('')}</ul>` : '<p class="note">You haven\'t built anything yet.</p>';
+  const list = mine.length ? `<ul class="olist">${mine.map((x) => `<li class="ok"><span class="ot"><button class="link" data-act="stgo-${esc(x.id)}">${esc(STRUCTS[x.kind].name)}</button><small>${x.kind === 'tree' ? STAGE_NAMES[x.stage || 1] : x.kind === 'tower' ? `Level ${x.level || 1} · ${birdsAt(x)} of ${towerCap(x)} birds` : x.kind === 'post' ? `Level ${x.level || 1} · sees ${metres(POST.view(x.level))}` : x.kind === 'banner' ? `${timeLeft(bannerLife(x, now()) * BANNER.lifeDays * DAY)} left` : x.kind === 'table' ? `${timeLeft(tableLeft(x, now()))} left` : ''}${S.pos ? ' · ' + metres(distance(x, S.pos)) + ' away' : ''}</small></span></li>`).join('')}</ul>` : '<p class="note">You haven\'t built anything yet.</p>';
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Build</h2><p>Builds go where you're standing, at least ${AWAY_FROM_NEST} m from your nests</p></div>
-  ${bannerNote}${rows}
+  ${rows}
   <div class="bld build-row"><span class="ico" aria-hidden="true">${thumbs.tree ? `<img src="${thumbs.tree}" alt="">` : BUILD_ICON.tree}</span><span class="txt"><b>${STRUCTS.tree.name}</b><span class="have">Helping ${treesHelping(p).length} of ${TREE.helpMax}</span></span>
     <p class="does">${STRUCTS.tree.does}</p>${lockedAt('tree') ? `<p class="why">🔒 Unlocks at level ${lockedAt('tree')}</p>` : '<p class="why tip">Walk into a park and glowing seed spots show where one can grow, or find free spots below.</p>'}</div>
   ${treeSpotList()}
@@ -3113,7 +3148,7 @@ function structBirds(p, st, here) {
         html += room > 0 ? `<h3>Send birds to defend it</h3>${fly.html}${countPicker(Math.min(fly.from.birds, room))}<button class="go" data-act="st-station">Send ${S.sheet.count} · ${mins(fly.flight)}</button>` : '<p class="note">It\'s full. Upgrade it to hold more birds.</p>';
       } else {
         html += `<h3>Attack</h3>${fly.html}${countPicker(fly.from.birds)}`;
-        const reach = st.kind === 'ambush' ? Infinity : st.kind === 'banner' ? Math.max(BUILD_NEAR, bannerRadius(st, now())) : BUILD_NEAR;
+        const reach = st.kind === 'ambush' ? Infinity : st.kind === 'banner' ? BANNER.radius : BUILD_NEAR;
         html += here <= reach ? `<button class="go danger" data-act="st-attack">Attack with ${S.sheet.count} · ${mins(fly.flight)} flight</button>` : `<button class="go" disabled>Walk closer to attack (${metres(here)} away)</button>`;
         if (st.kind !== 'rookery') html += rookLaunchHtml(p, st, here <= reach);
       }
@@ -3137,9 +3172,8 @@ function structSheet() {
   const stationed = Object.entries(st.birds || {}).filter(([, n]) => n > 0).map(([pid, n]) => `${esc(S.players[pid]?.name || 'someone')}${npcTag(pid)} ${n}`).join(', ') + (towersNear.length ? `${Object.keys(st.birds || {}).length ? ', ' : ''}+${helpCount(towersNear)} from ${TEAMS[st.team].name} watchtower${towersNear.length > 1 ? 's' : ''} if attacked` : '');
   let stats = `<div><b>${metres(here)}</b><small>from you</small></div>`, body = `<p class="note">${d.does}</p>`;
   if (st.kind === 'banner') {
-    const life = bannerLife(st, t);
-    stats = `<div><b>${Math.round(life * 100)}%</b><small>strength</small></div><div><b>${timeLeft((st.refreshed || st.built) + BANNER.lifeDays * 86400e3 - t)}</b><small>until it fades</small></div>` + stats;
-    body += `<p class="note">${friendly ? 'Walk within 60 m of it to bring it back to full strength. Teammates can too.' : `It fades unless their team keeps walking past. To take this ground, send birds to knock it down. You can order the attack from anywhere inside its ${Math.round(bannerRadius(st, t))} m area.`}</p>`;
+    stats = `<div><b>${timeLeft(bannerLife(st, t) * BANNER.lifeDays * DAY)}</b><small>left</small></div>` + stats;
+    if (!friendly) body += `<p class="note">Knock it down and the border moves back. You can order the attack from anywhere within ${BANNER.radius} m of it.</p>`;
     if (!friendly) body += structBirds(p, st, here);
   }
   if (st.kind === 'table') {
@@ -3332,7 +3366,7 @@ function teamsSheet() {
       <small>${players.slice(0, 6).map((x) => esc(x.name)).join(', ')}</small>${extra.length ? `<small>${extra.map((n) => esc(n.name) + npcTag(n.id)).join(', ')} playing near you</small>` : ''}</div></div>`;
   }).join('');
   const pig = allOutpostIds().size - Object.values(S.outposts).filter((o) => o.owner).length;
-  return `<div class="head"><h2>Teams</h2><p>${S.store.shared ? 'Everyone playing, everywhere' : 'Solo for now: only you are here'}</p></div>${rows}
+  return `<div class="head"><h2>Teams</h2><p>${S.store.shared ? 'Everyone playing, everywhere' : 'Solo for now: only you are here'}</p></div>${groundBar(p)}${rows}
   <div class="team-row" style="--c:${PIGEON_COLOR}">${emblemSvg('pigeon', 44)}<div><b>Pigeons</b><small>Holding ${pig} places near you</small></div></div>${newsHtml()}`;
 }
 
@@ -3899,7 +3933,7 @@ function townData() {
     me: { lat: here.lat, lng: here.lng, color: TEAMS[p.team].color },
     nests: p.nests.map((n, i) => ({ id: n.id, lat: n.lat, lng: n.lng, name: esc(nestName(n, i)), color: TEAMS[p.team].color })),
     outposts, structs,
-    territory: territory().map((c) => ({ lat: c.lat, lng: c.lng, r: c.r, color: TEAMS[c.team]?.color || '#333', k: Math.min(1, c.w / 1.5) })),
+    territory: territoryShapes(), ground: groundBar(p),
     range: reachSources(p, structList(), now()),
     trails, scouts: scoutSpots(p),
   };
@@ -4009,7 +4043,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 143;
+const APP_VERSION = 144;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

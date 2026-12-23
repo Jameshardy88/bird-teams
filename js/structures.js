@@ -1,13 +1,13 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=143';
+import { distance, MILE } from './rules.js?v=144';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
 export const STRUCTS = {
   banner: {
-    name: 'Territory banner', cost: { wood: 60, stone: 20 }, max: 10,
-    does: 'Claims the ground around it for your team. Your team\'s mines inside pay 25% more, and enemy birds flying over it are slowed. Can\'t overlap another banner. Fades over 3 days unless you or a teammate walks past.',
+    name: 'Territory banner', cost: { wood: 60, stone: 20 }, max: 3,
+    does: 'Pushes your team\'s ground outwards for 3 days, then it\'s gone. Plant it on your team\'s ground or just past the border, to shove a rival back or join two patches together. One per team within 250 m.',
   },
   waystation: {
     name: 'Waystation', cost: { wood: 150, grain: 60, stone: 60 }, max: Infinity,
@@ -77,7 +77,7 @@ export const postPaidUntil = (s) => s.paidUntil || (s.built || 0) + POST.upkeepD
 export const postPaid = (s, t) => postPaidUntil(s) > t;
 
 // Area limits: how close another one may be. team: only your own team's count; otherwise every team's do.
-export const AREA = { waystation: { r: MILE, team: true, near: 'within a mile' }, table: { r: 250, team: false, near: 'within 250 m' }, tower: { r: 300, team: true, near: 'within 300 m' }, rookery: { r: 500, team: true, near: 'within 500 m' }, fire: { r: 300, team: true, near: 'within 300 m' }, scout: { r: 400, team: true, near: 'within 400 m' } };
+export const AREA = { banner: { r: 250, team: true, near: 'within 250 m' }, waystation: { r: MILE, team: true, near: 'within a mile' }, table: { r: 250, team: false, near: 'within 250 m' }, tower: { r: 300, team: true, near: 'within 300 m' }, rookery: { r: 500, team: true, near: 'within 500 m' }, fire: { r: 300, team: true, near: 'within 300 m' }, scout: { r: 400, team: true, near: 'within 400 m' } };
 // Watchtowers also can't go within 500 m of another team's watchtower, so rival towers' areas don't overlap.
 export const RIVAL_TOWER_GAP = 500;
 export function rivalTowerClash(team, pos, all) {
@@ -96,9 +96,8 @@ export const STRUCT_GAP = 30;          // metres between any two structures, so 
 export const AWAY_FROM_NEST = 150;     // structures can't go right next to your own nests (they'd give them away)
 
 // Banners
-export const BANNER = { radius: 250, lifeDays: 3, refreshEveryMins: 30, mineBonus: 0.25, slow: 0.2 };
+export const BANNER = { radius: 250, lifeDays: 3 }; // how it pushes the border: territory.js
 export function bannerLife(b, t) { return Math.max(0, 1 - (t - (b.refreshed || b.built)) / (BANNER.lifeDays * DAY)); }
-export function bannerRadius(b, t) { const k = bannerLife(b, t); return k <= 0 ? 0 : BANNER.radius * (0.35 + 0.65 * k); }
 
 // Bird tables
 export const TABLE = { grain: 25, reach: 40, boostRange: 500, boost: 3, ownerBoost: 2, ownerHours: 1, refillMins: 10, lifeHours: 3 }; // grain again every 10 minutes; gone after 3 hours
@@ -210,33 +209,6 @@ export function routeVia(p, all, from, to, t = Date.now()) {
   return stops.filter((x) => distance(x, from) > 30).map((x) => ({ lat: x.lat, lng: x.lng, kind: x.kind, id: x.id }));
 }
 export const inReach = (sources, pos) => sources.some((s) => distance(s, pos) <= s.r);
-
-// Territory: banners and great trees give off influence. At any spot, the team with the most influence owns it.
-export function territorySources(all, t) {
-  const out = [];
-  for (const s of all) {
-    if (s.kind === 'banner') { const r = bannerRadius(s, t); if (r > 0) out.push({ lat: s.lat, lng: s.lng, r, team: s.team, w: 0.5 + bannerLife(s, t) }); }
-    if (s.kind === 'tree') out.push({ lat: s.lat, lng: s.lng, r: TREE.radius(s.stage || 1), team: s.team, w: 1 + 0.5 * (s.stage || 1) });
-  }
-  return out;
-}
-export function teamAt(sources, pos) {
-  const score = {};
-  for (const s of sources) if (distance(s, pos) <= s.r) score[s.team] = (score[s.team] || 0) + s.w;
-  let best = null, bs = 0;
-  for (const [team, v] of Object.entries(score)) if (v > bs) { bs = v; best = team; }
-  return best;
-}
-// The share of a straight flight that crosses another team's ground (0 to 1).
-export function enemyShare(sources, from, to, myTeam) {
-  const N = 20; let hit = 0;
-  for (let i = 0; i <= N; i++) {
-    const k = i / N, pt = { lat: from.lat + (to.lat - from.lat) * k, lng: from.lng + (to.lng - from.lng) * k };
-    const team = teamAt(sources, pt);
-    if (team && team !== myTeam) hit++;
-  }
-  return hit / (N + 1);
-}
 
 // Shortest distance in metres from a spot to a straight flight path.
 export function distToPath(pt, a, b) {
