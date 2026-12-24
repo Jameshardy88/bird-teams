@@ -613,7 +613,7 @@ body.in-nest .compass { display: none; }
 .acct { display: flex; flex-direction: column; gap: 6px; background: #f1f5f9; border-radius: 16px; padding: 12px; margin-bottom: 10px; }
 .acct small { color: var(--soft); font-weight: 700; }
 /* Birds page: tabs and a quick summary of where your birds are */
-.btabs { margin: 0 -14px 6px; padding-left: 10px; padding-right: 10px; gap: 6px; }
+.btabs { top: -22px; /* past the panel's own padding, so the list can't show above it */ margin: 0 -18px 6px; padding: 18px 14px 6px; background: var(--card); gap: 6px; }
 .btabs button { padding: 7px 4px; font-size: 13px; }
 .btabs button small { opacity: .75; font-weight: 800; }
 .bsum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 4px; }
@@ -749,7 +749,7 @@ body.sheet-open .menu-btn, body.sheet-open .tabs.fan, body.sheet-open .centre { 
 .prof-link { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 6px 10px; border-radius: 999px; border: 2px solid #e2d6bd; background: #fff; font: 800 13px Nunito, sans-serif; color: #4a2f1b; }
 .prof-link svg { display: block; }
 /* A little handle at the top of each page, to show it can be pulled down */
-.panel::before { content: ''; position: sticky; top: -14px; display: block; width: 44px; height: 5px; margin: -12px auto 10px; border-radius: 3px; background: #d8c8a8; }
+.panel::before { content: ''; position: sticky; top: -14px; z-index: 2; display: block; width: 44px; height: 5px; margin: -12px auto 10px; border-radius: 3px; background: #d8c8a8; }
 /* Outpost page: back to the list, and stepping between your outposts */
 .op-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -6px 44px 10px 0; }
 .op-back { border: none; background: #f0e4cc; color: #5a4022; font: 800 14px Nunito, sans-serif; padding: 7px 12px; border-radius: 999px; }
