@@ -5,8 +5,8 @@
 //   note's "from" is really who sent it.
 // - A friend only counts once they reach level FRIEND_LEVEL (read from their public card), so making empty accounts earns nothing.
 // - The friend's code is remembered on the phone from the moment the link is opened until they've built their nest.
-import qrcode from '../vendor/qrcode.js?v=205';
-import { hash } from './rules.js?v=205';
+import qrcode from '../vendor/qrcode.js?v=206';
+import { hash } from './rules.js?v=206';
 
 const KEY = 'bt-invite', LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // none that look alike
 const LATE = 7 * 86400e3; // how long after starting you can still type in a friend's code
