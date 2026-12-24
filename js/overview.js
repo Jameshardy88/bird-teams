@@ -3,9 +3,9 @@
 // (mapviews.js). "Map" is the plain map, with switches behind the Show button to show
 // or hide outposts by resource and holder, the things players have built, territory, how far your birds reach,
 // and birds in the air with the paths they're flying.
-import { resIcon, viewIcon, TAB_ICON } from './art.js?v=195';
-import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=195';
-import { trailLayers, trailFeatures } from './trails.js?v=195';
+import { resIcon, viewIcon, TAB_ICON } from './art.js?v=196';
+import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=196';
+import { trailLayers, trailFeatures } from './trails.js?v=196';
 
 export const OV_RADIUS = 2000; // metres around you
 
@@ -272,10 +272,12 @@ export class Overview {
       this.map.getSource('areas').setData({ type: 'FeatureCollection', features: feats });
       this.map.getSource('links').setData({ type: 'FeatureCollection', features: (v?.lines || (trip ? [{ color: '#7a4a22', dash: true, pts: [trip.from, trip.to].map((q) => [q.lng, q.lat]) }] : [])).map((l) => ({ type: 'Feature', properties: { color: l.color, dash: !!l.dash }, geometry: { type: 'LineString', coordinates: l.pts } })) });
     }
+    // Extra places the "see everything" switch adds: pins if there's room, or dots like the ones found before.
+    const extra = v ? [] : (d.extra || []).filter((o) => on[o.res] && on[o.group]), dots = extra.length > 250 ? extra : [];
     // places you've found before
     if (this.loaded) {
       const old = !v ? (on.old ? d.old.filter((o) => on[o.res] !== false) : []) : v.tap || this.view === 'history' ? d.old : [];
-      this.map.getSource('old').setData({ type: 'FeatureCollection', features: old.map((o) => ({ type: 'Feature', properties: { id: o.id, res: o.res }, geometry: { type: 'Point', coordinates: [o.lng, o.lat] } })) });
+      this.map.getSource('old').setData({ type: 'FeatureCollection', features: [...old, ...dots].map((o) => ({ type: 'Feature', properties: { id: o.id, res: o.res }, geometry: { type: 'Point', coordinates: [o.lng, o.lat] } })) });
       this.drawFog(); this.homeBtn();
     }
     this.el.querySelector('.ov-fog').hidden = !!v || !!d.noFog;
@@ -292,12 +294,12 @@ export class Overview {
       const m = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(this.map);
       m.key = key; this.markers.push(m);
     };
-    let shown = 0;
+    let shown = dots.length;
     if (v) for (const q of v.pins) {
       const [html, cls] = viewPin(q);
       add(q.lat, q.lng, html, cls, () => { if (q.pick[0] === 'zoom' || q.pick[0] === 'spot') this.map.easeTo({ center: [q.lng, q.lat], zoom: Math.max(14, this.map.getZoom()) }); if (q.pick[0] !== 'zoom') this.onPick(...q.pick); }, q.key, q.label);
     }
-    else for (const o of d.outposts) {
+    else for (const o of dots.length ? d.outposts : [...d.outposts, ...extra]) {
       if (!on[o.res] || !on[o.group]) continue;
       shown++;
       add(o.lat, o.lng, `<span class="ov-res" style="border-color:${o.color}">${resIcon(o.res, 18)}</span>${o.count ? `<b style="background:${o.color}">${o.count}</b>` : ''}`, 'ov-op', () => this.onPick('outpost', o.id), 'outpost:' + o.id);
@@ -313,8 +315,10 @@ export class Overview {
     const pin = `<span class="guide-pin">${viewIcon('plan', 22)}</span>`;
     if (d.guide) add(d.guide.lat, d.guide.lng, pin, 'ov-flag', () => this.onPick('guide'), null, "Where you're being guided to");
     if (this.flag) add(this.flag.lat, this.flag.lng, pin, 'ov-flag');
+    // With "see everything" on, say what's still switched off under Show, so nothing seems to be missing.
+    const hidden = OV_FILTERS.filter((g) => g.group !== 'Show').flatMap((g) => g.items).filter(([k]) => !on[k]).map(([, l]) => l.toLowerCase());
     this.el.querySelector('.ov-top b').textContent = v ? info.name : 'Town map';
-    this.el.querySelector('.ov-count').textContent = v ? info.ask : `${shown} in view now${d.old.length ? `, ${d.old.length} found before` : ''}`;
+    this.el.querySelector('.ov-count').textContent = v ? info.ask : [`${shown} in view now`, d.looking || (d.old.length && !d.noFog ? `${d.old.length} found before` : ''), d.noFog && hidden.length ? `${hidden.join(', ')} hidden` : ''].filter(Boolean).join(' · ');
     this.select(this.sel);
   }
 }

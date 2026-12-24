@@ -1,5 +1,5 @@
 // Outposts on the map: real places from OpenStreetMap, plus generated spots where real ones are thin.
-import { distance, hash, seeded } from './rules.js?v=195';
+import { distance, hash, seeded } from './rules.js?v=196';
 
 // The free map-data service has several public copies. If one is busy we try the next.
 const OVERPASS = [
@@ -88,7 +88,19 @@ async function fetchReal(lat, lng) {
     const cached = JSON.parse(localStorage.getItem(key));
     if (cached && Date.now() - cached.at < 7 * 864e5) return cached.list;
   } catch { /* ignore */ }
-  const a = `(around:${RADIUS},${lat},${lng})`;
+  let kept;
+  try { kept = await lookUp(`(around:${RADIUS},${lat},${lng})`, 2500); } catch (e) {
+    // Every copy failed: use what we saved last time, even if it's old.
+    for (const k of [key, key.replace('bt-osm8-', 'bt-osm7-'), key.replace('bt-osm8-', 'bt-osm6-')]) {
+      try { const old = JSON.parse(localStorage.getItem(k)); if (old?.list?.length) return Object.assign(old.list, { stale: true }); } catch { /* ignore */ }
+    }
+    throw e;
+  }
+  try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), list: kept })); } catch { /* ignore */ }
+  return kept;
+}
+// a: the area to look in, as the map-data service writes it. most: how many places to ask for.
+async function lookUp(a, most) {
   const q = `[out:json][timeout:25];(
     nwr["leisure"="park"]${a};
     nwr["leisure"="playground"]${a};
@@ -115,7 +127,7 @@ async function fetchReal(lat, lng) {
     node["natural"="tree"]["denotation"~"natural_monument|landmark"]${a};
     nwr["amenity"="community_centre"]${a};
     wr["building"]["wikipedia"]${a};
-  );out center 2500;`;
+  );out center ${most};`;
   let json = null, why = '';
   for (let k = 0; k < OVERPASS.length && !json; k++) {
     const i = (lastGood + k) % OVERPASS.length;
@@ -126,13 +138,7 @@ async function fetchReal(lat, lng) {
       json = await res.json(); lastGood = i;
     } catch (e) { why = e.name === 'AbortError' ? 'too slow' : 'no connection'; } finally { clearTimeout(timer); }
   }
-  if (!json) {
-    // Every copy failed: use what we saved last time, even if it's old.
-    for (const k of [key, key.replace('bt-osm8-', 'bt-osm7-'), key.replace('bt-osm8-', 'bt-osm6-')]) {
-      try { const old = JSON.parse(localStorage.getItem(k)); if (old?.list?.length) return Object.assign(old.list, { stale: true }); } catch { /* ignore */ }
-    }
-    throw new Error(why || 'busy');
-  }
+  if (!json) throw new Error(why || 'busy');
   const list = [];
   for (const e of json.elements || []) {
     const p = e.type === 'node' ? { lat: e.lat, lng: e.lon } : e.center && { lat: e.center.lat, lng: e.center.lon };
@@ -150,25 +156,35 @@ async function fetchReal(lat, lng) {
   const RANK = { postbox: 4, bench: 3, plaque: 3, board: 3, pond: 2, phonebox: 2, well: 1, cross: 1, tree: 1, mural: 1, clock: 1, viewpoint: 1, hall: 1 };
   const score = (s) => (RANK[s.look] || 0) * 2 - (s.photo.wikidata || s.photo.commons || s.photo.image || s.photo.wikipedia ? 1 : 0);
   list.sort((x, y) => score(x) - score(y));
-  const kept = [];
-  for (const s of list) if (!kept.some((k) => distance(k, s) < 60)) kept.push(s);
-  try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), list: kept })); } catch { /* ignore */ }
+  const near = nearIn(60), kept = [];
+  for (const s of list) if (!near.any(s)) { kept.push(s); near.add(s); }
   return kept;
+}
+// Is anything added so far closer than r metres? Quick even with thousands of places.
+function nearIn(r) {
+  const map = new Map(), dy = r / 110000, at = (p, i = 0, j = 0) => { const y = Math.floor(p.lat / dy) + i; return [y, Math.floor(p.lng / 0.02) + j].join(); };
+  return {
+    add(p) { const k = at(p); if (!map.has(k)) map.set(k, []); map.get(k).push(p); },
+    any(p) { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (map.get(at(p, i, j))?.some((q) => distance(p, q) < r)) return true; return false; },
+  };
 }
 
 function wildRes(r) { return r < 0.44 ? 'wood' : r < 0.88 ? 'grain' : r < 0.985 ? 'stone' : 'diamonds'; }
 
+function wildSpot(i, j) {
+  const rnd = seeded(hash(`cell${i}:${j}`)), lat = (i + 0.15 + 0.7 * rnd()) * GRID, lng = (j + 0.15 + 0.7 * rnd()) * GRID;
+  return { id: `grid-${i}-${j}`, lat, lng, name: 'Wild spot', res: wildRes(rnd()), look: 'wild' };
+}
 function generated(lat, lng, real) {
   const out = [];
   const span = Math.ceil(RADIUS / 600);
   const ci = Math.floor(lat / GRID), cj = Math.floor(lng / GRID);
   for (let i = ci - span; i <= ci + span; i++) {
     for (let j = cj - span; j <= cj + span; j++) {
-      const rnd = seeded(hash(`cell${i}:${j}`));
-      const p = { lat: (i + 0.15 + 0.7 * rnd()) * GRID, lng: (j + 0.15 + 0.7 * rnd()) * GRID };
+      const p = wildSpot(i, j);
       if (distance(p, { lat, lng }) > RADIUS) continue;
       if (real.some((r) => distance(r, p) < 300)) continue;
-      out.push({ id: `grid-${i}-${j}`, ...p, name: 'Wild spot', res: wildRes(rnd()), look: 'wild' });
+      out.push(p);
     }
   }
   return out;
@@ -178,4 +194,11 @@ export async function placesAround(lat, lng) {
   let real = [], error = null;
   try { real = await fetchReal(lat, lng); } catch (e) { error = e.message || String(e); }
   return { places: [...real, ...generated(lat, lng, real)], error, stale: !!real.stale, real: real.length };
+}
+// Everywhere in a box { south, west, north, east }, in one go. Nothing is saved on the phone, as it can be thousands of places.
+export async function placesIn(b) {
+  const real = await lookUp(`(${[b.south, b.west, b.north, b.east].map((x) => x.toFixed(4)).join()})`, 8000), near = nearIn(300), wild = [];
+  for (const s of real) near.add(s);
+  for (let i = Math.floor(b.south / GRID); i <= Math.floor(b.north / GRID); i++) for (let j = Math.floor(b.west / GRID); j <= Math.floor(b.east / GRID); j++) { const w = wildSpot(i, j); if (!near.any(w)) wild.push(w); }
+  return [...real, ...wild];
 }
