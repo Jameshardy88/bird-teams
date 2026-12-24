@@ -1021,3 +1021,4 @@ button.tag { min-height: 38px; padding: 0 13px; font-size: 13px; }
 .tag-list button { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 6px; border: 0; background: none; text-align: left; }
 .tag-list .tag { font-size: 14px; }
 .tag-box .tag-del { border: 0; background: none; color: #a12b1f; font: 800 14px Nunito, sans-serif; min-height: 40px; }
+.ov-home { position: absolute; left: -7px; bottom: -5px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #fffdf6; box-shadow: 0 0 0 1.5px #5a4022; font: normal 11px/1 sans-serif; }

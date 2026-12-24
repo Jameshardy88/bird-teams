@@ -7,11 +7,11 @@
 //   toggle { label, sub, on, do } a switch under the note   reach  how far to show birds reaching, if not as far as they really can
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=200';
-import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=200';
-import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=200';
-import { birdsAt, wayOut, secretCost } from './structures.js?v=200';
-import { inWindow } from './planner.js?v=200';
+import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=201';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=201';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=201';
+import { birdsAt, wayOut, secretCost } from './structures.js?v=201';
+import { inWindow } from './planner.js?v=201';
 
 // The first four have their own button; the rest are under More.
 export const MAIN_VIEWS = 4;
@@ -78,27 +78,44 @@ export function makeViews(g) {
   }
 
   function targets(p) {
-    const str = g.birdStrength(p), n = { yes: 0, tight: 0, no: 0, unseen: 0 }, pins = []; let rivals = 0;
-    for (const o0 of g.nearby()) {
+    // afar: only what you can attack without going there, with the numbers for your birds' weaker strength from afar.
+    const afar = !!S.settings.targetsAfar, air = (p.flights || []).find((f) => f.afar && f.purpose === 'attack');
+    const str = g.birdStrength(p), n = { yes: 0, tight: 0, no: 0, unseen: 0, wait: 0, afar: 0 }, pins = []; let rivals = 0;
+    for (const o0 of g.nearby(afar)) {
       if (o0.owner && o0.team === p.team) continue;
+      const badge = g.afarShare(p, o0) > 0;
+      if (afar && !badge) { pins.push(pin(o0, { dot: true, color: GREY })); continue; }
       const iv = g.intel(o0, 'outpost');
       if (iv.fog) { n.unseen++; pins.push(pin(o0, { color: GREY, tag: '?', dash: true })); continue; }
+      const wait = badge && !air && g.afarWhy(p, o0); // just taken, so it has to wait
+      if (afar && wait) { n.wait++; pins.push(pin(o0, { color: GREY, tag: '⏳', fill: true })); continue; }
       const o = iv.snap ? { ...o0, birds: iv.snap.birds || {}, upgrades: iv.snap.upgrades || {} } : o0;
       const sum = (x) => Object.values(x).reduce((a, b) => a + b, 0);
       const wave = o.owner ? waveOf(o.birds) : null, reserves = o.owner ? sum(o.birds) - sum(wave) : 0;
       // The same sums as when an attack lands.
       const k = o.owner ? outpostDefence(o) * g.groundFight(o.team, o) : 1;
       const defence = o.owner ? Object.entries(wave).reduce((a, [id, c]) => a + c * g.birdStrength(S.players[id]) * k, 0) + g.helpStrength(g.towerHelpers(o.team, o, null)) : (o.pigeons || 0) * PIGEON.strength;
-      const have = Math.max(0, ...p.nests.filter((x) => x.birds > 0 && g.canFlyFrom(p, x, o)).map((x) => x.birds));
-      const need = Math.max(1, Math.floor(defence / str + 1e-9) + 1), r = fight(have * str, defence);
+      const nests = p.nests.filter((x) => x.birds > 0 && g.canFlyFrom(p, x, o)), power = (x) => (afar ? g.afarPower(p, o, x) : 1);
+      const best = nests.sort((a, b) => b.birds * power(b) - a.birds * power(a))[0], have = best?.birds || 0, each = str * (best ? power(best) : afar ? g.afarShare(p, o) : 1);
+      const need = Math.max(1, Math.floor(defence / each + 1e-9) + 1), r = fight(have * each, defence), home = badge && !wait && !air && have > 0;
+      if (home) n.afar++;
       const level = !have || !r.attackerWins ? 'no' : reserves > 0 || r.ratio < 1.25 ? 'tight' : 'yes';
       n[level]++;
-      pins.push(pin(o, { color: { yes: GREEN, tight: AMBER, no: RED }[level], fill: true, tag: have || !g.homeBirds(p) ? need + (reserves > 0 ? '+' : '') : '✕', hot: level === 'yes' && !!o.owner }));
+      pins.push(pin(o, { color: { yes: GREEN, tight: AMBER, no: RED }[level], fill: true, tag: have || !g.homeBirds(p) ? need + (reserves > 0 ? '+' : '') : '✕', hot: level === 'yes' && !!o.owner, home: home && !afar }));
       if (level === 'yes' && o.owner) rivals++;
     }
+    const toggle = { label: 'Only attacks from afar', sub: afar ? 'Showing places you can attack without going there' : 'Hide everything you have to walk to', on: afar, do: 'targets-afar' };
+    if (afar) {
+      const all = n.yes + n.tight + n.no, extra = `${n.wait ? ` ⏳ ${plural(n.wait, 'was', 'were')} only just taken and can't be attacked from afar yet.` : ''}${n.unseen ? ` Scout the ${n.unseen} marked ? first.` : ''}`;
+      const say = air ? '<b>You already have an attack from afar in the air.</b> You can send another when it lands.'
+        : !all && !n.wait && !n.unseen ? '<b>Nothing to attack from afar near here.</b> You need a Bronze badge at a place first. Tap a grey dot to see how close you are.'
+        : !g.homeBirds(p) ? 'You have no birds at home to attack with. The numbers are how many you\'d need from afar.'
+        : `<b>${plural(n.yes, 'place')} you should win from here</b>${n.tight ? `, and ${n.tight} that would be tight` : ''}. The numbers are the birds you need from afar, where they fight weaker. One attack at a time.`;
+      return { note: say + extra, pins, range: true, toggle, key: [[GREEN, 'Should win'], [AMBER, 'Tight, or takes more than one attack'], [RED, 'Need more birds, or no route (✕)'], [GREY, 'Not from afar yet']] };
+    }
     const note = !g.homeBirds(p) ? 'You have no birds at home to attack with. The numbers are how many you\'d need.'
-      : `<b>${plural(n.yes, 'place')} you should win</b> if you walk there${rivals ? `, ${rivals} of them held by rivals (glowing)` : ''}${n.tight ? `, and ${n.tight} that would be tight` : ''}. The numbers are the birds you need.${n.unseen ? ` Scout the ${n.unseen} marked ? first.` : ''}`;
-    return { note, pins, range: true, key: [[GREEN, 'Should win'], [AMBER, 'Tight, or takes more than one attack'], [RED, 'Need more birds, or no route (✕)'], [GREY, 'Not scouted']] };
+      : `<b>${plural(n.yes, 'place')} you should win</b> if you walk there${rivals ? `, ${rivals} of them held by rivals (glowing)` : ''}${n.tight ? `, and ${n.tight} that would be tight` : ''}. The numbers are the birds you need.${n.afar ? ` 🏠 marks ${n.afar === 1 ? 'the 1' : `the ${n.afar}`} you can attack without going there.` : ''}${n.unseen ? ` Scout the ${n.unseen} marked ? first.` : ''}`;
+    return { note, pins, range: true, toggle, key: [[GREEN, 'Should win'], [AMBER, 'Tight, or takes more than one attack'], [RED, 'Need more birds, or no route (✕)'], [GREY, 'Not scouted']] };
   }
 
   function convoys(p) {

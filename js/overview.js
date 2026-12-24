@@ -3,9 +3,9 @@
 // (mapviews.js). "Map" is the plain map, with switches behind the Show button to show
 // or hide outposts by resource and holder, the things players have built, territory, how far your birds reach,
 // and birds in the air with the paths they're flying.
-import { resIcon, viewIcon, TAB_ICON } from './art.js?v=200';
-import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=200';
-import { trailLayers, trailFeatures } from './trails.js?v=200';
+import { resIcon, viewIcon, TAB_ICON } from './art.js?v=201';
+import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=201';
+import { trailLayers, trailFeatures } from './trails.js?v=201';
 
 export const OV_RADIUS = 2000; // metres around you
 
@@ -44,7 +44,7 @@ function viewPin(q) {
   if (q.dot) return ['<span class="ov-dot"></span>', 'ov-op dot'];
   const ring = q.part != null ? `--p:${Math.round(q.part * 100)}%;` : '', px = q.size ? `width:${Math.round(q.size)}px;height:${Math.round(q.size)}px;` : '';
   const cls = ['ov-res', q.square ? 'sq' : '', q.part != null ? 'ring' : '', q.fill ? 'fill' : '', q.dash ? 'dash' : ''].filter(Boolean).join(' ');
-  return [`<span class="${cls}" style="--c:${q.color};border-color:${q.color};${ring}${px}">${q.svg || q.icon || resIcon(q.res, q.size ? Math.round(q.size * 0.62) : 18)}</span>${q.tag ? `<b style="background:${q.color}">${q.tag}</b>` : ''}`,
+  return [`<span class="${cls}" style="--c:${q.color};border-color:${q.color};${ring}${px}">${q.svg || q.icon || resIcon(q.res, q.size ? Math.round(q.size * 0.62) : 18)}</span>${q.tag ? `<b style="background:${q.color}">${q.tag}</b>` : ''}${q.home ? '<em class="ov-home">🏠</em>' : ''}`,
     `ov-op ov-v${q.hot ? ' hot' : ''}${q.faint ? ' faint' : ''}`];
 }
 
