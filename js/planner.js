@@ -1,13 +1,13 @@
-// The town map's planner. Waystations: planWays(). Watchtowers: planTowers(). Banners: planBanners().
+// The town map's planner. Waystations: planWays(), and planGrow() to spread out without a place in mind. Watchtowers: planTowers(). Banners: planBanners().
 // Waystations: the best places to build waystations between your birds' range and somewhere you want them to reach.
 // planWays() works from the same rules as the game (structures.js):
 //   a waystation links up when it's within a mile of the edge of your range (so up to 2 miles from the last waystation),
 //   birds can land within a mile of the last one, and your team's waystations must be at least a mile apart.
 // Two ways to do it: "few" (as few builds as possible) and "fast" (closer together: each rest speeds up the rest of the trip).
 // Every spot comes with its window: build anywhere inside it and the plan still works with the same number of builds.
-import { distance, MILE } from './rules.js?v=189';
-import { reachSources, inReach, REACH, AREA, AWAY_FROM_NEST, STRUCT_GAP, RIVAL_TOWER_GAP, TOWER } from './structures.js?v=189';
-import { tierOf } from './territory.js?v=189';
+import { distance, MILE } from './rules.js?v=190';
+import { reachSources, inReach, REACH, AREA, AWAY_FROM_NEST, STRUCT_GAP, RIVAL_TOWER_GAP, TOWER } from './structures.js?v=190';
+import { tierOf } from './territory.js?v=190';
 
 const R = REACH.waystation, SPARE = 2;
 const FAST_GAP = 1.2 * MILE, FAST_WINDOW = 150, FAST_END = MILE / 4;
@@ -128,6 +128,45 @@ export function planWays(p, all, goal, t, trip) {
   const fastTrip = fast.length > few.length ? trip(goal, withPlan(fast, used)) : null;
   if (fastTrip && fastTrip.mins < fewTrip.mins - 1) out.fast = { spots: fast, trip: fastTrip };
   return out;
+}
+
+// Growing your range without a place in mind: the best spots for one more waystation, out from one of your nests.
+// from: the nest. dir: a compass bearing (radians, clockwise from north), or null for any way. places: [{ lat, lng, res }],
+// every outpost you know of. Each spot is one build by itself. Best first: { lat, lng, ring, reach, link, places, diamonds }.
+// reach: the outline of what birds could reach from it. link: what it joins on to. places: outposts it brings into range.
+export const outline = (at, r) => { const ring = []; for (let i = 0; i <= 64; i++) { const q = move(at, (i / 64) * Math.PI * 2, r); ring.push([q.lng, q.lat]); } return ring; };
+const GROW_ARC = 35 * Math.PI / 180;
+export function planGrow(p, all, from, dir, places, t, most = 3) {
+  const [kx, ky] = scale(from.lat), flat = (q) => [(q.lng - from.lng) * kx, (q.lat - from.lat) * ky], gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const sources = reachSources(p, all, t).map((s) => ({ ...s, at: flat(s) })), base = sources.filter((s) => s.id === from.id);
+  for (let i = 0; i < base.length; i++) for (const s of sources) if (!base.includes(s) && distance(base[i], s) <= base[i].r + s.r) base.push(s);
+  const team = all.filter((s) => s.kind === 'waystation' && s.team === p.team).map(flat), nests = p.nests.map(flat);
+  const known = places.map((o) => ({ at: flat(o), res: o.res })).filter((o) => !sources.some((s) => gap(s.at, o.at) <= s.r));
+  const grid = []; for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) if (Math.hypot(x, y) <= 4.4) grid.push([(x / 4.4) * R, (y / 4.4) * R]);
+  const back = (v) => ({ lat: from.lat + v[1] / ky, lng: from.lng + v[0] / kx });
+  const way = (v) => { if (dir == null) return true; const d = Math.abs(Math.atan2(v[0], v[1]) - dir) % (2 * Math.PI); return Math.min(d, 2 * Math.PI - d) <= GROW_ARC; };
+  const ok = (v) => way(v) && base.some((s) => gap(s.at, v) <= s.r + R - 25) && team.every((w) => gap(w, v) >= AREA.waystation.r + 20) && nests.every((n) => gap(n, v) >= AWAY_FROM_NEST + 10);
+  const look = (v) => {
+    const mine = known.filter((o) => gap(o.at, v) <= R), diamonds = mine.filter((o) => o.res === 'diamonds').length;
+    const area = grid.filter((g) => { const q = [v[0] + g[0], v[1] + g[1]]; return !sources.some((s) => gap(s.at, q) <= s.r); }).length / grid.length;
+    // New ground counts most, then outposts (a diamond mine as much as ten), then how far it gets you the way you want to go.
+    return { v, area, places: mine.length, diamonds, score: area + Math.min(1, (mine.length + 9 * diamonds) / 30) + (dir == null ? 0 : 0.25 * (v[0] * Math.sin(dir) + v[1] * Math.cos(dir)) / R) };
+  };
+  let found = [];
+  for (const s of base) for (let i = 0; i < 48; i++) for (const k of [200, 500, 900]) {
+    const m = s.r + R - k, v = [s.at[0] + Math.sin((i / 48) * Math.PI * 2) * m, s.at[1] + Math.cos((i / 48) * Math.PI * 2) * m];
+    if (ok(v)) { const x = look(v); if (x.area >= 0.15) found.push(x); }
+  }
+  found.sort((a, b) => b.score - a.score);
+  const spots = [];
+  while (found.length && spots.length < (dir == null ? most : 1)) {
+    const s = found[0], at = back(s.v), link = base.filter((x) => gap(x.at, s.v) <= x.r + R).sort((a, b) => gap(a.at, s.v) - a.r - gap(b.at, s.v) + b.r)[0];
+    const mine = places.filter((o) => distance(o, at) <= R && !inReach(sources, o)); // exactly, now it's only one spot
+    spots.push({ ...at, places: mine.length, diamonds: mine.filter((o) => o.res === 'diamonds').length, link: { lat: link.lat, lng: link.lng }, reach: outline(at, R),
+      ring: windowOf(at, (q) => { const v = flat(q); return ok(v) && look(v).score >= s.score * 0.85; }, 600) });
+    found = found.filter((x) => gap(x.v, s.v) > 1.5 * R); // the next one somewhere different
+  }
+  return spots;
 }
 
 // Where the game lets a tower or banner go. seen: buildings you can see (they need a little space between them).
