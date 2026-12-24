@@ -1,5 +1,5 @@
 // Feathers and forage spots you find while walking, daily challenges, daily streaks and outpost badges.
-import { hash, seeded } from './rules.js?v=206';
+import { hash, seeded } from './rules.js?v=207';
 
 // ---------- feathers ----------
 // Feathers appear in "spawns" around you, like wild creatures in other walking games.
@@ -81,6 +81,8 @@ export function forageNear(pos, t, { rich = false, mult = 1 } = {}) { // rich: n
 // ---------- daily challenges ----------
 // Three a day, picked at random from this pool. Add more here as the game grows.
 // stat: what counts towards it. goal: how many. reward: what you get.
+// Only picked for players who could do it: needs (something in UNLOCK they must have), level (the least they must be) and
+// days (how long they must have been playing; pigeons leave a newly taken outpost alone for 3).
 export const CHALLENGES = [
   { id: 'walk1', stat: 'walk', goal: 1000, text: 'Walk 1 km', reward: { grain: 60, wood: 40 } },
   { id: 'walk2', stat: 'walk', goal: 2000, text: 'Walk 2 km', reward: { grain: 100, wood: 80, feathers: 3 } },
@@ -93,12 +95,12 @@ export const CHALLENGES = [
   { id: 'topup2', stat: 'topup', goal: 2, text: 'Send birds to your outposts twice', reward: { grain: 60, wood: 60 } },
   { id: 'raise3', stat: 'raise', goal: 3, text: 'Raise 3 birds', reward: { stone: 50, feathers: 2 } },
   { id: 'build1', stat: 'build', goal: 1, text: 'Build or upgrade something', reward: { wood: 80, stone: 40 } },
-  { id: 'defend1', stat: 'defend', goal: 1, text: 'Fight off a pigeon attack', reward: { gold: 8, grain: 60 } },
+  { id: 'defend1', stat: 'defend', goal: 1, text: 'Fight off a pigeon attack', days: 4, reward: { gold: 8, grain: 60 } },
   { id: 'forage4', stat: 'forage', goal: 4, text: 'Gather from 4 forage spots', reward: { gold: 6, feathers: 2 } },
   { id: 'forage8', stat: 'forage', goal: 8, text: 'Gather from 8 forage spots', reward: { gold: 12, stone: 40 } },
-  { id: 'raid1', stat: 'raid', goal: 1, text: 'Knock down a rival team\'s structure', reward: { gold: 15, diamonds: 1 } },
-  { id: 'ambush1', stat: 'ambushes', goal: 1, text: 'Spring an ambush on an enemy flight', reward: { gold: 12, grain: 80 } },
-  { id: 'help1', stat: 'help', goal: 1, text: 'Answer a call for help: help a teammate hold off an attack', reward: { gold: 12, feathers: 3 } },
+  { id: 'raid1', stat: 'raid', goal: 1, text: 'Knock down a rival team\'s structure', level: 3, reward: { gold: 15, diamonds: 1 } },
+  { id: 'ambush1', stat: 'ambushes', goal: 1, text: 'Spring an ambush on an enemy flight', needs: 'ambush', reward: { gold: 12, grain: 80 } },
+  { id: 'help1', stat: 'help', goal: 1, text: 'Answer a call for help: help a teammate hold off an attack', needs: 'help', reward: { gold: 12, feathers: 3 } },
 ];
 // Finishing all three in a day earns this too.
 export const ALL_THREE = { feathers: 5, diamonds: 1 };
@@ -125,9 +127,10 @@ export function dayBefore(day) {
 }
 
 // Today's three challenges for a player: random, but the same all day, and never two of the same kind.
-export function pickChallenges(playerId, day, solo = false) {
+// can(challenge): whether this player could do it yet.
+export function pickChallenges(playerId, day, solo = false, can = () => true) {
   const rnd = seeded(hash(`d:${playerId}:${day}`));
-  const pool = CHALLENGES.filter((c) => !(solo && (c.stat === 'raid' || c.stat === 'help' || c.stat === 'ambushes'))), out = []; // no rivals or teammates when playing solo
+  const pool = CHALLENGES.filter((c) => !(solo && (c.stat === 'raid' || c.stat === 'help' || c.stat === 'ambushes')) && can(c)), out = []; // no rivals or teammates when playing solo
   while (out.length < 3 && pool.length) {
     const c = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
     if (!out.some((id) => CHALLENGES.find((x) => x.id === id).stat === c.stat)) out.push(c.id);
@@ -136,9 +139,9 @@ export function pickChallenges(playerId, day, solo = false) {
 }
 
 // Make sure the player's daily record is for today (a new day starts fresh).
-export function dailyFor(p, solo = false, t = Date.now()) {
+export function dailyFor(p, solo = false, t = Date.now(), can = undefined) {
   const day = today(t);
-  if (!p.daily || p.daily.day !== day) p.daily = { day, picks: pickChallenges(p.id, day, solo), prog: {}, done: [], visited: [], all: false };
+  if (!p.daily || p.daily.day !== day) p.daily = { day, picks: pickChallenges(p.id, day, solo, can), prog: {}, done: [], visited: [], all: false };
   return p.daily;
 }
 
