@@ -690,6 +690,9 @@ body.in-look #buildBtn, body.in-look #centreBtn, body.in-look #ovBtn { display: 
 .lvlup-new { list-style: none; padding: 0; margin: 0 0 6px; display: grid; gap: 6px; text-align: left; }
 .lvlup-new li { background: #eef6e4; border-radius: 12px; padding: 8px 12px; font-weight: 700; color: #2f5a1e; }
 .lvlup-card .go { margin-top: 14px; width: 100%; }
+.lvlup-card .ghost { margin-top: 8px; width: 100%; }
+.lvlup-card p { margin: 8px 0; font-size: 16px; line-height: 1.4; color: #4a2f1b; }
+.lvlup-card .feat-where { font-size: 14px; font-weight: 800; color: #7a5232; }
 @keyframes lvfade { from { opacity: 0; } }
 @keyframes lvpop { from { transform: scale(.6); opacity: 0; } }
 @keyframes lvspin { 50% { transform: translateX(-50%) rotate(8deg) scale(1.06); } }

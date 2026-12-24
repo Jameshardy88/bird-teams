@@ -2,7 +2,7 @@ import { ADMIN_IDS } from '../config.js?v=206';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
-  mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
+  mineRatePerHour, rateText, levelForNest, levelReward, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
 } from './rules.js?v=206';
 import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=206';
@@ -21,6 +21,7 @@ import { NestScene, stageOf } from './nestscene.js?v=206';
 import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=206';
 import { NEST_LOOKS } from './nesttree.js?v=206';
 import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=206';
+import { FEATURES, featureOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=206';
 import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=206';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
@@ -33,7 +34,13 @@ import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=206';
 import { makeLink } from './link.js?v=206';
 import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=206';
 import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=206';
-const dailyFor = (p) => dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c));
+// Before daily challenges open, the day's record is an empty one (off), so nothing counts towards them or shows.
+function dailyFor(p) {
+  if (!lockedAt('daily', p)) { if (p.daily?.off) p.daily = null; return dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c)); }
+  const day = today();
+  if (!p.daily?.off || p.daily.day !== day) p.daily = { day, off: true, picks: [], prog: {}, done: [], visited: [], all: false };
+  return p.daily;
+}
 // Could this player do a daily challenge yet? New players only get ones they can.
 const canChallenge = (p, c) => !(c.needs && lockedAt(c.needs, p)) && levelOf(p.xp) >= (c.level || 1) && !(c.days && p.created && now() - p.created < c.days * DAY);
 
@@ -379,7 +386,7 @@ function treesHelping(p) {
   return p.trees.filter((id) => live.has(id));
 }
 const canHelpTree = (p, id) => treesHelping(p).includes(id) || treesHelping(p).length < TREE.helpMax;
-function helpTree(p, id) { if (!(p.trees || []).includes(id)) p.trees = [...(p.trees || []), id]; }
+function helpTree(p, id) { tried('tree'); if (!(p.trees || []).includes(id)) p.trees = [...(p.trees || []), id]; }
 // A lookout post's name: the one its owner gave it, else the nearest named place.
 const postName = (st) => st.name || (S.places ? spotName(st).replace(/^Park$/, 'Lookout post') : 'Lookout post');
 const myPosts = (p) => structList().filter((x) => x.kind === 'post' && x.owner === p.id);
@@ -730,7 +737,7 @@ function openExplore(at) {
 function exploreSheet() {
   const p = me(), s = S.sheet, at = { lat: s.lat, lng: s.lng }, lk = lockedAt('scouts'), opt = exploreFrom(p, at, s.nest), n = opt.n || opt.tower;
   const head = `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Explore here</h2><p>${metres(distance(n, at))} from ${esc(nestName(n, p.nests.indexOf(n)))}</p></div>`;
-  if (lk) return `${head}<p class="note">🔒 Scouts unlock at player level ${lk}.</p>`;
+  if (lk) return `${head}<p class="note">🔒 Scouts: ${lockWhy('scouts')}.</p>`;
   const wide = EXPLORE.wide(upStat(n, 'sight')), about = `<p class="note">A scout flies straight there and back, clearing the fog for ${milesText(EXPLORE.pathR * wide)} either side and ${milesText(EXPLORE.spotR * wide)} round the spot. You'll see what places are there, but not who holds them unless it flies right over. Enemy watchtowers may catch it.</p>`;
   if (!opt.plan) return `${head}${about}${opt.far ? `<p class="note">The amber circle shows how far they can go: ${upStat(n, 'range')} miles.${upRank(n, 'range') < NEST_UPS.range.names.length ? ' Buy range upgrades at the Lookout Tower to go further.' : ''}</p>` : ''}<button class="go" disabled>${opt.why}</button>${opt.tower ? `<button class="go alt" data-act="fog-tower-${opt.tower.id}">Go to the Lookout Tower</button>` : ''}`;
   const pl = opt.plan, m = (ms) => mins((ms * speed()) / 60e3), cost = EXPLORE.trip(distance(n, at));
@@ -1065,6 +1072,7 @@ function pop(x) {
 }
 function nextPop() {
   const x = popQueue[0]; if (!x) return;
+  if (x.feature) return showFeature(x.feature, () => { popQueue.shift(); nextPop(); });
   if (x.levelUp) { const { L, got, fresh } = x.levelUp; x.shown = true; return showLevelUp(L, got, fresh, () => { popQueue.shift(); nextPop(); }); }
   const el = document.createElement('div');
   el.className = 'rpop' + (x.warn ? ' warn' : '') + (x.tap ? ' taps' : ''); el.setAttribute('role', x.warn ? 'alert' : 'status');
@@ -1108,7 +1116,7 @@ function stat(k, n = 1) { const p = me(); if (!p) return; p.stats = p.stats || {
 function bump(stat_, n = 1) { stat(stat_, n); bumpDaily(stat_, n); }
 function bumpDaily(stat, n = 1) {
   const p = me(); if (!p) return;
-  const d = dailyFor(p);
+  const d = dailyFor(p); if (d.off) return;
   d.prog[stat] = (d.prog[stat] || 0) + n;
   for (const id of d.picks) {
     const c = CHALLENGES.find((x) => x.id === id);
@@ -1545,7 +1553,7 @@ const ambushCost = (birds, hours) => ({ grain: birds * hours * AMBUSH.grain });
 const ambushRefund = (st) => Math.floor(Math.max(0, (((st.until || 0) - now()) * speed()) / HOUR) * birdsAt(st) * AMBUSH.grain);
 function ambushPanel(p, n) {
   const lk = lockedAt('ambush');
-  if (lk) return `<h4 class="nv-sub">🌩 Ambushes</h4><p class="note">🔒 Ambushes unlock at player level ${lk}.</p>`;
+  if (lk) return `<h4 class="nv-sub">🌩 Ambushes</h4><p class="note">🔒 Ambushes: ${lockWhy('ambush')}.</p>`;
   const sl = ambushSlots(p, n), mine = myAmbushes(p).filter((st) => st.nestId === n.id && (st.until || 0) > now()), going = (p.flights || []).filter((f) => f.purpose === 'ambush' && f.fromId === n.id);
   return `<h4 class="nv-sub">🌩 Ambushes · ${sl.out} of ${sl.max}</h4>
     <p class="note">Send a hidden flock to circle high above a spot. It dives on enemy convoys, attacks and other flights within ${AMBUSH.range} m, fighting ${Math.round((AMBUSH.surprise - 1) * 100)}% harder, and takes anything they carry. ${AMBUSH.grain} grain per bird per hour.${sl.max < 2 ? ' Two at once from Lookout level 5.' : ''}</p>
@@ -1566,7 +1574,7 @@ function ambushSheet() {
   const head = `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>🌩 Ambush ${esc(name)}</h2><p>From ${esc(nestName(n, p.nests.indexOf(n)))}</p></div>`;
   const about = `<p class="note">Your birds fly there and circle high in the clouds. Any enemy convoy, attack or flight that passes within ${AMBUSH.range} m gets a surprise attack, ${Math.round((AMBUSH.surprise - 1) * 100)}% stronger. Beat it and you stop it, take anything it carries, and earn gold. Empty convoys heading out are let past, so you can catch them loaded on the way home. They stay until time's up or they lose a fight. Other teams can't see them unless their scouts or lookouts spot them. Pigeons are left alone.</p>`;
   const lk = lockedAt('ambush');
-  if (lk) return `${head}<p class="note">🔒 Ambushes unlock at player level ${lk}.</p>`;
+  if (lk) return `${head}<p class="note">🔒 Ambushes: ${lockWhy('ambush')}.</p>`;
   const sl = ambushSlots(p, n), team = structList().find((st) => st.kind === 'ambush' && st.team === p.team && distance(st, at) < AMBUSH.teamGap);
   const why = sl.free < 1 ? `This nest's ambushes are all out (${sl.max} at a time)` : !n.birds ? 'No birds at home' : !canFlyFrom(p, n, at) ? 'No route from this nest' : team ? `Your team already has an ambush ${metres(distance(team, at))} away` : '';
   if (why) return `${head}${about}<button class="go" disabled>${why}</button>`;
@@ -1587,6 +1595,7 @@ function sendAmbush() {
   spend(p.res, cost);
   const fl = sendFlight('ambush', { type: 'spot', name: scoutSpot(at) }, at, s.acount, n);
   if (!fl) { gain(p, 'grain', cost.grain); return; }
+  tried('ambush');
   fl.amb = { hours: s.ahrs, grain: cost.grain };
   savePlayer(true);
   quick(`Ambush flock on its way to ${scoutSpot(at)}`, '🌩');
@@ -2006,7 +2015,7 @@ function scoutFrom(p, at, want) {
 }
 function scoutButton(p, at, name) {
   const lk = lockedAt('scouts');
-  if (lk) return `<p class="note">🔒 Scouts unlock at player level ${lk}.</p>`;
+  if (lk) return `<p class="note">🔒 Scouts: ${lockWhy('scouts')}.</p>`;
   const opt = scoutFrom(p, at);
   if (!opt.n) return `<button class="go" disabled>🔭 ${opt.why}</button>`;
   return `<button class="go alt" data-act="scout-send" data-lat="${at.lat}" data-lng="${at.lng}" data-nest="${opt.n.id}" data-name="${esc(name || '')}" ${afford(p.res, SCOUTS.trip) ? '' : 'disabled'}>🔭 Send a scout from ${esc(nestName(opt.n, p.nests.indexOf(opt.n)))} · there in ${mins(opt.there)}<small>${costText(SCOUTS.trip)}</small></button>`;
@@ -2059,6 +2068,7 @@ function sendScout(n, at, name, far = false) {
   const cost = far ? EXPLORE.trip(distance(n, at)) : SCOUTS.trip;
   if (!afford(p.res, cost)) return toast(`This scout trip needs ${costText(cost)}.`);
   spend(p.res, cost);
+  tried('scouts');
   const plan = scoutPlan(p, n, at, now(), far);
   const fl = { id: uid(), purpose: 'scout', target: { type: 'spot' }, from: { lat: n.lat, lng: n.lng }, fromId: n.id, toPos: { lat: n.lat, lng: n.lng }, count: 1,
     depart: plan.depart, arrive: plan.arrive, stops: plan.stops, scout: { lat: at.lat, lng: at.lng, name: name || scoutSpot(at), cFrom: plan.cFrom, cTo: plan.cTo, last: plan.depart, speedX: upStat(n, 'speed'), sight: upStat(n, 'sight'), ...(far ? { far: true } : {}) } };
@@ -2188,7 +2198,7 @@ function scoutSheet() {
   const opt = scoutFrom(p, at, s.nest);
   const head = `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>🔭 Scout ${esc(name)}</h2><p>${metres(S.pos ? distance(S.pos, at) : Infinity)} from you</p></div>`;
   const eyes = { sight: upStat(opt.n, 'sight') }, about = `<p class="note">Your scout flies there ${upStat(opt.n, 'speed')} times as fast as other birds, circles ${SCOUTS.laps} times to see everything within ${Math.round(spotR(eyes))} m, then flies home. On the way it sees ${Math.round(pathR(eyes))} m either side. You see it all straight away, your team does too, and it stays known for ${SCOUTS.keepHours} hours. Its path also opens up in your Lookout Tower view and on the town map. Enemy watchtowers it passes may catch it.</p>`;
-  if (lockedAt('scouts')) return `${head}<p class="note">🔒 Scouts unlock at player level ${lockedAt('scouts')}.</p>`;
+  if (lockedAt('scouts')) return `${head}<p class="note">🔒 Scouts: ${lockWhy('scouts')}.</p>`;
   if (!opt.n) return `${head}${about}<button class="go" disabled>${opt.why}</button>${exploreFrom(p, at).plan ? '<button class="go alt" data-act="fog-here">Send one to explore instead<small>Explore trips go further, without a route</small></button>' : ''}`;
   const pl = opt.plan, chips = opt.ok.length > 1 ? `<div class="fchips">${opt.ok.map((x) => `<button class="fchip ${x === opt.n ? 'on' : ''}" data-act="scout-nest-${x.id}">${esc(nestName(x, p.nests.indexOf(x)))}</button>`).join('')}</div>` : '';
   const m = (ms) => mins((ms * speed()) / 60e3);
@@ -2455,7 +2465,7 @@ async function tick() {
   // Mines keep paying while the game is closed: pay for all the time since we last paid.
   const t = now(), dt = Math.max(0, t - (p.paidAt || t)); p.paidAt = t;
   for (const k of RESOURCES) if (p.res[k] == null) p.res[k] = k === 'stone' ? START.stone : 0; // players from before stone and diamonds
-  sweepDrops(); renderDrops();
+  sweepDrops(); renderDrops(); unlockTick(p, t);
   launchMusters(p); revealRookeries(p);
   for (const f of p.flights || []) if (f.fire && !f.announced && f.depart <= now()) { const tr = f.target?.type === 'outpost' ? S.outposts[f.target.id] : S.structs[f.target?.id]; announceAttack(p, f, tr); }
   // Your lookout posts: pay the week's upkeep when it runs out, if you have a diamond.
@@ -2637,13 +2647,42 @@ async function pigeonCheck(o, t) {
 // ---------- HUD ----------
 // XP: earned from fights, upgrades and building. Level L needs 50 * (L-1)^2 XP.
 function levelOf(xp) { return Math.floor(Math.sqrt((xp || 0) / 50)) + 1; }
-// The level something unlocks at, or 0 if this player already has it.
-const lockedAt = (key, p = me()) => (UNLOCK[key] && levelOf(p?.xp) < UNLOCK[key] ? UNLOCK[key] : 0);
-const unlockedAt = (L) => {
-  const list = Object.entries(UNLOCK).filter(([, l]) => l === L).map(([k]) => UNLOCK_NAME[k]);
-  for (let c = 2; c < 30; c++) if (nestsUnlockLevel(c) === L) list.push(c === 2 ? 'a second nest' : `nest number ${c}`);
-  return list;
-};
+// What's open is decided in unlocks.js. lockedAt: the level something unlocks at, or 0 if this player already has it. You can
+// be past that level and still be waiting for its turn, so use lockWhy for what to tell them.
+const lockedAt = (key, p = me()) => { const f = featureOf(key); return f && p && !isOpen(p, f, levelOf(p.xp)) ? f.level : 0; };
+const lockWhy = (key, p = me()) => lockText(key, levelOf(p?.xp));
+// You've used a feature: the next one can have its turn.
+function tried(key) { const p = me(), f = featureOf(key); if (p && f && markTried(p, f.id, levelOf(p.xp), now())) savePlayer(); }
+const nextLine = (f, p) => (levelOf(p.xp) < f.level ? `Next: ${f.name} at level ${f.level}` : `Next: ${f.name}, coming soon`);
+// Opens the next feature when it's due, at a calm moment: back on the map with nothing else on the screen.
+function unlockTick(p, t) {
+  if (document.hidden || S.sheet || S.nv || S.look || S.exp || popQueue.length || inTown() || document.querySelector('.ask, .lvlup, #profile:not([hidden])')) return;
+  const L = levelOf(p.xp), f = dueFeature(p, L, t, today()); if (!f) return;
+  openFeature(p, f, L, t, today());
+  log(`New: ${f.name}. ${f.say} ${f.where}`, true);
+  savePlayer(true); renderHud(); renderMarkers();
+  pop({ feature: f });
+}
+// A new feature's card. Got it: you'll have a go. Later: put it aside, so the next one isn't kept waiting.
+function showFeature(f, after) {
+  const p = me(), box = document.createElement('div');
+  box.className = 'lvlup feat';
+  box.innerHTML = `<div class="lvlup-card" role="alertdialog" aria-modal="true" aria-labelledby="ftT" style="--c:${TEAMS[p?.team]?.color || '#e0a43a'}">
+    <div class="lvlup-burst"><span>${f.icon}</span></div>
+    <h3>New</h3><h2 id="ftT">${upFirst(f.name)}</h2>
+    <p>${f.say}</p><p class="feat-where">${f.where}</p>
+    <button class="go" data-ok>Got it</button><button class="ghost" data-later>Later</button></div>`;
+  let gone = false;
+  box.addEventListener('click', (e) => {
+    const later = e.target.closest('[data-later]'); if (gone || !(later || e.target.closest('[data-ok]'))) return;
+    gone = true; if (later) tried(f.keys[0]);
+    box.classList.add('out'); setTimeout(() => { box.remove(); after(); }, 250);
+  });
+  document.body.appendChild(box);
+  box.querySelector('[data-ok]').focus();
+}
+// More nests, from the third on: not a new idea, so they open by level alone.
+const unlockedAt = (L) => { const list = []; for (let c = 3; c < 30; c++) if (nestsUnlockLevel(c) === L) list.push(`nest number ${c}`); return list; };
 function gainXp(n) {
   const p = me(); if (!p) return;
   const before = levelOf(p.xp);
@@ -2676,6 +2715,7 @@ function queueLevelUp(L, got, fresh) {
 }
 // The level-up screen: what you got and what's new. after(): called once it's gone.
 function showLevelUp(L, got, fresh, after) {
+  const next = me() && nextFeature(me(), L);
   const box = document.createElement('div');
   box.className = 'lvlup';
   const color = TEAMS[me()?.team]?.color || '#e0a43a';
@@ -2685,6 +2725,7 @@ function showLevelUp(L, got, fresh, after) {
     <h3>Rewards</h3>
     <div class="lvlup-rew">${Object.entries(got).map(([k, v]) => `<div>${k === 'feathers' ? `<span class="fth">${featherIcon(30)}</span>` : resIcon(k, 34)}<b>+${fmt(v)}</b><small>${k === 'feathers' ? 'Feathers' : RES_NAME[k]}</small></div>`).join('')}</div>
     ${fresh.length ? `<h3>New for you</h3><ul class="lvlup-new">${fresh.map((x) => `<li>🔓 ${x[0].toUpperCase() + x.slice(1)}</li>`).join('')}</ul>` : ''}
+    ${next && L < next.level ? `<p class="feat-where">${upFirst(nextLine(next, me()))}</p>` : ''}
     <button class="go" data-ok>Collect</button></div>`;
   let gone = false;
   const done = () => { if (gone) return; gone = true; box.classList.add('out'); setTimeout(() => { box.remove(); after?.(); }, 250); };
@@ -2717,7 +2758,7 @@ function renderHud() {
     pop({ warn: true, title: `Attack on ${a.name}!`, sub: `${who} land in ${timeLeft(a.at - now())}. Send birds to help defend it.`, icon: '⚠️', tap: tapDefence });
   }
   // new daily challenges: once a day, the first time the game is open after midnight
-  { const d = dailyFor(p); if (p.popDay !== d.day) { const first = !p.popDay; p.popDay = d.day; if (!first) pop({ title: 'New daily challenges!', sub: 'Three new challenges are ready. Tap to see them.', icon: '📖', tap: () => openSheet('journal') }); } }
+  { const d = dailyFor(p); if (!d.off && p.popDay !== d.day) { const first = !p.popDay; p.popDay = d.day; if (!first) pop({ title: 'New daily challenges!', sub: 'Three new challenges are ready. Tap to see them.', icon: '📖', tap: () => openSheet('journal') }); } }
   const atext = inc.length ? `⚠ ${inc.length} attack${inc.length > 1 ? 's' : ''} incoming · ${timeLeft(inc[0].at - now())}` : '';
   if (al.textContent !== atext) al.textContent = atext;
   al.hidden = !inc.length;
@@ -2754,6 +2795,7 @@ function openSheet(kind, data = {}) {
   if (kind === 'teams' && S.store.shared) S.store.teamCounts().then((c) => { S.teamCounts = c; if (S.sheet?.kind === 'teams') refreshSheet(); }).catch(() => {});
   if (kind !== 'explore') overview.setTrip(null);
   if (kind !== 'flag') overview?.setFlag(null);
+  if (kind === 'journal') tried('daily');
   S.sheet = { kind, ...data, count: data.count ?? null }; refreshSheet(); $('#sheet').hidden = false; document.body.classList.add('sheet-open'); setTab(TAB_FOR[kind] || 'map');
   if (inTown()) overview.select(`${kind}:${data.id}`);
 }
@@ -2836,6 +2878,7 @@ function photoBlock(o) {
 // its view (wider at higher levels) and tap things to see them. Attacking still means walking there yourself.
 function startLookout(nestId) {
   const p = me(), n = p?.nests.find((x) => x.id === nestId); if (!n) return;
+  tried('lookout');
   lookFrom(n, lookoutView(n.buildings?.lookout), `Lookout · ${nestName(n, p.nests.indexOf(n))}`, 'this nest');
 }
 function lookFrom(n, r, title, what) {
@@ -3231,7 +3274,7 @@ function expResultHtml(res) {
 }
 function expAct(act, btn) {
   const p = me(); if (!p) return;
-  if (act === 'exp-open') return lockedAt('signal') ? toast(`Expeditions unlock at level ${lockedAt('signal')}.`) : openExp(selNest(p).id);
+  if (act === 'exp-open') return lockedAt('signal') ? toast(`Expeditions: ${lockWhy('signal')}.`) : openExp(selNest(p).id);
   const x = S.exp; if (!x) return;
   const n = expNest(p), lvl = n.buildings.signal || 1;
   if (act === 'exp-close') return closeExp();
@@ -3249,6 +3292,7 @@ function expAct(act, btn) {
       id: uid(), nest: n.id, dest: d.id, name: m.name, hours: m.hours, count,
       chance: chanceFor(count * nestStrength(n), m.need), roll: Math.random(), start: t, end: t + (m.hours * (1 - upStat(n, 'trips')) * HOUR) / speed(), ...(upRank(n, 'luck') ? { luck: upStat(n, 'luck') } : {}),
     }];
+    tried('signal');
     log(`${count} bird${count === 1 ? '' : 's'} set off for ${d.name}: ${m.name}.`);
     x.dest = null; x.count = null;
     savePlayer(true); renderHud(); return renderExp();
@@ -3317,7 +3361,7 @@ function renderNestView() {
     const b = BUILDINGS[sel], lvl = n.buildings[sel], c = upgradeCost(lvl), top = lvl >= MAX_LEVEL, capped = lvl >= n.level;
     const extra = sel === 'storehouse' ? ` Holds ${fmt(storageCap(p))} of each.` : sel === 'lookout' ? ` Attacks show ${20 + lookoutMinutes(p)} min ahead.` : '';
     const lk = lockedAt(sel);
-    const up = lk ? `<button class="go" disabled>🔒 Unlocks at player level ${lk}</button>` : top ? '<button class="go" disabled>Top level reached</button>' : capped ? `<button class="go" disabled>Needs nest level ${lvl + 1}</button>` : `<button class="go" data-act="up-${sel}" ${afford(p.res, c) ? '' : 'disabled'}>Upgrade<small>${costText(c)}</small></button>`;
+    const up = lk ? `<button class="go" disabled>🔒 ${lockWhy(sel)}</button>` : top ? '<button class="go" disabled>Top level reached</button>' : capped ? `<button class="go" disabled>Needs nest level ${lvl + 1}</button>` : `<button class="go" data-act="up-${sel}" ${afford(p.res, c) ? '' : 'disabled'}>Upgrade<small>${costText(c)}</small></button>`;
     card = `${head(b.name, `Level ${lvl} of ${MAX_LEVEL}`)}
       <p class="note">${b.does}${extra}</p>
       <div class="nv-acts">${lk ? '' : sel === 'signal' ? expButton(p, n) : ''}${!lk && sel === 'lookout' ? `<button class="go alt" data-act="nv-look">Look out<small>${metres(lookoutView(lvl))} around</small></button>` : ''}${up}</div>
@@ -3488,7 +3532,7 @@ function nestSheet() {
   const rows = Object.entries(BUILDINGS).map(([k, b]) => {
     const lvl = n.buildings[k]; const c = upgradeCost(lvl);
     const top = lvl >= MAX_LEVEL, capped = lvl >= n.level, lk = lockedAt(k);
-    if (lk) return `<div class="bld locked"><span class="lv">🔒</span><span class="txt"><b>${b.name}</b><small>${b.does}</small></span><button disabled>Level ${lk}<small>unlocks</small></button></div>`;
+    if (lk) return `<div class="bld locked"><span class="lv">🔒</span><span class="txt"><b>${b.name}</b><small>${b.does}</small></span><button disabled>${levelOf(p.xp) < lk ? `Level ${lk}<small>unlocks</small>` : 'Soon'}</button></div>`;
     return `<div class="bld"><span class="lv">${lvl}</span><span class="txt"><b>${b.name}</b><small>${b.does}${k === 'storehouse' ? ` Now ${fmt(storageCap(p))} each.` : ''}</small></span><button data-act="up-${k}" ${top || capped || !afford(p.res, c) ? 'disabled' : ''}>${top ? 'Top' : capped ? 'Nest lvl' : 'Upgrade'}<small>${top ? 'level' : capped ? 'needed' : costText(c)}</small></button></div>`;
   }).join('');
   const real = realNests(p), picker = real.length > 1 ? `<div class="nest-tabs">${real.map((x) => `<button class="${x === n ? 'on' : ''}" data-act="pick-nest-${x.id}">${esc(nestName(x, p.nests.indexOf(x)))}${x.main ? ' ★' : ''}<small>${x.birds} birds</small></button>`).join('')}</div>` : '';
@@ -3516,7 +3560,7 @@ function nestSheet() {
   <h3>Buildings</h3>${rows}
   ${move}
   <h3>Extra nests</h3><p class="note">You have ${real.length}. New ones must be at least 3 miles from your first nest (you're ${(d / MILE).toFixed(1)} mi away). Here it would cost ${costText(nestCost(p, S.pos))}. Each extra nest costs more than the last, and double again for each of your nests within ${NEST_CROWD_MI} miles.</p>
-  ${levelOf(p.xp) < nestsUnlockLevel(realNests(p).length + 1) ? `<button class="go" disabled>🔒 Nest number ${real.length + 1} unlocks at level ${nestsUnlockLevel(realNests(p).length + 1)}</button>` : `<button class="go" data-act="build-nest" ${canBuild && afford(p.res, nestCost(p, S.pos)) ? '' : 'disabled'}>Build a nest here</button>`}`;
+  ${nestLocked(p) ? `<button class="go" disabled>🔒 ${nestLocked(p)}</button>` : `<button class="go" data-act="build-nest" ${canBuild && afford(p.res, nestCost(p, S.pos)) ? '' : 'disabled'}>Build a nest here</button>`}`;
 }
 
 // ---------- calls for help ----------
@@ -3591,7 +3635,7 @@ function helpWantedHtml(p) {
     const send = opt ? Math.min(opt.nest.birds, Math.max(1, a.count)) : 0;
     const from = opt ? `From ${esc(nestName(opt.nest, p.nests.indexOf(opt.nest)))}, lands in ${timeLeft(opt.arrive - now())}` : "Your birds can't get there in time";
     return `<li class="${opt ? 'low' : 'ok'}"><span class="ot"><button class="link" data-act="${link}">${esc(a.name || 'A teammate\'s outpost')}</button><small>${what} attack in ${timeLeft(a.at - now())}</small><small class="st">${from}</small></span>
-      ${opt ? (lockedAt('help') ? `<small class="lockmini">🔒 Level ${lockedAt('help')}</small>` : `<button class="mini hot" data-act="help-${esc(a.id)}" data-n="${send}">Send ${send}</button>`) : ''}</li>`;
+      ${opt ? `<button class="mini hot" data-act="help-${esc(a.id)}" data-n="${send}">Send ${send}</button>` : ''}</li>`;
   }).join('');
   return strike + warn + `<h3 class="warn-h">Help wanted</h3><ul class="olist">${rows}</ul><p class="note">Teammates' places about to be attacked. Birds that land in time and help hold it earn gold and XP, more the further they fly, then fly home by themselves.</p>`;
 }
@@ -3936,7 +3980,7 @@ function buildCheck(k) {
   const nearNest = S.pos ? Math.min(...p.nests.map((n) => distance(n, S.pos))) : 0;
   const nearStruct = S.pos ? Math.min(Infinity, ...structList().filter(wayVisible).map((x) => distance(x, S.pos))) : Infinity; // others' lookout posts are invisible, so they don't block you
   let why = '', clash = null;
-  if (lockedAt(k)) why = `🔒 Unlocks at level ${lockedAt(k)}`;
+  if (lockedAt(k)) why = `🔒 ${lockWhy(k)}`;
   else if (!S.pos) why = 'Waiting for your location';
   else if (have >= d.max) why = `You have the most allowed (${d.max})`;
   else if (nearNest < AWAY_FROM_NEST) why = `Too close to your nest. Walk ${Math.ceil(AWAY_FROM_NEST - nearNest)} m further away`;
@@ -3951,17 +3995,21 @@ function buildCheck(k) {
 }
 // One plain sentence, with the details folded away behind More.
 const doesHtml = (d) => `<p class="does">${d.brief}</p><details class="more"><summary>More</summary><p>${d.does}</p></details>`;
-const nestLocked = (p) => levelOf(p.xp) < nestsUnlockLevel(realNests(p).length + 1);
+// Why you can't have another nest yet ('' if you can). The second is a new idea, so it opens in turn; after that it's just your level.
+const nestLocked = (p) => {
+  const n = realNests(p).length + 1, L = nestsUnlockLevel(n);
+  return n === 2 ? (lockedAt('nest2', p) ? `A second nest: ${lockWhy('nest2', p)}` : '') : levelOf(p.xp) < L ? `Nest number ${n} unlocks at level ${L}` : '';
+};
 // The next thing you'll be able to build, in one line ('' once you have them all).
 function nextBuildHtml(p) {
-  const list = [...BUILDABLE, 'tree'].filter((k) => lockedAt(k, p)).map((k) => [lockedAt(k, p), UNLOCK_NAME[k]]);
-  if (nestLocked(p) && realNests(p).length === 1) list.push([nestsUnlockLevel(2), 'a second nest']);
-  if (!list.length) return '';
-  const L = Math.min(...list.map(([l]) => l)), names = list.filter(([l]) => l === L).map(([, n]) => n);
-  return `<p class="next-up">🔒 Next: ${names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names[0]} at level ${L}</p>`;
+  const builds = new Set([...BUILDABLE, 'tree', 'nest2']), f = FEATURES.find((x) => x.keys.some((k) => builds.has(k) && lockedAt(k, p)));
+  return f ? `<p class="next-up">🔒 ${nextLine(f, p)}</p>` : '';
 }
 function buildSheet() {
   const p = me(), mine = structList().filter((x) => x.owner === p.id), thumbs = buildThumbs(), can = [];
+  // brand new: nothing to build yet, so just say what's coming
+  if (!mine.length && !campRow(p) && nestLocked(p) && [...BUILDABLE, 'tree'].every((k) => lockedAt(k))) return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Build</h2><p>Things you build out in the world go here</p></div>
+  <p class="note">Nothing to build yet. Take outposts to level up.</p>${nextBuildHtml(p)}`;
   const nestOk = !newNestWhy(p);
   const rows = BUILDABLE.filter((k) => !lockedAt(k)).map((k) => { // locked ones stay out of the way: see nextBuildHtml
     const { d, have, why, clash, loose } = buildCheck(k); if (!why) can.push({ k, d });
@@ -4202,7 +4250,7 @@ function structSheet() {
 // Build where you're standing. sure: you've already been asked.
 async function buildHere(k, sure) {
   const p = me(), d = { ...STRUCTS[k], cost: buildCost(p, k) };
-  if (lockedAt(k)) return toast(`Unlocks at level ${lockedAt(k)}.`);
+  if (lockedAt(k)) return toast(`${lockWhy(k)}.`);
   if (!S.pos || !afford(p.res, d.cost)) return;
   const src = launchNest(p, S.pos);
   if (d.birds && src.birds < d.birds) return;
@@ -4216,7 +4264,7 @@ async function buildHere(k, sure) {
   const id = uid(), rec = { id, kind: k, owner: p.id, ownerName: p.name, team: p.team, lat: S.pos.lat, lng: S.pos.lng, built: now(), refreshed: now(), level: 1, birds: {} };
   const r = await S.store.txStruct(id, (cur) => (cur ? undefined : rec));
   if (!r.committed) return toast('Could not build here. Try again.');
-  spend(p.res, d.cost);
+  spend(p.res, d.cost); tried(k);
   // Towers need birds: they fly there from your nest, and it starts working once they land.
   if (d.birds) sendFlight('station', { type: 'struct', id, name: d.name }, { lat: rec.lat, lng: rec.lng }, d.birds, src);
   gainXp(30); bump('build'); savePlayer(true); renderHud(); renderMarkers();
@@ -4239,7 +4287,7 @@ async function buildSecret(cost) {
   if (!ok || !p || !afford(p.res, cost) || secretCost((p.secrets || []).length).diamonds !== cost.diamonds) return;
   spend(p.res, cost);
   p.secrets = [...(p.secrets || []), { id: uid(), ...at, built: now() }];
-  gainXp(30); bump('build'); savePlayer(true); renderHud(); renderMarkers();
+  tried('secret'); gainXp(30); bump('build'); savePlayer(true); renderHud(); renderMarkers();
   log('You built a secret waystation. Only you can see it.'); guideBuilt('secret'); if (inTown()) overview.refresh(townData()); return refreshSheet();
 }
 // ---------- travel camps (rules in camp.js) ----------
@@ -4364,8 +4412,7 @@ function campOver(p, c, mine) {
 }
 // Why the camp can't be made into a proper nest yet ('' if it can, cost aside).
 function campNestWhy(p, c) {
-  const n = realNests(p).length + 1;
-  if (levelOf(p.xp) < nestsUnlockLevel(n)) return `🔒 Nest number ${n} unlocks at level ${nestsUnlockLevel(n)}`;
+  const lock = nestLocked(p); if (lock) return `🔒 ${lock}`;
   if (distance(c, p.nests[0]) < RANGE.extraNestMin) return 'Needs to be at least 3 miles from your first nest';
   return '';
 }
@@ -4450,7 +4497,7 @@ function seedSheet() {
   const helping = treesHelping(p).length;
   const btn = helping >= TREE.helpMax ? `<button class="go" disabled>You're helping ${TREE.helpMax} great trees already</button>`
     : here > BUILD_NEAR ? `<button class="go" disabled>Walk closer to plant (${metres(here)} ${dirTo(S.pos, sp)})</button>`
-    : lockedAt('tree') ? `<button class="go" disabled>🔒 Great trees unlock at level ${lockedAt('tree')}</button>` : `<button class="go" data-act="plant" ${afford(p.res, d.cost) ? '' : 'disabled'}>Plant a great tree · ${costText(d.cost)}</button>`;
+    : lockedAt('tree') ? `<button class="go" disabled>🔒 ${lockWhy('tree')}</button>` : `<button class="go" data-act="plant" ${afford(p.res, d.cost) ? '' : 'disabled'}>Plant a great tree · ${costText(d.cost)}</button>`;
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Great tree spot</h2><p>A tree could grow here</p></div>
   <p class="note">${d.does} Only one tree can grow in any small area, so the first team to plant here claims it.</p>
   <p class="note">Stages: ${STAGE_NAMES.slice(1).join(', ')}. Tend it once a day to help it grow. That costs a few resources, but it drops more than you spend: wood, grain and feathers. The first player each day helps most, so you can grow one alone in about a month, or faster with others.</p>${btn}`;
@@ -4599,6 +4646,10 @@ function journalSheet() {
     const cls = i < pos || (i === pos && todayDone) ? 'got' : i === (todayDone ? pos + 1 : pos + 1) % 7 ? 'next' : '';
     return `<li class="${cls}"><b>${i + 1}</b><small>${rewardText(r)}</small></li>`;
   }).join('');
+  if (d.off) return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Journal</h2><p>What's happened lately</p></div>
+  <p class="next-up">🔒 ${nextLine(featureOf('daily'), p)}</p>
+  ${badgesHtml(p)}
+  <h3>Lately</h3><ul class="journal">${items}</ul>`;
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Journal</h2><p>Today's challenges and what's happened lately</p></div>
   <h3>Today's challenges</h3><ul class="daily">${ch}</ul>
   <p class="note">${d.all ? 'All 3 done! Come back tomorrow for new ones.' : `Finish all 3 for a bonus: ${rewardText(ALL_THREE)}. New challenges at midnight.`}</p>
@@ -4811,7 +4862,7 @@ async function onAct(e) {
   }
   if (act.startsWith('build-') && STRUCTS[act.slice(6)]) return buildHere(act.slice(6));
   if (act.startsWith('now-') && STRUCTS[act.slice(4)]) return buildNow(act.slice(4));
-  if (act === 'plant' && lockedAt('tree')) return toast(`Great trees unlock at level ${lockedAt('tree')}.`);
+  if (act === 'plant' && lockedAt('tree')) return toast(`Great trees: ${lockWhy('tree')}.`);
   if (act === 'plant') {
     const d = STRUCTS.tree, sp = { lat: s.lat, lng: s.lng };
     if (!S.pos || distance(S.pos, sp) > BUILD_NEAR || !afford(p.res, d.cost)) return;
@@ -5007,7 +5058,7 @@ async function onAct(e) {
     log(`${n} bird${n > 1 ? 's' : ''} moving from ${nestName(from, p.nests.indexOf(from))} to ${nestName(to, p.nests.indexOf(to))}.`);
     s.count = null; return refreshSheet();
   }
-  if (act.startsWith('up-') && lockedAt(act.slice(3))) return toast(`Unlocks at level ${lockedAt(act.slice(3))}.`);
+  if (act.startsWith('up-') && lockedAt(act.slice(3))) return toast(`${lockWhy(act.slice(3))}.`);
   if (act.startsWith('up-')) {
     const k = act.slice(3), n = selNest(p);
     if (!BUILDINGS[k] || n.buildings[k] >= Math.min(MAX_LEVEL, n.level) || !afford(p.res, upgradeCost(n.buildings[k]))) return;
@@ -5039,7 +5090,7 @@ async function onAct(e) {
     const q = me(); if (!q || campNestWhy(q, at) || nestTooClose(q, at) || !afford(q.res, cost) || JSON.stringify(nestCost(q, at)) !== JSON.stringify(cost)) return refreshSheet(); // your save may have been refreshed while you were deciding
     spend(q.res, cost);
     const nn = { id: uid(), ...at, main: false, birds: 0, buildings: NEST_BUILDINGS(), level: 1 }; q.nests.push(nn);
-    gainXp(60); bump('build'); log('New nest built.'); savePlayer(true); renderHud(); renderMarkers();
+    tried('nest2'); gainXp(60); bump('build'); log('New nest built.'); savePlayer(true); renderHud(); renderMarkers();
     if (act === 'new-nest') { closeSheet(); return openNest(nn.id); }
     s.nest = nn.id; return refreshSheet();
   }
@@ -5105,7 +5156,6 @@ async function onAct(e) {
   if (act === 'op-all') { openSheet('birds', { tab: 'outposts' }); $('#sheet .panel').scrollTop = 0; return; }
   if (act === 'op-prev' || act === 'op-next') { stepOutpost(act === 'op-next' ? 1 : -1); return; }
   if (act.startsWith('btab-')) { S.sheet.tab = act.slice(5); $('#sheetBody').scrollTop = 0; return refreshSheet(); }
-  if (act.startsWith('help-') && lockedAt('help')) return toast(`Answering calls for help unlocks at level ${lockedAt('help')}.`);
   if (act.startsWith('help-')) {
     const a = S.alerts?.[act.slice(5)], opt = a && helpOption(p, a);
     if (!opt) { toast("Your birds can't get there in time any more."); return refreshSheet(); }
@@ -5393,7 +5443,7 @@ const views = makeViews({
   mineRate: (p, o) => mineRate(p, o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich(),
   wayPlan, wayKind, standAlone, aloneRange: () => reachSources({ ...me(), nests: realNests(me()) }, planAll(me(), 'secret'), now()), growNest, nestLabel: (n) => nestName(n, me().nests.indexOf(n)), planReady: () => !S.store.cellsReady || S.store.cellsReady(planCells(me())), metres, costText, build: STRUCTS, thumb: (k) => buildThumbs()[k] || '', towerPlan, bannerPlan, guiding, goalNest, nestCount: (p) => realNests(p).length, towerRange: (s) => TOWER.range(s.level || 1), teamName: (t) => `the ${TEAMS[t]?.name || 'rival'} team`,
   circle: (c, r) => Array.from({ length: 49 }, (_, i) => { const a = (i / 48) * Math.PI * 2; return [c.lng + (Math.cos(a) * r) / (111320 * Math.cos((c.lat * Math.PI) / 180)), c.lat + (Math.sin(a) * r) / 110540]; }),
-  lockedAt, esc,
+  lockedAt, lockWhy, esc,
   structIcon: { tower: '🗼', tree: '🌳', waystation: '🛖', post: '🔭', scout: '🔭', rookery: '🐦', fire: '🔥', table: '🐦', banner: '🚩' },
   resColor: { wood: '#a0612b', grain: '#c08a10', stone: '#64748b', diamonds: '#2b8fbf' },
   // Outposts on the town map. more: also ones a bit further off where you have birds or a badge.
@@ -5588,7 +5638,7 @@ function showOnboarding() {
     if (!S.pos) return toast('Tap "Find me" first, so your nest goes where you are.');
     const id = S.store.shared ? S.store.uid : uid();
     const p = {
-      id, name: name.slice(0, 20), team, created: now(),
+      id, name: name.slice(0, 20), team, created: now(), unl: freshUnlocks(),
       nests: [{ id: uid(), lat: S.pos.lat, lng: S.pos.lng, main: true, birds: START.birds, buildings: NEST_BUILDINGS(), level: 1 }],
       res: { wood: START.wood, grain: START.grain, stone: START.stone, gold: START.gold, diamonds: START.diamonds },
       flights: [], log: [{ at: now(), text: 'Welcome to Bird Teams! Walk to an outpost and attack the pigeons.' }],

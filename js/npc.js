@@ -8,6 +8,7 @@
 // They play by the same rules as people: same fights, same limits, same rewards for beating them.
 import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=206';
 import { cellOf } from './store.js?v=206';
+import { levelFor } from './unlocks.js?v=206';
 import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, growTree, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=206';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
@@ -28,7 +29,7 @@ export const NPC = {
   leaveHours: 6,       // an NPC making way for a real player gives up one outpost this often
   buildHours: 4,       // time between one NPC's building jobs
   banners: 2, towers: 1, // how many of each an NPC has standing at once
-  bannerLevel: 2, towerLevel: 3, treeLevel: 8, // the same levels real players need
+  bannerLevel: levelFor('banner'), towerLevel: levelFor('tower'), treeLevel: levelFor('tree'), // the same levels real players need
   grudgeDays: 3,       // how long an NPC wants an outpost back from the player who took it
   regrowHours: 1,      // birds lost in fights come back at one per this long
 };
