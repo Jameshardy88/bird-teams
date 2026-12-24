@@ -354,6 +354,9 @@ figure.photo { margin-top: -22px; }
 .ov-say { display: flex; align-items: center; gap: 10px; }
 .ov-say p { flex: 1; margin: 0; font-size: 14px; line-height: 1.35; }
 .ov-say button { flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--go); color: #fff; font: 800 14px Nunito, sans-serif; }
+.ov-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.ov-acts button { min-height: 38px; padding: 0 13px; border: 2px solid #d8c7a5; border-radius: 999px; background: #fff; color: #4a2f1b; font: 800 13px Nunito, sans-serif; }
+.ov-acts button.on { border-color: #2f8a3a; background: #e8f3d8; }
 .ov-key { display: flex; flex-wrap: wrap; gap: 3px 12px; margin-top: 6px; font-size: 12px; font-weight: 700; color: #6b5636; }
 .ov-key span { display: inline-flex; align-items: center; gap: 5px; }
 .ov-key i { width: 11px; height: 11px; border-radius: 50%; flex: none; }

@@ -90,7 +90,8 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - `js/link.js`: a phone lending its location to a tablet that has no GPS.
 - `js/places.js`: finds outposts from OpenStreetMap.
 - `js/overview.js`: the town map, a flat map of about 2 km around you, with a row of one-tap views and switches for what to show.
-- `js/mapviews.js`: what each view on the town map shows (danger, targets, convoys, badges, links, earnings, team and history).
+- `js/mapviews.js`: what each view on the town map shows (danger, targets, convoys, the waystation planner, badges, links, earnings, team and history).
+- `js/planner.js`: the waystation planner: the best spots, and how far from each you can build and still have it work.
 - `js/trails.js`: the ground your scouts have flown over, for the Lookout Tower view and the town map.
 - `js/structures.js`: things players build (banners, waystations, bird tables, watchtowers, great trees), and flight range.
 - `js/camp.js`: travel camps: upkeep, timers and prices.

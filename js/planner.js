@@ -1,0 +1,128 @@
+// Waystation planner: the best places to build waystations between your birds' range and somewhere you want them to reach.
+// planWays() works from the same rules as the game (structures.js):
+//   a waystation links up when it's within a mile of the edge of your range (so up to 2 miles from the last waystation),
+//   birds can land within a mile of the last one, and your team's waystations must be at least a mile apart.
+// Two ways to do it: "few" (as few builds as possible) and "fast" (closer together: each rest speeds up the rest of the trip).
+// Every spot comes with its window: build anywhere inside it and the plan still works with the same number of builds.
+import { distance, MILE } from './rules.js?v=174';
+import { reachSources, REACH, AREA, AWAY_FROM_NEST } from './structures.js?v=174';
+
+const R = REACH.waystation, SPARE = 2;
+const FAST_GAP = 1.2 * MILE, FAST_WINDOW = 150, FAST_END = MILE / 4;
+export const PLAN_MAX = 15 * MILE; // the furthest you can plan ahead
+
+const scale = (lat) => [111320 * Math.cos((lat * Math.PI) / 180), 110540];
+const between = (a, b, k) => ({ lat: a.lat + (b.lat - a.lat) * k, lng: a.lng + (b.lng - a.lng) * k });
+const move = (p, ang, m) => { const [kx, ky] = scale(p.lat); return { lat: p.lat + (Math.sin(ang) * m) / ky, lng: p.lng + (Math.cos(ang) * m) / kx }; };
+
+// How many new waystations are needed between two areas (r: how far each one reaches; 0 for the place you're going).
+// more: links with no room for that many, which need extra.
+function needed(a, b, more) {
+  const d = distance(a, b);
+  return d <= a.r + b.r ? 0 : Math.ceil((d + SPARE - a.r - b.r) / (2 * R)) + (more.get(a.id + '>' + b.id) || 0);
+}
+
+// The fewest builds: from any linked area, through any of your team's waystations that aren't linked up yet, to the goal.
+function chain(starts, loose, goal, more) {
+  const nodes = [...starts, ...loose, goal], cost = nodes.map((n, i) => (i < starts.length ? n.home : Infinity)), prev = nodes.map(() => -1), done = nodes.map(() => false), end = nodes.length - 1;
+  for (;;) {
+    let u = -1;
+    nodes.forEach((_, i) => { if (!done[i] && cost[i] < Infinity && (u < 0 || cost[i] < cost[u])) u = i; });
+    if (u === end) break;
+    done[u] = true;
+    for (let v = starts.length; v < nodes.length; v++) {
+      if (done[v]) continue;
+      const c = cost[u] + needed(nodes[u], nodes[v], more) * 1e7 + distance(nodes[u], nodes[v]); // builds first, then distance
+      if (c < cost[v]) { cost[v] = c; prev[v] = u; }
+    }
+  }
+  const path = []; for (let i = end; i >= 0; i = prev[i]) path.unshift(nodes[i]);
+  return path;
+}
+
+// The nearest place to `at` that's allowed, if there is one.
+function nearestOk(at, ok, most) {
+  if (ok(at)) return at;
+  for (let m = 60; m <= most; m += 60) for (let i = 0; i < 24; i++) { const q = move(at, (i / 24) * Math.PI * 2, m); if (ok(q)) return q; }
+  return null;
+}
+// The outline of everywhere allowed that you can see from the spot in a straight line. Always safe: all of it is allowed.
+function windowOf(at, ok, most) {
+  const ring = [];
+  for (let i = 0; i < 72; i++) {
+    const ang = (i / 72) * Math.PI * 2; let lo = 0, hi = 0;
+    while (hi < most) { hi = Math.min(most, hi + 50); if (!ok(move(at, ang, hi))) break; lo = hi; }
+    if (lo < hi) for (let k = 0; k < 4; k++) { const mid = (lo + hi) / 2; if (ok(move(at, ang, mid))) lo = mid; else hi = mid; }
+    const q = move(at, ang, lo); ring.push([q.lng, q.lat]);
+  }
+  ring.push(ring[0]);
+  return ring;
+}
+export function inWindow(spot, pos) {
+  let inside = false; const r = spot.ring;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > pos.lat) !== (r[j][1] > pos.lat) && pos.lng < ((r[j][0] - r[i][0]) * (pos.lat - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) inside = !inside;
+  return inside;
+}
+
+// p: the player (without any travel camp). all: everything built. trip(goal, all): { mins, stops, nest } for the quickest
+// flight there with those buildings, or null if there isn't one.
+export function planWays(p, all, goal, t, trip) {
+  const team = all.filter((s) => s.kind === 'waystation' && s.team === p.team);
+  // Everywhere birds can really fly from: joined to a nest, link by link. (A great tree always counts as ground you can
+  // reach, but one standing on its own is no use until something joins it up.)
+  const sources = reachSources(p, all, t), starts = sources.filter((s) => s.kind === 'nest');
+  for (let i = 0; i < starts.length; i++) for (const s of sources) if (!starts.includes(s) && distance(starts[i], s) <= starts[i].r + s.r) starts.push(s);
+  for (const s of starts) s.home = Math.min(...p.nests.map((n) => distance(n, s)));
+  const linked = new Set(starts.map((s) => s.id));
+  if (!starts.length) return null;
+  const loose = all.filter((s) => !linked.has(s.id) && (team.includes(s) || (s.kind === 'tree' && s.team === p.team) || (s.kind === 'secret' && s.owner === p.id))).map((s) => ({ lat: s.lat, lng: s.lng, r: R, kind: s.kind, id: s.id, loose: true }));
+  const end = { lat: goal.lat, lng: goal.lng, r: 0, kind: 'goal', id: 'goal' };
+  // Where the game lets you build at all.
+  const free = (q) => team.every((w) => distance(w, q) >= AREA.waystation.r + 10) && p.nests.every((n) => distance(n, q) >= AWAY_FROM_NEST + 10);
+  // The buildings there'd be with the plan done: new ones, and any knocked-out one on the way back in action.
+  const withPlan = (spots, used) => [...all.map((s) => (used.has(s.id) ? { ...s, disabledUntil: 0 } : s)), ...spots.map((s, i) => ({ id: `plan${i}`, kind: 'waystation', team: p.team, owner: p.id, lat: s.lat, lng: s.lng, built: t }))];
+
+  // --- as few as possible ---
+  // If a stretch turns out to have no room (other waystations in the way), go round or allow one more there, and try again.
+  const more = new Map(); let path, few, blocked;
+  for (let go = 0; go < 12; go++) {
+    path = chain(starts, loose, end, more); few = []; blocked = null;
+    for (let k = 1; k < path.length && !blocked; k++) {
+      const a = path[k - 1], b = path[k], n = needed(a, b, more), full = a.r + b.r + 2 * R * n;
+      // Leave some give for the spots either side, so building at the edge of one window doesn't use up the others.
+      const slack = full - distance(a, b), give = (links) => Math.min(60, links ? (slack * 0.5 * links) / n : Math.min(1, slack * 0.1));
+      let last = a; // each spot also has to link to the one before
+      for (let i = 1; i <= n; i++) {
+        const maxA = a.r + R + 2 * R * (i - 1) - give(i - 1), maxB = b.r + R + 2 * R * (n - i) - give(n - i);
+        const ok = (q) => distance(q, a) <= maxA && distance(q, b) <= maxB && free(q);
+        // The middle of where it could go, sharing the slack evenly between the links still to come.
+        const L = distance(last, b), left = n - i + 1, mid = last.r + R - (last.r + b.r + 2 * R * left - L) / (left + 1);
+        const at = nearestOk(between(last, b, mid / (L || 1)), (q) => ok(q) && distance(q, last) <= last.r + R && few.every((f) => distance(f, q) >= AREA.waystation.r + 10), 2 * MILE);
+        if (!at) { blocked = a.id + '>' + b.id; break; }
+        few.push({ ...at, ring: windowOf(at, ok, 2 * MILE) }); last = { ...at, r: R };
+      }
+    }
+    if (!blocked) break;
+    more.set(blocked, (more.get(blocked) || 0) + 1);
+  }
+  const mend = path.filter((x) => x.loose).map((x) => x.id), used = new Set(mend), fewTrip = blocked ? null : trip(goal, withPlan(few, used));
+  const out = { now: trip(goal, all), few: { spots: few, trip: fewTrip, blocked: !fewTrip }, mend, path };
+
+  // --- closer together, for speed: fill the gaps along the same way there ---
+  if (!fewTrip) return out;
+  const known = new Map(all.map((s) => [s.id, s]));
+  const stops = [fewTrip.nest, ...fewTrip.stops.filter((s) => known.has(s.id)), end], fast = [];
+  for (let k = 1; k < stops.length; k++) {
+    const a = stops[k - 1], b = stops[k], L = distance(a, b), g0 = k === 1 ? FAST_END : FAST_GAP, g1 = b === end ? FAST_END : FAST_GAP;
+    if (L < g0 + g1) continue;
+    const n = Math.floor((L - g0 - g1) / FAST_GAP) + 1, extra = (L - g0 - g1 - (n - 1) * FAST_GAP) / (n + 1);
+    for (let i = 0; i < n; i++) {
+      const ok = (q) => free(q) && fast.every((f) => distance(f, q) >= AREA.waystation.r + 2 * FAST_WINDOW + 10);
+      const at = nearestOk(between(a, b, (g0 + extra + i * (FAST_GAP + extra)) / L), ok, 600);
+      if (at) fast.push({ ...at, ring: windowOf(at, (q) => free(q), FAST_WINDOW) });
+    }
+  }
+  const fastTrip = fast.length > few.length ? trip(goal, withPlan(fast, used)) : null;
+  if (fastTrip && fastTrip.mins < fewTrip.mins - 1) out.fast = { spots: fast, trip: fastTrip };
+  return out;
+}

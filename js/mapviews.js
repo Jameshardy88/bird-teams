@@ -2,12 +2,15 @@
 //   note  one line summing it up          key   [[colour, label]] what the colours mean
 //   pins  what to draw on the map         lines [{ pts: [[lng, lat]], color, dash }]
 //   ground, air, range   whether to also show territory, birds in the air, and how far your birds reach
+//   areas [{ ring: [[lng, lat]], color }] shaded ground   tap  tapping the map picks a place   room  metres to show around you
+//   acts  [{ label, on, do }] choices to tap, under the note
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=173';
-import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=173';
-import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=173';
-import { birdsAt } from './structures.js?v=173';
+import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=174';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=174';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=174';
+import { birdsAt, wayOut } from './structures.js?v=174';
+import { inWindow } from './planner.js?v=174';
 
 // The first four have their own button; the rest are under More.
 export const MAIN_VIEWS = 4;
@@ -16,6 +19,7 @@ export const VIEWS = [
   { id: 'danger', name: 'Danger', ask: 'What do I need to save?' },
   { id: 'targets', name: 'Targets', ask: 'What can I win?' },
   { id: 'convoys', name: 'Convoys', ask: "What's ready to collect?" },
+  { id: 'plan', name: 'Planner', ask: 'Where should waystations go?' },
   { id: 'badges', name: 'Badges', ask: 'Where am I strong?' },
   { id: 'links', name: 'Links', ask: 'What joins up?' },
   { id: 'earnings', name: 'Earnings', ask: 'What pays me most?' },
@@ -221,7 +225,43 @@ export function makeViews(g) {
     return { note: `<b>You've been to ${been} of the ${all} places here.</b>${n.never ? ' Grey dots are still to explore.' : ' That\'s all of them!'} It only knows about captures and losses since this view was added.`, pins, key: [[color, 'Yours now'], [AMBER, 'Held before'], [RED, 'Taken from you'], ['#0e8f9c', 'Visited'], [GREY, 'Not yet']] };
   }
 
-  const all = { danger, targets, convoys, badges, links, earnings, team, history };
+  // Where to build waystations to reach the place you've flagged (planner.js does the sums).
+  function plan(p) {
+    const goal = S.settings.plan, x = g.wayPlan(), pins = [], lines = [], areas = [], mine = g.teamColor(p.team);
+    const lock = g.lockedAt('waystation') ? ` You can build waystations from level ${g.lockedAt('waystation')}.` : '';
+    const mend = new Set(x?.mend || []);
+    for (const s of g.structs()) {
+      if (!(s.kind === 'waystation' && s.team === p.team) && s.kind !== 'secret') continue;
+      const out = wayOut(s, g.now());
+      pins.push(spin(s, g.structIcon.waystation, { color: out ? RED : mend.has(s.id) ? AMBER : mine, tag: out ? 'Out' : '', dash: mend.has(s.id), label: 'Waystation' }));
+    }
+    const ways = pins.length ? [[mine, "Your team's waystations"]] : [];
+    if (!goal || !x) {
+      for (const o of g.nearby(true)) pins.push(pin(o, { dot: true, color: GREY, pick: ['goal', { lat: o.lat, lng: o.lng, name: o.name }] }));
+      return { note: `<b>Where do you want your birds to reach?</b> Tap anywhere on the map to put a flag there. The blue circles are what they can reach now.${lock}`, pins, range: true, tap: true, room: 24000, show: 5500, key: [...ways, [GREY, 'Outposts']] };
+    }
+    const fast = !!x.fast && !!goal.fast, pick = fast ? x.fast : x.few, name = goal.name ? g.esc(goal.name) : 'your flag', mins = (m) => (m >= 90 ? `${(m / 60).toFixed(1)} hours` : `${Math.max(1, Math.round(m))} min`);
+    pins.push({ key: 'goal', lat: goal.lat, lng: goal.lng, icon: '⚑', color: '#7c3aed', fill: true, hot: true, pick: ['zoom'], label: 'Where you want to reach' });
+    let here = 0;
+    pick.spots.forEach((s, i) => {
+      const inside = !!S.pos && inWindow(s, S.pos); if (inside && !here) here = i + 1;
+      areas.push({ ring: s.ring, color: GREEN });
+      pins.push({ key: 'spot' + i, lat: s.lat, lng: s.lng, icon: String(i + 1), color: GREEN, fill: true, hot: inside, tag: inside ? 'Here' : S.pos ? g.metres(distance(s, S.pos)) : '', pick: ['zoom'], label: `Spot ${i + 1}` });
+    });
+    if (pick.trip) lines.push({ color: '#7a4a22', dash: true, pts: [pick.trip.nest, ...pick.trip.stops, goal].map((q) => [q.lng, q.lat]) });
+    const n = pick.spots.length, ready = g.planReady() ? '' : ' Still checking for your team\'s other waystations…';
+    const note = x.few.blocked ? `<b>No room for a route to ${name}.</b> Your team's other waystations are too close by. Try moving the flag a little.`
+      : !n ? `<b>Your birds can ${mend.size ? 'reach' : 'already reach'} ${name}</b>${mend.size ? ' once the knocked-out waystation is working again' : ` in about ${mins(pick.trip.mins)}`}.${x.fast ? ' More waystations would make it quicker.' : ''}`
+      : here ? `<b>You're in the green area for spot ${here}.</b> Build a waystation here${n > 1 ? `, then ${n - 1} more to go` : ` and your birds can fly to ${name}`}.`
+      : `<b>${plural(n, 'waystation')} to ${name}, about ${mins(pick.trip.mins)} by air.</b> ${n > 1 ? 'Build one anywhere in each green area. Any order works, but starting at 1 helps straight away.' : 'Build it anywhere in the green area.'}`;
+    const cost = n ? ` Costs ${g.costText(Object.fromEntries(Object.entries(g.wayCost).map(([k, v]) => [k, v * n])))}${n > 1 ? ' in total' : ''}.` : '';
+    const label = (q) => `${q.spots.length || 'None'} · ${mins(q.trip.mins)}`;
+    const acts = [...(x.fast ? [{ label: `Fewest: ${label(x.few)}`, on: !fast, do: 'few' }, { label: `Fastest: ${label(x.fast)}`, on: fast, do: 'fast' }] : []), { label: 'Clear', do: 'clear' }];
+    return { note: note + (x.few.blocked ? '' : cost) + lock + ready, pins, lines, areas, acts, range: true, tap: true, room: 24000, btn: here && !lock ? { label: 'Build', sheet: 'build' } : null,
+      key: [[GREEN, 'Build in here (tap a number to zoom in)'], ['#7c3aed', 'Your flag (tap the map to move it)'], ...ways, ...(mend.size ? [[AMBER, 'Not joined up yet']] : [])] };
+  }
+
+  const all = { danger, targets, convoys, plan, badges, links, earnings, team, history };
   return {
     view: (id, p) => all[id]?.(p) || null,
     // The little numbers on the buttons: only things that need you.

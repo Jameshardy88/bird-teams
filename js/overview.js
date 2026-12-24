@@ -2,9 +2,9 @@
 // (mapviews.js). "Map" is the plain map, with switches behind the Show button to show
 // or hide outposts by resource and holder, the things players have built, territory, how far your birds reach,
 // and birds in the air with the paths they're flying.
-import { resIcon, viewIcon, TAB_ICON } from './art.js?v=173';
-import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=173';
-import { trailLayers, trailFeatures } from './trails.js?v=173';
+import { resIcon, viewIcon, TAB_ICON } from './art.js?v=174';
+import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=174';
+import { trailLayers, trailFeatures } from './trails.js?v=174';
 
 export const OV_RADIUS = 2000; // metres around you
 
@@ -71,7 +71,7 @@ export class Overview {
     document.addEventListener('keydown', (e) => { if (this.more && e.key === 'Escape') { this.setMore(false); strip.querySelector('.ov-more').focus(); } });
     this.showBtn = el.querySelector('.ov-show');
     this.showBtn.addEventListener('click', () => this.setPanel(!this.panel));
-    el.querySelector('.ov-note').addEventListener('click', (e) => { if (e.target.closest('button') && this.now?.btn) onButton(this.now.btn); });
+    el.querySelector('.ov-note').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.do) this.onPick('plan', b.dataset.do); else if (this.now?.btn) onButton(this.now.btn); });
   }
   setMore(open) {
     if (open) this.onEmpty?.(); // a card would cover the list
@@ -110,7 +110,9 @@ export class Overview {
     if (!this.map || !this.base) return;
     const b = [[...this.base[0]], [...this.base[1]]], pins = this.now?.pins || [], pad = 0.008, me = this.data.me;
     for (const q of pins) { b[0] = [Math.min(b[0][0], q.lng - pad), Math.min(b[0][1], q.lat - pad)]; b[1] = [Math.max(b[1][0], q.lng + pad), Math.max(b[1][1], q.lat + pad)]; }
+    if (this.now?.room) { const kx = this.now.room / (111320 * Math.cos((me.lat * Math.PI) / 180)), ky = this.now.room / 110540; b[0] = [Math.min(b[0][0], me.lng - kx), Math.min(b[0][1], me.lat - ky)]; b[1] = [Math.max(b[1][0], me.lng + kx), Math.max(b[1][1], me.lat + ky)]; }
     this.map.setMaxBounds(b);
+    if (this.now?.show) { const c = circle(me.lat, me.lng, this.now.show, 4); this.map.fitBounds([[c[2][0], c[3][1]], [c[0][0], c[1][1]]], { padding: 0, duration: 0 }); return; }
     const main = pins.filter((q) => !q.dot); if (!main.length) return;
     const xs = [me.lng, ...main.map((q) => q.lng)], ys = [me.lat, ...main.map((q) => q.lat)];
     this.map.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 36, maxZoom: 15.5, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500 });
@@ -134,9 +136,9 @@ export class Overview {
       bounds[1] = [Math.max(bounds[1][0], q[0] + pad / kx), Math.max(bounds[1][1], q[1] + pad / ky)];
     }
     if (!this.map) {
-      this.map = new maplibregl.Map({ container: this.el.querySelector('.ov-map'), style: STYLE, center: centre, zoom: 13.6, minZoom: 11, maxZoom: 17, pitchWithRotate: false, dragRotate: false, attributionControl: { compact: true } });
+      this.map = new maplibregl.Map({ container: this.el.querySelector('.ov-map'), style: STYLE, center: centre, zoom: 13.6, minZoom: 9, maxZoom: 17, pitchWithRotate: false, dragRotate: false, attributionControl: { compact: true } });
       this.map.touchZoomRotate.disableRotation();
-      this.map.on('click', () => this.onEmpty?.());
+      this.map.on('click', (e) => { if (this.now?.tap && !document.body.classList.contains('sheet-open')) this.onPick('goal', { lat: e.lngLat.lat, lng: e.lngLat.lng }); else this.onEmpty?.(); });
       // The map credits start folded away as a small "i": tap it to read them.
       this.map.once('load', () => this.map.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
       this.map.on('load', () => {
@@ -219,15 +221,16 @@ export class Overview {
     // territory and range
     if (this.loaded) {
       const feats = [];
-      if (v ? v.range : on.range) for (const c of d.range) feats.push({ type: 'Feature', properties: { color: '#2563eb', op: 0.05 }, geometry: { type: 'Polygon', coordinates: [circle(c.lat, c.lng, c.r)] } });
+      if (v ? v.range : on.range) for (const c of d.range) feats.push({ type: 'Feature', properties: { color: '#2563eb', op: v?.areas || v?.tap ? 0.13 : 0.05 }, geometry: { type: 'Polygon', coordinates: [circle(c.lat, c.lng, c.r)] } });
       if (v ? v.ground : on.territory) for (const c of d.territory) feats.push({ type: 'Feature', properties: { color: c.color, op: 0.28 * c.k }, geometry: { type: 'Polygon', coordinates: c.rings } });
+      for (const a of v?.areas || []) feats.push({ type: 'Feature', properties: { color: a.color, op: 0.33 }, geometry: { type: 'Polygon', coordinates: [a.ring] } });
       this.map.getSource('areas').setData({ type: 'FeatureCollection', features: feats });
       this.map.getSource('links').setData({ type: 'FeatureCollection', features: (v?.lines || []).map((l) => ({ type: 'Feature', properties: { color: l.color, dash: !!l.dash }, geometry: { type: 'LineString', coordinates: l.pts } })) });
     }
     this.el.querySelector('.ov-ground').innerHTML = (v ? v.ground : on.territory) ? d.ground : '';
     const info = VIEWS.find((x) => x.id === this.view), note = this.el.querySelector('.ov-note');
     note.hidden = !v;
-    note.innerHTML = v ? `<div class="ov-say"><p>${v.note}</p>${v.btn ? `<button>${v.btn.label} ›</button>` : ''}</div>${v.pins.length ? `<div class="ov-key">${v.key.map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>` : ''}` : '';
+    note.innerHTML = v ? `<div class="ov-say"><p>${v.note}</p>${v.btn ? `<button>${v.btn.label} ›</button>` : ''}</div>${v.acts ? `<div class="ov-acts">${v.acts.map((a) => `<button data-do="${a.do}" class="${a.on ? 'on' : ''}"${a.on != null ? ` aria-pressed="${!!a.on}"` : ''}>${a.label}</button>`).join('')}</div>` : ''}${v.pins.length ? `<div class="ov-key">${v.key.map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>` : ''}` : '';
     // markers
     for (const m of this.markers) m.remove();
     this.markers = [];
@@ -240,7 +243,7 @@ export class Overview {
     let shown = 0;
     if (v) for (const q of v.pins) {
       const [html, cls] = viewPin(q);
-      add(q.lat, q.lng, html, cls, () => this.onPick(...q.pick), q.key, q.label);
+      add(q.lat, q.lng, html, cls, () => (q.pick[0] === 'zoom' ? this.map.easeTo({ center: [q.lng, q.lat], zoom: Math.max(14, this.map.getZoom()) }) : this.onPick(...q.pick)), q.key, q.label);
     }
     else for (const o of d.outposts) {
       if (!on[o.res] || !on[o.group]) continue;

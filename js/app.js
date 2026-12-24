@@ -1,32 +1,33 @@
-import { ADMIN_IDS } from '../config.js?v=173';
+import { ADMIN_IDS } from '../config.js?v=174';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=173';
-import { makeStore, cellOf } from './store.js?v=173';
-import { placesAround } from './places.js?v=173';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=173';
-import { photoFor } from './photos.js?v=173';
-import { GameMap } from './gamemap.js?v=173';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=173';
-import { Overview, OV_RADIUS } from './overview.js?v=173';
-import { makeViews, BEEN } from './mapviews.js?v=173';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=173';
-import { NestScene, stageOf } from './nestscene.js?v=173';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=173';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=173';
+} from './rules.js?v=174';
+import { planWays, inWindow, PLAN_MAX } from './planner.js?v=174';
+import { makeStore, cellOf } from './store.js?v=174';
+import { placesAround } from './places.js?v=174';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=174';
+import { photoFor } from './photos.js?v=174';
+import { GameMap } from './gamemap.js?v=174';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=174';
+import { Overview, OV_RADIUS } from './overview.js?v=174';
+import { makeViews, BEEN } from './mapviews.js?v=174';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=174';
+import { NestScene, stageOf } from './nestscene.js?v=174';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=174';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=174';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=173';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=173';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=173';
-import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=173';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=173';
-import { makeLink } from './link.js?v=173';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=173';
+} from './structures.js?v=174';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=174';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=174';
+import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=174';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=174';
+import { makeLink } from './link.js?v=174';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=174';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -83,7 +84,7 @@ map.onSlow = () => {
 // The nest view follows the same daylight and weather as the map.
 let lastLight = null, nestScene = null;
 { const set = map.world.setLighting.bind(map.world); map.world.setLighting = (o) => { set(o); lastLight = o; nestScene?.setLighting(o); }; }
-if (new URLSearchParams(location.search).has('debug')) { window.btMap = map; window.btState = S; window.btNpcs = () => npcs; window.btMe = () => meMarker; window.btPhotos = () => photos; window.btBump = (k, n) => bump(k, n); window.btDaily = () => dailyFor(me()); window.btChallenges = CHALLENGES; window.btOpen = (k, o) => openSheet(k, o); window.btOutpost = (id) => openOutpost(id); window.btIntel = (id, type) => intel(type === 'struct' ? S.structs[id] : outpostView(id), type); window.btTotal = () => birdsTotal(me()); window.btPop = (x) => pop(x); window.btQuick = (t, i) => quick(t, i); window.btFeather = (a, b) => featherIcon(a, b); window.btSetPos = (q) => setPos(q); window.btGainXp = (n) => gainXp(n); }
+if (new URLSearchParams(location.search).has('debug')) { window.btMap = map; window.btState = S; window.btNpcs = () => npcs; window.btMe = () => meMarker; window.btPhotos = () => photos; window.btTown = () => overview; window.btBump = (k, n) => bump(k, n); window.btDaily = () => dailyFor(me()); window.btChallenges = CHALLENGES; window.btOpen = (k, o) => openSheet(k, o); window.btOutpost = (id) => openOutpost(id); window.btIntel = (id, type) => intel(type === 'struct' ? S.structs[id] : outpostView(id), type); window.btTotal = () => birdsTotal(me()); window.btPop = (x) => pop(x); window.btQuick = (t, i) => quick(t, i); window.btFeather = (a, b) => featherIcon(a, b); window.btSetPos = (q) => setPos(q); window.btGainXp = (n) => gainXp(n); }
 // Time of day and local weather, shown on the map and as the picture behind the compass needle.
 const WX_NAME = { clear: 'clear', cloudy: 'cloudy', rain: 'rain', snow: 'snow', fog: 'fog', storm: 'thunderstorm' };
 const sky = new Sky(map, (w) => {
@@ -935,8 +936,8 @@ function flightMinutes(p, from, toPos) {
   const t = now(); return ((planFlight(p, from, toPos, t).arrive - t) * speed()) / 60e3;
 }
 // Plan a flight: rest stops at waystations (and trees or nests) on the way, and when it reaches each.
-function planFlight(p, from, toPos, depart = now()) {
-  const all = structList(), short = routeVia(p, all, from, toPos, now()) || [], direct = timeRoute(p, from, short, toPos, depart);
+function planFlight(p, from, toPos, depart = now(), all = structList()) {
+  const short = routeVia(p, all, from, toPos, now()) || [], direct = timeRoute(p, from, short, toPos, depart);
   if (!short.length) return direct;
   // The quickest route can be a longer one, through more waystations.
   const d = distance(from, toPos), fast = routeFast(p, all, from, toPos, travelMinutes(d) / (d || 1), now());
@@ -1050,7 +1051,7 @@ function watchCell(pos) {
   if (!p.watch?.[c]) { p.watch = { ...(p.watch || {}), [c]: now() }; syncWatch(p); }
 }
 // ...and so do the squares your scouts are flying over or have just been to.
-function syncWatch(p) { S.store.watchCells([...Object.keys(p.watch || {}), ...(p.trails || []).flatMap((tr) => tr.cells || [])]); }
+function syncWatch(p) { S.store.watchCells([...planCells(p), ...Object.keys(p.watch || {}), ...(p.trails || []).flatMap((tr) => tr.cells || [])]); }
 // Tell another player something that happened to their birds or builds (it waits in their inbox).
 function notify(pid, msg) { if (pid && pid !== me()?.id) S.store.mail(pid, { at: now(), ...msg }); }
 function readMail(m) {
@@ -3450,6 +3451,7 @@ function buildSheet() {
       <p class="does">${d.does}</p>
       <p class="cost">Costs ${costText(d.cost)}${d.birds ? ` + ${d.birds} birds` : ''}</p>
       ${(k === 'waystation' || k === 'secret') && !why && !wayLinks(p, structList(), S.pos, now()) ? `<p class="why">⚠ This spot is too far out to link up with your range, so a waystation here won't extend it on its own. Build within a mile of your range's edge for it to link. It starts working once your range reaches it.</p>` : ''}
+      ${k === 'waystation' && !lockedAt(k) ? `<p class="why tip">${planHint()} <button class="link" data-act="plan-ways">${S.settings.plan ? 'See your plan' : 'Plan the best spots'}</button></p>` : ''}
       ${why ? `<p class="why">${esc(why)}${clash ? ` <button class="link" data-act="stgo-${esc(clash.id)}">See it</button>` : ''}</p>` : `<button data-act="build-${k}">Build here</button>`}</div>`;
   }).join('');
   const list = mine.length ? `<ul class="olist">${mine.map((x) => `<li class="ok"><span class="ot"><button class="link" data-act="stgo-${esc(x.id)}">${esc(STRUCTS[x.kind].name)}</button><small>${x.kind === 'tree' ? STAGE_NAMES[x.stage || 1] : x.kind === 'tower' ? `Level ${x.level || 1} · ${birdsAt(x)} of ${towerCap(x)} birds` : x.kind === 'post' ? `Level ${x.level || 1} · sees ${metres(POST.view(x.level))}` : x.kind === 'banner' ? `${timeLeft(bannerLife(x, now()) * BANNER.lifeDays * DAY)} left` : x.kind === 'table' ? `${timeLeft(tableLeft(x, now()))} left` : ''}${S.pos ? ' · ' + metres(distance(x, S.pos)) + ' away' : ''}</small></span></li>`).join('')}</ul>` : '<p class="note">You haven\'t built anything yet.</p>';
@@ -4152,6 +4154,7 @@ async function onAct(e) {
   }
   if (act === 'ph-info') { btn.closest('.photo')?.classList.toggle('show-credit'); return; } // photo credit, folded behind a small i
   if (act === 'hunt-start') { S.hunt = {}; huntTick(); overview.close(); closeSheet(); toast('🌳 The hunt is on! Follow the green leaf on your compass.'); return; }
+  if (act === 'plan-ways') { closeSheet(); if (inTown()) overview.setView('plan'); else { overview.view = 'plan'; overview.onView('plan'); overview.open(townData()); } return; }
   if (act === 'hunt-stop') { S.hunt = null; huntTick(); return refreshSheet(); }
   if (act === 'seeds-toggle') { S.showSeeds = !S.showSeeds; if (S.pos) updateSeeds(S.pos, true); return refreshSheet(); }
   if (act.startsWith('seedgo-')) { const [la, ln] = act.slice(7).split('_').map(Number); return openSheet('seed', { lat: la, lng: ln }); }
@@ -4489,11 +4492,49 @@ document.querySelectorAll('.tabs .ic').forEach((el) => { el.innerHTML = `<svg wi
 $('#centreBtn').onclick = () => { followMe = true; if (S.pos) { const a = shownPos(S.pos); map.panTo([a.lat, a.lng]); } };
 $('#buildBtn').onclick = () => openSheet('build');
 // ---------- town map ----------
+// The waystation plan: S.settings.plan is { lat, lng, name, fast }, worked out again only when something it depends on changes.
+let planSig = '', planFound = null;
+function wayPlan() {
+  const goal = S.settings.plan, p0 = me(); if (!goal || !p0) return null;
+  const p = { ...p0, nests: realNests(p0) }, all = structList().filter((s) => (s.kind === 'waystation' || s.kind === 'tree') && s.team === p.team || s.kind === 'secret');
+  const sig = JSON.stringify([goal.lat, goal.lng, p.nests.map((n) => [n.id, n.lat, n.lng, n.level]), all.map((s) => [s.id, wayOut(s, now())])]);
+  if (sig === planSig) return planFound;
+  const trip = (to, built) => {
+    const t = now(); let best = null;
+    for (const n of p.nests) {
+      if (routeVia(p, built, n, to, t) == null) continue;
+      const f = planFlight(p, n, to, t, built), mins = ((f.arrive - t) * speed()) / 60e3;
+      if (!best || mins < best.mins) best = { mins, stops: f.stops, nest: n };
+    }
+    return best;
+  };
+  planSig = sig; return (planFound = planWays(p, all, goal, now(), trip));
+}
+// The map squares along the way to the flag, so your team's waystations there are known about.
+function planCells(p) {
+  const goal = S.settings.plan; if (!goal || !p?.nests?.length) return [];
+  const from = realNests(p).sort((a, b) => distance(a, goal) - distance(b, goal))[0] || p.nests[0], n = Math.ceil(distance(from, goal) / 1500), out = new Set();
+  for (let i = 0; i <= n; i++) { const la = from.lat + ((goal.lat - from.lat) * i) / (n || 1), ln = from.lng + ((goal.lng - from.lng) * i) / (n || 1); for (const [a, b] of [[0, 0], [0.015, 0], [-0.015, 0], [0, 0.024], [0, -0.024]]) out.add(cellOf(la + a, ln + b)); }
+  return [...out];
+}
+function setPlan(plan) {
+  S.settings.plan = plan; saveSettings(); syncWatch(me());
+  overview.refresh(townData()); overview.map?.resize(); overview.fit();
+}
+// For the Build page: how this spot fits your plan.
+function planHint() {
+  const x = wayPlan(); if (!x || x.few.blocked) return '';
+  const spots = (x.fast && S.settings.plan.fast ? x.fast : x.few).spots; if (!spots.length || !S.pos) return '';
+  const i = spots.findIndex((s) => inWindow(s, S.pos)); if (i >= 0) return `✓ You're in the green area for spot ${i + 1} of your plan.`;
+  const near = spots.map((s, k) => ({ s, k, d: distance(s, S.pos) })).sort((a, b) => a.d - b.d)[0];
+  return `This spot isn't in your plan. Spot ${near.k + 1} is ${metres(near.d)} ${dirTo(S.pos, near.s)}.`;
+}
 const views = makeViews({
   S, now, speed, birdStrength, homeBirds, intel, outpostView, canFlyFrom, groundFight, helpStrength, towerHelpers, myOutposts, ratedAttacks, attacksOn, incoming,
   myStashes, findsText, convoyPlan, afarWhy, ground, earnsAt, mineCut, rateText, shareRoom, helpOption, structs: structList, resName: RES_NAME,
   here: () => S.pos || me().nests[0], teamColor: (t) => TEAMS[t]?.color || '#333',
   mineRate: (p, o) => mineRate(p, o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich(),
+  wayPlan, planReady: () => !S.store.cellsReady || S.store.cellsReady(planCells(me())), metres, costText, wayCost: STRUCTS.waystation.cost, lockedAt, esc,
   structIcon: { tower: '🗼', tree: '🌳', waystation: '🛖', post: '🔭', scout: '🔭', rookery: '🐦', fire: '🔥', table: '🐦', banner: '🚩' },
   resColor: { wood: '#a0612b', grain: '#c08a10', stone: '#64748b', diamonds: '#2b8fbf' },
   // Outposts on the town map. more: also ones a bit further off where you have birds or a badge.
@@ -4516,6 +4557,12 @@ const overview = new Overview($('#overview'), {
     else if (kind === 'struct') openSheet('struct', { id });
     else if (kind === 'nest') { closeSheet(); openNest(id); if (S.nv) S.nv.town = true; }
     else if (kind === 'scout') startRide(id);
+    else if (kind === 'goal') {
+      if (S.sheet) closeSheet();
+      const near = Math.min(...realNests(me()).map((n) => distance(n, id)));
+      if (near > PLAN_MAX) return toast(`That's too far to plan for. Pick somewhere within ${Math.round(PLAN_MAX / MILE)} miles of a nest.`);
+      return setPlan({ lat: id.lat, lng: id.lng, name: id.name || '', fast: !!S.settings.plan?.fast });
+    } else if (kind === 'plan') return setPlan(id === 'clear' ? null : { ...S.settings.plan, fast: id === 'fast' });
     $('#sheet .panel').scrollTop = 0;
   },
   onEmpty: () => { if (S.sheet) closeSheet(); },
@@ -4651,7 +4698,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 173;
+const APP_VERSION = 174;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
