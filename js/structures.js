@@ -23,7 +23,7 @@ export const STRUCTS = {
   },
   tower: {
     name: 'Watchtower', cost: { wood: 150, stone: 100 }, birds: 3, max: Infinity,
-    does: 'Needs 3 birds, who fly there from your nest: it starts working when they arrive. Your team\'s birds fly out and attack enemy birds passing within range, and thin out pigeon attacks nearby. Upgrade it by walking past, up to level 5. One per team within 300 m, and none within 500 m of another team\'s watchtower.',
+    does: 'Needs 3 birds, who fly there from your nest: it starts working when they arrive. Your team\'s birds fly out and attack enemy birds passing within range, and thin out pigeon attacks nearby. While it has birds, your team can see who\'s holding what within its range. Upgrade it by walking past, up to level 5. One per team within 300 m, and none within 500 m of another team\'s watchtower.',
   },
   post: {
     name: 'Lookout post', cost: { wood: 100, stone: 60, gold: 5 }, max: Infinity,

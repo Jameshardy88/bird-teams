@@ -576,12 +576,19 @@ function exploreHere(pos) {
   exploredAt = { lat: pos.lat, lng: pos.lng }; e.mark(pos, EXPLORE_R);
 }
 // Every few seconds: ground your scouts have covered, and (once) round nests you had before there was a map to fill in.
-let exploring = 0;
+let exploring = 0, viewing = '', viewGot = 0;
 function exploreTick() {
   const p = me(); if (!p || Date.now() - exploring < 5000) return; exploring = Date.now();
   const e = startExploring(); if (!e) return;
   for (const n of p.nests) if (!e.has(n)) { e.mark(n, EXPLORE_R); placesAround(n.lat, n.lng).then((r) => rememberPlaces(n, r.places, r.real)); }
   for (const o of Object.values(S.outposts)) if (o?.birds?.[p.id] > 0 && o.lat != null && !e.places.has(o.id)) { e.mark(o, 400); e.add([o]); }
+  // Ground your towers, posts and birds look over, which also stays loaded so what you see there is up to date.
+  const cells = viewCells(p).sort().join(); if (cells !== viewing) { viewing = cells; syncWatch(p); }
+  const got = viewCells(p).filter((c) => S.store.cellsReady([c])).length; if (got !== viewGot) { viewGot = got; if (inTown()) overview.refresh(townData()); } // more has arrived: clear its fog
+  for (const v of viewSpots(p)) {
+    const sig = `${v.id} ${v.r}`; if (scoutedOut.has(sig)) continue; scoutedOut.add(sig);
+    e.mark(v, fogR(v)); e.add([...allOutpostIds()].map(outpostView).filter((o) => o?.lat != null && distance(o, v) <= v.r));
+  }
   for (const tr of p.trails || []) {
     const landed = reports.has(tr.id), sig = `${tr.id} ${Math.round(tr.d / 150)} ${tr.full} ${landed}`; if (scoutedOut.has(sig)) continue; scoutedOut.add(sig);
     const line = trailLine(tr), end = trailEnd(tr), path = { ...tr, full: false }, wide = EXPLORE.wide(tr.sight || 1);
@@ -1236,7 +1243,7 @@ function watchCell(pos) {
   if (!p.watch?.[c]) { p.watch = { ...(p.watch || {}), [c]: now() }; syncWatch(p); }
 }
 // ...and so do the squares your scouts are flying over or have just been to.
-function syncWatch(p) { S.store.watchCells([...planCells(p), ...Object.keys(p.watch || {}), ...(p.trails || []).flatMap((tr) => tr.cells || [])]); }
+function syncWatch(p) { S.store.watchCells([...planCells(p), ...viewCells(p), ...Object.keys(p.watch || {}), ...(p.trails || []).flatMap((tr) => tr.cells || [])]); }
 // Tell another player something that happened to their birds or builds (it waits in their inbox).
 function notify(pid, msg) { if (pid && pid !== me()?.id) S.store.mail(pid, { at: now(), ...msg }); }
 function readMail(m) {
@@ -1699,16 +1706,38 @@ function convoysTab(p) {
 
 // ---- Fog of war and scouts ----
 // Another team's outposts and builds only show which team holds them, unless you can see them: you're within 200 m,
-// it's in view of one of your Lookout Towers or working lookout posts, or a scout (yours or a teammate's) is over it.
+// it's in view of one of your Lookout Towers or working lookout posts, it's in range of one of your team's watchtowers or
+// close to an outpost where you have birds, or a scout (yours or a teammate's) is over it.
 // What a scout saw stays known for 2 hours (cleared early if it changes hands). Pigeons and your own team are never hidden.
 const FOG_KINDS = new Set(['tower', 'tree', 'banner', 'fire', 'scout']);
 function seenNow(pos) {
   const p = me(); if (!p) return true;
   if (S.pos && distance(S.pos, pos) <= SCOUTS.near) return true;
-  for (const n of p.nests || []) if (distance(n, pos) <= lookoutView(n.buildings?.lookout)) return true;
-  for (const st of myPosts(p)) if (postPaid(st, now()) && distance(st, pos) <= POST.view(st.level)) return true;
-  return false;
+  return viewSpots(p).some((v) => distance(v, pos) <= v.r);
 }
+// Everywhere you have eyes besides where you're standing: { id, lat, lng, r, own }. own: yours, so its squares of the map
+// stay loaded wherever you are. (A teammate's tower only counts while its square is loaded anyway.) Worked out once a second at most.
+let viewMemo = null;
+function viewSpots(p) {
+  if (viewMemo && viewMemo.p === p && viewMemo.o === S.outposts && viewMemo.s === S.structs && Date.now() - viewMemo.at < 1000) return viewMemo.list;
+  const list = (p.nests || []).map((n) => ({ id: n.id, lat: n.lat, lng: n.lng, r: lookoutView(n.buildings?.lookout), own: true }));
+  for (const st of myPosts(p)) if (postPaid(st, now())) list.push({ id: st.id, lat: st.lat, lng: st.lng, r: POST.view(st.level), own: true });
+  for (const st of structList()) if (st.kind === 'tower' && st.team === p.team && birdsAt(st) > 0) list.push({ id: st.id, lat: st.lat, lng: st.lng, r: TOWER.range(st.level || 1), own: st.owner === p.id });
+  for (const o of Object.values(S.outposts)) if (o?.lat != null && o.team === p.team && o.birds?.[p.id] > 0) list.push({ id: o.id, lat: o.lat, lng: o.lng, r: SCOUTS.near, own: true });
+  viewMemo = { p, o: S.outposts, s: S.structs, at: Date.now(), list };
+  return list;
+}
+// The squares of the map your own views reach into.
+function viewCells(p) {
+  const out = new Set();
+  for (const v of viewSpots(p)) if (v.own) {
+    const dy = v.r / 110540, dx = v.r / (111320 * Math.cos((v.lat * Math.PI) / 180)), ny = Math.ceil((2 * dy) / 0.02), nx = Math.ceil((2 * dx) / 0.03);
+    for (let i = 0; i <= ny; i++) for (let j = 0; j <= nx; j++) out.add(cellOf(v.lat - dy + (2 * dy * i) / ny, v.lng - dx + (2 * dx * j) / nx));
+  }
+  return [...out];
+}
+// The town map's fog is made of squares, so even a small view opens the one it's in.
+const fogR = (v) => Math.max(v.r, 435 * Math.cos((v.lat * Math.PI) / 180));
 function seenOf(id) {
   const a = me()?.seen?.[id], b = S.teamSeen?.[id];
   return !a ? b : !b ? a : a.t >= b.t ? a : b;
@@ -1722,7 +1751,7 @@ function intel(rec, type) {
   if (s && s.owner === rec.owner && now() - s.t < SCOUTS.keepHours * HOUR) return now() - s.t < 15e3 ? { live: true, scout: true } : { snap: s.snap || {}, t: s.t };
   return { fog: true };
 }
-const fogBox = () => `<div class="fog-box"><b>Not scouted yet</b><small>You'll see who's here and how many birds when you're within ${SCOUTS.near} m, when it's in view of your Lookout Tower or a lookout post, or when a scout flies over.</small></div>`;
+const fogBox = () => `<div class="fog-box"><b>Not scouted yet</b><small>You'll see who's here and how many birds when you're within ${SCOUTS.near} m, when it's in view of your Lookout Tower or a lookout post, in range of your team's watchtower, within ${SCOUTS.near} m of an outpost where you have birds, or when a scout flies over.</small></div>`;
 function fogOutpostCard(p, o) {
   const here = S.pos ? distance(S.pos, o) : Infinity;
   return `<div class="op-nav">${backBtn()}</div>${photoBlock(o)}<div class="head" style="--c:${TEAMS[o.team].color}"><h2>${esc(o.name)}</h2><p>Held by the ${TEAMS[o.team].name} team</p></div>
@@ -4888,7 +4917,11 @@ const overview = new Overview($('#overview'), {
   onFilters: (f) => { S.settings.ovFilters = f; saveSettings(); },
   onPick: (kind, id) => {
     // Cards open over the map. A nest fills the screen, but leaving it brings you back here.
-    if (kind === 'outpost') openOutpost(id);
+    if (kind === 'outpost') {
+      const o = !outpostView(id) && explored?.get(id); // far off, but in view of a tower: bring its details in
+      if (o) { S.places[id] = { ...o, look: id.startsWith('grid-') ? 'wild' : 'banner' }; renderMarkers(); }
+      openOutpost(id);
+    }
     else if (kind === 'struct') openSheet('struct', { id });
     else if (kind === 'old') { const o = explored?.get(id); if (!o) return; if (overview.view === 'plan') return planTo(o); return openSheet('old', { id }); }
     else if (kind === 'nest' && overview.view === 'plan' && S.settings.planKind === 'way' && realNests(me()).length > 1 && realNests(me()).some((n) => n.id === id)) { const n = realNests(me()).find((x) => x.id === id); return planTo({ lat: n.lat, lng: n.lng, name: nestName(n, me().nests.indexOf(n)), nest: n.id }); }
@@ -4917,7 +4950,10 @@ const overview = new Overview($('#overview'), {
 function townData() {
   const p = me(), here = S.pos || p.nests[0];
   const trails = p.trails || [];
-  const live = (x) => distance(x, here) <= OV_RADIUS * 1.5 || trails.some((tr) => trailGap(tr, x).gap <= 0);
+  const spots = viewSpots(p), loaded = new Map(), ready = (x) => { const c = cellOf(x.lat, x.lng); if (!loaded.has(c)) loaded.set(c, S.store.cellsReady([c])); return loaded.get(c); };
+  const about = (x) => distance(x, here) <= OV_RADIUS * 1.5 || trails.some((tr) => trailGap(tr, x).gap <= 0);
+  const viewed = (x, size) => spots.some((v) => distance(v, x) <= size(v)) && ready(x); // only once we've heard who's there
+  const live = (x) => about(x) || viewed(x, (v) => v.r), liveSquare = (x) => about(x) || viewed(x, fogR);
   const near = (x) => live(x) || x.owner === p.id || x.birds?.[p.id] > 0; // your own things show wherever they are
   const outposts = [], shown = new Set();
   for (const id of allOutpostIds()) {
@@ -4926,12 +4962,14 @@ function townData() {
     const group = !o.owner ? 'pigeon' : o.owner === p.id ? 'mine' : o.team === p.team ? 'team' : 'enemy';
     shown.add(id); outposts.push({ id, lat: o.lat, lng: o.lng, res: o.res || 'grain', group, color: o.team ? TEAMS[o.team]?.color || PIGEON_COLOR : PIGEON_COLOR, count: !o.owner ? o.pigeons : (() => { const iv = intel(o, 'outpost'); return iv.fog ? '?' : stationedTotal(iv.snap ? { ...o, birds: iv.snap.birds || {} } : o); })() });
   }
+  // Places you know in view of a tower or your birds, that nobody holds: they aren't in the shared world's records, so it's pigeons.
+  for (const o of explored?.list() || []) if (!shown.has(o.id) && !about(o) && viewed(o, (v) => v.r)) { shown.add(o.id); outposts.push({ id: o.id, lat: o.lat, lng: o.lng, res: o.res, group: 'pigeon', color: PIGEON_COLOR, count: defaultPigeons(o.id) }); }
   const structs = structList().filter(near).map((x) => ({ id: x.id, kind: x.kind, lat: x.lat, lng: x.lng, color: TEAMS[x.team]?.color || '#333',
     badge: x.kind === 'tree' ? x.stage || 1 : x.kind === 'tower' ? birdsAt(x) : '' }));
   return {
     me: { lat: here.lat, lng: here.lng, color: TEAMS[p.team].color },
     nests: p.nests.map((n, i) => ({ id: n.id, lat: n.lat, lng: n.lng, name: esc(nestName(n, i)), color: TEAMS[p.team].color })),
-    outposts, structs, explored, live, liveSig: `${here.lat.toFixed(3)} ${here.lng.toFixed(3)} ${trails.map((tr) => tr.id + Math.round(tr.d / 200) + tr.full).join()}`,
+    outposts, structs, explored, live: liveSquare, liveSig: `${spots.map((v) => `${v.id}${v.r}${ready(v) ? 1 : 0}`).join()} ${viewCells(p).filter((c) => S.store.cellsReady([c])).length} ${here.lat.toFixed(3)} ${here.lng.toFixed(3)} ${trails.map((tr) => tr.id + Math.round(tr.d / 200) + tr.full).join()}`,
     old: (explored?.list() || []).filter((o) => !shown.has(o.id) && !live(o)), // found before, too far off to see now
     territory: territoryShapes(), ground: groundBar(p),
     range: reachSources(p, structList(), now()),
