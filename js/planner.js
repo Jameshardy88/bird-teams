@@ -1,11 +1,13 @@
-// Waystation planner: the best places to build waystations between your birds' range and somewhere you want them to reach.
+// The town map's planner. Waystations: planWays(). Watchtowers: planTowers(). Banners: planBanners().
+// Waystations: the best places to build waystations between your birds' range and somewhere you want them to reach.
 // planWays() works from the same rules as the game (structures.js):
 //   a waystation links up when it's within a mile of the edge of your range (so up to 2 miles from the last waystation),
 //   birds can land within a mile of the last one, and your team's waystations must be at least a mile apart.
 // Two ways to do it: "few" (as few builds as possible) and "fast" (closer together: each rest speeds up the rest of the trip).
 // Every spot comes with its window: build anywhere inside it and the plan still works with the same number of builds.
 import { distance, MILE } from './rules.js?v=174';
-import { reachSources, REACH, AREA, AWAY_FROM_NEST } from './structures.js?v=174';
+import { reachSources, inReach, REACH, AREA, AWAY_FROM_NEST, STRUCT_GAP, RIVAL_TOWER_GAP, TOWER } from './structures.js?v=174';
+import { tierOf } from './territory.js?v=174';
 
 const R = REACH.waystation, SPARE = 2;
 const FAST_GAP = 1.2 * MILE, FAST_WINDOW = 150, FAST_END = MILE / 4;
@@ -125,4 +127,75 @@ export function planWays(p, all, goal, t, trip) {
   const fastTrip = fast.length > few.length ? trip(goal, withPlan(fast, used)) : null;
   if (fastTrip && fastTrip.mins < fewTrip.mins - 1) out.fast = { spots: fast, trip: fastTrip };
   return out;
+}
+
+// Where the game lets a tower or banner go. seen: buildings you can see (they need a little space between them).
+// q => true or false. sources: how far your birds reach.
+export function allowed(kind, p, seen, sources) {
+  const own = seen.filter((s) => s.kind === kind && s.team === p.team), rivals = kind === 'tower' ? seen.filter((s) => s.kind === 'tower' && s.team !== p.team) : [];
+  return (q) => p.nests.every((n) => distance(n, q) >= AWAY_FROM_NEST + 5) && own.every((s) => distance(s, q) >= AREA[kind].r + 5) && rivals.every((s) => distance(s, q) >= RIVAL_TOWER_GAP + 5)
+    && seen.every((s) => distance(s, q) >= STRUCT_GAP + 2) && inReach(sources, q);
+}
+
+// Watchtowers: spots that each cover as many of these outposts as they can, best first. A new tower is level 1.
+// Returns { spots: [{ lat, lng, ring, covers: [outposts] }], left: outposts nothing can cover }.
+export function planTowers(targets, ok, most = 8) {
+  const range = TOWER.range(1) - 5, spots = []; let left = [...targets];
+  const free = (q) => ok(q) && spots.every((s) => distance(s, q) >= AREA.tower.r + 5);
+  while (left.length && spots.length < most) {
+    let best = null;
+    for (const o of left) {
+      const close = left.filter((x) => distance(x, o) <= 2 * range);
+      if (best && close.length < best.covers.length) continue;
+      for (let m = 0; m <= range; m += 32) for (let i = 0, n = m ? Math.ceil((m * 2 * Math.PI) / 32) : 1; i < n; i++) {
+        const q = move(o, (i / n) * Math.PI * 2, m), d = close.map((x) => distance(x, q)), covers = close.filter((_, k) => d[k] <= range);
+        if (!covers.length || (best && covers.length < best.covers.length)) continue;
+        const give = range - Math.max(...d.filter((x) => x <= range)) - (Math.min(...d) < 120 ? range : 0); // the more to spare, the bigger the area (but not right on top of an outpost, if there's a choice)
+        if (best && covers.length === best.covers.length && give <= best.give) continue;
+        if (free(q)) best = { ...q, covers, give };
+      }
+    }
+    if (!best) break;
+    best.ring = windowOf(best, (q) => free(q) && best.covers.every((o) => distance(o, q) <= range), 2 * range);
+    spots.push(best); left = left.filter((o) => !best.covers.includes(o));
+  }
+  return { spots, left };
+}
+
+// Banners. ground: the ground as far as you know it. ours: your team's outposts near here. want: { pair: [a, b] } to join two
+// outposts' ground, { push: rival outpost } to take ground off it, or {} for the best places to join patches up.
+// Returns { spots: [{ lat, lng, ring, count, joins, up, area }], why }.
+export function planBanners(p, ground, ours, ok, want, most = 3) {
+  const can = (q) => ok(q) && ground.canPlant(q, p.team), pa = want.pair?.map((o) => ground.at(o));
+  if (pa?.some((x) => x?.team !== p.team)) return { spots: [], why: 'lost' };
+  if (pa && pa[0] === pa[1]) return { spots: [], why: 'joined' };
+  const target = want.push && ground.at(want.push);
+  if (want.push && (!target || target.team === p.team)) return { spots: [], why: 'none' };
+  const look = (q) => {
+    const x = ground.tryPush(q, p.team), area = target ? x.won.get(target) || 0 : 0;
+    if (pa ? !pa.every((k) => x.joins.includes(k)) : target ? area < 2500 : x.joins.length < 2) return null;
+    const big = Math.max(0, ...x.joins.map((k) => k.count)); if (!target && x.count <= big) return null;
+    const up = tierOf(x.count).at > tierOf(big).at ? tierOf(x.count) : null;
+    return { ...x, area, up, score: target ? area : (up ? 1000 * up.at : 0) + 20 * (x.count - big) + x.count };
+  };
+  // Everywhere a banner could matter, on a 75 m grid.
+  const round = pa ? want.pair : target ? [want.push] : ours, [kx, ky] = scale((round[0] || p.nests[0]).lat), found = [], done = new Set(), span = pa ? Math.max(900, distance(...want.pair)) : 900;
+  // Joining needs two patches within reach, so most places can be ruled out quickly.
+  const holds = target ? [] : ours.map((o) => ({ o, k: ground.at(o) })).filter((x) => x.k?.team === p.team && (!pa || pa.includes(x.k)));
+  const hope = (q) => { let first = null; for (const { o, k } of holds) if (k !== first && Math.abs(o.lat - q.lat) < 0.0065 && distance(o, q) < 700) { if (first) return true; first = k; } return false; };
+  for (const o of round) for (let y = -span; y <= span; y += 75) for (let x = -span; x <= span; x += 75) {
+    const gx = Math.round((o.lng * kx + x) / 75), gy = Math.round((o.lat * ky + y) / 75), key = gx + '_' + gy; if (done.has(key)) continue; done.add(key);
+    const q = { lat: (gy * 75) / ky, lng: (gx * 75) / kx }, r = (target || hope(q)) && look(q); if (r && can(q)) found.push({ ...q, ...r });
+  }
+  // Of equally good places, the one with the most others like it round it: the middle of the area.
+  const spots = []; let list = found;
+  while (list.length && spots.length < (pa || target ? 1 : most)) {
+    const top = Math.max(...list.map((f) => f.score)), good = list.filter((f) => f.score >= (target ? top * 0.9 : top));
+    const s = good.map((f) => ({ f, n: good.filter((h) => distance(h, f) < 160).length })).sort((a, b) => b.n - a.n)[0].f;
+    const same = (q) => { if (spots.some((z) => distance(z, q) < AREA.banner.r + 5)) return false; const r = look(q); return !!r && (target ? r.area >= s.area * 0.7 : r.count >= s.count && s.joins.every((k) => r.joins.includes(k))) && can(q); };
+    if (same(s)) spots.push({ ...s, ring: windowOf(s, same, 500) });
+    // The next one has to do something new.
+    list = list.filter((f) => f !== s && distance(f, s) >= AREA.banner.r + 5 && !f.joins.every((k) => s.joins.includes(k)));
+  }
+  return { spots, why: spots.length ? '' : 'far' };
 }

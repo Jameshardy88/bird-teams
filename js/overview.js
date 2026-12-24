@@ -230,7 +230,7 @@ export class Overview {
     this.el.querySelector('.ov-ground').innerHTML = (v ? v.ground : on.territory) ? d.ground : '';
     const info = VIEWS.find((x) => x.id === this.view), note = this.el.querySelector('.ov-note');
     note.hidden = !v;
-    note.innerHTML = v ? `<div class="ov-say"><p>${v.note}</p>${v.btn ? `<button>${v.btn.label} ›</button>` : ''}</div>${v.acts ? `<div class="ov-acts">${v.acts.map((a) => `<button data-do="${a.do}" class="${a.on ? 'on' : ''}"${a.on != null ? ` aria-pressed="${!!a.on}"` : ''}>${a.label}</button>`).join('')}</div>` : ''}${v.pins.length ? `<div class="ov-key">${v.key.map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>` : ''}` : '';
+    note.innerHTML = v ? `<div class="ov-say"><p>${v.note}</p>${v.btn ? `<button>${v.btn.label} ›</button>` : ''}</div>${v.menu ? `<div class="ov-menu">${v.menu.map((a) => `<button data-do="${a.do}">${a.img ? `<img src="${a.img}" alt="">` : viewIcon('plan', 40)}<b>${a.label}</b><small>${a.sub}</small></button>`).join('')}</div>` : ''}${v.acts ? `<div class="ov-acts">${v.acts.map((a) => `<button data-do="${a.do}" class="${a.on ? 'on' : ''}"${a.on != null ? ` aria-pressed="${!!a.on}"` : ''}>${a.label}</button>`).join('')}</div>` : ''}${v.pins.length ? `<div class="ov-key">${v.key.map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>` : ''}` : '';
     // markers
     for (const m of this.markers) m.remove();
     this.markers = [];

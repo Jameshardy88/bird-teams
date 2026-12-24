@@ -357,6 +357,11 @@ figure.photo { margin-top: -22px; }
 .ov-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
 .ov-acts button { min-height: 38px; padding: 0 13px; border: 2px solid #d8c7a5; border-radius: 999px; background: #fff; color: #4a2f1b; font: 800 13px Nunito, sans-serif; }
 .ov-acts button.on { border-color: #2f8a3a; background: #e8f3d8; }
+.ov-menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.ov-menu button { min-width: 0; padding: 8px 4px 9px; border: 2px solid var(--amber); border-radius: 16px; background: #fff; color: #4a2f1b; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ov-menu img { width: 64px; height: 64px; object-fit: contain; border-radius: 12px; }
+.ov-menu b { font: 14px 'Lilita One', Nunito, sans-serif; letter-spacing: .2px; }
+.ov-menu small { font: 700 12px/1.25 Nunito, sans-serif; color: #6b5636; }
 .ov-key { display: flex; flex-wrap: wrap; gap: 3px 12px; margin-top: 6px; font-size: 12px; font-weight: 700; color: #6b5636; }
 .ov-key span { display: inline-flex; align-items: center; gap: 5px; }
 .ov-key i { width: 11px; height: 11px; border-radius: 50%; flex: none; }

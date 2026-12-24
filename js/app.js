@@ -5,7 +5,7 @@ import {
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
 } from './rules.js?v=174';
-import { planWays, inWindow, PLAN_MAX } from './planner.js?v=174';
+import { planWays, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=174';
 import { makeStore, cellOf } from './store.js?v=174';
 import { placesAround } from './places.js?v=174';
 import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=174';
@@ -3422,17 +3422,20 @@ function birdsSheet() {
 const metres = (m) => (m === Infinity ? '?' : m < 1000 ? Math.round(m) + ' m' : (m / MILE).toFixed(1) + ' mi');
 let buildThumbsBusy = false;
 const BUILD_ICON = { banner: '🚩', waystation: '🛖', secret: '💎', table: '🌾', tower: '🗼', post: '🔭', fire: '🔥', rookery: '🪺', scout: '🔍', tree: '🌳' };
+// Pictures of the real models: drawn once, the first time they're needed, then kept.
+function buildThumbs() {
+  const p = me(), want = [...BUILDABLE.map((k) => ({ kind: k, level: 1 })), { kind: 'tree', stage: 4 }], thumbs = structThumbsReady(want, p.team, TEAMS[p.team].color) || {};
+  if (!thumbs.banner && !buildThumbsBusy) {
+    buildThumbsBusy = true;
+    structThumbs(want, p.team, TEAMS[p.team].color).then(() => { if (S.sheet?.kind === 'build') refreshSheet(); if (inTown() && overview.view === 'plan') overview.refresh(townData()); }).catch(() => {}).finally(() => (buildThumbsBusy = false));
+  }
+  return thumbs;
+}
 function buildSheet() {
   const p = me(), mine = structList().filter((x) => x.owner === p.id);
   const nearNest = S.pos ? Math.min(...p.nests.map((n) => distance(n, S.pos))) : 0;
   const nearStruct = S.pos ? Math.min(Infinity, ...structList().filter(wayVisible).map((x) => distance(x, S.pos))) : Infinity; // others' lookout posts are invisible, so they don't block you
-  // Pictures of the real models: drawn once, the first time the menu opens, then kept.
-  const want = [...BUILDABLE.map((k) => ({ kind: k, level: 1 })), { kind: 'tree', stage: 4 }];
-  const thumbs = structThumbsReady(want, p.team, TEAMS[p.team].color) || {};
-  if (!thumbs.banner && !buildThumbsBusy) {
-    buildThumbsBusy = true;
-    structThumbs(want, p.team, TEAMS[p.team].color).then(() => { if (S.sheet?.kind === 'build') refreshSheet(); }).catch(() => {}).finally(() => (buildThumbsBusy = false));
-  }
+  const thumbs = buildThumbs();
   const rows = BUILDABLE.map((k) => {
     const d = { ...STRUCTS[k], cost: buildCost(p, k) }, have = mine.filter((x) => x.kind === k).length, src = S.pos && launchNest(p, S.pos);
     let why = '', clash = null;
@@ -3451,7 +3454,7 @@ function buildSheet() {
       <p class="does">${d.does}</p>
       <p class="cost">Costs ${costText(d.cost)}${d.birds ? ` + ${d.birds} birds` : ''}</p>
       ${(k === 'waystation' || k === 'secret') && !why && !wayLinks(p, structList(), S.pos, now()) ? `<p class="why">⚠ This spot is too far out to link up with your range, so a waystation here won't extend it on its own. Build within a mile of your range's edge for it to link. It starts working once your range reaches it.</p>` : ''}
-      ${k === 'waystation' && !lockedAt(k) ? `<p class="why tip">${planHint()} <button class="link" data-act="plan-ways">${S.settings.plan ? 'See your plan' : 'Plan the best spots'}</button></p>` : ''}
+      ${PLANS[k] && !lockedAt(k) ? `<p class="why tip">${planHint(k)} <button class="link" data-act="plan-for-${k}">${k === 'waystation' && S.settings.plan ? 'See your plan' : 'Plan the best spots'}</button></p>` : ''}
       ${why ? `<p class="why">${esc(why)}${clash ? ` <button class="link" data-act="stgo-${esc(clash.id)}">See it</button>` : ''}</p>` : `<button data-act="build-${k}">Build here</button>`}</div>`;
   }).join('');
   const list = mine.length ? `<ul class="olist">${mine.map((x) => `<li class="ok"><span class="ot"><button class="link" data-act="stgo-${esc(x.id)}">${esc(STRUCTS[x.kind].name)}</button><small>${x.kind === 'tree' ? STAGE_NAMES[x.stage || 1] : x.kind === 'tower' ? `Level ${x.level || 1} · ${birdsAt(x)} of ${towerCap(x)} birds` : x.kind === 'post' ? `Level ${x.level || 1} · sees ${metres(POST.view(x.level))}` : x.kind === 'banner' ? `${timeLeft(bannerLife(x, now()) * BANNER.lifeDays * DAY)} left` : x.kind === 'table' ? `${timeLeft(tableLeft(x, now()))} left` : ''}${S.pos ? ' · ' + metres(distance(x, S.pos)) + ' away' : ''}</small></span></li>`).join('')}</ul>` : '<p class="note">You haven\'t built anything yet.</p>';
@@ -4154,7 +4157,7 @@ async function onAct(e) {
   }
   if (act === 'ph-info') { btn.closest('.photo')?.classList.toggle('show-credit'); return; } // photo credit, folded behind a small i
   if (act === 'hunt-start') { S.hunt = {}; huntTick(); overview.close(); closeSheet(); toast('🌳 The hunt is on! Follow the green leaf on your compass.'); return; }
-  if (act === 'plan-ways') { closeSheet(); if (inTown()) overview.setView('plan'); else { overview.view = 'plan'; overview.onView('plan'); overview.open(townData()); } return; }
+  if (act.startsWith('plan-for-')) { S.settings.planKind = PLANS[act.slice(9)]; saveSettings(); closeSheet(); if (inTown()) overview.setView('plan'); else { overview.view = 'plan'; overview.onView('plan'); overview.open(townData()); } return; }
   if (act === 'hunt-stop') { S.hunt = null; huntTick(); return refreshSheet(); }
   if (act === 'seeds-toggle') { S.showSeeds = !S.showSeeds; if (S.pos) updateSeeds(S.pos, true); return refreshSheet(); }
   if (act.startsWith('seedgo-')) { const [la, ln] = act.slice(7).split('_').map(Number); return openSheet('seed', { lat: la, lng: ln }); }
@@ -4517,33 +4520,72 @@ function planCells(p) {
   for (let i = 0; i <= n; i++) { const la = from.lat + ((goal.lat - from.lat) * i) / (n || 1), ln = from.lng + ((goal.lng - from.lng) * i) / (n || 1); for (const [a, b] of [[0, 0], [0.015, 0], [-0.015, 0], [0, 0.024], [0, -0.024]]) out.add(cellOf(la + a, ln + b)); }
   return [...out];
 }
-function setPlan(plan) {
-  S.settings.plan = plan; saveSettings(); syncWatch(me());
-  overview.refresh(townData()); overview.map?.resize(); overview.fit();
+const PLANS = { waystation: 'way', tower: 'tower', banner: 'banner' };
+// The outposts you've tapped for a tower or banner plan, less any that don't fit it any more.
+const planPicks = (kind, list) => (S.settings.planPick?.[kind] || []).map((id) => list.find((o) => o.id === id)).filter(Boolean);
+const planSpots = (kind, p) => { const all = structList(); return allowed(kind, p, all.filter(wayVisible), reachSources(p, all, now())); };
+const remember = () => { let sig = '', found = null; return (key, work) => { const k = JSON.stringify(key); if (k !== sig) { found = work(); sig = k; } return found; }; };
+const spotKey = (kind, p) => [p.nests.map((n) => [n.lat, n.lng, n.level]), structList().filter(wayVisible).map((s) => [s.id, s.level || 1, s.kind === 'waystation' && wayOut(s, now())])];
+const towerMemo = remember(), bannerMemo = remember(), plainMemo = remember();
+function towerPlan() {
+  const p = me(), outposts = nearbyOutposts(true).filter((o) => o.owner && o.team === p.team), towers = structList().filter((s) => s.kind === 'tower' && s.team === p.team), picked = planPicks('tower', outposts);
+  const inRange = (o, r) => towers.some((s) => distance(s, o) <= r(s)), covered = new Set(outposts.filter((o) => inRange(o, (s) => TOWER.range(s.level || 1))).map((o) => o.id));
+  const want = (picked.length ? picked : outposts.filter((o) => o.owner === p.id || o.birds?.[p.id] > 0)).filter((o) => !covered.has(o.id));
+  const plan = towerMemo([want.map((o) => o.id), picked.length > 0, spotKey('tower', p)], () => planTowers(want, planSpots('tower', p), picked.length ? 8 : 3));
+  return { ...plan, outposts, picked, covered, upgrade: new Set(plan.left.filter((o) => inRange(o, () => TOWER.range(TOWER.maxLevel))).map((o) => o.id)) };
+}
+function bannerPlan() {
+  const p = me(), near = nearbyOutposts(true).filter((o) => o.owner), ours = near.filter((o) => o.team === p.team), rivals = near.filter((o) => o.team !== p.team), picked = planPicks('banner', near);
+  // Outposts you haven't scouted count as a standard size, so this never gives away how strong they are.
+  const src = groundSources(Object.values(S.outposts), structList(), now(), speed(), (o) => !intel(o, 'outpost').fog), unsure = src.some((x) => x.hide && x.team !== p.team);
+  const plain = src.map((x) => (x.hide ? { ...x, r: x.r - x.hide, w: (x.r - x.hide) / 100, hide: 0 } : x)), g = plainMemo(plain, () => new Ground(plain));
+  const rival = picked.find((o) => o.team !== p.team), want = rival ? { push: rival } : picked.length === 2 ? { pair: picked } : {};
+  const plan = picked.length === 1 && !rival ? { spots: [], why: 'more' } : bannerMemo([plain, picked.map((o) => o.id), ours.map((o) => o.id), spotKey('banner', p)], () => planBanners(p, g, ours, planSpots('banner', p), want));
+  return { ...plan, ours, rivals, picked, unsure, ground: g };
+}
+function pickForPlan(id) {
+  const kind = S.settings.planKind, p = me(), o = outpostView(id); let list = [...(S.settings.planPick?.[kind] || [])];
+  if (list.includes(id)) list = list.filter((x) => x !== id);
+  else if (kind === 'tower') list.push(id);
+  else if (o?.team !== p.team) list = [id]; // one rival to push
+  else list = [...list.filter((x) => outpostView(x)?.team === p.team).slice(-1), id]; // two of yours to join
+  setPicks(list);
+}
+function setPicks(list) { S.settings.planPick = { ...S.settings.planPick, [S.settings.planKind]: list }; saveSettings(); showPlan(); }
+function setPlan(plan) { S.settings.plan = plan; saveSettings(); syncWatch(me()); showPlan(true); }
+function showPlan(move) {
+  overview.refresh(townData()); overview.map?.resize(); if (move) overview.fit();
 }
 // For the Build page: how this spot fits your plan.
-function planHint() {
-  const x = wayPlan(); if (!x || x.few.blocked) return '';
-  const spots = (x.fast && S.settings.plan.fast ? x.fast : x.few).spots; if (!spots.length || !S.pos) return '';
-  const i = spots.findIndex((s) => inWindow(s, S.pos)); if (i >= 0) return `✓ You're in the green area for spot ${i + 1} of your plan.`;
-  const near = spots.map((s, k) => ({ s, k, d: distance(s, S.pos) })).sort((a, b) => a.d - b.d)[0];
-  return `This spot isn't in your plan. Spot ${near.k + 1} is ${metres(near.d)} ${dirTo(S.pos, near.s)}.`;
+function planHint(kind) {
+  if (!S.pos) return '';
+  let spots;
+  if (kind === 'waystation') { const x = wayPlan(); if (!x || x.few.blocked) return ''; spots = (x.fast && S.settings.plan.fast ? x.fast : x.few).spots; }
+  else spots = (kind === 'tower' ? towerPlan() : bannerPlan()).spots;
+  if (!spots.length) return '';
+  const what = (s) => (kind === 'tower' ? `protects ${s.covers.length} outpost${s.covers.length === 1 ? '' : 's'}` : s.count ? `joins ${s.count} outposts together` : 'pushes a rival back'), i = spots.findIndex((s) => inWindow(s, S.pos));
+  if (i >= 0) return kind === 'waystation' ? `✓ You're in the green area for spot ${i + 1} of your plan.` : `✓ Good spot: building here ${what(spots[i])}.`;
+  const near = spots.map((s, k) => ({ s, k, d: distance(s, S.pos) })).sort((a, b) => a.d - b.d)[0], where = `${metres(near.d)} ${dirTo(S.pos, near.s)}`;
+  return kind === 'waystation' ? `This spot isn't in your plan. Spot ${near.k + 1} is ${where}.` : `A good spot is ${where}: it ${what(near.s)}.`;
 }
 const views = makeViews({
   S, now, speed, birdStrength, homeBirds, intel, outpostView, canFlyFrom, groundFight, helpStrength, towerHelpers, myOutposts, ratedAttacks, attacksOn, incoming,
   myStashes, findsText, convoyPlan, afarWhy, ground, earnsAt, mineCut, rateText, shareRoom, helpOption, structs: structList, resName: RES_NAME,
   here: () => S.pos || me().nests[0], teamColor: (t) => TEAMS[t]?.color || '#333',
   mineRate: (p, o) => mineRate(p, o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich(),
-  wayPlan, planReady: () => !S.store.cellsReady || S.store.cellsReady(planCells(me())), metres, costText, wayCost: STRUCTS.waystation.cost, lockedAt, esc,
+  wayPlan, planReady: () => !S.store.cellsReady || S.store.cellsReady(planCells(me())), metres, costText, build: STRUCTS, thumb: (k) => buildThumbs()[k] || '', towerPlan, bannerPlan, towerRange: (s) => TOWER.range(s.level || 1), teamName: (t) => `the ${TEAMS[t]?.name || 'rival'} team`,
+  circle: (c, r) => Array.from({ length: 49 }, (_, i) => { const a = (i / 48) * Math.PI * 2; return [c.lng + (Math.cos(a) * r) / (111320 * Math.cos((c.lat * Math.PI) / 180)), c.lat + (Math.sin(a) * r) / 110540]; }),
+  lockedAt, esc,
   structIcon: { tower: '🗼', tree: '🌳', waystation: '🛖', post: '🔭', scout: '🔭', rookery: '🐦', fire: '🔥', table: '🐦', banner: '🚩' },
   resColor: { wood: '#a0612b', grain: '#c08a10', stone: '#64748b', diamonds: '#2b8fbf' },
   // Outposts on the town map. more: also ones a bit further off where you have birds or a badge.
-  nearby: (more) => {
+  nearby: nearbyOutposts,
+});
+function nearbyOutposts(more) {
     const p = me(), at = S.pos || p.nests[0], out = [];
     for (const id of allOutpostIds()) { const o = outpostView(id); if (!o || o.lat == null) continue; const d = distance(o, at); if (d <= OV_RADIUS * 1.5 || (more && d <= 10000 && (o.birds?.[p.id] > 0 || p.badges?.[id]?.pts >= 1))) out.push(o); }
     return out;
-  },
-});
+}
 const overview = new Overview($('#overview'), {
   view: S.settings.ovView,
   onView: (v) => { S.settings.ovView = v; saveSettings(); },
@@ -4562,7 +4604,12 @@ const overview = new Overview($('#overview'), {
       const near = Math.min(...realNests(me()).map((n) => distance(n, id)));
       if (near > PLAN_MAX) return toast(`That's too far to plan for. Pick somewhere within ${Math.round(PLAN_MAX / MILE)} miles of a nest.`);
       return setPlan({ lat: id.lat, lng: id.lng, name: id.name || '', fast: !!S.settings.plan?.fast });
-    } else if (kind === 'plan') return setPlan(id === 'clear' ? null : { ...S.settings.plan, fast: id === 'fast' });
+    } else if (kind === 'pick') return pickForPlan(id);
+    else if (kind === 'plan') {
+      if (id === 'menu' || id.startsWith('kind-')) { if (S.sheet) closeSheet(); S.settings.planKind = id === 'menu' ? null : PLANS[id.slice(5)]; saveSettings(); return showPlan(true); }
+      if (id === 'clear' && S.settings.planKind !== 'way') return setPicks([]);
+      return setPlan(id === 'clear' ? null : { ...S.settings.plan, fast: id === 'fast' });
+    }
     $('#sheet .panel').scrollTop = 0;
   },
   onEmpty: () => { if (S.sheet) closeSheet(); },

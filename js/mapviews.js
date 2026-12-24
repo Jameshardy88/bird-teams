@@ -19,7 +19,7 @@ export const VIEWS = [
   { id: 'danger', name: 'Danger', ask: 'What do I need to save?' },
   { id: 'targets', name: 'Targets', ask: 'What can I win?' },
   { id: 'convoys', name: 'Convoys', ask: "What's ready to collect?" },
-  { id: 'plan', name: 'Planner', ask: 'Where should waystations go?' },
+  { id: 'plan', name: 'Planner', ask: 'Where should I build?' },
   { id: 'badges', name: 'Badges', ask: 'Where am I strong?' },
   { id: 'links', name: 'Links', ask: 'What joins up?' },
   { id: 'earnings', name: 'Earnings', ask: 'What pays me most?' },
@@ -225,10 +225,72 @@ export function makeViews(g) {
     return { note: `<b>You've been to ${been} of the ${all} places here.</b>${n.never ? ' Grey dots are still to explore.' : ' That\'s all of them!'} It only knows about captures and losses since this view was added.`, pins, key: [[color, 'Yours now'], [AMBER, 'Held before'], [RED, 'Taken from you'], ['#0e8f9c', 'Visited'], [GREY, 'Not yet']] };
   }
 
-  // Where to build waystations to reach the place you've flagged (planner.js does the sums).
+  // The planner: pick what you're building, then see where it works best (planner.js does the sums).
+  const PURPLE = '#7c3aed', BACK = { label: '‹ Back', do: 'menu' };
+  const lockNote = (k, name) => (g.lockedAt(k) ? ` You can build ${name} from level ${g.lockedAt(k)}.` : '');
+  const costOf = (k, n) => ` Costs ${g.costText(Object.fromEntries(Object.entries(g.build[k].cost).map(([r, v]) => [r, v * n])))}${g.build[k].birds ? ` and ${g.build[k].birds * n} birds` : ''}${n > 1 ? ' in total' : ''}.`;
   function plan(p) {
+    const kind = S.settings.planKind;
+    if (kind === 'way') return planWay(p);
+    if (kind === 'tower') return planTower(p);
+    if (kind === 'banner') return planBanner(p);
+    const card = (k, label, sub) => ({ do: 'kind-' + k, img: g.thumb(k), label, sub: g.lockedAt(k) ? `Unlocks at level ${g.lockedAt(k)}` : sub });
+    return { note: '<b>What are you planning?</b>', pins: [], range: true, key: [], menu: [card('waystation', 'Waystations', 'Help your birds reach further'), card('tower', 'Watchtowers', 'Protect your outposts'), card('banner', 'Banners', 'Join up or push back ground')] };
+  }
+  // The numbered green areas every plan has. Returns which one you're standing in (0: none).
+  function drawSpots(spots, pins, areas) {
+    let here = 0;
+    spots.forEach((s, i) => {
+      const inside = !!S.pos && inWindow(s, S.pos); if (inside && !here) here = i + 1;
+      areas.push({ ring: s.ring, color: GREEN });
+      pins.push({ key: 'spot' + i, lat: s.lat, lng: s.lng, icon: String(i + 1), color: GREEN, fill: true, hot: inside, tag: inside ? 'Here' : S.pos ? g.metres(distance(s, S.pos)) : '', pick: ['zoom'], label: `Spot ${i + 1}` });
+    });
+    return here;
+  }
+  const seen = (kind, p, mine) => g.structs().filter((s) => s.kind === kind && (mine ? s.team === p.team : s.team !== p.team) && distance(s, g.here()) <= FAR);
+  const BUILD_KEY = [GREEN, 'Build in here (tap a number to zoom in)'];
+
+  // Where one watchtower covers the most outposts: the ones you've tapped, or else any of your own without a tower.
+  function planTower(p) {
+    const x = g.towerPlan(), pins = [], areas = [], lines = [], color = g.teamColor(p.team), picked = new Set(x.picked.map((o) => o.id));
+    for (const s of seen('tower', p, true)) { areas.push({ ring: g.circle(s, g.towerRange(s)), color }); pins.push(spin(s, g.structIcon.tower, { color, label: 'Watchtower' })); }
+    const rivals = seen('tower', p, false); for (const s of rivals) pins.push(spin(s, g.structIcon.tower, { color: RED, label: 'Rival watchtower' }));
+    for (const o of x.outposts) pins.push(pin(o, { color: picked.has(o.id) ? PURPLE : x.covered.has(o.id) ? color : AMBER, fill: picked.has(o.id), tag: x.covered.has(o.id) ? '✓' : '', pick: ['pick', o.id] }));
+    const here = drawSpots(x.spots, pins, areas), n = x.spots.length, lock = lockNote('tower', 'watchtowers');
+    for (const s of x.spots) for (const o of s.covers) lines.push({ color: GREEN, dash: true, pts: [[s.lng, s.lat], [o.lng, o.lat]] });
+    const got = x.spots.reduce((a, s) => a + s.covers.length, 0), stuck = x.left.filter(() => picked.size || !n), up = stuck.filter((o) => x.upgrade.has(o.id)).length;
+    const note = !x.outposts.length ? '<b>Your team holds no outposts near here</b>, so there\'s nothing to protect yet.'
+      : here ? `<b>You're in the green area for spot ${here}.</b> A tower here protects ${plural(x.spots[here - 1].covers.length, 'outpost')}.`
+      : n ? `<b>${plural(n, 'tower')} would protect ${picked.size ? `${got} of the ${plural(picked.size, 'outpost')} you picked` : `${got} more of your outposts`}.</b> ${picked.size ? '' : 'Tap outposts to choose which ones instead.'}`
+      : picked.size && !stuck.length ? '<b>Those already have a watchtower in range.</b> Tap others to protect them.'
+      : !stuck.length ? '<b>All your outposts here have a watchtower in range.</b> Tap a teammate\'s to plan one for them.' : '<b>There\'s no room for a new tower there.</b> Another tower or your nest is too close, or it\'s out of your birds\' reach.';
+    const more = `${n && stuck.length ? ` There's no room to cover ${stuck.length === 1 ? 'the other one' : `the other ${stuck.length}`}.` : ''}${up ? ` Upgrading a tower you have nearby could reach ${up === 1 ? 'it' : up}.` : ''}`;
+    return { note: note + more + (n ? costOf('tower', here ? 1 : n) : '') + lock, pins, areas, lines, acts: [BACK, ...(picked.size ? [{ label: 'Clear picks', do: 'clear' }] : [])], btn: here && !lock ? { label: 'Build', sheet: 'build' } : null,
+      key: [...(n ? [BUILD_KEY] : []), [color, 'Protected, or a tower\'s range'], [AMBER, 'No tower'], ...(picked.size ? [[PURPLE, 'Picked']] : []), ...(rivals.length ? [[RED, 'Rival tower (stay 500 m away)']] : [])] };
+  }
+
+  // Where a banner joins patches of your team's ground, or takes ground off a rival outpost you've tapped.
+  function planBanner(p) {
+    const x = g.bannerPlan(), pins = [], areas = [], lines = [], color = g.teamColor(p.team), picked = new Set(x.picked.map((o) => o.id));
+    for (const s of seen('banner', p, true)) pins.push(spin(s, g.structIcon.banner, { color, label: 'Banner' }));
+    for (const o of [...x.ours, ...x.rivals]) { const own = o.team === p.team; pins.push(pin(o, { color: picked.has(o.id) ? PURPLE : g.teamColor(o.team), fill: picked.has(o.id), faint: !own && !picked.has(o.id), tag: own && x.ground.at(o)?.team === p.team ? String(x.ground.at(o).count) : '', pick: ['pick', o.id] })); }
+    const here = drawSpots(x.spots, pins, areas), n = x.spots.length, lock = lockNote('banner', 'banners'), rival = x.picked[0] && x.picked[0].team !== p.team;
+    for (const s of x.spots) for (const k of s.joins) if (!rival) { const o = x.ours.filter((q) => k.ids.includes(q.id)).sort((a, b) => distance(a, s) - distance(b, s))[0]; if (o) lines.push({ color: GREEN, dash: true, pts: [[s.lng, s.lat], [o.lng, o.lat]] }); }
+    const does = (s) => (rival ? `takes about ${plural(Math.max(1, Math.round(s.area / 7000)), 'football pitch', 'football pitches')} of ground off ${g.teamName(x.picked[0].team)}` : `joins ${plural(s.count, 'outpost')} together${s.up ? `, so mines there pay ${Math.round(s.up.mine * 100)}% more` : ''}`);
+    const note = !x.ours.length ? '<b>Your team holds no outposts near here.</b> Banners need your team\'s ground to start from.'
+      : here ? `<b>You're in the green area for spot ${here}.</b> A banner here ${does(x.spots[here - 1])}.`
+      : x.picked.length === 1 && !rival ? '<b>Now tap another of your team\'s outposts</b> to join it to, or a rival\'s to push back.'
+      : n === 1 ? `<b>A banner in the green area ${does(x.spots[0])}.</b>${picked.size ? '' : ' Tap two of your team\'s outposts to join them instead, or a rival\'s to push it back.'}`
+      : n ? `<b>${n} good places for a banner.</b> The best, spot 1, ${does(x.spots[0])}. Or tap two of your team's outposts to join, or a rival's to push it back.`
+      : { joined: '<b>Those two are already joined up.</b>', lost: '<b>A rival\'s ground covers one of those</b>, so it can\'t be joined up. Try pushing the rival back instead.', none: '<b>That outpost has no ground of its own to take.</b>', far: rival ? '<b>A banner can\'t take ground off that one.</b> It has to start within 150 m of your team\'s ground.' : picked.size ? '<b>One banner can\'t join those two.</b> They\'re too far apart, or another banner or a rival is in the way. Taking an outpost between them would help.' : '<b>No banner would join anything up here right now.</b> Tap a rival outpost to see if you can push it back.' }[x.why] || '';
+    return { note: note + (n ? costOf('banner', 1).replace('.', ' and lasts 3 days.') : '') + (n && x.unsure ? ' Rivals you haven\'t scouted may hold more ground than this shows.' : '') + lock, pins, areas, lines, ground: true, acts: [BACK, ...(picked.size ? [{ label: 'Clear picks', do: 'clear' }] : [])], btn: here && !lock ? { label: 'Build', sheet: 'build' } : null,
+      key: [...(n ? [BUILD_KEY] : []), [color, "Your team's (how many joined up)"], ...(picked.size ? [[PURPLE, 'Picked']] : [])] };
+  }
+
+  // Where to build waystations to reach the place you've flagged.
+  function planWay(p) {
     const goal = S.settings.plan, x = g.wayPlan(), pins = [], lines = [], areas = [], mine = g.teamColor(p.team);
-    const lock = g.lockedAt('waystation') ? ` You can build waystations from level ${g.lockedAt('waystation')}.` : '';
+    const lock = lockNote('waystation', 'waystations');
     const mend = new Set(x?.mend || []);
     for (const s of g.structs()) {
       if (!(s.kind === 'waystation' && s.team === p.team) && s.kind !== 'secret') continue;
@@ -238,27 +300,22 @@ export function makeViews(g) {
     const ways = pins.length ? [[mine, "Your team's waystations"]] : [];
     if (!goal || !x) {
       for (const o of g.nearby(true)) pins.push(pin(o, { dot: true, color: GREY, pick: ['goal', { lat: o.lat, lng: o.lng, name: o.name }] }));
-      return { note: `<b>Where do you want your birds to reach?</b> Tap anywhere on the map to put a flag there. The blue circles are what they can reach now.${lock}`, pins, range: true, tap: true, room: 24000, show: 5500, key: [...ways, [GREY, 'Outposts']] };
+      return { note: `<b>Where do you want your birds to reach?</b> Tap anywhere on the map to put a flag there. The blue circles are what they can reach now.${lock}`, pins, range: true, tap: true, room: 24000, show: 5500, acts: [BACK], key: [...ways, [GREY, 'Outposts']] };
     }
     const fast = !!x.fast && !!goal.fast, pick = fast ? x.fast : x.few, name = goal.name ? g.esc(goal.name) : 'your flag', mins = (m) => (m >= 90 ? `${(m / 60).toFixed(1)} hours` : `${Math.max(1, Math.round(m))} min`);
-    pins.push({ key: 'goal', lat: goal.lat, lng: goal.lng, icon: '⚑', color: '#7c3aed', fill: true, hot: true, pick: ['zoom'], label: 'Where you want to reach' });
-    let here = 0;
-    pick.spots.forEach((s, i) => {
-      const inside = !!S.pos && inWindow(s, S.pos); if (inside && !here) here = i + 1;
-      areas.push({ ring: s.ring, color: GREEN });
-      pins.push({ key: 'spot' + i, lat: s.lat, lng: s.lng, icon: String(i + 1), color: GREEN, fill: true, hot: inside, tag: inside ? 'Here' : S.pos ? g.metres(distance(s, S.pos)) : '', pick: ['zoom'], label: `Spot ${i + 1}` });
-    });
+    pins.push({ key: 'goal', lat: goal.lat, lng: goal.lng, icon: '⚑', color: PURPLE, fill: true, hot: true, pick: ['zoom'], label: 'Where you want to reach' });
+    const here = drawSpots(pick.spots, pins, areas);
     if (pick.trip) lines.push({ color: '#7a4a22', dash: true, pts: [pick.trip.nest, ...pick.trip.stops, goal].map((q) => [q.lng, q.lat]) });
     const n = pick.spots.length, ready = g.planReady() ? '' : ' Still checking for your team\'s other waystations…';
     const note = x.few.blocked ? `<b>No room for a route to ${name}.</b> Your team's other waystations are too close by. Try moving the flag a little.`
       : !n ? `<b>Your birds can ${mend.size ? 'reach' : 'already reach'} ${name}</b>${mend.size ? ' once the knocked-out waystation is working again' : ` in about ${mins(pick.trip.mins)}`}.${x.fast ? ' More waystations would make it quicker.' : ''}`
       : here ? `<b>You're in the green area for spot ${here}.</b> Build a waystation here${n > 1 ? `, then ${n - 1} more to go` : ` and your birds can fly to ${name}`}.`
       : `<b>${plural(n, 'waystation')} to ${name}, about ${mins(pick.trip.mins)} by air.</b> ${n > 1 ? 'Build one anywhere in each green area. Any order works, but starting at 1 helps straight away.' : 'Build it anywhere in the green area.'}`;
-    const cost = n ? ` Costs ${g.costText(Object.fromEntries(Object.entries(g.wayCost).map(([k, v]) => [k, v * n])))}${n > 1 ? ' in total' : ''}.` : '';
+    const cost = n ? costOf('waystation', n) : '';
     const label = (q) => `${q.spots.length || 'None'} · ${mins(q.trip.mins)}`;
-    const acts = [...(x.fast ? [{ label: `Fewest: ${label(x.few)}`, on: !fast, do: 'few' }, { label: `Fastest: ${label(x.fast)}`, on: fast, do: 'fast' }] : []), { label: 'Clear', do: 'clear' }];
+    const acts = [BACK, ...(x.fast ? [{ label: `Fewest: ${label(x.few)}`, on: !fast, do: 'few' }, { label: `Fastest: ${label(x.fast)}`, on: fast, do: 'fast' }] : []), { label: 'Clear', do: 'clear' }];
     return { note: note + (x.few.blocked ? '' : cost) + lock + ready, pins, lines, areas, acts, range: true, tap: true, room: 24000, btn: here && !lock ? { label: 'Build', sheet: 'build' } : null,
-      key: [[GREEN, 'Build in here (tap a number to zoom in)'], ['#7c3aed', 'Your flag (tap the map to move it)'], ...ways, ...(mend.size ? [[AMBER, 'Not joined up yet']] : [])] };
+      key: [BUILD_KEY, [PURPLE, 'Your flag (tap the map to move it)'], ...ways, ...(mend.size ? [[AMBER, 'Not joined up yet']] : [])] };
   }
 
   const all = { danger, targets, convoys, plan, badges, links, earnings, team, history };

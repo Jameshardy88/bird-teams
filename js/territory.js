@@ -158,6 +158,37 @@ export class Ground {
   middle(pos, team) { return this.teamAt(pos) === team && this.ring(pos, GROUND.middle, team) === 12; }
   // On a team's ground, or close enough to its border to plant a banner.
   canPlant(pos, team) { return this.teamAt(pos) === team || [50, 100, GROUND.plantNear].some((m) => this.ring(pos, m, team) > 0); }
+  // What one more push here (a banner, say) would do, without working all the ground out again: it only changes the ground
+  // within its own reach. { joins: your patches it would link into one, count: outposts in that, won: Map of rival patch => square metres }
+  tryPush(pos, team, r = BANNER.radius, w = GROUND.bannerPush) {
+    const kx = this.groups[0]?.kx || 1, cx = (pos.lng * kx) / CELL, cy = (pos.lat * KY) / CELL, rc = r / CELL, n = Math.ceil(rc) + 1, X0 = Math.round(cx) - n, Y0 = Math.round(cy) - n, W = 2 * n + 1;
+    const near = this.groups.filter((g) => X0 < g.x0 + g.W && X0 + W > g.x0 && Y0 < g.y0 + g.H && Y0 + W > g.y0);
+    const ours = new Uint8Array(W * W), patch = new Array(W * W), won = new Map();
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+      let mine = 0, other = 0, was = null; const X = X0 + x, Y = Y0 + y;
+      for (const g of near) {
+        const gx = X - g.x0, gy = Y - g.y0; if (gx < 0 || gy < 0 || gx >= g.W || gy >= g.H) continue;
+        const i = gy * g.W + gx;
+        g.layers.forEach((L, k) => { if (g.teams[k] === team) mine += L.sum[i]; else if (L.sum[i] > other) other = L.sum[i]; });
+        if (g.patch[i] >= 0) was = g.patches[g.patch[i]];
+      }
+      mine += Math.max(0, w * (1 - Math.hypot(X - cx, Y - cy) / rc));
+      const i = y * W + x; if (!(mine > other)) continue;
+      ours[i] = 1; if (was?.team === team) patch[i] = was; else if (was) won.set(was, (won.get(was) || 0) + CELL * CELL);
+    }
+    // follow our ground across the area, noting which patches each piece touches
+    const sets = [], seen = new Uint8Array(W * W);
+    for (let i = 0; i < W * W; i++) {
+      if (!ours[i] || seen[i]) continue;
+      const set = new Set(), todo = [i]; seen[i] = 1;
+      while (todo.length) { const j = todo.pop(), x = j % W; if (patch[j]) set.add(patch[j]); for (const q of [x ? j - 1 : -1, x < W - 1 ? j + 1 : -1, j - W, j + W]) if (q >= 0 && q < W * W && ours[q] && !seen[q]) { seen[q] = 1; todo.push(q); } }
+      const same = sets.filter((s) => [...set].some((x) => s.has(x)));
+      for (const s of same) { for (const x of s) set.add(x); sets.splice(sets.indexOf(s), 1); }
+      if (set.size) sets.push(set);
+    }
+    const total = (s) => [...s].reduce((a, x) => a + x.count, 0), best = sets.filter((s) => s.size > 1).sort((a, b) => total(b) - total(a))[0];
+    return { joins: best ? [...best] : [], count: best ? total(best) : 0, won };
+  }
   // How much a straight flight is slowed by crossing other teams' bigger patches (0 to 0.2).
   slow(from, to, myTeam) {
     const N = 20; let sum = 0;
