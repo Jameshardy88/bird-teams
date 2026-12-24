@@ -4,29 +4,36 @@ import { distance, MILE } from './rules.js?v=205';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
+// brief: one plain sentence, shown first on the Build page. does: all the details, behind More.
 export const STRUCTS = {
   banner: {
     name: 'Territory banner', cost: { wood: 60, stone: 20 }, max: Infinity,
+    brief: 'Pushes your team\'s ground outwards for 3 days.',
     does: 'Pushes your team\'s ground outwards for 3 days, then it\'s gone. Plant it on your team\'s ground or just past the border, to shove a rival back or join two patches together. One per team within 500 m.',
   },
   waystation: {
     name: 'Waystation', cost: { wood: 150, grain: 60, stone: 60 }, max: Infinity,
+    brief: 'A rest stop that lets your team\'s birds fly further and faster.',
     does: 'A resting stop for your whole team: your team\'s birds can reach anywhere within a mile of it, and rest there on long flights, flying 50% faster after each of the first 3 and 25% faster after each one from then on (up to 11 times as fast), with shorter rests too. Waystations chain outwards: one links up if its mile reaches your range. One per team within a mile. Fades if no birds rest there for two weeks; unused for a week, any teammate can take it down. Other teams only see it up close, and beating it knocks it out for 48 hours.',
   },
   secret: {
     name: 'Secret waystation', cost: {}, max: Infinity, // the price goes up with each one: see secretCost
+    brief: 'Your own hidden rest stop. It lasts for good and can\'t be attacked.',
     does: 'Your own permanent resting stop. Your birds can reach anywhere within a mile of it, and it links up with your nests and other waystations like a normal one. Only you can see it or use it. It can\'t be attacked, never fades and has no upkeep, so it\'s good for routes you need to rely on while you\'re away. It gives no speed boost, and each one costs more than the last.',
   },
   table: {
     name: 'Bird table', cost: { wood: 60, grain: 40 }, max: Infinity,
+    brief: 'You and everyone nearby find 3 times as many feathers and supplies for 3 hours.',
     does: 'Anyone who walks past gets some grain, every 10 minutes, whatever their team. Everyone within 500 m finds 3 times as many feathers and forage spots. When you walk out of its area, you find twice as many wherever you go for an hour. Lasts 3 hours, then it\'s gone. Only one bird table (from any team) within 250 m.',
   },
   tower: {
     name: 'Watchtower', cost: { wood: 150, stone: 100 }, birds: 3, max: Infinity,
+    brief: 'Birds here attack enemy birds that fly past, and help against pigeons.',
     does: 'Needs 3 birds, who fly there from your nest: it starts working when they arrive. Your team\'s birds fly out and attack enemy birds passing within range, and thin out pigeon attacks nearby. While it has birds, your team can see who\'s holding what within its range. Upgrade it by walking past, up to level 5. One per team within 300 m, and none within 500 m of another team\'s watchtower.',
   },
   post: {
     name: 'Lookout post', cost: { wood: 100, stone: 60, gold: 5 }, max: Infinity,
+    brief: 'Lets you look around this spot from anywhere.',
     does: 'Your own small lookout out in the world, handy near a far-off outpost. Tap Look out on it, from anywhere, for a bird\'s eye view of the area round it (300 m, up to 700 m at level 5). Only you can see or use it. Upkeep: 1 diamond a week, paid automatically (the first week is included). Unpaid, it stops working, and a week later it\'s taken down.',
   },
   ambush: {
@@ -35,18 +42,22 @@ export const STRUCTS = {
   },
   rookery: {
     name: 'Rookery', cost: { wood: 200, grain: 120, stone: 80, gold: 10 }, max: Infinity,
+    brief: 'A hidden base where your team gathers birds for a big attack.',
     does: 'A hidden staging ground for a big push. Anyone on your team can send birds here from anywhere, and from it you can strike anything within a mile. Attacks gather for 15 minutes first, and the defenders are warned that an attack is coming somewhere nearby. Other teams can only find it with a scouting tower. It can\'t defend itself: if they find and attack it, 40 to 60% of the birds inside are lost and the rest fly home. One per team within 500 m.',
   },
   scout: {
     name: 'Scouting tower', cost: { wood: 120, stone: 80, gold: 5 }, birds: 2, max: Infinity,
+    brief: 'Helps your team find other teams\' hidden rookeries.',
     does: 'Needs 2 birds, who fly there from your nest: it starts working when they arrive. Shows your team roughly where other teams\' hidden rookeries are, within 400 m of it. Walk close to one to reveal it for your whole team, so you can attack it. Holds up to 6 birds, and teammates can add theirs. Other teams can see and knock it down. One per team within 400 m.',
   },
   fire: {
     name: 'Signal fire', cost: { wood: 80, grain: 30, gold: 5 }, max: Infinity,
+    brief: 'Plan an attack where your whole team lands at the same moment.',
     does: 'Plan a team strike: light it, pick an enemy outpost or building within a mile and a time. Your whole team is told, and every bird that joins is timed to land at the same moment, fighting 25% harder. Other teams can see it and put it out, which calls the strike off. It burns out half an hour after the strike, or after a day if never used. One per team within 300 m.',
   },
   tree: {
     name: 'Great tree', cost: { wood: 150, grain: 150 }, max: Infinity,
+    brief: 'A huge tree your team grows together in a park.',
     does: 'A huge tree your team grows together, only in parks. Grows through 5 stages as people tend it, and drops wood, grain and feathers each time you do.',
   },
 };

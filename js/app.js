@@ -33,7 +33,9 @@ import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=205';
 import { makeLink } from './link.js?v=205';
 import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=205';
 import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=205';
-const dailyFor = (p) => dailyRecord(p, !S.store.shared);
+const dailyFor = (p) => dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c));
+// Could this player do a daily challenge yet? New players only get ones they can.
+const canChallenge = (p, c) => !(c.needs && lockedAt(c.needs, p)) && levelOf(p.xp) >= (c.level || 1) && !(c.days && p.created && now() - p.created < c.days * DAY);
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1034,6 +1036,7 @@ function giveReward(r, title, sub, icon) {
 }
 // Pop-ups: slide in at the top, one after another, and go by themselves (tap to open what they're about).
 //   pop({ title, sub, r: rewards, icon, warn: red style, tap: () => open something })
+//   A level-up takes its turn here too, straight after whatever is showing, so the two never overlap (see queueLevelUp).
 //   quick(text, icon): a small tick that's gone in about a second, for "got it" moments
 const popQueue = [];
 // Swipe a message up to send it away. It follows your finger, and drops back if you didn't mean it.
@@ -1062,6 +1065,7 @@ function pop(x) {
 }
 function nextPop() {
   const x = popQueue[0]; if (!x) return;
+  if (x.levelUp) { const { L, got, fresh } = x.levelUp; x.shown = true; return showLevelUp(L, got, fresh, () => { popQueue.shift(); nextPop(); }); }
   const el = document.createElement('div');
   el.className = 'rpop' + (x.warn ? ' warn' : '') + (x.tap ? ' taps' : ''); el.setAttribute('role', x.warn ? 'alert' : 'status');
   const rew = Object.entries(x.r || {}).filter(([, v]) => v > 0);
@@ -2654,15 +2658,24 @@ function gainXp(n) {
     // the rewards go straight in, even past your storage limit
     for (const [k, v] of Object.entries(got)) if (k === 'feathers') p.feathers = (p.feathers || 0) + v; else p.res[k] = (p.res[k] || 0) + v;
     const say = fresh.length ? ` You can now use ${fresh.length > 1 ? fresh.slice(0, -1).join(', ') + ' and ' + fresh.at(-1) : fresh[0]}.` : '';
-    log(`Level ${after}! ${Object.entries(got).map(([k, v]) => `+${fmt(v)} ${k === 'feathers' ? 'feathers' : RES_NAME[k].toLowerCase()}`).join(', ')}.${say}`);
+    log(`Level ${after}! ${Object.entries(got).map(([k, v]) => `+${fmt(v)} ${k === 'feathers' ? 'feathers' : RES_NAME[k].toLowerCase()}`).join(', ')}.${say}`, true); // quiet: the level-up screen says it
     try { navigator.vibrate?.([80, 60, 80]); } catch { /* */ }
     savePlayer(true); renderHud();
-    showLevelUp(after, got, fresh);
+    queueLevelUp(after, got, fresh);
   }
 }
-// The level-up screen: what you got and what's new. If several arrive at once, the newest replaces the last.
-function showLevelUp(L, got, fresh) {
-  document.querySelector('.lvlup')?.remove();
+// A level-up waits for the pop-up that's showing (or about to: what earned the XP is usually announced just after it), then
+// goes next. If another is still waiting its turn, the two become one screen with everything from both.
+function queueLevelUp(L, got, fresh) {
+  setTimeout(() => {
+    const wait = popQueue.find((x) => x.levelUp && !x.shown)?.levelUp;
+    if (wait) { wait.L = L; wait.fresh.push(...fresh); for (const [k, v] of Object.entries(got)) wait.got[k] = (wait.got[k] || 0) + v; return; }
+    popQueue.splice(1, 0, { levelUp: { L, got: { ...got }, fresh: [...fresh] } });
+    if (popQueue.length === 1) nextPop();
+  }, 0);
+}
+// The level-up screen: what you got and what's new. after(): called once it's gone.
+function showLevelUp(L, got, fresh, after) {
   const box = document.createElement('div');
   box.className = 'lvlup';
   const color = TEAMS[me()?.team]?.color || '#e0a43a';
@@ -2673,7 +2686,8 @@ function showLevelUp(L, got, fresh) {
     <div class="lvlup-rew">${Object.entries(got).map(([k, v]) => `<div>${k === 'feathers' ? `<span class="fth">${featherIcon(30)}</span>` : resIcon(k, 34)}<b>+${fmt(v)}</b><small>${k === 'feathers' ? 'Feathers' : RES_NAME[k]}</small></div>`).join('')}</div>
     ${fresh.length ? `<h3>New for you</h3><ul class="lvlup-new">${fresh.map((x) => `<li>🔓 ${x[0].toUpperCase() + x.slice(1)}</li>`).join('')}</ul>` : ''}
     <button class="go" data-ok>Collect</button></div>`;
-  const done = () => { box.classList.add('out'); setTimeout(() => box.remove(), 250); };
+  let gone = false;
+  const done = () => { if (gone) return; gone = true; box.classList.add('out'); setTimeout(() => { box.remove(); after?.(); }, 250); };
   box.addEventListener('click', (e) => { if (e.target.closest('[data-ok]') || e.target === box) done(); });
   document.body.appendChild(box);
   box.querySelector('[data-ok]').focus();
@@ -3935,29 +3949,41 @@ function buildCheck(k) {
   else if (!afford(p.res, d.cost)) why = 'Not enough resources';
   return { d, have, why, clash, loose: (k === 'waystation' || k === 'secret') && !why && !wayLinks(p, structList(), S.pos, now()) };
 }
+// One plain sentence, with the details folded away behind More.
+const doesHtml = (d) => `<p class="does">${d.brief}</p><details class="more"><summary>More</summary><p>${d.does}</p></details>`;
+const nestLocked = (p) => levelOf(p.xp) < nestsUnlockLevel(realNests(p).length + 1);
+// The next thing you'll be able to build, in one line ('' once you have them all).
+function nextBuildHtml(p) {
+  const list = [...BUILDABLE, 'tree'].filter((k) => lockedAt(k, p)).map((k) => [lockedAt(k, p), UNLOCK_NAME[k]]);
+  if (nestLocked(p) && realNests(p).length === 1) list.push([nestsUnlockLevel(2), 'a second nest']);
+  if (!list.length) return '';
+  const L = Math.min(...list.map(([l]) => l)), names = list.filter(([l]) => l === L).map(([, n]) => n);
+  return `<p class="next-up">🔒 Next: ${names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names[0]} at level ${L}</p>`;
+}
 function buildSheet() {
   const p = me(), mine = structList().filter((x) => x.owner === p.id), thumbs = buildThumbs(), can = [];
   const nestOk = !newNestWhy(p);
-  const rows = BUILDABLE.map((k) => {
+  const rows = BUILDABLE.filter((k) => !lockedAt(k)).map((k) => { // locked ones stay out of the way: see nextBuildHtml
     const { d, have, why, clash, loose } = buildCheck(k); if (!why) can.push({ k, d });
     return `<div class="bld build-row" data-k="${k}"><span class="ico" aria-hidden="true">${thumbs[k] ? `<img src="${thumbs[k]}" alt="">` : BUILD_ICON[k]}</span><span class="txt"><b>${d.name}</b><span class="have">${Number.isFinite(d.max) ? `${have} of ${d.max} built` : `${have} built`}</span></span>
-      <p class="does">${d.does}</p>
+      ${doesHtml(d)}
       <p class="cost">Costs ${costText(d.cost)}${d.birds ? ` + ${d.birds} birds` : ''}</p>
       ${loose ? `<p class="why">⚠ This spot is too far out to link up with your range, so a waystation here won't extend it on its own. Build within a mile of your range's edge for it to link. It starts working once your range reaches it.</p>` : ''}
       ${k === 'secret' && !why && !loose ? `<p class="why tip">${linksAlone(p, S.pos) ? '✓ Reliable here: it links up using only your nests and secret waystations.' : planLinks(S.pos) ? 'It will be reliable once the rest of your plan is built. Until then it needs a shared waystation or great tree to link up.' : '⚠ Here it only links up through a shared waystation, great tree or travel camp. If that goes, this one stops working too.'}</p>` : ''}
       ${why ? `<p class="why">${esc(why)}${clash ? ` <button class="link" data-act="stgo-${esc(clash.id)}">See it</button>` : ''}</p>` : `<button data-act="build-${k}">Build here</button>`}
-      ${PLANS[k] && !lockedAt(k) ? `<p class="why tip">${planHint(k)} <button class="link" data-act="plan-for-${k}">${isWay(k) && S.settings.plan ? 'See your plan' : 'Plan the best spots'}</button></p>` : ''}</div>`;
+      ${PLANS[k] ? `<p class="why tip">${planHint(k)} <button class="link" data-act="plan-for-${k}">${isWay(k) && S.settings.plan ? 'See your plan' : 'Plan the best spots'}</button></p>` : ''}</div>`;
   }).join('');
   const list = mine.length ? `<ul class="olist">${mine.map((x) => `<li class="ok"><span class="ot"><button class="link" data-act="stgo-${esc(x.id)}">${esc(STRUCTS[x.kind].name)}</button><small>${x.kind === 'tree' ? STAGE_NAMES[x.stage || 1] : x.kind === 'tower' ? `Level ${x.level || 1} · ${birdsAt(x)} of ${towerCap(x)} birds` : x.kind === 'post' ? `Level ${x.level || 1} · sees ${metres(POST.view(x.level))}` : x.kind === 'banner' ? `${timeLeft(bannerLife(x, now()) * BANNER.lifeDays * DAY)} left` : x.kind === 'table' ? `${timeLeft(tableLeft(x, now()))} left` : ''}${S.pos ? ' · ' + metres(distance(x, S.pos)) + ' away' : ''}</small></span></li>`).join('')}</ul>` : '<p class="note">You haven\'t built anything yet.</p>';
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Build</h2><p>Builds go where you're standing, at least ${AWAY_FROM_NEST} m from your nests</p></div>
   <h3>Build right here, now</h3>
-  ${can.length || nestOk ? `<div class="now-tiles">${nestOk ? `<button data-act="new-nest">${thumbs.nest ? `<img src="${thumbs.nest}" alt="">` : '<i>🪺</i>'}<b>Extra nest</b><small>${costText(nestCost(p, S.pos))}</small></button>` : ''}${can.map(({ k, d }) => `<button data-act="now-${k}">${thumbs[k] ? `<img src="${thumbs[k]}" alt="">` : `<i>${BUILD_ICON[k]}</i>`}<b>${d.name}</b><small>${costText(d.cost)}${d.birds ? ` + ${d.birds} birds` : ''}</small></button>`).join('')}</div>` : '<p class="note">Nothing can go in this spot just now. Each one below says why.</p>'}
+  ${can.length || nestOk ? `<div class="now-tiles">${nestOk ? `<button data-act="new-nest">${thumbs.nest ? `<img src="${thumbs.nest}" alt="">` : '<i>🪺</i>'}<b>Extra nest</b><small>${costText(nestCost(p, S.pos))}</small></button>` : ''}${can.map(({ k, d }) => `<button data-act="now-${k}">${thumbs[k] ? `<img src="${thumbs[k]}" alt="">` : `<i>${BUILD_ICON[k]}</i>`}<b>${d.name}</b><small>${costText(d.cost)}${d.birds ? ` + ${d.birds} birds` : ''}</small></button>`).join('')}</div>` : '<p class="note">Nothing can go in this spot just now. What you can build is below, with the reason why.</p>'}
   ${campRow(p)}
   <h3>Everything you can build</h3>
-  ${nestRow(p, thumbs.nest)}
+  ${nestLocked(p) && realNests(p).length === 1 ? '' : nestRow(p, thumbs.nest)}
   ${rows}
-  <div class="bld build-row"><span class="ico" aria-hidden="true">${thumbs.tree ? `<img src="${thumbs.tree}" alt="">` : BUILD_ICON.tree}</span><span class="txt"><b>${STRUCTS.tree.name}</b><span class="have">Helping ${treesHelping(p).length} of ${TREE.helpMax}</span></span>
-    <p class="does">${STRUCTS.tree.does}</p>${lockedAt('tree') ? `<p class="why">🔒 Unlocks at level ${lockedAt('tree')}</p>` : '<p class="why tip">Walk into a park and glowing seed spots show where one can grow, or find free spots below.</p>'}</div>
+  ${lockedAt('tree') ? '' : `<div class="bld build-row"><span class="ico" aria-hidden="true">${thumbs.tree ? `<img src="${thumbs.tree}" alt="">` : BUILD_ICON.tree}</span><span class="txt"><b>${STRUCTS.tree.name}</b><span class="have">Helping ${treesHelping(p).length} of ${TREE.helpMax}</span></span>
+    ${doesHtml(STRUCTS.tree)}<p class="why tip">Walk into a park and glowing seed spots show where one can grow, or find free spots below.</p></div>`}
+  ${nextBuildHtml(p)}
   ${treeSpotList()}
   <h3>Yours</h3>${list}`;
 }
@@ -4351,7 +4377,7 @@ function newNestWhy(p) {
 function nestRow(p, thumb) {
   const real = realNests(p), why = newNestWhy(p), far = S.pos ? distance(S.pos, p.nests[0]) : 0, near = S.pos ? real.filter((n) => distance(n, S.pos) <= NEST_CROWD_MI * MILE).length : 0;
   return `<div class="bld build-row" data-k="nest"><span class="ico" aria-hidden="true">${thumb ? `<img src="${thumb}" alt="">` : '🪺'}</span><span class="txt"><b>Extra nest</b><span class="have">You have ${real.length} nest${real.length === 1 ? '' : 's'}</span></span>
-    <p class="does">Another home for your birds, with its own birds and buildings, so they can reach a whole new area. It must be at least 3 miles from your first nest. Each one costs more than the last, and double for each of your nests within ${NEST_CROWD_MI} miles.</p>
+    ${doesHtml({ brief: 'Another home for your birds, so they can reach a whole new area.', does: `It has its own birds and buildings. It must be at least 3 miles from your first nest. Each one costs more than the last, and double for each of your nests within ${NEST_CROWD_MI} miles.` })}
     <p class="cost">Costs ${costText(nestCost(p, S.pos))} here</p>${near ? `<p class="why tip">${near === 1 ? 'One of your nests is' : `${near} of your nests are`} within ${NEST_CROWD_MI} miles, so it costs more here.</p>` : ''}
     ${why ? `<p class="why">${esc(why)}${S.pos && far < RANGE.extraNestMin && !why.startsWith('🔒') ? `. You're ${(far / MILE).toFixed(1)} miles from it` : ''}</p>` : '<button data-act="new-nest">Build here</button>'}</div>`;
 }
@@ -4359,9 +4385,10 @@ const campUpkeepText = `First day free, then ${costText(campPrice(1))} a day. It
 function campOffer(p) { return campWhy(p, S.pos) ? '' : '<button class="go alt" data-act="camp">⛺ Set up a travel camp here</button>'; }
 function campRow(p) {
   const c = campOf(p), why = c ? '' : campWhy(p, S.pos);
+  if (why) return ''; // only shown when you could set one up, or have one
   return `<div class="bld build-row"><span class="ico" aria-hidden="true">⛺</span><span class="txt"><b>Travel camp</b><span class="have">${c ? 'Yours is up' : 'Free to set up'}</span></span>
     <p class="does">Play when you're away from home. A temporary nest, with ${CAMP.locals} local birds to get you going.</p>
-    ${why ? `<p class="why">${esc(why)}</p>` : `<button data-act="camp">${c ? 'See your camp' : 'Have a look'}</button>`}</div>`;
+    <button data-act="camp">${c ? 'See your camp' : 'Have a look'}</button></div>`;
 }
 function campSheet() {
   const p = me(), c = campOf(p), t = now(), D = DAY / speed();
