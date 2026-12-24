@@ -387,7 +387,9 @@ figure.photo { margin-top: -22px; }
 .ov-say button { flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--go); color: #fff; font: 800 14px Nunito, sans-serif; }
 .ov-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
 .ov-acts button { min-height: 38px; padding: 0 13px; border: 2px solid #d8c7a5; border-radius: 999px; background: #fff; color: #4a2f1b; font: 800 13px Nunito, sans-serif; }
-.ov-acts button.on { border-color: #2f8a3a; background: #e8f3d8; }
+.ov-dirs { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: 8px; }
+.ov-dirs button { min-width: 0; min-height: 40px; padding: 0; border: 2px solid #d8c7a5; border-radius: 12px; background: #fff; color: #4a2f1b; font: 800 13px Nunito, sans-serif; }
+.ov-dirs button.on, .ov-acts button.on { border-color: #2f8a3a; background: #e8f3d8; }
 .ov-acts button.go-act { border-color: var(--go); background: var(--go); color: #fff; }
 .ov-menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
 .ov-menu button { min-width: 0; padding: 8px 4px 9px; border: 2px solid var(--amber); border-radius: 16px; background: #fff; color: #4a2f1b; display: flex; flex-direction: column; align-items: center; gap: 2px; }
