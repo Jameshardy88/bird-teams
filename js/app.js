@@ -1,36 +1,37 @@
-import { ADMIN_IDS } from '../config.js?v=196';
+import { ADMIN_IDS } from '../config.js?v=197';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=196';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=196';
-import { makeStore, cellOf } from './store.js?v=196';
-import { placesAround, placesIn } from './places.js?v=196';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=196';
-import { photoFor } from './photos.js?v=196';
-import { GameMap } from './gamemap.js?v=196';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=196';
-import { Overview, OV_RADIUS } from './overview.js?v=196';
-import { Explored, EXPLORE_R } from './explore.js?v=196';
-import { makeViews, BEEN } from './mapviews.js?v=196';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=196';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=196';
-import { NestScene, stageOf } from './nestscene.js?v=196';
-import { NEST_LOOKS } from './nesttree.js?v=196';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=196';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=196';
+} from './rules.js?v=197';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=197';
+import { makeStore, cellOf } from './store.js?v=197';
+import { placesAround, placesIn } from './places.js?v=197';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=197';
+import { photoFor } from './photos.js?v=197';
+import { GameMap } from './gamemap.js?v=197';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=197';
+import { Overview, OV_RADIUS } from './overview.js?v=197';
+import { Explored, EXPLORE_R } from './explore.js?v=197';
+import { makeViews, BEEN } from './mapviews.js?v=197';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=197';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=197';
+import { NestScene, stageOf } from './nestscene.js?v=197';
+import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=197';
+import { NEST_LOOKS } from './nesttree.js?v=197';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=197';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=197';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=196';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=196';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=196';
-import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=196';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=196';
-import { makeLink } from './link.js?v=196';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=196';
+} from './structures.js?v=197';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=197';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=197';
+import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=197';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=197';
+import { makeLink } from './link.js?v=197';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=197';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -803,6 +804,8 @@ async function loadPlaces(pos, quiet = false, silent = false) { // silent: no me
 
 // ---------- GPS ----------
 let watchId = null;
+const invites = makeInvites({ S, $, esc, toast, pop, me, now, save: () => { savePlayer(true); renderHud(); }, resIcon, teams: TEAMS, installed: isInstalled, isIOS, open: () => openProfile('friends'),
+  redraw: () => { if (S.prof?.tab === 'friends' && document.activeElement?.id !== 'invCode') renderProfile(); } });
 const link = makeLink({ S, $, esc, toast, setPos, restartGps: startGps, myName: () => me()?.name || '', testWalk: () => dbg('testWalk') });
 function startGps() {
   if (dbg('testWalk')) {
@@ -1085,7 +1088,7 @@ function savePlayer(now_ = false) {
 }
 // What other players can see about you: never your nests or resources. seen: the day you last played, so NPCs know to
 // make room for you.
-function publicCard(p) { return { name: p.name, team: p.team, level: levelOf(p.xp), str: Math.round(birdStrength(p) * 100) / 100, seen: Math.floor(now() / DAY) }; }
+function publicCard(p) { return { name: p.name, team: p.team, ...(titleOf(p) ? { title: titleOf(p) } : {}), level: levelOf(p.xp), str: Math.round(birdStrength(p) * 100) / 100, seen: Math.floor(now() / DAY) }; }
 function log(text, quiet = false, about = null) { // quiet: keep it in the log without the pop-up message (a reward pop-up shows it instead)
   const p = me(); if (!p) return;
   p.log = [{ at: now(), text, ...(about ? { ref: refTo(about) } : {}) }, ...(p.log || [])].slice(0, 40);
@@ -2395,6 +2398,7 @@ async function tick() {
   // calls for help from your team
   if (S.alertTeam !== p.team) { S.alertTeam = p.team; S.alerts = {}; S.teamSeen = {}; S.air = {}; S.airKey = null; S.airTold = null; S.store.onAlerts(p.team, gotAlert); }
   shareAir(p, t);
+  invites.check();
   if ((p.helping || []).length && !S.helpBusy) { S.helpBusy = true; settleHelp().finally(() => (S.helpBusy = false)); }
   renderHud(); renderFlights();
   if (Math.floor(t / 5000) !== Math.floor((t - 1000) / 5000)) renderFeathers(); // new feathers appear every so often
@@ -2846,7 +2850,7 @@ function closeProfile() {
 const LOOK_NAMES = { body: 'Character', skin: 'Skin', hair: 'Hair colour', hairStyle: 'Hairstyle', beard: 'Beard', legs: 'Trousers', hood: 'Hood', hat: 'Hat', pack: 'Backpack' };
 const WORDS = { body: { m: 'Man', f: 'Woman' }, hairStyle: { short: 'Short', buzzed: 'Buzzed', long: 'Long', buns: 'Buns' }, hood: { up: 'Up', down: 'Down' }, beard: { false: 'None', true: 'Beard' } };
 const HAT_NAMES = { cap: 'Cap', none: 'None', beanie: 'Beanie', sunhat: 'Sun hat' };
-const PACK_NAMES = { brown: 'Brown', none: 'None', green: 'Green', red: 'Red' };
+const PACK_NAMES = { brown: 'Brown', none: 'None', green: 'Green', red: 'Red', gold: 'Gold', diamond: 'Diamond' };
 function profileStats(p) {
   const st = p.stats || {}, km = (st.walk || 0) / 1000;
   const won = (st.take || 0) + (st.raid || 0) + (st.defend || 0), lost = (st.lost || 0) + (st.outpostsLost || 0);
@@ -2891,7 +2895,7 @@ function profileProgress(p) {
 function profileLook(p) {
   const look = p.look || {};
   const row = (k, opts, label = (v) => '') => `<div class="lrow"><b>${LOOK_NAMES[k]}</b><div class="lopts">${opts.map((v, i) => {
-    const dflt = k === 'skin' ? '#f1c19a' : k === 'hair' ? '#5a3418' : k === 'legs' ? '#3d5a80' : k === 'hairStyle' ? (look.body === 'f' ? 'long' : 'short') : opts[0];
+    i = LOOKS[k].indexOf(v); const dflt = k === 'skin' ? '#f1c19a' : k === 'hair' ? '#5a3418' : k === 'legs' ? '#3d5a80' : k === 'hairStyle' ? (look.body === 'f' ? 'long' : 'short') : opts[0];
     const on = (look[k] ?? dflt) === v;
     const txt = label(v);
     return `<button class="${on ? 'on' : ''} ${txt ? 'word' : ''}" data-act="look-${k}-${i}" ${txt ? '' : `style="background:${v}"`} aria-label="${LOOK_NAMES[k]} ${txt || i + 1}">${txt}</button>`;
@@ -2900,19 +2904,20 @@ function profileLook(p) {
   return `<p class="note">Your hood and tunic are always your team's colour.</p>
     ${row('body', LOOKS.body, w('body'))}${row('skin', LOOKS.skin)}${row('hairStyle', LOOKS.hairStyle, w('hairStyle'))}${row('hair', LOOKS.hair)}
     ${look.body === 'f' ? '' : row('beard', LOOKS.beard, w('beard'))}${row('legs', LOOKS.legs)}
-    ${row('hood', LOOKS.hood, w('hood'))}${row('pack', LOOKS.pack, (v) => PACK_NAMES[v])}`;
+    ${row('hood', LOOKS.hood, w('hood'))}${row('pack', LOOKS.pack.filter((v) => !['gold', 'diamond'].includes(v) || packsOf(p).includes(v)), (v) => PACK_NAMES[v])}`;
 }
 function renderProfile() {
   const p = me(), x = S.prof; if (!p || !x) return;
   const team = TEAMS[p.team], L = levelOf(p.xp);
   $('#profile .prof-sub').textContent = `${team.name} team`;
-  $('#profile .prof-id').innerHTML = `<b>${esc(p.name)}</b><span style="background:${team.color}">${emblemSvg(p.team, 16)} ${team.name} · Level ${L}</span>`;
-  $('#profile .prof-tabs').innerHTML = ['stats', 'progress', 'look'].map((t) => `<button class="${x.tab === t ? 'on' : ''}" data-act="prof-${t}">${{ stats: 'Stats', progress: 'Progress', look: 'Customise' }[t]}</button>`).join('');
-  $('#profile .prof-panel').innerHTML = x.tab === 'look' ? profileLook(p) : x.tab === 'progress' ? profileProgress(p) : profileStats(p);
+  $('#profile .prof-id').innerHTML = `<b>${esc(p.name)}</b>${titleOf(p) ? `<em>${titleOf(p)}</em>` : ''}<span style="background:${team.color}">${emblemSvg(p.team, 16)} ${team.name} · Level ${L}</span>`;
+  $('#profile .prof-tabs').innerHTML = ['stats', 'progress', 'look', 'friends'].map((t) => `<button class="${x.tab === t ? 'on' : ''}" data-act="prof-${t}">${{ stats: 'Stats', progress: 'Progress', look: 'Customise', friends: 'Friends' }[t]}${t === 'friends' && giftsWaiting(p) ? ` <i class="inv-dot">${giftsWaiting(p)}</i>` : ''}</button>`).join('');
+  $('#profile .prof-panel').innerHTML = x.tab === 'friends' ? invites.page(p) : x.tab === 'look' ? profileLook(p) : x.tab === 'progress' ? profileProgress(p) : profileStats(p);
 }
 $('#profile').addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act, p = me();
+  if (act.startsWith('inv-')) return invites.act(act.slice(4));
   if (act.startsWith('prof-')) { S.prof.tab = act.slice(5); return renderProfile(); }
   if (act.startsWith('look-')) {
     const [, k, i] = act.split('-'); p.look = { ...(p.look || {}), [k]: LOOKS[k][+i] };
@@ -3262,7 +3267,7 @@ function outpostSheet() {
   const fly = flyFrom(p, o), flight = fly.flight;
   const friendly = o.owner && o.team === p.team;
   const mineHere = o.birds?.[p.id] || 0;
-  const held = o.owner ? `${esc(ownerP?.name || 'A player')}${npcTag(o.owner)} · ${TEAMS[o.team].name} team` : 'Held by pigeons';
+  const ownerTitle = ownerP ? (o.owner === p.id ? titleOf(p) : ownerP.title) : '', held = o.owner ? `${esc(ownerP?.name || 'A player')}${ownerTitle ? `, ${esc(String(ownerTitle).slice(0, 24))}` : ''}${npcTag(o.owner)} · ${TEAMS[o.team].name} team` : 'Held by pigeons';
   const kindText = o.owner ? `${RES_NAME[o.res] || 'Grain'} mine` : `Take it to make it your ${RES_NAME[o.res]?.toLowerCase() || 'grain'} mine`;
   const towersHere = o.owner ? towerHelpers(o.team, o, null) : [];
   const stationed = (o.owner ? Object.entries(o.birds).filter(([, n]) => n > 0).map(([pid, n]) => `${esc(S.players[pid]?.name || 'someone')} ${n}`).join(', ') : `${o.pigeons} pigeons`) + (towersHere.length ? `, +${helpCount(towersHere)} from ${TEAMS[o.team].name} watchtower${towersHere.length > 1 ? 's' : ''} if attacked` : '');
@@ -4344,7 +4349,7 @@ function teamsSheet() {
       <small>${players.slice(0, 6).map((x) => esc(x.name)).join(', ')}</small>${extra.length ? `<small>${extra.map((n) => esc(n.name) + npcTag(n.id)).join(', ')} playing near you</small>` : ''}</div></div>`;
   }).join('');
   const pig = allOutpostIds().size - Object.values(S.outposts).filter((o) => o.owner).length;
-  return `<div class="head"><h2>Teams</h2><p>${S.store.shared ? 'Everyone playing, everywhere' : 'Solo for now: only you are here'}</p></div>${groundBar(p)}${rows}
+  return `<div class="head"><h2>Teams</h2><p>${S.store.shared ? 'Everyone playing, everywhere' : 'Solo for now: only you are here'}</p></div>${groundBar(p)}${rows}${inviteBox()}
   <div class="team-row" style="--c:${PIGEON_COLOR}">${emblemSvg('pigeon', 44)}<div><b>Pigeons</b><small>Holding ${pig} places near you</small></div></div>${newsHtml()}`;
 }
 
@@ -4368,10 +4373,11 @@ function playerIdBox() {
   const id = S.store.uid; if (!id) return '';
   return `<div class="acct"><b>Your player ID</b><small>${testTools() ? 'This account has the test switches.' : 'Send this to whoever runs the game if they need to find your account.'}</small><code class="pid">${esc(id)}</code><button class="ghost" data-act="copy-id">Copy player ID</button></div>`;
 }
+const inviteBox = () => `<div class="acct"><b>Invite a friend</b><small>Show a QR code or send a link.${S.store.shared ? ' You both get rewards.' : ''}</small><button class="go" data-act="invite">Invite a friend</button></div>`;
 function settingsSheet() {
   const s = S.settings;
   return `<div class="head"><h2>Settings</h2><p>${S.store.shared ? 'Shared world: everyone playing sees the same map.' : 'Solo: progress is kept on this phone only.'}</p></div>
-  ${homeScreenTip()}${S.store.shared ? accountBox() + link.box() + playerIdBox() : ''}
+  ${inviteBox()}${homeScreenTip()}${S.store.shared ? accountBox() + link.box() + playerIdBox() : ''}
   ${testTools() ? `<label class="toggle"><input type="checkbox" id="setWalk" ${s.testWalk ? 'checked' : ''}><span><b>Test walk</b><small>Ignore GPS. Tap the map to walk there.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setFast" ${s.fast ? 'checked' : ''}><span><b>Fast time</b><small>Everything runs 60 times faster, for testing.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setRich" ${s.rich ? 'checked' : ''}><span><b>Rich mode</b><small>Mines pay 100 times as much, for testing.</small></span></label>
@@ -4860,6 +4866,7 @@ async function onAct(e) {
     await askChoice({ title: isIOS() ? 'Two quick taps to install' : 'How to install', html, buttons: [{ label: 'OK', value: 'ok', cls: 'go' }] });
     return;
   }
+  if (act === 'invite') return openProfile('friends');
   if (act === 'copy-id') { try { await navigator.clipboard.writeText(S.store.uid); toast('Player ID copied.'); } catch { toast('Could not copy. Press and hold the ID to copy it.'); } return; }
   if (act === 'recentre') { overview.close(); followMe = true; if (S.pos) { const a = shownPos(S.pos); map.setView([a.lat, a.lng]); } return closeSheet(); }
   if (act === 'reset') {
@@ -5277,6 +5284,7 @@ map.onError = showErr;
 
 // ---------- start ----------
 function showOnboarding() {
+  invites.onboard();
   const el = $('#onboard'); el.hidden = false;
   let team = null;
   el.querySelector('.teams').innerHTML = Object.entries(TEAMS).map(([k, t]) => `<button type="button" data-team="${k}" style="--c:${t.color}">${emblemSvg(k, 44)}<span>${t.name}</span></button>`).join('');
@@ -5327,11 +5335,12 @@ function showOnboarding() {
     if (meMarker) { meMarker.remove(); meMarker = null; setPos(S.pos); }
     renderHud(); renderMarkers();
     toast(`Welcome to the ${TEAMS[team].name} team!`);
+    invites.joined(p);
   };
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 196;
+const APP_VERSION = 197;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -5402,7 +5411,7 @@ async function main() {
   try { S.meId = localStorage.getItem('bt-me'); } catch { /* */ }
   let first = true;
   S.store.onSky(gotSky);
-  S.store.onMail((m) => { if (m?.link) link.read(m); else if (me()) readMail(m); else (S.mailWaiting ||= []).push(m); });
+  S.store.onMail((m) => { if (m?.link) link.read(m); else if (!me()) (S.mailWaiting ||= []).push(m); else if (m?.friend) invites.read(m); else readMail(m); });
   try {
     await S.store.start(
       (players) => {
@@ -5421,7 +5430,7 @@ async function main() {
     );
     if (S.store.shared) {
       if (S.store.linkError) toast('That sign-in link did not work: ' + (S.store.linkError.message || S.store.linkError.code));
-      if (!S.store.uid) await showSignIn();
+      if (!S.store.uid) { invites.signIn(); await showSignIn(); }
       S.meId = S.store.uid;
       link.start(); $('#linkFirst').hidden = false;
       map.setLocked(!dbg('freeCam'), true); openOnNest(); startGps();
@@ -5446,7 +5455,7 @@ async function main() {
   } catch (e) {
     toast('Could not connect to the shared world: ' + e.message);
   }
-  for (const m of S.mailWaiting || []) readMail(m);
+  for (const m of S.mailWaiting || []) if (m.friend) invites.read(m); else readMail(m);
   S.mailWaiting = null;
   if (!me()) showOnboarding();
   else { renderHud(); openOnNest(); startGps(); }
