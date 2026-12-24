@@ -1,12 +1,12 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=183';
-import { EMBLEM } from './art.js?v=183';
-import { buildHouses, setHouseNight } from './houses.js?v=183';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=183';
-import { ReachRipples } from './reach.js?v=183';
-import { nestTreeModel } from './nesttree.js?v=183';
+import { buildCharacter, animateCharacter } from './character.js?v=184';
+import { EMBLEM } from './art.js?v=184';
+import { buildHouses, setHouseNight } from './houses.js?v=184';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=184';
+import { ReachRipples } from './reach.js?v=184';
+import { nestTreeModel } from './nesttree.js?v=184';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -18,14 +18,6 @@ const g = {
   rock: new THREE.DodecahedronGeometry(1),
   disc: new THREE.CircleGeometry(1, 24),
 };
-const star = (() => {
-  const s = new THREE.Shape();
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 ? 0.45 : 1, a = (i / 10) * Math.PI * 2 - Math.PI / 2;
-    i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  return new THREE.ExtrudeGeometry(s, { depth: 0.35, bevelEnabled: false }).translate(0, 0, -0.17);
-})();
 
 const mats = new Map();
 // Every model colour is softened a little towards a warm, muted storybook palette.
