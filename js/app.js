@@ -17,6 +17,7 @@ import { Explored, EXPLORE_R } from './explore.js?v=182';
 import { makeViews, BEEN } from './mapviews.js?v=182';
 import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=182';
 import { NestScene, stageOf } from './nestscene.js?v=182';
+import { NEST_LOOKS } from './nesttree.js?v=182';
 import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=182';
 import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=182';
 import {
@@ -132,7 +133,7 @@ function placeModel(key, kind, opts, ll) {
   m.setLatLng(ll);
 }
 // How much ground each model takes up, in metres: map buildings and trees there are hidden.
-const CLEAR_R = { banner: 9, statue: 11, monument: 10, church: 18, dome: 17, playground: 15, allotment: 14, park: 13, wild: 11, castle: 18, fountain: 13, library: 19, windmill: 12, war: 11, bench: 10, pond: 15, pub: 19,
+const CLEAR_R = { banner: 9, statue: 11, monument: 10, church: 18, dome: 17, playground: 15, allotment: 14, park: 13, wild: 11, nest: 16, fountain: 13, library: 19, windmill: 12, war: 11, bench: 10, pond: 15, pub: 19,
   postbox: 8, phonebox: 9, plaque: 13, board: 10, viewpoint: 13, museum: 20, manor: 19, clock: 11, well: 10, cross: 11, tree: 14, mural: 15, hall: 19 };
 function renderMarkers() {
   const seen = new Set(), clear = [];
@@ -158,9 +159,9 @@ function renderMarkers() {
     for (const n of p.nests || []) {
       const key = 'n' + p.id + n.id;
       seen.add(key);
-      clear.push({ lat: n.lat, lng: n.lng, r: n.camp ? 11 : CLEAR_R.castle });
+      clear.push({ lat: n.lat, lng: n.lng, r: n.camp ? 11 : CLEAR_R.nest + (n.level || 1) });
       const color = TEAMS[p.team]?.color || '#333';
-      placeModel(key, n.camp ? 'camp' : 'castle', { team: p.team, color, main: !!n.main, size: n.camp ? 1.25 : 1.4 }, [n.lat, n.lng]);
+      placeModel(key, n.camp ? 'camp' : 'nest', { team: p.team, color, main: !!n.main, ...(n.camp ? {} : { level: n.level || 1 }), size: n.camp ? 1.25 : 1.4 }, [n.lat, n.lng]);
       const html = '<span class="hit wide"></span>'; // no label: tap it to see its name
       let m = markers.get(key);
       if (!m) { m = map.marker([n.lat, n.lng], { className: 'pin nest', onClick: () => openNest(n.id) }); markers.set(key, m); }
@@ -3054,7 +3055,7 @@ function renderNestView() {
   const tp = $('#nestView .nv-top'); if (tp._html !== top) { tp.innerHTML = top; tp._html = top; }
   // Bottom: nothing until you tap something, then a small card with just the main action.
   let card = '';
-  const nextLook = (l) => { const at = [4, 7, 10].find((x) => x > l); return at ? `New look at level ${at}.` : 'Top look reached.'; };
+  const nextLook = (l) => (l < MAX_LEVEL ? `Level ${l + 1} adds ${NEST_LOOKS[l + 1]}.` : 'Your tree is fully grown.');
   const head = (title, small) => `<div class="nv-head"><h3>${title} <small>${small}</small></h3><button class="nv-x" data-act="nv-none" aria-label="Close">✕</button></div>`;
   if (!sel) {
     card = '';
@@ -3066,7 +3067,7 @@ function renderNestView() {
     const canRaise = roomAt(p, n) && afford(p.res, birdCost(n));
     card = `${head(esc(nestName(n, i)), `Level ${n.level} of ${MAX_LEVEL}`)}
       ${tallyHtml(p, n)}
-      <p class="note">Birds fly ${(nestReach(n) / MILE).toFixed(2).replace(/0$/, '')} miles from this nest${n.level < MAX_LEVEL ? ` (${(nestReach({ level: n.level + 1 }) / MILE).toFixed(2).replace(/0$/, '')} at level ${n.level + 1})` : ''}. Each level adds room for 5 more birds, a little more range, and lets buildings go a level higher. ${nextLook(n.level)}</p>
+      <p class="note">${nextLook(n.level)} Birds fly ${(nestReach(n) / MILE).toFixed(2).replace(/0$/, '')} miles from this nest${n.level < MAX_LEVEL ? ` (${(nestReach({ level: n.level + 1 }) / MILE).toFixed(2).replace(/0$/, '')} at level ${n.level + 1})` : ''}. Each level adds room for 5 more birds, a little more range, and lets buildings go a level higher.</p>
       <div class="nv-acts">${nestButton(p, n, true)}<button class="go alt" data-act="raise" data-nest="${n.id}" ${canRaise ? '' : 'disabled'}>Raise a bird<small>${costText(birdCost(n))}</small></button><button class="go feather" data-act="feather-bird" data-nest="${n.id}" ${(p.feathers || 0) >= FEATHER.perBird && roomAt(p, n) ? '' : 'disabled'}>Recruit with feathers<small>${FEATHER.perBird} of your ${p.feathers || 0} ${featherIcon(14)}</small></button></div>`;
   } else {
     const b = BUILDINGS[sel], lvl = n.buildings[sel], c = upgradeCost(lvl), top = lvl >= MAX_LEVEL, capped = lvl >= n.level;
@@ -4579,7 +4580,7 @@ async function onAct(e) {
   if (act === 'up-nest') {
     const n = selNest(p); if (n.level >= MAX_LEVEL || levelOf(p.xp) < levelForNest(n.level + 1)) return;
     spend(p.res, nestUpgradeCost(n.level)); n.level++; gainXp(40 * n.level); bump('build');
-    log(`${nestName(n, p.nests.indexOf(n))} upgraded to level ${n.level}.`); savePlayer(true); renderHud(); return refreshSheet();
+    log(`${nestName(n, p.nests.indexOf(n))} upgraded to level ${n.level}.`); savePlayer(true); renderHud(); renderMarkers(); return refreshSheet();
   }
   if (act.startsWith('pick-nest-')) { s.nest = act.slice(10); s.count = null; if (S.nv) S.nv.nest = s.nest; return refreshSheet(); }
   if (act === 'migrate') {

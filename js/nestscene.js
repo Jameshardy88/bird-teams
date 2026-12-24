@@ -1,7 +1,8 @@
 // Your nest as its own little place: a 3D clearing with the nest in the middle and each building
 // around it. Buildings change look as they level up (levels 1, 4, 7 and 10), and your birds sit on the roost.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part, castleModel, birdModel } from './models.js?v=182';
+import { GEOM as g, mat, part, birdModel } from './models.js?v=182';
+import { nestTreeModel } from './nesttree.js?v=182';
 
 // Which look a level gets: 0 for levels 1 to 3, 1 for 4 to 6, 2 for 7 to 9, 3 for level 10.
 export const stageOf = (lvl) => (lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0);
@@ -227,7 +228,7 @@ export class NestScene {
       const x = Math.sin(a) * R, z = Math.cos(a) * R, mx = Math.sin((a + b) / 2) * R, mz = Math.cos((a + b) / 2) * R, len = 2 * R * Math.sin(Math.PI / n);
       if (stage === 0) {
         part(g.box, mat(WOOD), [1.4, 7, 1.4], [x, 3.5, z], o);
-        const rail = part(g.box, mat(DARKWOOD), [0.8, 0.8, len], [mx, 5, mz], o); rail.rotation.y = (a + b) / 2;
+        const rail = part(g.box, mat(DARKWOOD), [0.8, 0.8, len], [mx, 5, mz], o); rail.rotation.y = (a + b) / 2 + Math.PI / 2;
       } else if (stage === 1) {
         for (let k = -2; k <= 2; k++) {
           const t = (a + b) / 2 + (k / 5) * (b - a);
@@ -235,7 +236,7 @@ export class NestScene {
           part(g.cone, mat(WOOD), [1.3, 2.5, 1.3], [Math.sin(t) * R, 12.2, Math.cos(t) * R], o);
         }
       } else {
-        const w = part(g.box, mat(STONE), [3.5, 12, len + 0.5], [mx, 6, mz], o); w.rotation.y = (a + b) / 2;
+        const w = part(g.box, mat(STONE), [3.5, 12, len + 0.5], [mx, 6, mz], o); w.rotation.y = (a + b) / 2 + Math.PI / 2;
         if (i % 2) { const c = part(g.box, mat(STONE), [4, 3, 3], [mx, 13.5, mz], o); c.rotation.y = (a + b) / 2; }
         if (stage === 3 && i % 8 === 0) {
           part(g.cyl, mat(STONE2), [6, 22, 6], [x, 11, z], o);
@@ -259,14 +260,13 @@ export class NestScene {
       if (k === 'roost') this.birdSig = null; // its birds sat on the old one
       return built;
     };
-    // the nest itself grows with each level
+    // the nest itself grows with each level, and gains something new
     const nk = `nest:${n.level}:${team}:${n.main}`;
     if (this.parts.nest?.key !== nk) {
-      const c = castleModel({ team, color, main: n.main });
-      const sc = 0.85 + 0.06 * (n.level - 1);
-      c.group.scale.setScalar(sc);
+      const c = nestTreeModel({ team, color, main: n.main, level: n.level });
+      c.group.traverse((m) => { if (m.material?.name === 'window') m.material = LANTERN; }); // windows and lamps glow at night, like the other buildings
       const grew = !!this.parts.nest && this.parts.nest.lvl < n.level;
-      place('nest', { o: c.group, spin: c.spin, top: 85 * sc, key: nk, lvl: n.level }, [0, 0, 0], 0);
+      place('nest', { o: c.group, spin: c.spin, top: c.top, key: nk, lvl: n.level }, [0, 0, 0], 0);
       this.parts.nest.key = nk;
       if (grew) this.celebrate('nest');
       this.wall(stageOf(n.level), color);
