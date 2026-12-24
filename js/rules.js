@@ -109,7 +109,8 @@ export const SCOUTS = { speedX: 3, pathR: 100, circleR: 250, laps: 3, keepHours:
 export const EXPLORE = {
   miles: [5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 10], // with none, one, two... upgrades bought
   names: ['Trail maps', 'Light packs', 'Spyglasses', 'Tail winds', 'Star charts', 'Night flying', 'Weather sense', 'High flyers', 'World travellers'],
-  cost: (r) => ({ wood: 60 * r, grain: 80 * r, gold: 5 * r, diamonds: Math.max(0, r - 6) }), // the r-th upgrade, from 1
+  gems: [3, 6, 10, 16, 24, 34, 46, 60, 80], // diamonds are what really holds these back: a reason to fight over diamond mines
+  cost: (r) => ({ wood: 60 * r, grain: 80 * r, gold: 5 * r, diamonds: EXPLORE.gems[r - 1] }), // the r-th upgrade, from 1
   trip: (m) => ({ grain: 5 * Math.max(2, Math.ceil(m / 1609.344)) }), // 5 grain a mile
   pathR: 805, spotR: 1609, // metres of fog cleared either side of the way there, and round the spot
 };
