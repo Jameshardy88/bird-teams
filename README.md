@@ -44,6 +44,7 @@ This is an early test version to see how the rules feel.
 ### Test mode (in Settings, the ☰ button)
 - **Test walk:** ignore GPS and tap the map to move.
 - **Fast time:** everything runs 60 times faster.
+- **See everything:** no fog. Every team's birds, ambushes, rookeries and lookout posts show, and the town map loads whatever part of the world it's showing. Nothing seen this way is remembered.
 
 ## Putting it online (GitHub Pages)
 

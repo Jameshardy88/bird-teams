@@ -1,36 +1,36 @@
-import { ADMIN_IDS } from '../config.js?v=193';
+import { ADMIN_IDS } from '../config.js?v=194';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=193';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=193';
-import { makeStore, cellOf } from './store.js?v=193';
-import { placesAround } from './places.js?v=193';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=193';
-import { photoFor } from './photos.js?v=193';
-import { GameMap } from './gamemap.js?v=193';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=193';
-import { Overview, OV_RADIUS } from './overview.js?v=193';
-import { Explored, EXPLORE_R } from './explore.js?v=193';
-import { makeViews, BEEN } from './mapviews.js?v=193';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=193';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=193';
-import { NestScene, stageOf } from './nestscene.js?v=193';
-import { NEST_LOOKS } from './nesttree.js?v=193';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=193';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=193';
+} from './rules.js?v=194';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=194';
+import { makeStore, cellOf } from './store.js?v=194';
+import { placesAround } from './places.js?v=194';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=194';
+import { photoFor } from './photos.js?v=194';
+import { GameMap } from './gamemap.js?v=194';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=194';
+import { Overview, OV_RADIUS } from './overview.js?v=194';
+import { Explored, EXPLORE_R } from './explore.js?v=194';
+import { makeViews, BEEN } from './mapviews.js?v=194';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=194';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=194';
+import { NestScene, stageOf } from './nestscene.js?v=194';
+import { NEST_LOOKS } from './nesttree.js?v=194';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=194';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=194';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=193';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=193';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=193';
-import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=193';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=193';
-import { makeLink } from './link.js?v=193';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=193';
+} from './structures.js?v=194';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=194';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=194';
+import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=194';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=194';
+import { makeLink } from './link.js?v=194';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=194';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -55,7 +55,7 @@ const S = {
   busy: false,
 };
 const me = () => S.players[S.meId];
-// Test switches (test walk, fast time, rich mode, unlimited resources, free camera) are cheats, so in the shared world
+// Test switches (test walk, fast time, rich mode, unlimited resources, free camera, see everything) are cheats, so in the shared world
 // only the accounts listed in config.js (ADMIN_IDS) get them. Anyone else has them switched off, even if they
 // were turned on before. ?dev only works against the practice database (?emu).
 const QS = new URLSearchParams(location.search);
@@ -140,7 +140,7 @@ function renderMarkers() {
   const seen = new Set(), clear = [];
   for (const id of allOutpostIds()) {
     const o = outpostView(id);
-    if (!o) continue;
+    if (!o || peekOnly(o)) continue;
     const color = o.team ? TEAMS[o.team]?.color || PIGEON_COLOR : PIGEON_COLOR;
     const iv = intel(o, 'outpost');
     const count = !o.owner ? o.pigeons : iv.fog ? '?' : stationedTotal(iv.snap ? { ...o, birds: iv.snap.birds || {} } : o);
@@ -172,7 +172,8 @@ function renderMarkers() {
   }
   // Structures: everyone's banners, waystations, bird tables, watchtowers and great trees.
   for (const st of structList()) {
-    if (!wayVisible(st)) continue;
+    if (!wayVisible(st) && !seeHidden(st)) continue;
+    if (peekOnly(st)) continue;
     const key = 's' + st.id, color = TEAMS[st.team]?.color || '#333', siv = intel(st, 'struct'), n = siv.fog ? '?' : birdsAt(siv.snap ? { ...st, ...siv.snap } : st);
     seen.add(key);
     if (st.kind !== 'ambush') clear.push({ lat: st.lat, lng: st.lng, r: st.kind === 'tree' ? 10 + 6 * (st.stage || 1) : 8 });
@@ -186,7 +187,7 @@ function renderMarkers() {
   }
   // Scouting towers: other teams' hidden rookeries near one of your team's scouting towers show as a rough area.
   const myTeam = me()?.team;
-  if (myTeam) for (const r of rookHints(myTeam)) {
+  if (myTeam && !dbg('seeAll')) for (const r of rookHints(myTeam)) {
     const key = 'rh' + r.id, h = rookHint(r);
     seen.add(key);
     if (!markers.has(key)) markers.set(key, map.marker([h.lat, h.lng], { className: 'pin rook-hint', html: '<span class="hit"></span><span class="rh">?</span>', onClick: () => toast(`Your scouting tower has spotted a hidden ${TEAMS[r.team]?.name || 'enemy'} rookery within about ${SCOUT.hint} m of here. Walk around close by to find it.`) }));
@@ -490,7 +491,7 @@ function rivalFlights(p) {
   for (const f of npcs.flights()) if (f.team !== p.team) seen.set(f.id, { ...f, rival: true });
   if (!seen.size) return [];
   const scouts = (p.flights || []).filter((f) => f.scout).map((f) => ({ ...flightAt(f, t), r: t >= f.scout.cFrom && t <= f.scout.cTo ? SCOUTS.circleR * (f.scout.sight || 1) : pathR(f.scout) }));
-  return [...seen.values()].filter((f) => { const at = flightAt(f, t); return seenNow(at) || scouts.some((s) => distance(s, at) <= s.r); });
+  return [...seen.values()].filter((f) => { const at = flightAt(f, t); return dbg('seeAll') || seenNow(at) || scouts.some((s) => distance(s, at) <= s.r); });
 }
 const allyIcon = (f) => (f.purpose === 'scout' ? '🔭 ' : f.loaded ? '📦 ' : '');
 const rivalLabel = (f) => `${f.npc ? '' : allyIcon(f)}${esc(f.name)}`; // whose they are, not how many
@@ -1315,7 +1316,7 @@ function watchCell(pos) {
   if (!p.watch?.[c]) { p.watch = { ...(p.watch || {}), [c]: now() }; syncWatch(p); }
 }
 // ...and so do the squares your scouts are flying over or have just been to.
-function syncWatch(p) { S.store.watchCells([...planCells(p), ...viewCells(p), ...Object.keys(p.watch || {}), ...(p.trails || []).flatMap((tr) => tr.cells || [])]); }
+function syncWatch(p) { S.store.watchCells([...planCells(p), ...viewCells(p), ...peek.cells, ...Object.keys(p.watch || {}), ...(p.trails || []).flatMap((tr) => tr.cells || [])]); }
 // Tell another player something that happened to their birds or builds (it waits in their inbox).
 function notify(pid, msg) { if (pid && pid !== me()?.id) S.store.mail(pid, { at: now(), ...msg }); }
 function readMail(m) {
@@ -1776,6 +1777,43 @@ function convoysTab(p) {
   <h3>Recent convoys</h3>${recent ? `<ul class="olist">${recent}</ul>` : '<p class="note">None yet. How each convoy went will show here.</p>'}`;
 }
 
+// ---- The "see everything" test switch ----
+// Nothing is hidden on the maps while it's on: enemy birds, ambushes, rookeries and lookout posts all show, and there's no fog.
+// The town map also loads whatever part of the world it's showing (peek), only while it's open. Nothing seen this way
+// is remembered, so with the switch off your fog is just as it was.
+const PEEK_CELLS = 80;
+let peek = { cells: new Set(), at: null }, peekTimer = null, peekWait = null;
+const peekPlaces = new Map(), peekLooked = [];
+const seeHidden = (st) => dbg('seeAll') && !(st.until && st.until <= now());
+// Loaded only for the town map: too far away to be worth a 3D model.
+const peekOnly = (x) => peek.cells.size > 0 && !!S.pos && x.lat != null && distance(x, S.pos) > 6000 && x.owner !== S.meId && !(x.birds?.[S.meId] > 0) && peek.cells.has(cellOf(x.lat, x.lng));
+function peekMove() {
+  if (!me()) return;
+  const on = dbg('seeAll') && inTown() && overview.map, cells = new Set(); clearTimeout(peekTimer);
+  if (on) {
+    const b = overview.map.getBounds(), c = overview.map.getCenter(), all = [], y0 = Math.floor(b.getSouth() / 0.02), y1 = Math.floor(b.getNorth() / 0.02), x0 = Math.floor(b.getWest() / 0.03), x1 = Math.floor(b.getEast() / 0.03);
+    // Zoomed out too far for all of it: the squares nearest the middle.
+    const cy = Math.floor(c.lat / 0.02), cx = Math.floor(c.lng / 0.03), R = Math.ceil(PEEK_CELLS / 2);
+    for (let y = Math.max(y0, cy - R); y <= Math.min(y1, cy + R); y++) for (let x = Math.max(x0, cx - R); x <= Math.min(x1, cx + R); x++) all.push([Math.hypot(y - cy, x - cx), cellOf((y + 0.5) * 0.02, (x + 0.5) * 0.03)]);
+    for (const [, k] of all.sort((a, b2) => a[0] - b2[0]).slice(0, PEEK_CELLS)) cells.add(k);
+    peek.at = { lat: c.lat, lng: c.lng };
+    if (overview.map.getZoom() >= 12) peekTimer = setTimeout(peekLook, 900);
+  }
+  if ([...cells].join() !== [...peek.cells].join()) { peek.cells = cells; syncWatch(me()); }
+  if (on) peekDraw();
+}
+const peekDraw = () => { if (!dbg('seeAll')) return; clearTimeout(peekWait); peekWait = setTimeout(() => { if (inTown() && me()) overview.refresh(townData()); }, 250); };
+// Places nobody holds aren't in the shared world's records, so look them up round the middle of the map, once per area.
+function peekLook() {
+  const at = peek.at; if (!at || !inTown() || !dbg('seeAll') || peekLooked.some((q) => distance(q, at) < 1500)) return;
+  peekLooked.push(at);
+  placesAround(at.lat, at.lng).then(({ places, error }) => {
+    for (const x of places) peekPlaces.set(x.id, x);
+    if (error) peekLooked.splice(peekLooked.indexOf(at), 1); // try again next time you're here
+    peekDraw();
+  }).catch(() => peekLooked.splice(peekLooked.indexOf(at), 1));
+}
+
 // ---- Fog of war and scouts ----
 // Another team's outposts and builds only show which team holds them, unless you can see them: you're within 200 m,
 // it's in view of one of your Lookout Towers or working lookout posts, it's in range of one of your team's watchtowers or
@@ -1818,7 +1856,7 @@ function intel(rec, type) {
   const p = me();
   if (!p || !rec?.owner || rec.team === p.team || rec.owner === p.id) return { live: true };
   if (type === 'struct' && !FOG_KINDS.has(rec.kind)) return { live: true };
-  if (seenNow(rec)) return { live: true };
+  if (dbg('seeAll') || seenNow(rec)) return { live: true };
   const s = seenOf(rec.id);
   if (s && s.owner === rec.owner && now() - s.t < SCOUTS.keepHours * HOUR) return now() - s.t < 15e3 ? { live: true, scout: true } : { snap: s.snap || {}, t: s.t };
   return { fog: true };
@@ -2557,7 +2595,7 @@ function renderHud() {
   const bo = spawnBoost(p), bc = $('#boostChip'), btxt = bo.mult > 1 ? (bo.why === 'table' ? `${featherIcon(14)} ×${bo.mult} near a bird table` : `${featherIcon(14)} ×${bo.mult} for ${timeLeft(bo.until - Date.now())}`) : '';
   if (bc._html !== btxt) { bc.innerHTML = btxt; bc._html = btxt; }
   bc.hidden = !btxt;
-  const flags = [dbg('fast') && 'fast time', dbg('rich') && 'rich', dbg('unlimited') && 'unlimited'].filter(Boolean);
+  const flags = [dbg('fast') && 'fast time', dbg('rich') && 'rich', dbg('unlimited') && 'unlimited', dbg('seeAll') && 'see everything'].filter(Boolean);
   $('#mode').textContent = 'Test: ' + flags.join(' · '); $('#mode').hidden = !flags.length; // only shown while a test switch is on
   // the menu button carries the most urgent badge: attacks first, then today's challenges
   const mb = $('#menuBadge'), mtxt = inc.length ? '!' : left > 0 ? String(left) : '';
@@ -4296,7 +4334,8 @@ function settingsSheet() {
   <label class="toggle"><input type="checkbox" id="setFast" ${s.fast ? 'checked' : ''}><span><b>Fast time</b><small>Everything runs 60 times faster, for testing.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setRich" ${s.rich ? 'checked' : ''}><span><b>Rich mode</b><small>Mines pay 100 times as much, for testing.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setUnlimited" ${s.unlimited ? 'checked' : ''}><span><b>Unlimited resources</b><small>Build and upgrade for free, for testing.</small></span></label>
-  <label class="toggle"><input type="checkbox" id="setFreeCam" ${s.freeCam ? 'checked' : ''}><span><b>Free camera</b><small>Pan anywhere and zoom out to the whole world, for testing. With test walk on too, tap a far-off place to land there. Normally the camera stays on you.</small></span></label>` : ''}
+  <label class="toggle"><input type="checkbox" id="setFreeCam" ${s.freeCam ? 'checked' : ''}><span><b>Free camera</b><small>Pan anywhere and zoom out to the whole world, for testing. With test walk on too, tap a far-off place to land there. Normally the camera stays on you.</small></span></label>
+  <label class="toggle"><input type="checkbox" id="setSeeAll" ${s.seeAll ? 'checked' : ''}><span><b>See everything</b><small>No fog, for testing. Every team's birds, ambushes, rookeries and lookout posts show, and the town map loads wherever you drag it. Turn it off and your fog comes back as it was.</small></span></label>` : ''}
   <label class="toggle"><input type="checkbox" id="setShadows" ${s.shadows !== false ? 'checked' : ''}><span><b>Shadows</b><small>Soft shadows under buildings and trees. Turn off if the game runs slowly.</small></span></label>
   <label class="toggle pick"><span><b>Time of day</b><small>Follows the real sun where you are. Pick another to preview it.</small></span>
     <select id="setSkyTime">${Object.entries(TIME_PREVIEWS).map(([k, v]) => `<option value="${k}" ${(s.skyTime || 'real') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -4324,6 +4363,7 @@ $('#sheetBody').addEventListener('change', (e) => {
   }
   if (e.target.id === 'setWalk') { S.settings.testWalk = e.target.checked; saveSettings(); startGps(); renderHud(); }
   if (e.target.id === 'setFreeCam') { S.settings.freeCam = e.target.checked; saveSettings(); map.setLocked(!dbg('freeCam'), true); if (!dbg('freeCam') && S.pos) { followMe = true; const a = shownPos(S.pos); map.panTo([a.lat, a.lng]); } }
+  if (e.target.id === 'setSeeAll') { S.settings.seeAll = e.target.checked; saveSettings(); peekMove(); renderMarkers(); renderTerritory(); renderFlights(); renderHud(); if (inTown()) overview.refresh(townData()); }
   if (e.target.id === 'setShadows') { S.settings.shadows = e.target.checked; saveSettings(); map.world.setShadows(S.settings.shadows); nestScene?.setShadows(S.settings.shadows); }
   if (e.target.id === 'setFast') { S.settings.fast = e.target.checked; saveSettings(); renderHud(); }
   if (e.target.id === 'setSkyTime' || e.target.id === 'setSkyWeather') {
@@ -5084,8 +5124,8 @@ const overview = new Overview($('#overview'), {
   onPick: (kind, id) => {
     // Cards open over the map. A nest fills the screen, but leaving it brings you back here.
     if (kind === 'outpost') {
-      const o = !outpostView(id) && explored?.get(id); // far off, but in view of a tower: bring its details in
-      if (o) { S.places[id] = { ...o, look: id.startsWith('grid-') ? 'wild' : 'banner' }; renderMarkers(); }
+      const o = !outpostView(id) && (peekPlaces.get(id) || explored?.get(id)); // far off, but in view of a tower: bring its details in
+      if (o) { S.places[id] = { ...o, look: o.look || (id.startsWith('grid-') ? 'wild' : 'banner') }; renderMarkers(); }
       openOutpost(id);
     }
     else if (kind === 'struct') openSheet('struct', { id });
@@ -5110,6 +5150,7 @@ const overview = new Overview($('#overview'), {
     }
     $('#sheet .panel').scrollTop = 0;
   },
+  onMoved: () => peekMove(),
   // Held a finger on the map: a flag there. slip: how many metres a finger covers, for holding one on a nest.
   onHold: (at, slip) => {
     const p = me(), n = p.nests.find((x) => distance(x, at) <= slip), to = n ? { lat: n.lat, lng: n.lng, name: nestName(n, p.nests.indexOf(n)) } : at;
@@ -5117,7 +5158,7 @@ const overview = new Overview($('#overview'), {
     openSheet('flag', to); overview.setFlag(to); navigator.vibrate?.(30);
   },
   onEmpty: (at) => {
-    const kind = S.sheet?.kind, fog = at && overview.view === 'all' && explored && !explored.has(at);
+    const kind = S.sheet?.kind, fog = at && overview.view === 'all' && !dbg('seeAll') && explored && !explored.has(at);
     if (fog && (!kind || kind === 'explore')) return openExplore(at); // tap the fog to send a scout there
     if (S.sheet) closeSheet();
   },
@@ -5129,7 +5170,7 @@ function townData() {
   const about = (x) => distance(x, here) <= OV_RADIUS * 1.5 || trails.some((tr) => trailGap(tr, x).gap <= 0);
   const viewed = (x, size) => spots.some((v) => distance(v, x) <= size(v)) && ready(x); // only once we've heard who's there
   const live = (x) => about(x) || viewed(x, (v) => v.r), liveSquare = (x) => about(x) || viewed(x, fogR);
-  const near = (x) => live(x) || x.owner === p.id || x.birds?.[p.id] > 0; // your own things show wherever they are
+  const all = dbg('seeAll'), near = (x) => all || live(x) || x.owner === p.id || x.birds?.[p.id] > 0; // your own things show wherever they are
   const outposts = [], shown = new Set();
   for (const id of allOutpostIds()) {
     const o = outpostView(id);
@@ -5139,13 +5180,18 @@ function townData() {
   }
   // Places you know in view of a tower or your birds, that nobody holds: they aren't in the shared world's records, so it's pigeons.
   for (const o of explored?.list() || []) if (!shown.has(o.id) && !about(o) && viewed(o, (v) => v.r)) { shown.add(o.id); outposts.push({ id: o.id, lat: o.lat, lng: o.lng, res: o.res, group: 'pigeon', color: PIGEON_COLOR, count: defaultPigeons(o.id) }); }
-  const structs = structList().filter(near).map((x) => ({ id: x.id, kind: x.kind, lat: x.lat, lng: x.lng, color: TEAMS[x.team]?.color || '#333',
-    badge: x.kind === 'tree' ? x.stage || 1 : x.kind === 'tower' ? birdsAt(x) : '' }));
+  if (all && overview.map) { // the same for everywhere on screen. The nearest few hundred, as each one is a pin to draw.
+    const b = overview.map.getBounds(), c = overview.map.getCenter(), mid = { lat: c.lat, lng: c.lng }, more = new Map();
+    for (const o of [...(explored?.list() || []), ...peekPlaces.values()]) if (!shown.has(o.id) && b.contains([o.lng, o.lat]) && ready(o)) more.set(o.id, o);
+    for (const o of [...more.values()].sort((x, y) => distance(x, mid) - distance(y, mid)).slice(0, 300)) { shown.add(o.id); outposts.push({ id: o.id, lat: o.lat, lng: o.lng, res: o.res, group: 'pigeon', color: PIGEON_COLOR, count: defaultPigeons(o.id) }); }
+  }
+  const structs = structList().filter((x) => near(x) && (!all || seeHidden(x))).map((x) => ({ id: x.id, kind: x.kind, extra: all, lat: x.lat, lng: x.lng, color: TEAMS[x.team]?.color || '#333',
+    badge: x.kind === 'tree' ? x.stage || 1 : x.kind === 'tower' || (all && (x.kind === 'ambush' || x.kind === 'rookery')) ? birdsAt(x) : '' }));
   return {
     me: { lat: here.lat, lng: here.lng, color: TEAMS[p.team].color },
     nests: p.nests.map((n, i) => ({ id: n.id, lat: n.lat, lng: n.lng, name: esc(nestName(n, i)), color: TEAMS[p.team].color })),
     guide: S.settings.guide?.kind === 'place' ? { lat: S.settings.guide.lat, lng: S.settings.guide.lng } : null,
-    outposts, structs, explored, live: liveSquare, liveSig: `${spots.map((v) => `${v.id}${v.r}${ready(v) ? 1 : 0}`).join()} ${viewCells(p).filter((c) => S.store.cellsReady([c])).length} ${here.lat.toFixed(3)} ${here.lng.toFixed(3)} ${trails.map((tr) => tr.id + Math.round(tr.d / 200) + tr.full).join()}`,
+    outposts, structs, explored, noFog: all, live: liveSquare, liveSig: `${spots.map((v) => `${v.id}${v.r}${ready(v) ? 1 : 0}`).join()} ${viewCells(p).filter((c) => S.store.cellsReady([c])).length} ${here.lat.toFixed(3)} ${here.lng.toFixed(3)} ${trails.map((tr) => tr.id + Math.round(tr.d / 200) + tr.full).join()}`,
     old: (explored?.list() || []).filter((o) => !shown.has(o.id) && !live(o)), // found before, too far off to see now
     territory: territoryShapes(), ground: groundBar(p),
     range: reachSources(p, structList(), now()),
@@ -5261,7 +5307,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 193;
+const APP_VERSION = 194;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -5346,7 +5392,7 @@ async function main() {
         npcs.addCards();
         renderMarkers(); renderHud();
       },
-      (outposts) => { for (const o of Object.values(outposts)) if (o?.owner) o.kind = 'mine'; S.outposts = outposts; wantCards(); npcs.addCards(); renderMarkers(); if (S.sheet) refreshSheet(); },
+      (outposts) => { for (const o of Object.values(outposts)) if (o?.owner) o.kind = 'mine'; S.outposts = outposts; peekDraw(); wantCards(); npcs.addCards(); renderMarkers(); if (S.sheet) refreshSheet(); },
       (structs) => { S.structs = structs || {}; S.structsLoaded = true; wantCards(); npcs.addCards(); renderMarkers(); if (S.sheet) refreshSheet(); },
     );
     if (S.store.shared) {
