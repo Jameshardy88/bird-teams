@@ -21,6 +21,7 @@ import { NestScene, stageOf } from './nestscene.js?v=206';
 import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=206';
 import { NEST_LOOKS } from './nesttree.js?v=206';
 import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=206';
+import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=206';
 import { FEATURES, featureOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=206';
 import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=206';
 import {
@@ -1113,7 +1114,7 @@ function badgePoints(o, n) {
 const badgeBoost = (p, o) => 1 + (badgeTier(p.badges?.[o.id]?.pts).tier?.bonus || 0);
 // Lifetime totals for the profile page (counted from when this was added).
 function stat(k, n = 1) { const p = me(); if (!p) return; p.stats = p.stats || {}; p.stats[k] = (p.stats[k] || 0) + n; }
-function bump(stat_, n = 1) { stat(stat_, n); bumpDaily(stat_, n); }
+function bump(stat_, n = 1) { stat(stat_, n); bumpDaily(stat_, n); if (me()) countStep(me(), stat_, n); }
 function bumpDaily(stat, n = 1) {
   const p = me(); if (!p) return;
   const d = dailyFor(p); if (d.off) return;
@@ -2465,7 +2466,7 @@ async function tick() {
   // Mines keep paying while the game is closed: pay for all the time since we last paid.
   const t = now(), dt = Math.max(0, t - (p.paidAt || t)); p.paidAt = t;
   for (const k of RESOURCES) if (p.res[k] == null) p.res[k] = k === 'stone' ? START.stone : 0; // players from before stone and diamonds
-  sweepDrops(); renderDrops(); unlockTick(p, t);
+  sweepDrops(); renderDrops(); stepsTick(p, t); unlockTick(p, t);
   launchMusters(p); revealRookeries(p);
   for (const f of p.flights || []) if (f.fire && !f.announced && f.depart <= now()) { const tr = f.target?.type === 'outpost' ? S.outposts[f.target.id] : S.structs[f.target?.id]; announceAttack(p, f, tr); }
   // Your lookout posts: pay the week's upkeep when it runs out, if you have a diamond.
@@ -2534,7 +2535,7 @@ async function tick() {
 // ---------- NPC players ----------
 // They fill in for real players where there aren't enough nearby (see npc.js). This is how they reach into the game.
 const npcs = makeNpcs({
-  S, now, speed, me, level: (p) => levelOf(p.xp), lookout: (p) => lookoutMinutes(p),
+  S, now, speed, me, level: (p) => levelOf(p.xp), settled: (p) => !!stepsOf(p).done && now() - (p.created || 0) >= DAY / speed(), lookout: (p) => lookoutMinutes(p),
   notify: (id, m) => (id === me()?.id ? readMail({ at: now(), ...m }) : notify(id, m)), // your own phone may be the one making the moves
   env: { strOf: (id) => birdStrength(S.players[id]), bonus: (o) => outpostDefence(o) * groundFight(o.team, o), helpers: (o) => helpStrength(towerHelpers(o.team, o, o.id)), base: (st) => structDefence(st) },
   stashAt: (e) => stashAt(e), nameOf: (st) => structName(st),
@@ -2657,6 +2658,7 @@ const nextLine = (f, p) => (levelOf(p.xp) < f.level ? `Next: ${f.name} at level 
 // Opens the next feature when it's due, at a calm moment: back on the map with nothing else on the screen.
 function unlockTick(p, t) {
   if (document.hidden || S.sheet || S.nv || S.look || S.exp || popQueue.length || inTown() || document.querySelector('.ask, .lvlup, #profile:not([hidden])')) return;
+  if (!stepsClear(p, t)) return; // First steps come first
   const L = levelOf(p.xp), f = dueFeature(p, L, t, today()); if (!f) return;
   openFeature(p, f, L, t, today());
   log(`New: ${f.name}. ${f.say} ${f.where}`, true);
@@ -2750,6 +2752,8 @@ function renderHud() {
   const dd = dailyFor(p), left = dd.picks.length - dd.done.length;
   $('#journalBadge').textContent = left > 0 ? left : '';
   const inc = incoming(), al = $('#alertChip');
+  if (inc.length && !p.sawAttack) p.sawAttack = 1;
+  showMenu(p);
   // a pop-up the first time each attack on you is seen (pigeons or players), tap to open what's under attack
   S.seenInc = S.seenInc || new Set();
   for (const a of inc) {
@@ -2972,7 +2976,7 @@ function openNest(id) {
   overview.close(); endLookout();
   closeSheet();
   const n = p.nests.find((x) => x.id === id) || (S.nv && p.nests.find((x) => x.id === S.nv.nest)) || (S.pos ? nearestNest(p, S.pos).nest : p.nests.find((x) => x.main) || p.nests[0]);
-  S.nv = { nest: n.id, sel: S.nv?.sel || null };
+  S.nv = { nest: n.id, sel: S.nv?.sel || (['nest', 'raise'].includes(stepNow(p)?.id) ? 'nest' : null) }; // First steps: straight to the button you need
   $('#nestView').hidden = false; document.body.classList.add('in-nest'); map.world.paused = true;
   if (!nestScene) {
     nestScene = new NestScene($('#nestView'));
@@ -3801,7 +3805,7 @@ function attackNotes(p, rec, kind) {
   return list.map(({ a, odds }) => `<p class="note alarm-note">⚠ ${raiderHtml(a)} attack in ${timeLeft(a.at - now())}. ${oddsChip(odds)}</p>`).join('') + (list.length && mine ? '<button class="go alt" data-act="defence">🛡️ Open Defence</button>' : '');
 }
 // Remember how each attack on you went, for the list on the Defence page.
-function noteRaid(x) { const p = me(); if (p && x) p.raids = [JSON.parse(JSON.stringify({ at: now(), ...x })), ...(p.raids || [])].slice(0, 20); }
+function noteRaid(x) { const p = me(); if (p && x) p.sawAttack = 1; if (p && x) p.raids = [JSON.parse(JSON.stringify({ at: now(), ...x })), ...(p.raids || [])].slice(0, 20); }
 function defenceSheet() {
   const p = me(), t = now(), rated = ratedAttacks(p);
   const cards = rated.map(({ a, odds, wear }) => {
@@ -5045,7 +5049,7 @@ async function onAct(e) {
   }
   if (act === 'up-nest') {
     const n = selNest(p); if (n.level >= MAX_LEVEL || levelOf(p.xp) < levelForNest(n.level + 1)) return;
-    spend(p.res, nestUpgradeCost(n.level)); n.level++; gainXp(40 * n.level); bump('build');
+    spend(p.res, nestUpgradeCost(n.level)); n.level++; countStep(p, 'nest'); gainXp(40 * n.level); bump('build');
     log(`${nestName(n, p.nests.indexOf(n))} upgraded to level ${n.level}.`); savePlayer(true); renderHud(); renderMarkers(); return refreshSheet();
   }
   if (act.startsWith('pick-nest-')) { s.nest = act.slice(10); s.count = null; if (S.nv) S.nv.nest = s.nest; return refreshSheet(); }
@@ -5217,6 +5221,85 @@ $('#nestView').addEventListener('click', onAct);
 $('#exp').addEventListener('click', onAct);
 
 // ---------- buttons ----------
+// ---------- First steps (the goals are in steps.js) ----------
+// The menu starts small: the town map, your nest and your birds. The rest appear when there's something to use them for.
+function showMenu(p) {
+  const old = stepsOf(p).done === 1, inCamp = !!campOf(p); // done is 1 for anyone from before First steps
+  const show = { '[data-tab="journal"]': old || !lockedAt('daily', p), '[data-tab="defence"]': old || !!p.sawAttack,
+    '#buildBtn': old || inCamp || !nestLocked(p) || [...BUILDABLE, 'tree'].some((k) => !lockedAt(k, p)) };
+  for (const [k, on] of Object.entries(show)) { const b = document.querySelector('#tabs ' + k); if (b.hidden === on) b.hidden = !on; }
+}
+// The nearest outpost worth walking to: a wild one if there is one, or else another team's. Sticks to its pick unless another is clearly nearer.
+function stepPlace(p) {
+  if (!S.pos) return null;
+  const going = new Set((p.flights || []).filter((f) => f.purpose === 'attack').map((f) => f.target?.id));
+  const list = [...allOutpostIds()].map(outpostView).filter((o) => o && o.lat != null && o.team !== p.team && !going.has(o.id)).map((o) => ({ o, d: distance(S.pos, o) + (o.owner ? 3000 : 0) })).sort((a, b) => a.d - b.d);
+  const kept = list.find((x) => x.o.id === S.stepTo), best = kept && kept.d < list[0].d * 1.4 + 20 ? kept : list[0];
+  S.stepTo = best?.o.id; return best?.o || null;
+}
+// Your outposts with room for more of your birds.
+const roomyPosts = (p) => myOutposts(p).map((x) => x.o || x).filter((o) => o.owner === p.id && shareRoom(o, p.id) > 0);
+function stepInfo(p, x) {
+  const got = stepGot(p, x), some = x.goal > 1 ? ` ${got} of ${x.goal} so far.` : '';
+  if (x.stat === 'take') {
+    const out = (p.flights || []).filter((f) => f.purpose === 'attack').length;
+    if (out && got + out >= x.goal) return { sub: 'Your birds are on their way. Watch them go!' };
+    const o = stepPlace(p); if (!o) return { sub: 'Walk about to find one.' };
+    const d = distance(S.pos, o); if (d <= RANGE.outpostAttack) return { sub: `You're at ${o.name}. Tap here to attack.`, go: o };
+    return { sub: `${o.name}, ${metres(d)} ${dirTo(S.pos, o)}`, go: o, arrow: true };
+  }
+  if (x.id === 'nest') {
+    const cost = nestUpgradeCost(1);
+    return afford(p.res, cost) ? { sub: 'Tap here, then tap Upgrade.', nest: true } : { sub: `It needs ${costText(cost)}. Your mines make more over time.`, nest: true };
+  }
+  if (x.id === 'raise') return { sub: `Tap here, then tap Raise a bird.${got ? some : ''}`, nest: true };
+  const o = roomyPosts(p)[0];
+  return o ? { sub: `More birds make it harder to take. Tap here, tap +, then send.`, go: o } : { sub: 'Take an outpost first, then send more birds there.' };
+}
+function stepsTick(p, t) {
+  if (!stepsOf(p).done) {
+    // every outpost you hold is already full: that's what sending more birds is for, so it counts
+    const x = stepNow(p); if (x?.id === 'send') { const mine = myOutposts(p).map((y) => y.o || y).filter((o) => o.owner === p.id); if (mine.length && !roomyPosts(p).length) countStep(p, 'topup'); }
+    const won = advanceSteps(p, t);
+    if (won.length) {
+      const r = {}; for (const w of won) for (const [k, v] of Object.entries(w.reward)) r[k] = (r[k] || 0) + v;
+      for (const [k, v] of Object.entries(r)) gain(p, k, v);
+      for (const w of won) log(`First steps: ${w.text.toLowerCase()}, done!`, true);
+      if (p.steps.done) pop({ title: 'First steps done!', sub: "You know the basics. New things will open one at a time as you play.", r, icon: '🎉' });
+      else S.stepWon = { text: won.map((w) => w.text).join(', '), r, until: 0 };
+      savePlayer(true); renderHud();
+    }
+  }
+  drawSteps(p);
+}
+function drawSteps(p) {
+  const bar = $('#steps'), x = stepNow(p), hide = !x; bar.hidden = hide; document.body.classList.toggle('has-steps', !hide);
+  if (hide) { delete document.body.dataset.step; return; }
+  document.body.dataset.step = x.id;
+  const seen = !S.sheet && !S.nv && !S.look && !inTown() && !popQueue.length && !document.hidden, w = S.stepWon;
+  if (w && !w.until && seen) w.until = Date.now() + 3500; // the tick waits until you can see it
+  if (w?.until && Date.now() > w.until) S.stepWon = null;
+  const won = S.stepWon, info = won ? {} : stepInfo(p, x);
+  bar.classList.toggle('won', !!won);
+  const html = won ? `<span class="st-ic">✅</span><span><b>${esc(won.text)}: done!</b><small>+${rewardText(won.r)}</small></span>`
+    : `<span class="st-ic">${info.arrow ? '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L20 21 L12 16.5 L4 21 Z" fill="#f5c400" stroke="#4a2f1b" stroke-width="1.4" stroke-linejoin="round"/></svg>' : x.icon}</span><span><em>First steps · ${p.steps.i + 1} of ${STEPS.length}</em><b>${x.text}</b><small>${esc(info.sub)}</small></span>`;
+  const go = bar.querySelector('.st-go'); if (go._html !== html) { go.innerHTML = html; go._html = html; }
+  S.stepInfo = info; stepsTurn();
+}
+function stepsTurn() { const o = S.stepInfo?.arrow && S.stepInfo.go, a = document.querySelector('#steps .st-ic svg'); if (o && a && S.pos) a.style.transform = `rotate(${(bearingTo(S.pos, o) - map.map.getBearing()).toFixed(1)}deg)`; }
+map.map.on('rotate', stepsTurn);
+$('#steps').addEventListener('click', async (e) => {
+  const p = me(); if (!p) return;
+  if (e.target.closest('.st-x')) {
+    const ok = await askChoice({ title: 'Skip First steps?', text: "It's five small goals with a reward for each. If you know your way round already, you can skip the lot.", buttons: [{ label: 'Keep going', value: false, cls: 'go' }, { label: 'Skip them', value: true }] });
+    if (ok && me()) { skipSteps(me(), now()); S.stepWon = null; savePlayer(true); drawSteps(me()); }
+    return;
+  }
+  const i = S.stepInfo; if (i?.nest) openNest(realNests(p)[0]?.id); else if (i?.go) {
+    openOutpost(i.go.id);
+    setTimeout(() => document.querySelector('#sheetBody .want, #sheetBody [data-act="attack"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 450); // the controls can be below the fold
+  }
+});
 // The menu button fans out the other buttons; choosing one (or tapping elsewhere) folds them away.
 const setFan = (open) => { document.body.classList.toggle('fan-open', open); $('#menuBtn').setAttribute('aria-expanded', String(open)); };
 $('#menuBtn').onclick = (e) => { e.stopPropagation(); setFan(!document.body.classList.contains('fan-open')); };
@@ -5638,7 +5721,7 @@ function showOnboarding() {
     if (!S.pos) return toast('Tap "Find me" first, so your nest goes where you are.');
     const id = S.store.shared ? S.store.uid : uid();
     const p = {
-      id, name: name.slice(0, 20), team, created: now(), unl: freshUnlocks(),
+      id, name: name.slice(0, 20), team, created: now(), unl: freshUnlocks(), steps: freshSteps(),
       nests: [{ id: uid(), lat: S.pos.lat, lng: S.pos.lng, main: true, birds: START.birds, buildings: NEST_BUILDINGS(), level: 1 }],
       res: { wood: START.wood, grain: START.grain, stone: START.stone, gold: START.gold, diamonds: START.diamonds },
       flights: [], log: [{ at: now(), text: 'Welcome to Bird Teams! Walk to an outpost and attack the pigeons.' }],

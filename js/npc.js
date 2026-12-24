@@ -20,7 +20,8 @@ export const NPC = {
   catchUp: 4,          // turns made up at most after nobody has played for a while
   settleIn: 8,         // turns made at once the first time a square is played in, so it isn't empty
   warnMins: 30,        // warning before an attack on a real player lands (plus their Lookout Tower's extra)
-  minLevel: 3,         // real players below this level aren't attacked
+  minLevel: 3,         // real players below this level aren't attacked (nor until First steps are over and they've played a day)
+  firstHit: 3,         // the most birds in the very first attack on a player
   attackGapHours: 3,   // time between NPC attacks on the same player
   freshHours: 3,       // an outpost someone has just taken is left alone this long
   attackChance: 0.5, helpChance: 0.7,
@@ -518,7 +519,7 @@ export function makeNpcs(g) {
     const mineBuilt = standing(structs).filter((x) => x.owner === p.id && (x.kind === 'banner' || x.kind === 'tower') && cellOf(x.lat, x.lng) === cell && !coming(x) && t - x.built > (NPC.freshHours * HOUR) / g.speed());
     const quiet = [...Object.values(S.outposts), ...Object.values(structs)].some((o) => (o?.birds?.[p.id] > 0 || (o?.kind && o.owner === p.id)) && Object.values(o.inbound || {}).some((x) => x.npc && x.team !== p.team && x.at > t));
     if (tryMe) lastTry = t;
-    if (tryMe && pl >= NPC.minLevel && (targets.length || mineBuilt.length) && !quiet && t - (p.npcHit || 0) > (NPC.attackGapHours * HOUR) / g.speed() && rnd() < NPC.attackChance) {
+    if (tryMe && pl >= NPC.minLevel && g.settled(p) && (targets.length || mineBuilt.length) && !quiet && t - (p.npcHit || 0) > (NPC.attackGapHours * HOUR) / g.speed() && rnd() < NPC.attackChance) {
       const awakeFoes = playing.filter((n) => n.team !== p.team && awake(n, hour()) && hour() < 21);
       const angry = (n) => { const k = st.grudge?.[n.id]; return k && k.pid === p.id && t - k.at < (NPC.grudgeDays * DAY) / g.speed() ? targets.find((o) => o.id === k.oid) : null; };
       // Usually an outpost, if they've room for another. Sometimes something you built.
@@ -526,7 +527,7 @@ export function makeNpcs(g) {
       const room = (n) => targets.length && npcHeld() < most && holds(n).length + wanted(n) < NPC.holdMax;
       const foes = awakeFoes.filter((n) => raid || room(n));
       const n = pick(foes.flatMap((q) => Array(1 + (q.style === 'raider' ? 1 : 0) + (room(q) && angry(q) ? 4 : 0)).fill(q)));
-      const count = n ? Math.min(10, freeBirds(n, st, list(), t, structs), 2 + Math.floor(npcLevel(n, st.lvl) / 2) + Math.floor(rnd() * 3)) : 0;
+      const count = n ? Math.min(p.npcHit ? 10 : NPC.firstHit, freeBirds(n, st, list(), t, structs), 2 + Math.floor(npcLevel(n, st.lvl) / 2) + Math.floor(rnd() * 3)) : 0;
       if (count >= 2) {
         const back = room(n) ? angry(n) : null, atBuild = !back && raid, o = back || pick(atBuild ? mineBuilt : targets);
         const mins = NPC.warnMins + g.lookout(p), sent = atBuild ? await sendRaid(n, o, count, mins, false) : await send(n, o, count, mins, false);

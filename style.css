@@ -1048,3 +1048,20 @@ button.tag { min-height: 38px; padding: 0 13px; font-size: 13px; }
 
 /* Playing on another device: covers everything, pop-ups included */
 .onboard.taken { z-index: 10000; }
+
+/* First steps: one goal at a time, under the top bar */
+.steps { position: fixed; left: 10px; right: 10px; top: max(calc(env(safe-area-inset-top) + 124px), calc(var(--hud-h, 0px) + 8px)); max-width: 420px; z-index: 30; display: flex; align-items: center; background: #fffaf0; border: 2px solid #e0a43a; border-radius: 18px; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+.steps[hidden], body.in-nest .steps, body.in-look .steps, body.in-town .steps, body.sheet-open .steps { display: none; }
+.steps .st-go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 0 8px 12px; border: 0; background: none; text-align: left; font: inherit; color: var(--bark); }
+.steps .st-ic { flex: none; width: 34px; font-size: 26px; line-height: 1; display: grid; place-items: center; }
+.steps .st-go span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.steps em { font: 800 11px Nunito, sans-serif; color: #8a5a00; }
+.steps b { font-size: 16px; font-weight: 900; line-height: 1.2; }
+.steps small { font-size: 13px; font-weight: 700; color: #6b6255; line-height: 1.25; }
+.steps .st-x { flex: none; width: 44px; height: 44px; border: 0; background: none; color: #6b6255; display: grid; place-items: center; }
+.steps.won { border-color: #4fae3a; background: #f0fbe9; }
+body.has-steps:not(.sheet-open):not(.in-town):not(.in-nest) .toast { top: calc(max(env(safe-area-inset-top) + 124px, var(--hud-h, 0px) + 8px) + 84px); }
+/* the button the goal is about */
+body[data-step="nest"] .go[data-act="up-nest"]:not(:disabled), body[data-step="raise"] .go[data-act="raise"]:not(:disabled), body[data-step="take"] .go[data-act="attack"]:not(:disabled), body[data-step="send"] .want [data-act="want-go"]:not(:disabled), body[data-step="send"] .want [data-act="wmore"] { outline: 4px solid #f5c400; outline-offset: 2px; animation: pulse 1.4s ease-in-out infinite; }
+#tabs button[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { body[data-step] .go, body[data-step] .want button { animation: none !important; } }
