@@ -1,33 +1,33 @@
-import { ADMIN_IDS } from '../config.js?v=174';
+import { ADMIN_IDS } from '../config.js?v=175';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=174';
-import { planWays, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=174';
-import { makeStore, cellOf } from './store.js?v=174';
-import { placesAround } from './places.js?v=174';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=174';
-import { photoFor } from './photos.js?v=174';
-import { GameMap } from './gamemap.js?v=174';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=174';
-import { Overview, OV_RADIUS } from './overview.js?v=174';
-import { makeViews, BEEN } from './mapviews.js?v=174';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=174';
-import { NestScene, stageOf } from './nestscene.js?v=174';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON } from './art.js?v=174';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=174';
+} from './rules.js?v=175';
+import { planWays, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=175';
+import { makeStore, cellOf } from './store.js?v=175';
+import { placesAround } from './places.js?v=175';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=175';
+import { photoFor } from './photos.js?v=175';
+import { GameMap } from './gamemap.js?v=175';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=175';
+import { Overview, OV_RADIUS } from './overview.js?v=175';
+import { makeViews, BEEN } from './mapviews.js?v=175';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R } from './trails.js?v=175';
+import { NestScene, stageOf } from './nestscene.js?v=175';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=175';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=175';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=174';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=174';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=174';
-import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=174';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=174';
-import { makeLink } from './link.js?v=174';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=174';
+} from './structures.js?v=175';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=175';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=175';
+import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=175';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=175';
+import { makeLink } from './link.js?v=175';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=175';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -853,6 +853,7 @@ function walked(prev, pos) {
   }
   updateSeeds(pos);
   huntTick();
+  guideTick();
   renderFeathers();
 }
 
@@ -1658,6 +1659,7 @@ function scoutTick(p, t) {
   const keep = (p.trails || []).filter((tr) => flying.has(tr.id) || trailKnown(tr, t));
   if (keep.length !== (p.trails || []).length) { p.trails = keep; syncWatch(p); }
   if (S.look && !S.look.pick) map.setTrails(p.trails || []);
+  guideTick();
   overview.setAir(() => ({ scouts: scoutSpots(p), trails: p.trails || [], flights: townFlights(p) }));
   rideTick(p, t);
 }
@@ -4139,7 +4141,7 @@ async function onAct(e) {
     // Towers need birds: they fly there from your nest, and it starts working once they land.
     if (d.birds) sendFlight('station', { type: 'struct', id, name: d.name }, { lat: rec.lat, lng: rec.lng }, d.birds, src);
     gainXp(30); bump('build'); savePlayer(true); renderHud(); renderMarkers();
-    log(d.birds ? `You built a ${d.name.toLowerCase()}. ${d.birds} birds are flying there from your nest; it starts working when they arrive.` : `You built a ${d.name.toLowerCase()}.`); return refreshSheet();
+    log(d.birds ? `You built a ${d.name.toLowerCase()}. ${d.birds} birds are flying there from your nest; it starts working when they arrive.` : `You built a ${d.name.toLowerCase()}.`); guideBuilt(k); return refreshSheet();
   }
   if (act === 'plant' && lockedAt('tree')) return toast(`Great trees unlock at level ${lockedAt('tree')}.`);
   if (act === 'plant') {
@@ -4534,11 +4536,15 @@ function towerPlan() {
   const plan = towerMemo([want.map((o) => o.id), picked.length > 0, spotKey('tower', p)], () => planTowers(want, planSpots('tower', p), picked.length ? 8 : 3));
   return { ...plan, outposts, picked, covered, upgrade: new Set(plan.left.filter((o) => inRange(o, () => TOWER.range(TOWER.maxLevel))).map((o) => o.id)) };
 }
+// The ground as far as you know it. Outposts you haven't scouted count as a standard size, so this never gives away how strong they are.
+function plainGround(p) {
+  const src = groundSources(Object.values(S.outposts), structList(), now(), speed(), (o) => !intel(o, 'outpost').fog), unsure = src.some((x) => x.hide && x.team !== p.team);
+  const plain = src.map((x) => (x.hide ? { ...x, r: x.r - x.hide, w: (x.r - x.hide) / 100, hide: 0 } : x));
+  return { plain, unsure, ground: plainMemo(plain, () => new Ground(plain)) };
+}
 function bannerPlan() {
   const p = me(), near = nearbyOutposts(true).filter((o) => o.owner), ours = near.filter((o) => o.team === p.team), rivals = near.filter((o) => o.team !== p.team), picked = planPicks('banner', near);
-  // Outposts you haven't scouted count as a standard size, so this never gives away how strong they are.
-  const src = groundSources(Object.values(S.outposts), structList(), now(), speed(), (o) => !intel(o, 'outpost').fog), unsure = src.some((x) => x.hide && x.team !== p.team);
-  const plain = src.map((x) => (x.hide ? { ...x, r: x.r - x.hide, w: (x.r - x.hide) / 100, hide: 0 } : x)), g = plainMemo(plain, () => new Ground(plain));
+  const { ground: g, plain, unsure } = plainGround(p);
   const rival = picked.find((o) => o.team !== p.team), want = rival ? { push: rival } : picked.length === 2 ? { pair: picked } : {};
   const plan = picked.length === 1 && !rival ? { spots: [], why: 'more' } : bannerMemo([plain, picked.map((o) => o.id), ours.map((o) => o.id), spotKey('banner', p)], () => planBanners(p, g, ours, planSpots('banner', p), want));
   return { ...plan, ours, rivals, picked, unsure, ground: g };
@@ -4554,15 +4560,77 @@ function pickForPlan(id) {
 function setPicks(list) { S.settings.planPick = { ...S.settings.planPick, [S.settings.planKind]: list }; saveSettings(); showPlan(); }
 function setPlan(plan) { S.settings.plan = plan; saveSettings(); syncWatch(me()); showPlan(true); }
 function showPlan(move) {
+  S.planSel = 0;
   overview.refresh(townData()); overview.map?.resize(); if (move) overview.fit();
+}
+// The green areas in your plan for a kind of building.
+function spotsFor(kind) {
+  if (kind !== 'waystation') return (kind === 'tower' ? towerPlan() : bannerPlan()).spots;
+  const x = wayPlan(); return !x || x.few.blocked ? [] : (x.fast && S.settings.plan.fast ? x.fast : x.few).spots;
+}
+// ---------- guide me: to a planned spot, on the normal map ----------
+// S.settings.guide is { kind, lat, lng, ring, ids }: the spot as it was planned, so it doesn't move about while you walk.
+// ids: the outposts a watchtower there would protect.
+const GUIDE_NAME = { waystation: 'Waystation spot', tower: 'Watchtower spot', banner: 'Banner spot' };
+let guidePin = null, guideCheck = 0, guideBad = 0;
+const guiding = (kind, s) => { const g = S.settings.guide; return !!g && g.kind === kind && distance(g, s) < 30; };
+function setGuide(kind, s) {
+  S.settings.guide = s ? { kind, lat: s.lat, lng: s.lng, ring: s.ring, ids: s.covers?.map((o) => o.id) } : null; saveSettings();
+  guideCheck = now(); guideBad = 0; guideTick();
+}
+function startGuide(kind, s) {
+  overview.close(); if (S.sheet) closeSheet(); setGuide(kind, s); $('#centreBtn')?.click();
+  toast('Follow the gold arrow. It points straight there, so pick your own safe way round.');
+}
+// Can you still build there, and would it still do what it was planned for?
+function guideStillGood(g) {
+  const p = me();
+  if (g.kind === 'waystation') return !S.settings.plan ? !areaClash('waystation', p.team, g, structList()) : spotsFor('waystation').some((s) => inWindow(s, g) || inWindow(g, s));
+  if (!planSpots(g.kind, p)(g)) return false;
+  if (g.kind === 'tower') return (g.ids || []).some((id) => outpostView(id)?.team === p.team);
+  const G = plainGround(p).ground, x = G.tryPush(g, p.team); return G.canPlant(g, p.team) && (x.joins.length > 1 || x.won.size > 0);
+}
+function guideTick() {
+  const g = S.settings.guide, bar = $('#guide'), on = !!g && !!S.pos && !!me();
+  bar.hidden = !on; $('#compass').classList.toggle('guided', on); map.setGuide(on ? g.ring : null);
+  if (!on) { guidePin?.remove(); guidePin = null; return; }
+  if (!guidePin) guidePin = map.marker([g.lat, g.lng], { html: `<span class="guide-pin">${viewIcon('plan', 22)}</span>`, className: 'mk-guide' }); else guidePin.setLatLng([g.lat, g.lng]);
+  const d = distance(S.pos, g), here = inWindow(g, S.pos), way = bearingTo(S.pos, g);
+  bar.classList.toggle('here', here);
+  bar.querySelector('b').textContent = here ? "You're here!" : GUIDE_NAME[g.kind];
+  bar.querySelector('small').textContent = here ? 'Build in the green area' : `${metres(d)} ${dirTo(S.pos, g)}`;
+  bar.querySelector('.go').hidden = !here; $('#guideArrow').style.display = here ? 'none' : '';
+  $('#guideNeedle').setAttribute('transform', `rotate(${way.toFixed(1)} 17 17)`); guideTurn();
+  if (here && !g.told) { g.told = true; saveSettings(); if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(200); toast("You're in the green area. Tap Build when you've found a good place."); }
+  // Every few seconds, make sure nobody has built something that spoils it. Two bad looks in a row, once everything has loaded.
+  if (now() - guideCheck < 5000 || !S.placesCentre || (S.store.cellsReady && !S.store.cellsReady([...planCells(me()), cellOf(g.lat, g.lng)].filter((c) => S.store.cells?.has(c))))) return;
+  guideCheck = now(); guideBad = guideStillGood(g) ? 0 : guideBad + 1; if (guideBad < 2) return;
+  const next = spotsFor(g.kind).sort((a, b) => distance(a, g) - distance(b, g))[0];
+  setGuide(g.kind, next); toast(next ? "That spot doesn't work any more, so you're being guided to the next best one." : "That spot doesn't work any more, and there isn't another. Guide stopped.");
+}
+// The arrow on the bar points the right way however the map is turned.
+function guideTurn() { const g = S.settings.guide; if (g && S.pos) $('#guideArrow').style.transform = `rotate(${(bearingTo(S.pos, g) - map.map.getBearing()).toFixed(1)}deg)`; }
+map.map.on('rotate', guideTurn);
+$('#guide').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-guide]'), g = S.settings.guide; if (!b || !g) return;
+  if (b.dataset.guide === 'stop') return setGuide(null);
+  openSheet('build'); document.querySelector(`.build-row[data-k="${g.kind}"]`)?.scrollIntoView({ block: 'start' });
+});
+// You've built something: if it's what you were being guided to, that's done. Offer the next one.
+function guideBuilt(kind) {
+  const g = S.settings.guide; if (!g || g.kind !== kind || !S.pos || !inWindow(g, S.pos)) return;
+  setGuide(null);
+  setTimeout(async () => {
+    const left = spotsFor(kind).sort((a, b) => distance(a, S.pos) - distance(b, S.pos)), next = left[0];
+    if (!next) { if (kind === 'waystation' && S.settings.plan) toast('That finishes your route. Your birds can fly all the way to your flag.'); return; }
+    const name = STRUCTS[kind].name.toLowerCase();
+    if (await askChoice({ title: 'Built!', text: `${kind === 'waystation' ? `${left.length} more ${name}${left.length === 1 ? '' : 's'} to finish your route.` : `There's another good ${name} spot.`} The nearest is ${metres(distance(next, S.pos))} ${dirTo(S.pos, next)}. Shall I guide you there?`, buttons: [{ label: 'Guide me', value: true, cls: 'go' }, { label: 'Not now', value: false }] })) startGuide(kind, next);
+  }, 700);
 }
 // For the Build page: how this spot fits your plan.
 function planHint(kind) {
   if (!S.pos) return '';
-  let spots;
-  if (kind === 'waystation') { const x = wayPlan(); if (!x || x.few.blocked) return ''; spots = (x.fast && S.settings.plan.fast ? x.fast : x.few).spots; }
-  else spots = (kind === 'tower' ? towerPlan() : bannerPlan()).spots;
-  if (!spots.length) return '';
+  const spots = spotsFor(kind); if (!spots.length) return '';
   const what = (s) => (kind === 'tower' ? `protects ${s.covers.length} outpost${s.covers.length === 1 ? '' : 's'}` : s.count ? `joins ${s.count} outposts together` : 'pushes a rival back'), i = spots.findIndex((s) => inWindow(s, S.pos));
   if (i >= 0) return kind === 'waystation' ? `✓ You're in the green area for spot ${i + 1} of your plan.` : `✓ Good spot: building here ${what(spots[i])}.`;
   const near = spots.map((s, k) => ({ s, k, d: distance(s, S.pos) })).sort((a, b) => a.d - b.d)[0], where = `${metres(near.d)} ${dirTo(S.pos, near.s)}`;
@@ -4573,7 +4641,7 @@ const views = makeViews({
   myStashes, findsText, convoyPlan, afarWhy, ground, earnsAt, mineCut, rateText, shareRoom, helpOption, structs: structList, resName: RES_NAME,
   here: () => S.pos || me().nests[0], teamColor: (t) => TEAMS[t]?.color || '#333',
   mineRate: (p, o) => mineRate(p, o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich(),
-  wayPlan, planReady: () => !S.store.cellsReady || S.store.cellsReady(planCells(me())), metres, costText, build: STRUCTS, thumb: (k) => buildThumbs()[k] || '', towerPlan, bannerPlan, towerRange: (s) => TOWER.range(s.level || 1), teamName: (t) => `the ${TEAMS[t]?.name || 'rival'} team`,
+  wayPlan, planReady: () => !S.store.cellsReady || S.store.cellsReady(planCells(me())), metres, costText, build: STRUCTS, thumb: (k) => buildThumbs()[k] || '', towerPlan, bannerPlan, guiding, towerRange: (s) => TOWER.range(s.level || 1), teamName: (t) => `the ${TEAMS[t]?.name || 'rival'} team`,
   circle: (c, r) => Array.from({ length: 49 }, (_, i) => { const a = (i / 48) * Math.PI * 2; return [c.lng + (Math.cos(a) * r) / (111320 * Math.cos((c.lat * Math.PI) / 180)), c.lat + (Math.sin(a) * r) / 110540]; }),
   lockedAt, esc,
   structIcon: { tower: '🗼', tree: '🌳', waystation: '🛖', post: '🔭', scout: '🔭', rookery: '🐦', fire: '🔥', table: '🐦', banner: '🚩' },
@@ -4604,9 +4672,12 @@ const overview = new Overview($('#overview'), {
       const near = Math.min(...realNests(me()).map((n) => distance(n, id)));
       if (near > PLAN_MAX) return toast(`That's too far to plan for. Pick somewhere within ${Math.round(PLAN_MAX / MILE)} miles of a nest.`);
       return setPlan({ lat: id.lat, lng: id.lng, name: id.name || '', fast: !!S.settings.plan?.fast });
-    } else if (kind === 'pick') return pickForPlan(id);
+    } else if (kind === 'spot') { S.planSel = id; return overview.refresh(townData()); }
+    else if (kind === 'pick') return pickForPlan(id);
     else if (kind === 'plan') {
       if (id === 'menu' || id.startsWith('kind-')) { if (S.sheet) closeSheet(); S.settings.planKind = id === 'menu' ? null : PLANS[id.slice(5)]; saveSettings(); return showPlan(true); }
+      if (id === 'guide') { const k = Object.keys(PLANS).find((x) => PLANS[x] === S.settings.planKind), spots = spotsFor(k), s = spots[Math.min(S.planSel || 0, spots.length - 1)]; return s && startGuide(k, s); }
+      if (id === 'unguide') { setGuide(null); return overview.refresh(townData()); }
       if (id === 'clear' && S.settings.planKind !== 'way') return setPicks([]);
       return setPlan(id === 'clear' ? null : { ...S.settings.plan, fast: id === 'fast' });
     }
@@ -4745,7 +4816,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 174;
+const APP_VERSION = 175;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

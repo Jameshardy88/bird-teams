@@ -1,6 +1,6 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=174';
-import { trailLayers, trailFeatures } from './trails.js?v=174';
+import { World3D, REF_ZOOM } from './models.js?v=175';
+import { trailLayers, trailFeatures } from './trails.js?v=175';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A bright, cheery pastel palette: fresh green grass, sunny paths, buttery fields and clear turquoise water.
@@ -30,6 +30,7 @@ const STYLE = {
     'water-soft': { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, buffer: 0, tolerance: 0.1 },
     'water-soft-edge': { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, buffer: 0, tolerance: 0.1 },
     territory: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    guide: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
   },
   layers: [
     { id: 'bg', type: 'background', paint: { 'background-pattern': 'grass' } },
@@ -79,6 +80,8 @@ const STYLE = {
     // Team territory (territory.js): a soft wash of team colour, with a border just inside its edge so both sides show where two teams meet.
     { id: 'territory-fill', type: 'fill', source: 'territory', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['*', 0.2, ['get', 'k']] } },
     { id: 'territory-line', type: 'line', source: 'territory', paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-offset': 1.5, 'line-opacity': ['*', 0.75, ['get', 'k']] } },
+    { id: 'guide-fill', type: 'fill', source: 'guide', paint: { 'fill-color': '#2f8a3a', 'fill-opacity': 0.3 } },
+    { id: 'guide-line', type: 'line', source: 'guide', paint: { 'line-color': '#1f7a33', 'line-width': 4, 'line-dasharray': [2, 1.5] } },
     // Time of day and weather: a see-through colour over the map (set by sky.js).
     { id: 'tint', type: 'background', paint: { 'background-color': '#000000', 'background-opacity': 0 } },
     // Borders and names for finding your way when zoomed far out. Only the free camera (a testing option) gets that far.
@@ -801,6 +804,12 @@ export class GameMap {
     const sig = JSON.stringify(patches); if (sig === this.terrSig) return; this.terrSig = sig;
     await this.ready;
     this.map.getSource('territory')?.setData({ type: 'FeatureCollection', features: patches.map((c) => ({ type: 'Feature', properties: { color: c.color, k: c.k ?? 1 }, geometry: { type: 'Polygon', coordinates: c.rings } })) });
+  }
+  // The area a plan is guiding you to: an outline of [lng, lat], or null for none.
+  async setGuide(ring) {
+    const sig = JSON.stringify(ring); if (sig === this.guideSig) return; this.guideSig = sig;
+    await this.ready;
+    this.map.getSource('guide')?.setData({ type: 'FeatureCollection', features: ring ? [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } }] : [] });
   }
   // Park outlines near the middle of the map (outer rings of [lng, lat]), for great tree spots.
   parks() {

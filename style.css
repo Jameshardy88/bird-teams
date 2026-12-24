@@ -357,6 +357,7 @@ figure.photo { margin-top: -22px; }
 .ov-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
 .ov-acts button { min-height: 38px; padding: 0 13px; border: 2px solid #d8c7a5; border-radius: 999px; background: #fff; color: #4a2f1b; font: 800 13px Nunito, sans-serif; }
 .ov-acts button.on { border-color: #2f8a3a; background: #e8f3d8; }
+.ov-acts button.go-act { border-color: var(--go); background: var(--go); color: #fff; }
 .ov-menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
 .ov-menu button { min-width: 0; padding: 8px 4px 9px; border: 2px solid var(--amber); border-radius: 16px; background: #fff; color: #4a2f1b; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .ov-menu img { width: 64px; height: 64px; object-fit: contain; border-radius: 12px; }
@@ -740,6 +741,21 @@ body.sheet-open .menu-btn, body.sheet-open .tabs.fan, body.sheet-open .centre { 
   0%, 100% { box-shadow: 0 3px 8px rgba(0,0,0,.3), 0 0 0 0 rgba(79, 209, 106, .75); }
   50% { box-shadow: 0 3px 8px rgba(0,0,0,.3), 0 0 calc(10px + 14px * var(--warm)) calc(4px + 10px * var(--warm)) rgba(79, 209, 106, .85); transform: scale(calc(1 + .08 * var(--warm))); }
 }
+/* Being guided to a planned spot: a gold arrow on the compass, and a bar with the way and distance */
+.guide-needle { display: none; }
+.compass.guided .guide-needle { display: inline; }
+.guide { position: fixed; left: 12px; right: 98px; bottom: calc(env(safe-area-inset-bottom) + 30px); max-width: 340px; z-index: 490; display: flex; align-items: center; gap: 8px; padding: 7px 6px 7px 10px; border: 3px solid var(--amber); border-radius: 18px; background: linear-gradient(var(--bark2), var(--bark)); color: var(--cream); box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+.guide[hidden], .guide [hidden], body.in-nest .guide, body.in-look .guide, body.in-town .guide { display: none; }
+.guide > svg { flex: none; }
+.guide > span { flex: 1; min-width: 0; }
+.guide b { display: block; font: 15px/1.15 'Lilita One', Nunito, sans-serif; letter-spacing: .3px; color: #ffd36b; }
+.guide small { display: block; font: 800 13px/1.25 Nunito, sans-serif; }
+.guide .go { flex: none; width: auto; min-height: 40px; margin: 0; padding: 0 14px; }
+.guide-x { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--cream); display: grid; place-items: center; }
+.guide.here { border-color: #4fd16a; }
+@media (max-width: 360px) { .guide.here small { display: none; } .guide { right: 92px; gap: 6px; } .guide-x { width: 34px; } }
+.guide-pin { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); background: #2f8a3a; border: 3px solid #fffdf6; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+.guide-pin svg { transform: rotate(45deg); }
 /* Reward pop-ups for challenges and streaks */
 .rpop { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 12px); z-index: 9500; width: min(380px, calc(100% - 24px)); transform: translateX(-50%);
   display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 20px; background: #fff8ea; border: 3px solid var(--amber, #e0a43a);
