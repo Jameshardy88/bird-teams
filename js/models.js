@@ -1,13 +1,13 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=206';
-import { EMBLEM } from './art.js?v=206';
-import { buildHouses, setHouseNight } from './houses.js?v=206';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=206';
-import { TEAMS } from './rules.js?v=206';
-import { ReachRipples } from './reach.js?v=206';
-import { nestTreeModel } from './nesttree.js?v=206';
+import { buildCharacter, animateCharacter } from './character.js?v=207';
+import { EMBLEM } from './art.js?v=207';
+import { buildHouses, setHouseNight } from './houses.js?v=207';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=207';
+import { TEAMS } from './rules.js?v=207';
+import { ReachRipples } from './reach.js?v=207';
+import { nestTreeModel } from './nesttree.js?v=207';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -975,12 +975,15 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     patrolBirds = { birds: patrol, rangeM };
   } else if (kind === 'tree') {
     const k = [0, 0.35, 0.6, 0.85, 1.15, 1.45][stage] || 1;
-    // Whose it is, to see at a glance: a ring of the team's colour on the ground and a flag at the edge of the leaves.
+    // Whose it is, to see at a glance: a ring of the team's colour on the ground and a banner at the edge of the leaves.
     const lit = TEAMS[team]?.lit || color, rr = Math.max(15, 40 * k);
     const ring = part(treeRing, mat(lit, { emissive: lit, emissiveIntensity: 0.45, side: THREE.DoubleSide }), [rr, rr, 1], [0, 1.1, 0], o); ring.rotation.x = -Math.PI / 2;
-    const fw = 11 + 9 * k, fh = fw * 0.72, ph = 20 + 38 * k, fx = -rr * 0.72, fz = rr * 0.72;
-    part(g.cyl, dark, [0.5 + 0.4 * k, ph, 0.5 + 0.4 * k], [fx, ph / 2, fz], o); part(g.ball, mat('#e0a43a'), [1 + 0.7 * k, 1 + 0.7 * k, 1 + 0.7 * k], [fx, ph + 0.8, fz], o);
-    flag(o, team, color, fw, fh, [fx - fw / 2 - 0.4, ph - fh / 2 - 0.6, fz]);
+    // the same hanging banner as nests and outposts
+    const fw = 9 + 7 * k, fh = fw * 1.4, by = fh + 7 + 16 * k, fx = -rr * 0.72, fz = rr * 0.72;
+    const banner = new THREE.Group(); banner.position.set(fx, 0, fz); o.add(banner);
+    part(g.cyl, dark, [0.9, by + 3, 0.9], [0, (by + 3) / 2, 0], banner); part(g.cyl, dark, [0.8, fw * 1.24, 0.8], [0, by, 0], banner).rotation.z = Math.PI / 2;
+    part(g.ball, mat('#e0a43a'), [1.8, 1.8, 1.8], [0, by + 4, 0], banner);
+    hung(banner, team, color, fw, fh, 0, by, 1.6);
     shadow(o, 34 * k);
     const bark = mat(stage >= 5 ? '#5b4129' : '#6b4a2b');
     if (stage === 1) {
