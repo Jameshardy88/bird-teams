@@ -6,11 +6,11 @@
 //   acts  [{ label, on, do }] choices to tap, under the note
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=178';
-import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=178';
-import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=178';
-import { birdsAt, wayOut } from './structures.js?v=178';
-import { inWindow } from './planner.js?v=178';
+import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=179';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=179';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=179';
+import { birdsAt, wayOut } from './structures.js?v=179';
+import { inWindow } from './planner.js?v=179';
 
 // The first four have their own button; the rest are under More.
 export const MAIN_VIEWS = 4;

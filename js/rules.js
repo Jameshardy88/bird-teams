@@ -14,7 +14,7 @@ export const START = { wood: 300, grain: 250, stone: 120, gold: 0, diamonds: 0, 
 export const RESOURCES = ['wood', 'grain', 'stone', 'gold', 'diamonds'];
 export const RES_NAME = { wood: 'Wood', grain: 'Grain', stone: 'Stone', gold: 'Gold', diamonds: 'Diamonds' };
 // How fast each kind of mine pays, compared with wood and grain.
-export const RES_RATE = { wood: 1, grain: 1, stone: 0.5, diamonds: 0.06 };
+export const RES_RATE = { wood: 1, grain: 1, stone: 0.5, diamonds: 0.015 };
 
 export const RANGE = {
   outpostAttack: 60,          // metres: you must be this close to order an attack
@@ -146,7 +146,7 @@ export function mineRatePerHour(metresFromNearestNest, res = 'wood') {
   const miles = metresFromNearestNest / MILE;
   return Math.min(80, 6 + 12 * miles) * (RES_RATE[res] ?? 1);
 }
-export function rateText(r) { return r >= 1 ? String(Math.round(r)) : r.toFixed(1); }
+export function rateText(r) { return r >= 1 ? String(Math.round(r)) : r.toFixed(r > 0 && r < 0.1 ? 2 : 1); }
 
 // A fight: totals of strength, the bigger one wins.
 // clarity 0..1: how clear the win is (twice the loser's strength or more = 1).
