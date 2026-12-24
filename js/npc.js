@@ -6,9 +6,9 @@
 //     before making it, so two phones never make the same move twice.
 //   - Their attacks are noted on the target like anyone else's (its `inbound` list), and any phone can settle one that has landed.
 // They play by the same rules as people: same fights, same limits, same rewards for beating them.
-import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=201';
-import { cellOf } from './store.js?v=201';
-import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=201';
+import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=202';
+import { cellOf } from './store.js?v=202';
+import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=202';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
 export const NPC = {
@@ -28,7 +28,7 @@ export const NPC = {
   leaveHours: 6,       // an NPC making way for a real player gives up one outpost this often
   buildHours: 4,       // time between one NPC's building jobs
   banners: 2, towers: 1, // how many of each an NPC has standing at once
-  bannerLevel: 2, towerLevel: 3, // the same levels real players need
+  bannerLevel: 2, towerLevel: 3, treeLevel: 8, // the same levels real players need
   grudgeDays: 3,       // how long an NPC wants an outpost back from the player who took it
   regrowHours: 1,      // birds lost in fights come back at one per this long
 };
@@ -40,6 +40,8 @@ const STYLES = ['builder', 'raider', 'defender'];
 const TEAM_KEYS = Object.keys(TEAMS);
 export const isNpc = (id) => typeof id === 'string' && id.startsWith('npc-');
 const parse = (id) => { const m = /^npc-(-?\d+_-?\d+)-([a-z]+)-(\d+)$/.exec(id || ''); return m && TEAMS[m[2]] ? { cell: m[1], team: m[2], i: +m[3] } : null; };
+// The NPC looking after a great tree, if it has one. Never more than one to a tree.
+export const carerOf = (tree) => (!tree ? null : tree.npc || (isNpc(tree.owner) ? tree.owner : Object.keys(tree.tended || {}).find(isNpc)) || null);
 export const npcArea = (id) => parse(id)?.cell || null;
 const rosters = new Map();
 // Everyone who could live in a square, whether or not they're needed just now.
@@ -152,7 +154,7 @@ function startOf(n, to, minutes) {
 
 // ---------- playing ----------
 // g: the game's side. S, now(), speed(), me(), level(p), env, lookout(p) minutes, notify(id, msg), tell(what, data),
-// alert(team, a), towersAfter(o, out, who), changed(), rnd(), hour(), stashAt(entry), wet(pos), nameOf(structure)
+// alert(team, a), towersAfter(o, out, who), changed(), rnd(), hour(), stashAt(entry), wet(pos), treeSpots(trees), nameOf(structure)
 export function makeNpcs(g) {
   const { S } = g, rnd = g.rnd || Math.random, hour = g.hour || (() => new Date(g.now()).getHours());
   const pick = (a) => a[Math.floor(rnd() * a.length)];
@@ -331,11 +333,13 @@ export function makeNpcs(g) {
     // Making way for real players: one outpost at a time, the birds fly off and the pigeons move back in.
     const leave = (NPC.leaveHours * HOUR) / g.speed();
     let leftAt = st.leftAt || 0;
-    const going = all.filter((n) => !staying(n, players) && (holds(n).length || owned(n).length));
+    // Great trees stay: their team has been helping them grow.
+    const packs = (n) => owned(n).filter((x) => x.kind !== 'tree');
+    const going = all.filter((n) => !staying(n, players) && (holds(n).length || packs(n).length));
     // (Also how one that's ended up with too many puts it right: attacks on two players can land at the same moment.)
     const over = all.find((n) => holds(n).length > NPC.holdMax);
     if (claim.n && (over || (going.length && t - leftAt >= leave))) {
-      const n = over || pick(going), mine = holds(n).sort((a, b) => (a.takenAt || 0) - (b.takenAt || 0)), own = owned(n), o = mine[0], last = mine.length + own.length === 1;
+      const n = over || pick(going), mine = holds(n).sort((a, b) => (a.takenAt || 0) - (b.takenAt || 0)), own = packs(n), o = mine[0], last = mine.length + own.length === 1;
       if (!o) { // outposts first, then whatever they built
         const b = own[0];
         if (await saveStruct(b.id, (cur) => (cur?.owner === n.id ? null : undefined))) { leftAt = t; news.push({ at: t, team: n.team, text: `${teamed(n)} took down their ${STRUCTS[b.kind].name.toLowerCase()}${nearestTo(b)}${last ? ' and moved on to another area' : ''}.` }); }
@@ -451,17 +455,14 @@ export function makeNpcs(g) {
       else if (tower && (tower.level || 1) < Math.min(TOWER.maxLevel, Math.floor(level / 3))) add(1, () => saveStruct(tower.id, (cur) => (cur?.owner === n.id ? { ...cur, level: (cur.level || 1) + 1 } : undefined)));
       // Bird tables only last 3 hours, so they're put out while someone's about to enjoy them
       if (!instant) add(n.style === 'builder' ? 2 : 1, () => put('table', 0));
-      // Helping their team's great trees along, once a day each, like everyone else
-      const day = today(), tree = pick(standing(structs).filter((x) => x.kind === 'tree' && x.team === n.team && cellOf(x.lat, x.lng) === cell && (x.stage || 1) < TREE.stages && x.tended?.[n.id] !== day));
-      if (tree) add(3, async () => {
-        let grew = 0;
-        const ok = await saveStruct(tree.id, (cur) => {
-          grew = 0; if (!cur || cur.team !== n.team || (cur.stage || 1) >= TREE.stages || cur.tended?.[n.id] === day) return undefined;
-          let stage = cur.stage || 1, visits = (cur.visits || 0) + 1;
-          if (visits >= TREE.visits[stage]) { stage++; visits = 0; grew = stage; }
-          return { ...cur, stage, visits, tended: { ...Object.fromEntries(Object.entries(cur.tended || {}).filter(([, d]) => d === day)), [n.id]: day } };
-        });
-        if (ok && grew) news.push({ at: t, team: n.team, text: `${teamed(n)} helped the ${TEAMS[n.team].name}s' great tree${nearestTo(tree)} grow into a ${STAGE_NAMES[grew].toLowerCase()}.` });
+      // A great tree for their team, in a park. They always leave a spot free for a real player.
+      const trees = standing(structs).filter((x) => x.kind === 'tree'), inCell = trees.filter((x) => isNpc(x.owner) && cellOf(x.lat, x.lng) === cell);
+      if (level >= NPC.treeLevel && !inCell.some((x) => x.team === n.team)) add(3, async () => {
+        const spots = g.treeSpots?.(trees) || [], away = (x) => cellOf(x.lat, x.lng) === cell && standing(structs).every((q) => q.kind === 'ambush' || distance(q, x) >= STRUCT_GAP) && list().every((o) => distance(o, x) >= STRUCT_GAP) && (p.nests || []).every((q) => distance(q, x) >= AWAY_FROM_NEST);
+        const at = spots.length > 1 && pick(spots.filter(away)); if (!at) return false;
+        const id = 'nb' + Math.floor(rnd() * 1e12).toString(36) + t.toString(36), pos = { lat: at.lat, lng: at.lng };
+        const ok = await saveStruct(id, (cur) => (cur ? undefined : { id, kind: 'tree', owner: n.id, ownerName: label(n), team: n.team, ...pos, built: t, stage: 1, visits: 0, tended: {}, birds: {}, npc: n.id }));
+        if (ok) news.push({ at: t, team: n.team, text: `${teamed(n)} planted a great tree ${at.park ? `in ${at.park}` : `in a park${nearestTo(pos)}`}.` });
         return ok;
       });
       const job = pick(jobs); if (!job || !await job()) return false;
@@ -469,10 +470,26 @@ export function makeNpcs(g) {
     }
 
     const playing = all.filter((n) => staying(n, players));
+    // Looking after their team's great trees, once a day each, like everyone else. Only ever one NPC to a tree:
+    // someone else takes over only if that one has moved on.
+    const canTend = (n, x) => { const c = carerOf(x); return x?.kind === 'tree' && x.team === n.team && (x.stage || 1) < TREE.stages && x.tended?.[n.id] !== today() && (!c || c === n.id || !playing.some((q) => q.id === c)); };
+    async function tend(n) {
+      const tree = pick(standing(structs).filter((x) => cellOf(x.lat, x.lng) === cell && canTend(n, x))); if (!tree) return false;
+      const day = today(); let grew = 0;
+      const ok = await saveStruct(tree.id, (cur) => {
+        grew = 0; if (!cur || !canTend(n, cur)) return undefined;
+        let stage = cur.stage || 1, visits = (cur.visits || 0) + 1;
+        if (visits >= TREE.visits[stage]) { stage++; visits = 0; grew = stage; }
+        return { ...cur, stage, visits, npc: n.id, tended: { ...Object.fromEntries(Object.entries(cur.tended || {}).filter(([, d]) => d === day)), [n.id]: day } };
+      });
+      if (ok && grew) news.push({ at: t, team: n.team, text: `${teamed(n)} helped the ${TEAMS[n.team].name}s' great tree${nearestTo(tree)} grow into a ${STAGE_NAMES[grew].toLowerCase()}.` });
+      return ok;
+    }
     for (let i = 0; i < claim.n; i++) {
       const instant = claim.first || i < claim.n - 1; // only the latest turn is played out live
       const n = pick(playing.filter((q) => instant || awake(q, hour()))); if (!n) continue;
       const mine = holds(n), free = freeBirds(n, st, list(), t, structs) - lost.filter(([id]) => id === n.id).reduce((a, [, k]) => a + k, 0);
+      if (rnd() < 0.3 && await tend(n)) continue;
       const weak = mine.filter((o) => !coming(o) && (o.birds[n.id] || 0) < (n.style === 'defender' ? 7 : 5)).sort((a, b) => totalAt(a) - totalAt(b))[0];
       if (weak && free >= 2 && rnd() < (n.style === 'defender' ? 0.7 : 0.35)) {
         const r2 = await S.store.txOutpost(weak.id, (cur) => (cur?.owner === n.id ? { ...cur, lastTopUp: t, birds: { ...cur.birds, [n.id]: Math.min(SHARE.perPlayer, (cur.birds[n.id] || 0) + 2) } } : undefined));
