@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=175';
+import { distance, MILE } from './rules.js?v=176';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 

@@ -5,9 +5,9 @@
 //   birds can land within a mile of the last one, and your team's waystations must be at least a mile apart.
 // Two ways to do it: "few" (as few builds as possible) and "fast" (closer together: each rest speeds up the rest of the trip).
 // Every spot comes with its window: build anywhere inside it and the plan still works with the same number of builds.
-import { distance, MILE } from './rules.js?v=175';
-import { reachSources, inReach, REACH, AREA, AWAY_FROM_NEST, STRUCT_GAP, RIVAL_TOWER_GAP, TOWER } from './structures.js?v=175';
-import { tierOf } from './territory.js?v=175';
+import { distance, MILE } from './rules.js?v=176';
+import { reachSources, inReach, REACH, AREA, AWAY_FROM_NEST, STRUCT_GAP, RIVAL_TOWER_GAP, TOWER } from './structures.js?v=176';
+import { tierOf } from './territory.js?v=176';
 
 const R = REACH.waystation, SPARE = 2;
 const FAST_GAP = 1.2 * MILE, FAST_WINDOW = 150, FAST_END = MILE / 4;
@@ -68,6 +68,7 @@ export function inWindow(spot, pos) {
 
 // p: the player (without any travel camp). all: everything built. trip(goal, all): { mins, stops, nest } for the quickest
 // flight there with those buildings, or null if there isn't one.
+// goal.r: how far the goal itself reaches (another of your nests, to join it up), or nothing for a flag.
 export function planWays(p, all, goal, t, trip) {
   const team = all.filter((s) => s.kind === 'waystation' && s.team === p.team);
   // Everywhere birds can really fly from: joined to a nest, link by link. (A great tree always counts as ground you can
@@ -78,9 +79,9 @@ export function planWays(p, all, goal, t, trip) {
   const linked = new Set(starts.map((s) => s.id));
   if (!starts.length) return null;
   const loose = all.filter((s) => !linked.has(s.id) && (team.includes(s) || (s.kind === 'tree' && s.team === p.team) || (s.kind === 'secret' && s.owner === p.id))).map((s) => ({ lat: s.lat, lng: s.lng, r: R, kind: s.kind, id: s.id, loose: true }));
-  const end = { lat: goal.lat, lng: goal.lng, r: 0, kind: 'goal', id: 'goal' };
+  const end = { lat: goal.lat, lng: goal.lng, r: goal.r || 0, kind: 'goal', id: 'goal' };
   // Where the game lets you build at all.
-  const free = (q) => team.every((w) => distance(w, q) >= AREA.waystation.r + 10) && p.nests.every((n) => distance(n, q) >= AWAY_FROM_NEST + 10);
+  const free = (q) => team.every((w) => distance(w, q) >= AREA.waystation.r + 10) && [...p.nests, ...(goal.r ? [goal] : [])].every((n) => distance(n, q) >= AWAY_FROM_NEST + 10);
   // The buildings there'd be with the plan done: new ones, and any knocked-out one on the way back in action.
   const withPlan = (spots, used) => [...all.map((s) => (used.has(s.id) ? { ...s, disabledUntil: 0 } : s)), ...spots.map((s, i) => ({ id: `plan${i}`, kind: 'waystation', team: p.team, owner: p.id, lat: s.lat, lng: s.lng, built: t }))];
 
@@ -115,7 +116,7 @@ export function planWays(p, all, goal, t, trip) {
   const known = new Map(all.map((s) => [s.id, s]));
   const stops = [fewTrip.nest, ...fewTrip.stops.filter((s) => known.has(s.id)), end], fast = [];
   for (let k = 1; k < stops.length; k++) {
-    const a = stops[k - 1], b = stops[k], L = distance(a, b), g0 = k === 1 ? FAST_END : FAST_GAP, g1 = b === end ? FAST_END : FAST_GAP;
+    const a = stops[k - 1], b = stops[k], L = distance(a, b), g0 = k === 1 ? FAST_END : FAST_GAP, g1 = b === end && !goal.r ? FAST_END : FAST_GAP;
     if (L < g0 + g1) continue;
     const n = Math.floor((L - g0 - g1) / FAST_GAP) + 1, extra = (L - g0 - g1 - (n - 1) * FAST_GAP) / (n + 1);
     for (let i = 0; i < n; i++) {

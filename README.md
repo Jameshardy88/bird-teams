@@ -28,6 +28,7 @@ This is an early test version to see how the rules feel.
 - **Speed boost:** each shared waystation your birds rest at makes the rest of the trip faster: 50% for each of the first 3, then 25% each, up to 11 times normal speed. Rests get shorter by the same amount.
 - **Fastest route:** birds take the quickest way there, not the shortest, so they'll go a little out of their way for waystations that speed them up.
 - **Travel camp:** out of range of all your nests? Set up a free camp and 25 local birds join you. Upkeep is free for a day, then 50 wood and 50 grain a day, doubling each week. Birds cost double there. It closes if you don't walk near it for 7 days, if you switch upkeep off, or if it can't be paid for 24 hours. When it closes your own birds fly home with any stashes, the locals stay, and outposts your nests can't reach pass on. Camping again within 2 miles in the next 2 weeks carries on at the old price with the locals you had left. A camp at least 3 miles from your first nest can become a proper nest if you have the level for one.
+- **Exploring:** drag the town map anywhere. Ground you've never been near is under fog. Going within about 1.5 miles, or flying a scout over, uncovers it for good, and the places there stay on your map. Further off than you can see now, they show what they are but not who holds them. In the Planner you can plan waystations to them, or tap one of your nests to join it to your others. What you've explored is only kept on your phone.
 - **Scouts:** train them at a nest's Lookout Tower and send them anywhere your birds can fly. Tap a flying scout (or **Fly with it**) to follow it from the air. Everywhere it flies over is shaded and opens up in the Lookout Tower view and on the town map for 2 hours, even past the tower's own range.
 - **Tablet with no GPS** (such as a Kindle Fire on a phone's hotspot): in Settings, or on the first screen, tap **Link a phone and a tablet** on both, and type the tablet's code into the phone. The tablet's player then walks wherever the phone goes. The phone needs to be signed in as a different player (a guest is fine), with Bird Teams open and its screen on. Only that tablet's player gets the location, and either device can stop it.
 - **Birds button:** raise new birds with grain, see who's flying where, and read your news.
@@ -89,7 +90,8 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - `js/npc.js`: the NPC players. There's no server: whichever phone is open in an area makes their moves, one shared turn at a time. Its numbers (how many, how often they attack) are at the top.
 - `js/link.js`: a phone lending its location to a tablet that has no GPS.
 - `js/places.js`: finds outposts from OpenStreetMap.
-- `js/overview.js`: the town map, a flat map of about 2 km around you, with a row of one-tap views and switches for what to show.
+- `js/explore.js`: the ground you've explored and the places found there, for the town map's fog. Kept on the phone only.
+- `js/overview.js`: the town map, a flat map that opens on the area around you and can be dragged anywhere, with a row of one-tap views and switches for what to show.
 - `js/mapviews.js`: what each view on the town map shows (danger, targets, convoys, the waystation planner, badges, links, earnings, team and history).
 - `js/planner.js`: the planner: the best spots for waystations, watchtowers and banners, and the area round each where it still works.
 - `js/trails.js`: the ground your scouts have flown over, for the Lookout Tower view and the town map.

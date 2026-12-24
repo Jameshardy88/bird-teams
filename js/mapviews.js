@@ -6,11 +6,11 @@
 //   acts  [{ label, on, do }] choices to tap, under the note
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=175';
-import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=175';
-import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=175';
-import { birdsAt, wayOut } from './structures.js?v=175';
-import { inWindow } from './planner.js?v=175';
+import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=176';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=176';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=176';
+import { birdsAt, wayOut } from './structures.js?v=176';
+import { inWindow } from './planner.js?v=176';
 
 // The first four have their own button; the rest are under More.
 export const MAIN_VIEWS = 4;
@@ -28,7 +28,7 @@ export const VIEWS = [
 ];
 
 const RED = '#c0281c', AMBER = '#d98a00', GREEN = '#2f8a3a', GREY = '#8b8577', BLUE = '#2563eb';
-export const FAR = 10000; // places further off than this are counted, not drawn
+export const FAR = 10000; // places further off than this are mentioned in the note, as they're off the edge when a view opens
 // p.been: what you've done at each outpost, added together.
 export const BEEN = { visited: 1, taken: 2, lost: 4 };
 const TRY_BIRDS = 4; // how many birds the Links view imagines at a place you might take
@@ -52,9 +52,9 @@ export function makeViews(g) {
   const { S } = g;
   const pin = (o, x) => ({ key: 'outpost:' + o.id, lat: o.lat, lng: o.lng, res: o.res || 'grain', pick: ['outpost', o.id], label: o.name, ...x });
   const spin = (st, icon, x) => ({ key: 'struct:' + st.id, lat: st.lat, lng: st.lng, icon, square: true, pick: ['struct', st.id], label: 'Building', ...x });
-  // Your own places can be a long way off (a travel camp, say): those are counted instead of drawn.
-  const split = (list, at = (x) => x) => { const near = list.filter((x) => distance(at(x), g.here()) <= FAR); return [near, list.length - near.length]; };
-  const farNote = (n) => (n ? ` ${plural(n, 'more place is', 'more places are')} too far away to show.` : '');
+  // Your own places can be a long way off (a travel camp, say): count those, so the note can say to look for them.
+  const split = (list, at = (x) => x) => { const near = list.filter((x) => distance(at(x), g.here()) <= FAR); return [list, list.length - near.length]; };
+  const farNote = (n) => (n ? ` ${plural(n, 'of these is', 'of these are')} further away: drag the map to see.` : '');
 
   function danger(p) {
     const [mine, far] = split(g.myOutposts(p), (x) => x.o), n = { bad: 0, low: 0, ok: 0 }, pins = [];
@@ -65,7 +65,7 @@ export function makeViews(g) {
       pins.push(pin(o, { color: { bad: RED, low: AMBER, ok: GREEN }[level], fill: true, tag: raid ? `⚔ ${short(raid.a.at - g.now())}` : level === 'low' ? `+${st.send}` : '✓', hot: level === 'bad' }));
     }
     for (const { a, odds } of g.ratedAttacks(p, g.incoming().filter((a) => a.kind === 'struct'))) {
-      const st = S.structs[a.id]; if (!st || distance(st, g.here()) > FAR) continue;
+      const st = S.structs[a.id]; if (!st) continue;
       const bad = odds.level !== 'hold'; n[bad ? 'bad' : 'low']++;
       pins.push(spin(st, g.structIcon[st.kind] || '🏠', { color: bad ? RED : AMBER, fill: true, tag: `⚔ ${short(a.at - g.now())}`, hot: bad }));
     }
@@ -308,22 +308,25 @@ export function makeViews(g) {
     const ways = pins.length ? [[mine, "Your team's waystations"]] : [];
     if (!goal || !x) {
       for (const o of g.nearby(true)) pins.push(pin(o, { dot: true, color: GREY, pick: ['goal', { lat: o.lat, lng: o.lng, name: o.name }] }));
-      return { note: `<b>Where do you want your birds to reach?</b> Tap anywhere on the map to put a flag there. The blue circles are what they can reach now.${lock}`, pins, range: true, tap: true, room: 24000, show: 5500, acts: [BACK], key: [...ways, [GREY, 'Outposts']] };
+      return { note: `<b>Where do you want your birds to reach?</b> Tap anywhere on the map to put a flag there.${g.nestCount(p) > 1 ? ' Or tap one of your nests to join it to your others.' : ''} The blue circles are what they can reach now.${lock}`, pins, range: true, tap: true, show: 5500, acts: [BACK], key: [...ways, [GREY, 'Outposts']] };
     }
     const fast = !!x.fast && !!goal.fast, pick = fast ? x.fast : x.few, name = goal.name ? g.esc(goal.name) : 'your flag', mins = (m) => (m >= 90 ? `${(m / 60).toFixed(1)} hours` : `${Math.max(1, Math.round(m))} min`);
-    pins.push({ key: 'goal', lat: goal.lat, lng: goal.lng, icon: '⚑', color: PURPLE, fill: true, hot: true, pick: ['zoom'], label: 'Where you want to reach' });
+    if (!g.goalNest(p)) pins.push({ key: 'goal', lat: goal.lat, lng: goal.lng, icon: '⚑', color: PURPLE, fill: true, hot: true, pick: ['zoom'], label: 'Where you want to reach' });
     const here = drawSpots(pick.spots, pins, areas);
     if (pick.trip) lines.push({ color: '#7a4a22', dash: true, pts: [pick.trip.nest, ...pick.trip.stops, goal].map((q) => [q.lng, q.lat]) });
     const n = pick.spots.length, ready = g.planReady() ? '' : ' Still checking for your team\'s other waystations…';
-    const note = x.few.blocked ? `<b>No room for a route to ${name}.</b> Your team's other waystations are too close by. Try moving the flag a little.`
+    const joined = !!g.goalNest(p); // the plan is to join up a nest, not to reach a flag
+    const note = x.few.blocked ? `<b>No room for a route to ${name}.</b> Your team's other waystations are too close by.${joined ? '' : ' Try moving the flag a little.'}`
+      : joined && !n && !mend.size ? `<b>${name} is already joined to your other nests.</b> Birds can move between them.`
+      : joined && n && !here ? `<b>${plural(n, 'waystation')} to join ${name} to your other nests.</b> ${n > 1 ? 'Build one anywhere in each green area.' : 'Build it anywhere in the green area.'} Then birds can move between them.`
       : !n ? `<b>Your birds can ${mend.size ? 'reach' : 'already reach'} ${name}</b>${mend.size ? ' once the knocked-out waystation is working again' : ` in about ${mins(pick.trip.mins)}`}.${x.fast ? ' More waystations would make it quicker.' : ''}`
       : here ? `<b>You're in the green area for spot ${here}.</b> Build a waystation here${n > 1 ? `, then ${n - 1} more to go` : ` and your birds can fly to ${name}`}.`
       : `<b>${plural(n, 'waystation')} to ${name}, about ${mins(pick.trip.mins)} by air.</b> ${n > 1 ? 'Build one anywhere in each green area. Any order works, but starting at 1 helps straight away.' : 'Build it anywhere in the green area.'}`;
     const cost = n ? costOf('waystation', n) : '';
     const label = (q) => `${q.spots.length || 'None'} · ${mins(q.trip.mins)}`;
     const acts = [...guideAct('waystation', pick.spots, here), BACK, ...(x.fast ? [{ label: `Fewest: ${label(x.few)}`, on: !fast, do: 'few' }, { label: `Fastest: ${label(x.fast)}`, on: fast, do: 'fast' }] : []), { label: 'Clear', do: 'clear' }];
-    return { note: note + (x.few.blocked ? '' : cost) + lock + ready, pins, lines, areas, acts, range: true, tap: true, room: 24000, btn: buildBtn(here, lock),
-      key: [BUILD_KEY, [PURPLE, 'Your flag (tap the map to move it)'], ...ways, ...(mend.size ? [[AMBER, 'Not joined up yet']] : [])] };
+    return { note: note + (x.few.blocked ? '' : cost) + lock + ready, pins, lines, areas, acts, range: true, tap: true, include: joined ? [goal] : [], btn: buildBtn(here, lock),
+      key: [BUILD_KEY, ...(joined ? [] : [[PURPLE, 'Your flag (tap the map to move it)']]), ...ways, ...(mend.size ? [[AMBER, 'Not joined up yet']] : [])] };
   }
 
   const all = { danger, targets, convoys, plan, badges, links, earnings, team, history };
