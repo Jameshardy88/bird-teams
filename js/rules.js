@@ -1,10 +1,11 @@
 // Bird Teams: game rules and numbers. Tweak balance here.
 
+// color: the team's colour. lit: a brighter one for the ground it holds, to show up in the dark.
 export const TEAMS = {
-  eagle: { name: 'Eagle', color: '#a16207' },
-  owl: { name: 'Owl', color: '#2563eb' },
-  robin: { name: 'Robin', color: '#ea580c' },
-  flamingo: { name: 'Flamingo', color: '#db2777' },
+  eagle: { name: 'Eagle', color: '#a16207', lit: '#ffc53d' },
+  owl: { name: 'Owl', color: '#2563eb', lit: '#6aa5ff' },
+  robin: { name: 'Robin', color: '#ea580c', lit: '#ff6b35' },
+  flamingo: { name: 'Flamingo', color: '#db2777', lit: '#ff7cc4' },
 };
 export const PIGEON_COLOR = '#64748b';
 

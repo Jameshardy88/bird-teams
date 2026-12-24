@@ -125,7 +125,7 @@ export class Sky {
     const flood = Math.max(night, { rain: 0.6, snow: 0.6, storm: 0.75, fog: 1 }[wx.kind] || 0);
     this.gm.world.setLighting({ flood, light: (1 - night * 0.7) * (1 - grey * 0.6), warm: golden * (1 - night), night, wind: 0.6 + Math.min(2.2, (wx.wind || 0) / 18) });
     // rain, snow and lightning
-    this.gm.setGround?.({ wet, snow, night });
+    this.gm.setGround?.({ wet, snow, night, fog: wx.kind === 'fog' ? 1 : 0 });
     this.gm.world.setWeather?.({ wet, snow, raining: wx.kind === 'rain' || wx.kind === 'storm' });
     const clouds = wx.kind === 'cloudy' ? 1 : wx.kind === 'rain' || wx.kind === 'storm' || wx.kind === 'snow' ? 0.6 : wx.kind === 'clear' ? Math.max(0, wx.cloud - 0.3) : 0;
     this.fx = { night, clouds: clouds * (1 - night * 0.8), fog: wx.kind === 'fog' ? 1 : 0, kind: wx.kind, amount: wx.kind === 'rain' || wx.kind === 'storm' ? Math.min(1, 0.25 + wx.rain / 6) : wx.kind === 'snow' ? Math.min(1, 0.3 + wx.rain / 3) : 0, wind: wx.wind || 0 };

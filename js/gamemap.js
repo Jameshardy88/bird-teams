@@ -1,6 +1,6 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=187';
-import { trailLayers, trailFeatures } from './trails.js?v=187';
+import { World3D, REF_ZOOM } from './models.js?v=188';
+import { trailLayers, trailFeatures } from './trails.js?v=188';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A bright, cheery pastel palette: fresh green grass, sunny paths, buttery fields and clear turquoise water.
@@ -77,13 +77,16 @@ const STYLE = {
         'fill-extrusion-height': ['+', WALL_H, 1.6],
         'fill-extrusion-opacity': 1,
       } },
-    // Team territory (territory.js): a soft wash of team colour, with a border just inside its edge so both sides show where two teams meet.
-    { id: 'territory-fill', type: 'fill', source: 'territory', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['*', 0.2, ['get', 'k']] } },
-    { id: 'territory-line', type: 'line', source: 'territory', paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-offset': 1.5, 'line-opacity': ['*', 0.75, ['get', 'k']] } },
     { id: 'guide-fill', type: 'fill', source: 'guide', paint: { 'fill-color': '#2f8a3a', 'fill-opacity': 0.3 } },
     { id: 'guide-line', type: 'line', source: 'guide', paint: { 'line-color': '#1f7a33', 'line-width': 4, 'line-dasharray': [2, 1.5] } },
     // Time of day and weather: a see-through colour over the map (set by sky.js).
     { id: 'tint', type: 'background', paint: { 'background-color': '#000000', 'background-opacity': 0 } },
+    // Team territory (territory.js): a wash of team colour, a band and a strong line just inside its edge, so both sides show
+    // where two teams meet, and a thin pale line between them. Above the tint, so night and bad weather don't hide it (see setGround).
+    { id: 'territory-fill', type: 'fill', source: 'territory', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['*', 0.2, ['get', 'k']] } },
+    { id: 'territory-band', type: 'line', source: 'territory', layout: { 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 12, 'line-offset': 6, 'line-opacity': 0.28 } },
+    { id: 'territory-line', type: 'line', source: 'territory', layout: { 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 4, 'line-offset': 2.4, 'line-opacity': 0.95 } },
+    { id: 'territory-edge', type: 'line', source: 'territory', layout: { 'line-join': 'round' }, paint: { 'line-color': '#fff6dc', 'line-width': 1.6, 'line-opacity': 0.8 } },
     // Borders and names for finding your way when zoomed far out. Only the free camera (a testing option) gets that far.
     { id: 'far-border', type: 'line', source: 'omt', 'source-layer': 'boundary', maxzoom: 11, filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
       layout: { 'line-join': 'round' }, paint: { 'line-color': '#8a5a3c', 'line-width': 1.6, 'line-opacity': 0.7, 'line-dasharray': [3, 2] } },
@@ -316,15 +319,21 @@ export class GameMap {
     clearTimeout(this.clearT);
     this.clearT = setTimeout(() => this.ready.then(() => this.scatter()), 150);
   }
-  // Wet roads after rain, snow over the ground (from sky.js).
-  setGround({ wet, snow }) {
-    const key = wet.toFixed(2) + ':' + snow.toFixed(2);
+  // Wet roads after rain, snow over the ground, and team colours that stay clear in the dark and in fog (from sky.js).
+  setGround({ wet, snow, night = 0, fog = 0 }) {
+    const key = [wet, snow, night, fog].map((x) => x.toFixed(2)).join(':');
     if (key === this.groundKey) return;
     const m = this.map;
-    if (!m.getLayer || !m.getLayer('snow')) { setTimeout(() => this.setGround({ wet, snow }), 500); return; }
+    if (!m.getLayer || !m.getLayer('snow')) { setTimeout(() => this.setGround({ wet, snow, night, fog }), 500); return; }
     this.groundKey = key;
     const mix = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
     m.setPaintProperty('snow', 'background-opacity', snow * 0.93);
+    const tone = ['get', night > 0.45 ? 'lit' : 'color'];
+    m.setPaintProperty('territory-fill', 'fill-color', tone); m.setPaintProperty('territory-band', 'line-color', tone); m.setPaintProperty('territory-line', 'line-color', tone);
+    m.setPaintProperty('territory-fill', 'fill-opacity', ['*', 0.2 + 0.16 * fog, ['get', 'k']]);
+    m.setPaintProperty('territory-band', 'line-opacity', 0.28 + 0.1 * night + 0.3 * fog);
+    m.setPaintProperty('territory-line', 'line-width', 4 + 1.5 * fog); m.setPaintProperty('territory-line', 'line-offset', 2.4 + 0.75 * fog);
+    m.setPaintProperty('territory-edge', 'line-opacity', 0.8 - 0.35 * night);
     m.setPaintProperty('road', 'line-color', mix(mix(C.road, '#8f8a80', wet * 0.55), '#e9edf1', snow * 0.75));
     m.setPaintProperty('road-edge', 'line-color', mix(mix(C.roadEdge, '#6f6a60', wet * 0.5), '#c9d2da', snow * 0.7));
     m.setPaintProperty('path', 'line-color', mix(mix(C.path, '#9a8f78', wet * 0.5), '#ffffff', snow * 0.8));
@@ -799,11 +808,11 @@ export class GameMap {
     await this.ready;
     this.map.getSource('trails').setData(data);
   }
-  // patches: [{ color, k, rings }] where k (0 to 1) is how strong the colour is, and rings are [lng, lat] outlines (then holes).
+  // patches: [{ color, lit, k, rings }] where lit is the brighter colour for the dark, k (0 to 1) is how strong the colour is, and rings are [lng, lat] outlines (then holes).
   async setTerritory(patches) {
     const sig = JSON.stringify(patches); if (sig === this.terrSig) return; this.terrSig = sig;
     await this.ready;
-    this.map.getSource('territory')?.setData({ type: 'FeatureCollection', features: patches.map((c) => ({ type: 'Feature', properties: { color: c.color, k: c.k ?? 1 }, geometry: { type: 'Polygon', coordinates: c.rings } })) });
+    this.map.getSource('territory')?.setData({ type: 'FeatureCollection', features: patches.map((c) => ({ type: 'Feature', properties: { color: c.color, lit: c.lit || c.color, k: c.k ?? 1 }, geometry: { type: 'Polygon', coordinates: c.rings } })) });
   }
   // The area a plan is guiding you to: an outline of [lng, lat], or null for none.
   async setGuide(ring) {
