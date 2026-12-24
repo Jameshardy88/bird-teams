@@ -141,10 +141,11 @@ export class Overview {
         for (const l of trailLayers('trails')) this.map.addLayer(l);
         this.map.addSource('paths', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         this.map.addLayer({ id: 'paths', type: 'line', source: 'paths', layout: { 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-dasharray': [0.1, 2], 'line-opacity': 0.9 } });
-        // Places you've found but can't see now: dots from far off, then faded pins. Diamond mines stand out sooner.
-        const gem = ['==', ['get', 'res'], 'diamonds'], pinned = (id, minzoom, filter) => this.map.addLayer({ id, type: 'symbol', source: 'old', minzoom, filter, layout: { 'icon-image': ['concat', 'old-', ['get', 'res']], 'icon-allow-overlap': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 0.62, 13, 0.9] } });
+        // Places you've found but can't see now: faded pins. Zoomed out, each keeps its picture where there's room, and is a coloured dot where there isn't. Diamond mines always keep theirs.
+        const gem = ['==', ['get', 'res'], 'diamonds'], pinned = (id, minzoom, filter, all = true) => this.map.addLayer({ id, type: 'symbol', source: 'old', minzoom, filter, layout: { 'icon-image': ['concat', 'old-', ['get', 'res']], 'icon-allow-overlap': all, 'icon-padding': 1, 'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 0.62, 13, 0.9] } });
         this.map.addSource('old', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         this.map.addLayer({ id: 'old-dots', type: 'circle', source: 'old', maxzoom: 12, filter: ['!', gem], paint: { 'circle-color': ['match', ['get', 'res'], 'wood', '#8a5a2b', 'grain', '#c98a10', 'stone', '#7b8794', '#b08900'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 1, 12, 4], 'circle-opacity': 0.75 } });
+        pinned('old-some', 8, ['!', gem], false); this.map.setLayerZoomRange('old-some', 8, 12);
         pinned('old-pins', 12, ['!', gem]); pinned('old-gems', 8, gem);
         for (const k of ['wood', 'grain', 'stone', 'gold', 'diamonds']) {
           const im = new Image(54, 54); im.onload = () => { if (!this.map.hasImage('old-' + k)) this.map.addImage('old-' + k, im, { pixelRatio: 2 }); };
@@ -163,7 +164,7 @@ export class Overview {
   // The remembered place under a tap, if any. Fingers are wide, so look a little way round it.
   oldAt(pt) {
     if (!this.loaded) return null;
-    const hits = this.map.queryRenderedFeatures([[pt.x - 12, pt.y - 12], [pt.x + 12, pt.y + 12]], { layers: ['old-pins', 'old-gems'] }), d = (f) => { const q = this.map.project(f.geometry.coordinates); return Math.hypot(q.x - pt.x, q.y - pt.y); };
+    const hits = this.map.queryRenderedFeatures([[pt.x - 12, pt.y - 12], [pt.x + 12, pt.y + 12]], { layers: ['old-some', 'old-pins', 'old-gems'] }), d = (f) => { const q = this.map.project(f.geometry.coordinates); return Math.hypot(q.x - pt.x, q.y - pt.y); };
     return hits.sort((a, b) => d(a) - d(b))[0] || null;
   }
   // The fog is painted a bit wider than the screen, and again when you drag past the edge of it or something changes.
