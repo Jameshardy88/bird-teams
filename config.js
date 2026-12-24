@@ -26,4 +26,5 @@ export const FIREBASE_CONFIG = {
 export const ADMIN_IDS = [
   'xjBsc4xQOMRMwFrmdoVH9vIHKdy2', // Thomas
   'rMSVdREgzaQb5oDSVFLOnJCXF9C3',
+  'Pf94uiM1beaYtwCItb8iy3SpW5y2',
 ];

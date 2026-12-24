@@ -3,8 +3,8 @@
 //   - 25 local birds join you while it's up. When it closes they stay in their area, and only birds that are yours come home.
 //   - Birds cost double there. Upkeep is free on the first day, then a little each day, doubling every week.
 //   - It closes if you don't walk near it for a week, if upkeep is switched off, or if it can't be paid for a day.
-import { MILE, distance } from './rules.js?v=186';
-import { nestReach } from './structures.js?v=186';
+import { MILE, distance } from './rules.js?v=187';
+import { nestReach } from './structures.js?v=187';
 
 export const CAMP = {
   locals: 25,                          // birds that join you (rules.js has the camp's total room)
