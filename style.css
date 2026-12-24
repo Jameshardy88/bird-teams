@@ -1042,6 +1042,10 @@ button.tag { min-height: 38px; padding: 0 13px; font-size: 13px; }
 
 /* Playing on another device: covers everything, pop-ups included */
 .onboard.taken { z-index: 10000; }
+.bld.kit .lv { background: #f3dfb4; font-size: 22px; }
+.bld.kit.new .lv { filter: grayscale(1); opacity: .7; }
+.bld.kit button { max-width: 128px; }
+
 
 /* First steps: one goal at a time, under the top bar */
 .steps { position: fixed; left: 10px; right: 10px; top: max(calc(env(safe-area-inset-top) + 124px), calc(var(--hud-h, 0px) + 8px)); max-width: 420px; z-index: 30; display: flex; align-items: center; background: #fffaf0; border: 2px solid #e0a43a; border-radius: 18px; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
