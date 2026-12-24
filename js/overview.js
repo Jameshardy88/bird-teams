@@ -3,9 +3,9 @@
 // (mapviews.js). "Map" is the plain map, with switches behind the Show button to show
 // or hide outposts by resource and holder, the things players have built, territory, how far your birds reach,
 // and birds in the air with the paths they're flying.
-import { resIcon, viewIcon, TAB_ICON } from './art.js?v=193';
-import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=193';
-import { trailLayers, trailFeatures } from './trails.js?v=193';
+import { resIcon, viewIcon, TAB_ICON } from './art.js?v=194';
+import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=194';
+import { trailLayers, trailFeatures } from './trails.js?v=194';
 
 export const OV_RADIUS = 2000; // metres around you
 
@@ -23,7 +23,7 @@ const STYLE = {
   ],
 };
 
-const STRUCT_ICON = { tree: '🌳', tower: '🗼', waystation: '🛖', secret: '💎', banner: '🚩', table: '🐦' };
+const STRUCT_ICON = { tree: '🌳', tower: '🗼', waystation: '🛖', secret: '💎', banner: '🚩', table: '🐦', post: '🔭', scout: '🔭', fire: '🔥', rookery: '🪶', ambush: '🌩' };
 export const OV_FILTERS = [
   { group: 'Show', items: [['territory', 'Territory'], ['range', 'Bird range'], ['scouted', 'Scouted'], ['birds', 'Birds'], ['paths', 'Flight paths'], ['old', 'Found before']] },
   { group: 'Resources', items: [['wood', 'Wood'], ['grain', 'Grain'], ['stone', 'Stone'], ['diamonds', 'Diamonds']] },
@@ -49,8 +49,8 @@ function viewPin(q) {
 }
 
 export class Overview {
-  constructor(el, { onPick, onEmpty, onHold, filters, onFilters, view, onView, getView, onButton }) {
-    this.el = el; this.view = VIEWS.some((v) => v.id === view) ? view : 'all'; this.onView = onView; this.getView = getView; this.onPick = onPick; this.onEmpty = onEmpty; this.onHold = onHold; this.onFilters = onFilters;
+  constructor(el, { onPick, onEmpty, onHold, onMoved, filters, onFilters, view, onView, getView, onButton }) {
+    this.el = el; this.view = VIEWS.some((v) => v.id === view) ? view : 'all'; this.onView = onView; this.getView = getView; this.onPick = onPick; this.onEmpty = onEmpty; this.onHold = onHold; this.onMoved = onMoved; this.onFilters = onFilters;
     this.on = { ...Object.fromEntries(OV_FILTERS.flatMap((g) => g.items.map(([k]) => [k, true]))), ...(filters || {}) };
     this.markers = [];
     el.querySelector('.ov-chips').addEventListener('click', (e) => {
@@ -121,7 +121,7 @@ export class Overview {
     const centre = [data.me.lng, data.me.lat];
     if (!this.map) {
       this.map = new maplibregl.Map({ container: this.el.querySelector('.ov-map'), style: STYLE, center: centre, zoom: 13.6, minZoom: 7, maxZoom: 17, pitchWithRotate: false, dragRotate: false, attributionControl: { compact: true } });
-      this.map.touchZoomRotate.disableRotation(); this.holds();
+      this.map.touchZoomRotate.disableRotation(); this.holds(); this.map.on('moveend', () => this.onMoved?.());
       this.map.on('click', (e) => { const old = this.oldAt(e.point); if (old) this.onPick('old', old.properties.id); else if (this.now?.tap && !document.body.classList.contains('sheet-open')) this.onPick('goal', { lat: e.lngLat.lat, lng: e.lngLat.lng }); else this.onEmpty?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }); });
       // The map credits start folded away as a small "i": tap it to read them.
       this.map.once('load', () => this.map.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
@@ -185,6 +185,8 @@ export class Overview {
   // The fog is painted a bit wider than the screen, and again when you drag past the edge of it or something changes.
   drawFog() {
     const e = this.data?.explored; if (!this.loaded || !e) return;
+    const off = !!this.data.noFog; if (off !== !!this.fogOff) { this.fogOff = off; this.map.setLayoutProperty('fog', 'visibility', off ? 'none' : 'visible'); }
+    if (off) return;
     const b = this.map.getBounds(), w = b.getWest(), ea = b.getEast(), so = b.getSouth(), n = b.getNorth(), z = Math.floor(this.map.getZoom()), c = this.fogBox, sig = `${e.rev} ${z} ${this.data.liveSig}`;
     if (sig === this.fogSig && w >= c.w && ea <= c.e && so >= c.s && n <= c.n) return;
     const px = (ea - w) * 0.6, py = (n - so) * 0.6; this.fogSig = sig; this.fogBox = { w: w - px, e: ea + px, s: so - py, n: n + py };
@@ -205,9 +207,9 @@ export class Overview {
   }
   // Show (or with null, clear) a scout trip being planned: { from, to, r }.
   setTrip(trip) { if (!trip && !this.trip) return; this.trip = trip; if (this.data && !this.el.hidden) this.draw(); }
-  close() { this.trip = null; this.flag = null; this.setMore(false); this.el.hidden = true; document.body.classList.remove('in-town'); }
+  close() { this.trip = null; this.flag = null; this.setMore(false); this.el.hidden = true; document.body.classList.remove('in-town'); this.onMoved?.(); }
   // Bring the map back just as you left it: same spot, same zoom.
-  show() { this.el.hidden = false; document.body.classList.add('in-town'); }
+  show() { this.el.hidden = false; document.body.classList.add('in-town'); if (this.map) this.onMoved?.(); }
   // Redraw with the latest news, without moving the map.
   refresh(data) { this.data = data; this.look(); this.draw(); this.drawAir(); }
   // Ring the thing whose card is open (null for none).
@@ -276,7 +278,7 @@ export class Overview {
       this.map.getSource('old').setData({ type: 'FeatureCollection', features: old.map((o) => ({ type: 'Feature', properties: { id: o.id, res: o.res }, geometry: { type: 'Point', coordinates: [o.lng, o.lat] } })) });
       this.drawFog(); this.homeBtn();
     }
-    this.el.querySelector('.ov-fog').hidden = !!v;
+    this.el.querySelector('.ov-fog').hidden = !!v || !!d.noFog;
     this.el.querySelector('.ov-ground').innerHTML = (v ? v.ground : on.territory) ? d.ground : '';
     const info = VIEWS.find((x) => x.id === this.view), note = this.el.querySelector('.ov-note');
     note.hidden = !v;
@@ -301,7 +303,7 @@ export class Overview {
       add(o.lat, o.lng, `<span class="ov-res" style="border-color:${o.color}">${resIcon(o.res, 18)}</span>${o.count ? `<b style="background:${o.color}">${o.count}</b>` : ''}`, 'ov-op', () => this.onPick('outpost', o.id), 'outpost:' + o.id);
     }
     if (!v) for (const s of d.structs) {
-      if (!on[s.kind]) continue;
+      if (s.kind in on ? !on[s.kind] : !s.extra) continue; // extra: things only the see everything switch shows
       shown++;
       add(s.lat, s.lng, `<span class="ov-st" style="border-color:${s.color}">${STRUCT_ICON[s.kind]}</span>${s.badge ? `<b style="background:${s.color}">${s.badge}</b>` : ''}`, 'ov-s', () => this.onPick('struct', s.id), 'struct:' + s.id);
     }
