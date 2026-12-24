@@ -4,10 +4,12 @@
 //   a waystation links up when it's within a mile of the edge of your range (so up to 2 miles from the last waystation),
 //   birds can land within a mile of the last one, and your team's waystations must be at least a mile apart.
 // Two ways to do it: "few" (as few builds as possible) and "fast" (closer together: each rest speeds up the rest of the trip).
+// Secret waystations plan the same way (kind 'secret'), but can go as close together as any two buildings, and there's no "fast", as they
+// give no speed boost. To plan a network that stands on its own, leave the shared waystations and great trees out of `all`.
 // Every spot comes with its window: build anywhere inside it and the plan still works with the same number of builds.
-import { distance, MILE } from './rules.js?v=194';
-import { reachSources, inReach, REACH, AREA, AWAY_FROM_NEST, STRUCT_GAP, RIVAL_TOWER_GAP, TOWER } from './structures.js?v=194';
-import { tierOf } from './territory.js?v=194';
+import { distance, MILE } from './rules.js?v=195';
+import { reachSources, inReach, REACH, AREA, AWAY_FROM_NEST, STRUCT_GAP, RIVAL_TOWER_GAP, TOWER } from './structures.js?v=195';
+import { tierOf } from './territory.js?v=195';
 
 const R = REACH.waystation, SPARE = 2;
 const FAST_GAP = 1.2 * MILE, FAST_WINDOW = 150, FAST_END = MILE / 4;
@@ -69,7 +71,8 @@ export function inWindow(spot, pos) {
 // p: the player (without any travel camp). all: everything built. trip(goal, all): { mins, stops, nest } for the quickest
 // flight there with those buildings, or null if there isn't one.
 // goal.r: how far the goal itself reaches (another of your nests, to join it up), or nothing for a flag.
-export function planWays(p, all, goal, t, trip) {
+// kind: 'waystation' or 'secret'. seen: for secret ones, the buildings you can see (they need a little space between them).
+export function planWays(p, all, goal, t, trip, kind = 'waystation', seen = []) {
   const team = all.filter((s) => s.kind === 'waystation' && s.team === p.team);
   // Everywhere birds can really fly from: joined to a nest, link by link. (A great tree always counts as ground you can
   // reach, but one standing on its own is no use until something joins it up.)
@@ -81,9 +84,10 @@ export function planWays(p, all, goal, t, trip) {
   const loose = all.filter((s) => !linked.has(s.id) && (team.includes(s) || (s.kind === 'tree' && s.team === p.team) || (s.kind === 'secret' && s.owner === p.id))).map((s) => ({ lat: s.lat, lng: s.lng, r: R, kind: s.kind, id: s.id, loose: true }));
   const end = { lat: goal.lat, lng: goal.lng, r: goal.r || 0, kind: 'goal', id: 'goal' };
   // Where the game lets you build at all.
-  const free = (q) => team.every((w) => distance(w, q) >= AREA.waystation.r + 10) && [...p.nests, ...(goal.r ? [goal] : [])].every((n) => distance(n, q) >= AWAY_FROM_NEST + 10);
+  const taken = kind === 'secret' ? seen : team, gap = kind === 'secret' ? STRUCT_GAP + 2 : AREA.waystation.r + 10;
+  const free = (q) => taken.every((w) => distance(w, q) >= gap) && [...p.nests, ...(goal.r ? [goal] : [])].every((n) => distance(n, q) >= AWAY_FROM_NEST + 10);
   // The buildings there'd be with the plan done: new ones, and any knocked-out one on the way back in action.
-  const withPlan = (spots, used) => [...all.map((s) => (used.has(s.id) ? { ...s, disabledUntil: 0 } : s)), ...spots.map((s, i) => ({ id: `plan${i}`, kind: 'waystation', team: p.team, owner: p.id, lat: s.lat, lng: s.lng, built: t }))];
+  const withPlan = (spots, used) => [...all.map((s) => (used.has(s.id) ? { ...s, disabledUntil: 0 } : s)), ...spots.map((s, i) => ({ id: `plan${i}`, kind, team: p.team, owner: p.id, lat: s.lat, lng: s.lng, built: t }))];
 
   // --- as few as possible ---
   // If a stretch turns out to have no room (other waystations in the way), go round or allow one more there, and try again.
@@ -100,7 +104,7 @@ export function planWays(p, all, goal, t, trip) {
         const ok = (q) => distance(q, a) <= maxA && distance(q, b) <= maxB && free(q);
         // The middle of where it could go, sharing the slack evenly between the links still to come.
         const L = distance(last, b), left = n - i + 1, mid = last.r + R - (last.r + b.r + 2 * R * left - L) / (left + 1);
-        const at = nearestOk(between(last, b, mid / (L || 1)), (q) => ok(q) && distance(q, last) <= last.r + R && few.every((f) => distance(f, q) >= AREA.waystation.r + 10), 2 * MILE);
+        const at = nearestOk(between(last, b, mid / (L || 1)), (q) => ok(q) && distance(q, last) <= last.r + R && few.every((f) => distance(f, q) >= gap), 2 * MILE);
         if (!at) { blocked = a.id + '>' + b.id; break; }
         few.push({ ...at, ring: windowOf(at, ok, 2 * MILE) }); last = { ...at, r: R };
       }
@@ -112,7 +116,7 @@ export function planWays(p, all, goal, t, trip) {
   const out = { now: trip(goal, all), few: { spots: few, trip: fewTrip, blocked: !fewTrip }, mend, path };
 
   // --- closer together, for speed: fill the gaps along the same way there ---
-  if (!fewTrip) return out;
+  if (!fewTrip || kind === 'secret') return out;
   const known = new Map(all.map((s) => [s.id, s]));
   const stops = [fewTrip.nest, ...fewTrip.stops.filter((s) => known.has(s.id)), end], fast = [];
   for (let k = 1; k < stops.length; k++) {
@@ -136,16 +140,17 @@ export function planWays(p, all, goal, t, trip) {
 // reach: the outline of what birds could reach from it. link: what it joins on to. places: outposts it brings into range.
 export const outline = (at, r) => { const ring = []; for (let i = 0; i <= 64; i++) { const q = move(at, (i / 64) * Math.PI * 2, r); ring.push([q.lng, q.lat]); } return ring; };
 const GROW_ARC = 35 * Math.PI / 180;
-export function planGrow(p, all, from, dir, places, t, most = 3) {
+// kind and seen: as for planWays.
+export function planGrow(p, all, from, dir, places, t, kind = 'waystation', seen = [], most = 3) {
   const [kx, ky] = scale(from.lat), flat = (q) => [(q.lng - from.lng) * kx, (q.lat - from.lat) * ky], gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const sources = reachSources(p, all, t).map((s) => ({ ...s, at: flat(s) })), base = sources.filter((s) => s.id === from.id);
   for (let i = 0; i < base.length; i++) for (const s of sources) if (!base.includes(s) && distance(base[i], s) <= base[i].r + s.r) base.push(s);
-  const team = all.filter((s) => s.kind === 'waystation' && s.team === p.team).map(flat), nests = p.nests.map(flat);
+  const taken = (kind === 'secret' ? seen : all.filter((s) => s.kind === 'waystation' && s.team === p.team)).map(flat), apart = kind === 'secret' ? STRUCT_GAP + 5 : AREA.waystation.r + 20, nests = p.nests.map(flat);
   const known = places.map((o) => ({ at: flat(o), res: o.res })).filter((o) => !sources.some((s) => gap(s.at, o.at) <= s.r));
   const grid = []; for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) if (Math.hypot(x, y) <= 4.4) grid.push([(x / 4.4) * R, (y / 4.4) * R]);
   const back = (v) => ({ lat: from.lat + v[1] / ky, lng: from.lng + v[0] / kx });
   const way = (v) => { if (dir == null) return true; const d = Math.abs(Math.atan2(v[0], v[1]) - dir) % (2 * Math.PI); return Math.min(d, 2 * Math.PI - d) <= GROW_ARC; };
-  const ok = (v) => way(v) && base.some((s) => gap(s.at, v) <= s.r + R - 25) && team.every((w) => gap(w, v) >= AREA.waystation.r + 20) && nests.every((n) => gap(n, v) >= AWAY_FROM_NEST + 10);
+  const ok = (v) => way(v) && base.some((s) => gap(s.at, v) <= s.r + R - 25) && taken.every((w) => gap(w, v) >= apart) && nests.every((n) => gap(n, v) >= AWAY_FROM_NEST + 10);
   const look = (v) => {
     const mine = known.filter((o) => gap(o.at, v) <= R), diamonds = mine.filter((o) => o.res === 'diamonds').length;
     const area = grid.filter((g) => { const q = [v[0] + g[0], v[1] + g[1]]; return !sources.some((s) => gap(s.at, q) <= s.r); }).length / grid.length;

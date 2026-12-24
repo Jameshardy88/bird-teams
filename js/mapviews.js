@@ -4,13 +4,14 @@
 //   ground, air, range   whether to also show territory, birds in the air, and how far your birds reach
 //   areas [{ ring: [[lng, lat]], color }] shaded ground   tap  tapping the map picks a place   room  metres to show around you
 //   acts  [{ label, on, do }] choices to tap, under the note
+//   toggle { label, sub, on, do } a switch under the note   reach  how far to show birds reaching, if not as far as they really can
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=194';
-import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=194';
-import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=194';
-import { birdsAt, wayOut } from './structures.js?v=194';
-import { inWindow } from './planner.js?v=194';
+import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=195';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=195';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=195';
+import { birdsAt, wayOut, secretCost } from './structures.js?v=195';
+import { inWindow } from './planner.js?v=195';
 
 // The first four have their own button; the rest are under More.
 export const MAIN_VIEWS = 4;
@@ -229,13 +230,18 @@ export function makeViews(g) {
   const PURPLE = '#7c3aed', BACK = { label: '‹ Back', do: 'menu' };
   const lockNote = (k, name) => (g.lockedAt(k) ? ` You can build ${name} from level ${g.lockedAt(k)}.` : '');
   const costOf = (k, n) => ` Costs ${g.costText(Object.fromEntries(Object.entries(g.build[k].cost).map(([r, v]) => [r, v * n])))}${g.build[k].birds ? ` and ${g.build[k].birds * n} birds` : ''}${n > 1 ? ' in total' : ''}.`;
+  // Each secret waystation costs more than the last.
+  const secretsCost = (p, n) => { const sum = {}; for (let i = 0; i < n; i++) for (const [r, v] of Object.entries(secretCost((p.secrets || []).length + i))) sum[r] = (sum[r] || 0) + v; return ` Costs ${g.costText(sum)}${n > 1 ? ' in total' : ''}.`; };
+  const wayCost = (p, n) => (g.wayKind() === 'secret' ? secretsCost(p, n) : costOf('waystation', n));
+  // Planning secret ones: the switch for whether to count on anything that could go.
+  const aloneParts = () => (g.wayKind() !== 'secret' ? {} : { toggle: { label: 'Ignore normal waystations', sub: g.standAlone('secret') ? 'Works even if they all disappear (great trees too)' : 'Counting on them, so your route could break if they go', on: g.standAlone('secret'), do: 'alone' }, ...(g.standAlone('secret') ? { reach: g.aloneRange() } : {}) });
   function plan(p) {
     const kind = S.settings.planKind;
-    if (kind === 'way') return planWay(p);
+    if (kind === 'way' || kind === 'secret') return { ...planWay(p), ...aloneParts() };
     if (kind === 'tower') return planTower(p);
     if (kind === 'banner') return planBanner(p);
     const card = (k, label, sub) => ({ do: 'kind-' + k, img: g.thumb(k), label, sub: g.lockedAt(k) ? `Unlocks at level ${g.lockedAt(k)}` : sub });
-    return { note: '<b>What are you planning?</b>', pins: [], range: true, key: [], menu: [card('waystation', 'Waystations', 'Help your birds reach further'), card('tower', 'Watchtowers', 'Protect your outposts'), card('banner', 'Banners', 'Join up or push back ground')], acts: [{ label: 'Skip planning, just build here', do: 'now', go: true }] };
+    return { note: '<b>What are you planning?</b>', pins: [], range: true, key: [], menu: [card('waystation', 'Waystations', 'Help your birds reach further'), card('secret', 'Secret waystations', 'A network that never goes away'), card('tower', 'Watchtowers', 'Protect your outposts'), card('banner', 'Banners', 'Join up or push back ground')], acts: [{ label: 'Skip planning, just build here', do: 'now', go: true }] };
   }
   // The numbered green areas every plan has. Returns which one you're standing in (0: none).
   // Tapping a number picks it as the one to be guided to.
@@ -301,50 +307,52 @@ export function makeViews(g) {
   const WAYS = { N: 'north', NE: 'north-east', E: 'east', SE: 'south-east', S: 'south', SW: 'south-west', W: 'west', NW: 'north-west' };
   // No place in mind: the best spots for one more waystation, any way or the way you pick.
   function growWay(p, x, pins, ways, lock) {
+    const kind = g.wayKind(), a1 = kind === 'secret' ? 'secret waystation' : 'waystation', alone = g.standAlone(kind), who = alone ? 'Your nests and secret waystations' : kind === 'secret' ? 'Your range' : 'Your team', cover = alone ? 'already cover' : 'already covers';
     const spots = x.few.spots, areas = [], way = WAYS[x.grow], sel = spots[Math.min(S.planSel || 0, spots.length - 1)];
     if (sel) areas.push({ ring: sel.reach, color: AMBER });
     const here = drawSpots(spots, pins, areas), s = here ? spots[here - 1] : sel, near = g.nestCount(p) > 1 ? ` around ${g.esc(g.nestLabel(x.from))}` : '';
     const lines = spots.map((q) => ({ color: '#7a4a22', dash: true, pts: [[q.link.lng, q.link.lat], [q.lng, q.lat]] }));
     const gain = s && (s.places ? `brings ${plural(s.places, 'more outpost')} you know of into range${s.diamonds ? `, including ${plural(s.diamonds, 'diamond mine')}` : ''}` : 'opens up new ground, with no outposts you know of yet');
-    const note = !s ? `<b>No good spot ${way ? `to the ${way}` : 'for another waystation'}${near}.</b> ${way ? 'Your team already covers it. Try another way.' : 'Your team already covers all the ground around you.'}`
-      : here ? `<b>You're in the green area${spots.length > 1 ? ` for spot ${here}` : ''}.</b> A waystation here ${gain}.`
+    const note = !s ? `<b>No good spot ${way ? `to the ${way}` : `for another ${a1}`}${near}.</b> ${way ? `${who} ${cover} it. Try another way.` : `${who} ${cover} all the ground around you.`}`
+      : here ? `<b>You're in the green area${spots.length > 1 ? ` for spot ${here}` : ''}.</b> A ${a1} here ${gain}.`
       : `<b>${way ? `Best spot to the ${way}` : spots.length > 1 ? `The ${spots.length} best spots to expand` : 'Best spot to expand'}${near}.</b> ${spots.length > 1 ? `Each works by itself. Spot ${spots.indexOf(s) + 1}` : 'It'} ${gain}.`;
-    return { note: note + (s ? costOf('waystation', 1) : '') + lock + (g.planReady() ? '' : ' Still checking for your team\'s other waystations…'), pins, lines, areas, range: true, tap: true, btn: buildBtn('waystation', here, lock), include: sel ? [g.growNest(p), ...[0, 16, 32, 48].map((i) => ({ lng: sel.reach[i][0], lat: sel.reach[i][1] }))] : [],
+    return { note: note + (s ? wayCost(p, 1) : '') + lock + (alone || g.planReady() ? '' : ' Still checking for your team\'s other waystations…'), pins, lines, areas, range: true, tap: true, btn: buildBtn(kind, here, lock), include: sel ? [g.growNest(p), ...[0, 16, 32, 48].map((i) => ({ lng: sel.reach[i][0], lat: sel.reach[i][1] }))] : [],
       dirs: Object.entries(WAYS).map(([k, name]) => ({ label: k, name: `Expand ${name}`, do: 'grow-' + k, on: x.grow === k })),
-      acts: [...guideAct('waystation', spots, here), ...anyway('waystation', here, lock), BACK, { label: 'Best way', do: 'grow-any', on: x.grow === 'any' }, { label: 'Pick a place instead', do: 'clear' }],
-      key: [...(s ? [BUILD_KEY, [AMBER, 'New ground your birds could reach']] : []), ...ways] };
+      acts: [...guideAct(kind, spots, here), ...anyway(kind, here, lock), BACK, { label: 'Best way', do: 'grow-any', on: x.grow === 'any' }, { label: 'Pick a place instead', do: 'clear' }],
+      key: [...(s ? [BUILD_KEY, [AMBER, alone ? 'New ground you could always reach' : 'New ground your birds could reach']] : []), ...ways] };
   }
   function planWay(p) {
     const goal = S.settings.plan, x = g.wayPlan(), pins = [], lines = [], areas = [], mine = g.teamColor(p.team);
-    const lock = lockNote('waystation', 'waystations');
+    const kind = g.wayKind(), secret = kind === 'secret', alone = g.standAlone(kind), a1 = secret ? 'secret waystation' : 'waystation', lock = lockNote(kind, a1 + 's');
     const mend = new Set(x?.mend || []);
     for (const s of g.structs()) {
       if (!(s.kind === 'waystation' && s.team === p.team) && s.kind !== 'secret') continue;
-      const out = wayOut(s, g.now());
-      pins.push(spin(s, g.structIcon.waystation, { color: out ? RED : mend.has(s.id) ? AMBER : mine, tag: out ? 'Out' : '', dash: mend.has(s.id), label: 'Waystation' }));
+      const out = wayOut(s, g.now()), own = s.kind === 'secret';
+      if (alone && !own) { pins.push(spin(s, g.structIcon.waystation, { color: GREY, faint: true, label: 'Waystation, ignored' })); continue; }
+      pins.push(spin(s, own ? '💎' : g.structIcon.waystation, { color: out ? RED : mend.has(s.id) ? AMBER : mine, tag: out ? 'Out' : '', dash: mend.has(s.id), label: own ? 'Secret waystation' : 'Waystation' }));
     }
-    const ways = pins.length ? [[mine, "Your team's waystations"]] : [];
+    const ways = pins.length ? alone ? [...(p.secrets?.length ? [[mine, 'Your secret waystations']] : []), [GREY, 'Normal ones, ignored']] : [[mine, "Your team's waystations"]] : [];
     if (x?.grow) return growWay(p, x, pins, ways, lock);
     if (!goal || !x) {
       for (const o of g.nearby(true)) pins.push(pin(o, { dot: true, color: GREY, pick: ['goal', { lat: o.lat, lng: o.lng, name: o.name }] }));
-      return { note: `<b>Where do you want your birds to reach?</b> Tap anywhere on the map to put a flag there.${g.nestCount(p) > 1 ? ' Or tap one of your nests to join it to your others.' : ''} The blue circles are what they can reach now.${lock}`, pins, range: true, tap: true, show: 5500, acts: [{ label: 'Just expand my range', do: 'grow-any', go: true }, ...anyway('waystation', false, lock), BACK], key: [...ways, [GREY, 'Outposts']] };
+      return { note: `<b>Where do you want your birds to reach?</b> Tap anywhere on the map to put a flag there.${g.nestCount(p) > 1 ? ' Or tap one of your nests to join it to your others.' : ''} The blue circles are what they can ${alone ? 'always reach, even with no normal waystations' : 'reach now'}.${lock}`, pins, range: true, tap: true, show: 5500, acts: [{ label: 'Just expand my range', do: 'grow-any', go: true }, ...anyway(kind, false, lock), BACK], key: [...ways, [GREY, 'Outposts']] };
     }
     const fast = !!x.fast && !!goal.fast, pick = fast ? x.fast : x.few, name = goal.name ? g.esc(goal.name) : 'your flag', mins = (m) => (m >= 90 ? `${(m / 60).toFixed(1)} hours` : `${Math.max(1, Math.round(m))} min`);
     if (!g.goalNest(p)) pins.push({ key: 'goal', lat: goal.lat, lng: goal.lng, icon: '⚑', color: PURPLE, fill: true, hot: true, pick: ['zoom'], label: 'Where you want to reach' });
     const here = drawSpots(pick.spots, pins, areas);
     if (pick.trip) lines.push({ color: '#7a4a22', dash: true, pts: [pick.trip.nest, ...pick.trip.stops, goal].map((q) => [q.lng, q.lat]) });
-    const n = pick.spots.length, ready = g.planReady() ? '' : ' Still checking for your team\'s other waystations…';
+    const n = pick.spots.length, ready = alone || g.planReady() ? '' : ' Still checking for your team\'s other waystations…';
     const joined = !!g.goalNest(p); // the plan is to join up a nest, not to reach a flag
-    const note = x.few.blocked ? `<b>No room for a route to ${name}.</b> Your team's other waystations are too close by.${joined ? '' : ' Try moving the flag a little.'}`
-      : joined && !n && !mend.size ? `<b>${name} is already joined to your other nests.</b> Birds can move between them.`
-      : joined && n && !here ? `<b>${plural(n, 'waystation')} to join ${name} to your other nests.</b> ${n > 1 ? 'Build one anywhere in each green area.' : 'Build it anywhere in the green area.'} Then birds can move between them.`
-      : !n ? `<b>Your birds can ${mend.size ? 'reach' : 'already reach'} ${name}</b>${mend.size ? ' once the knocked-out waystation is working again' : ` in about ${mins(pick.trip.mins)}`}.${x.fast ? ' More waystations would make it quicker.' : ''}`
-      : here ? `<b>You're in the green area for spot ${here}.</b> Build a waystation here${n > 1 ? `, then ${n - 1} more to go` : ` and your birds can fly to ${name}`}.`
-      : `<b>${plural(n, 'waystation')} to ${name}, about ${mins(pick.trip.mins)} by air.</b> ${n > 1 ? 'Build one anywhere in each green area. Any order works, but starting at 1 helps straight away.' : 'Build it anywhere in the green area.'}`;
-    const cost = n ? costOf('waystation', n) : '';
+    const note = x.few.blocked ? `<b>No room for a route to ${name}.</b> ${secret ? 'Something else is in the way.' : "Your team's other waystations are too close by."}${joined ? '' : ' Try moving the flag a little.'}`
+      : joined && !n && !mend.size ? `<b>${name} is already joined to your other nests${alone ? ' without any normal waystations' : ''}.</b> Birds can ${alone ? 'always ' : ''}move between them.`
+      : joined && n && !here ? `<b>${plural(n, a1)} to join ${name} to your other nests.</b> ${n > 1 ? 'Build one anywhere in each green area.' : 'Build it anywhere in the green area.'} Then birds can move between them.`
+      : !n ? `<b>Your birds can ${mend.size ? 'reach' : 'already reach'} ${name}</b>${mend.size ? ' once the knocked-out waystation is working again' : ` in about ${mins(pick.trip.mins)}${alone ? ', even with no normal waystations' : ''}`}.${x.fast ? ' More waystations would make it quicker.' : ''}`
+      : here ? `<b>You're in the green area for spot ${here}.</b> Build a ${a1} here${n > 1 ? `, then ${n - 1} more to go` : ` and your birds can fly to ${name}`}.`
+      : `<b>${plural(n, a1)} to ${name}, about ${mins(pick.trip.mins)} by air${alone ? ' with no others' : ''}.</b> ${n > 1 ? 'Build one anywhere in each green area. Any order works, but starting at 1 helps straight away.' : 'Build it anywhere in the green area.'}`;
+    const cost = n ? wayCost(p, n) : '';
     const label = (q) => `${q.spots.length || 'None'} · ${mins(q.trip.mins)}`;
-    const acts = [...guideAct('waystation', pick.spots, here), ...anyway('waystation', here, lock), BACK, ...(x.fast ? [{ label: `Fewest: ${label(x.few)}`, on: !fast, do: 'few' }, { label: `Fastest: ${label(x.fast)}`, on: fast, do: 'fast' }] : []), { label: 'Clear', do: 'clear' }];
-    return { note: note + (x.few.blocked ? '' : cost) + lock + ready, pins, lines, areas, acts, range: true, tap: true, include: joined ? [goal] : [], btn: buildBtn('waystation', here, lock),
+    const acts = [...guideAct(kind, pick.spots, here), ...anyway(kind, here, lock), BACK, ...(x.fast ? [{ label: `Fewest: ${label(x.few)}`, on: !fast, do: 'few' }, { label: `Fastest: ${label(x.fast)}`, on: fast, do: 'fast' }] : []), { label: 'Clear', do: 'clear' }];
+    return { note: note + (x.few.blocked ? '' : cost) + lock + ready, pins, lines, areas, acts, range: true, tap: true, include: joined ? [goal] : [], btn: buildBtn(kind, here, lock),
       key: [BUILD_KEY, ...(joined ? [] : [[PURPLE, 'Your flag (tap the map to move it)']]), ...ways, ...(mend.size ? [[AMBER, 'Not joined up yet']] : [])] };
   }
 

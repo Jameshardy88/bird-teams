@@ -3,9 +3,9 @@
 // (mapviews.js). "Map" is the plain map, with switches behind the Show button to show
 // or hide outposts by resource and holder, the things players have built, territory, how far your birds reach,
 // and birds in the air with the paths they're flying.
-import { resIcon, viewIcon, TAB_ICON } from './art.js?v=194';
-import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=194';
-import { trailLayers, trailFeatures } from './trails.js?v=194';
+import { resIcon, viewIcon, TAB_ICON } from './art.js?v=195';
+import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=195';
+import { trailLayers, trailFeatures } from './trails.js?v=195';
 
 export const OV_RADIUS = 2000; // metres around you
 
@@ -264,7 +264,7 @@ export class Overview {
     // territory and range
     if (this.loaded) {
       const feats = [];
-      if (v ? v.range : on.range) for (const c of d.range) feats.push({ type: 'Feature', properties: { color: '#2563eb', op: v?.areas || v?.tap ? 0.13 : 0.05 }, geometry: { type: 'Polygon', coordinates: [circle(c.lat, c.lng, c.r)] } });
+      if (v ? v.range : on.range) for (const c of v?.reach || d.range) feats.push({ type: 'Feature', properties: { color: '#2563eb', op: v?.areas || v?.tap ? 0.13 : 0.05 }, geometry: { type: 'Polygon', coordinates: [circle(c.lat, c.lng, c.r)] } });
       if (v ? v.ground : on.territory) for (const c of d.territory) feats.push({ type: 'Feature', properties: { color: c.color, op: 0.28 * c.k }, geometry: { type: 'Polygon', coordinates: c.rings } });
       const trip = v ? null : this.trip; // a scout trip being planned: how far it can go, and the way there
       if (trip) feats.push({ type: 'Feature', properties: { color: '#d98a00', op: 0.1 }, geometry: { type: 'Polygon', coordinates: [circle(trip.from.lat, trip.from.lng, trip.r, 96)] } });
@@ -282,7 +282,7 @@ export class Overview {
     this.el.querySelector('.ov-ground').innerHTML = (v ? v.ground : on.territory) ? d.ground : '';
     const info = VIEWS.find((x) => x.id === this.view), note = this.el.querySelector('.ov-note');
     note.hidden = !v;
-    note.innerHTML = v ? `<div class="ov-say"><p>${v.note}</p>${v.btn ? `<button${v.btn.do ? ` data-do="${v.btn.do}"` : ''}>${v.btn.label} ›</button>` : ''}</div>${v.menu ? `<div class="ov-menu">${v.menu.map((a) => `<button data-do="${a.do}">${a.img ? `<img src="${a.img}" alt="">` : viewIcon('plan', 40)}<b>${a.label}</b><small>${a.sub}</small></button>`).join('')}</div>` : ''}${v.dirs ? `<div class="ov-dirs" role="group" aria-label="Which way">${v.dirs.map((a) => `<button data-do="${a.do}" class="${a.on ? 'on' : ''}" aria-label="${a.name}" aria-pressed="${!!a.on}">${a.label}</button>`).join('')}</div>` : ''}${v.acts ? `<div class="ov-acts">${v.acts.map((a) => `<button data-do="${a.do}" class="${a.on ? 'on' : a.go ? 'go-act' : ''}"${a.on != null ? ` aria-pressed="${!!a.on}"` : ''}>${a.label}</button>`).join('')}</div>` : ''}${v.pins.length ? `<div class="ov-key">${v.key.map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>` : ''}` : '';
+    note.innerHTML = v ? `<div class="ov-say"><p>${v.note}</p>${v.btn ? `<button${v.btn.do ? ` data-do="${v.btn.do}"` : ''}>${v.btn.label} ›</button>` : ''}</div>${v.menu ? `<div class="ov-menu">${v.menu.map((a) => `<button data-do="${a.do}">${a.img ? `<img src="${a.img}" alt="">` : viewIcon('plan', 40)}<b>${a.label}</b><small>${a.sub}</small></button>`).join('')}</div>` : ''}${v.toggle ? `<button class="ov-toggle${v.toggle.on ? ' on' : ''}" role="switch" aria-checked="${!!v.toggle.on}" data-do="${v.toggle.do}"><span><b>${v.toggle.label}</b><small>${v.toggle.sub}</small></span><i></i></button>` : ''}${v.dirs ? `<div class="ov-dirs" role="group" aria-label="Which way">${v.dirs.map((a) => `<button data-do="${a.do}" class="${a.on ? 'on' : ''}" aria-label="${a.name}" aria-pressed="${!!a.on}">${a.label}</button>`).join('')}</div>` : ''}${v.acts ? `<div class="ov-acts">${v.acts.map((a) => `<button data-do="${a.do}" class="${a.on ? 'on' : a.go ? 'go-act' : ''}"${a.on != null ? ` aria-pressed="${!!a.on}"` : ''}>${a.label}</button>`).join('')}</div>` : ''}${v.pins.length ? `<div class="ov-key">${v.key.map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>` : ''}` : '';
     // markers
     for (const m of this.markers) m.remove();
     this.markers = [];
