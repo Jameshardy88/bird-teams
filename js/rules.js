@@ -121,7 +121,7 @@ export const NEST_UPS = {
     names: ['Quick starts', 'Sleek feathers', 'Strong wings', 'Swift turns', 'Wind riders', 'Storm chasers', 'Falcon training', 'Racing hearts', 'Lightning wings'] },
   sight: { at: 'lookout', key: 'scoutSight', values: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.85, 2], // times as far as an ordinary scout sees
     names: ['Sharp eyes', 'Spyglasses', 'Wide glances', 'Head for heights', 'Clear skies', 'Field notes', 'Hawk eyes', 'Telescopes', 'All-seeing eyes'] },
-  cheap: { at: 'roost', key: 'upCheap', values: [{ grain: 20, wood: 15 }, { grain: 19, wood: 15 }, { grain: 19, wood: 14 }, { grain: 18, wood: 14 }, { grain: 17, wood: 14 }, { grain: 17, wood: 13 }, { grain: 16, wood: 12 }, { grain: 15, wood: 12 }, { grain: 15, wood: 11 }, { grain: 14, wood: 10 }], // what a new bird costs
+  cheap: { at: 'roost', key: 'upCheap', values: [{ grain: 20, wood: 15 }, { grain: 19, wood: 14 }, { grain: 18, wood: 13 }, { grain: 17, wood: 13 }, { grain: 16, wood: 12 }, { grain: 15, wood: 11 }, { grain: 14, wood: 10 }, { grain: 12, wood: 9 }, { grain: 11, wood: 8 }, { grain: 10, wood: 7 }], // what a new bird costs
     names: ['Egg baskets', 'Warm straw', 'Seed savers', 'Busy broods', 'Good neighbours', 'Thrifty feeders', 'Nursery', 'Big hatch', 'Golden eggs'] },
   room: { at: 'roost', key: 'upRoom', values: [0, 1, 2, 3, 4, 6, 8, 10, 12, 15], // room for this many more birds
     names: ['Extra perches', 'Spare twigs', 'Second branch', 'Cosy corners', 'Loft space', 'Double decks', 'Treetop rooms', 'Great hollow', 'Bird palace'] },
