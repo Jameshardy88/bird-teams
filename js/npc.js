@@ -6,9 +6,9 @@
 //     before making it, so two phones never make the same move twice.
 //   - Their attacks are noted on the target like anyone else's (its `inbound` list), and any phone can settle one that has landed.
 // They play by the same rules as people: same fights, same limits, same rewards for beating them.
-import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=184';
-import { cellOf } from './store.js?v=184';
-import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=184';
+import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=185';
+import { cellOf } from './store.js?v=185';
+import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=185';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
 export const NPC = {

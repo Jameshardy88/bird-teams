@@ -1,11 +1,12 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=184';
-import { EMBLEM } from './art.js?v=184';
-import { buildHouses, setHouseNight } from './houses.js?v=184';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=184';
-import { ReachRipples } from './reach.js?v=184';
+import { buildCharacter, animateCharacter } from './character.js?v=185';
+import { EMBLEM } from './art.js?v=185';
+import { buildHouses, setHouseNight } from './houses.js?v=185';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=185';
+import { ReachRipples } from './reach.js?v=185';
+import { nestTreeModel } from './nesttree.js?v=185';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -17,14 +18,6 @@ const g = {
   rock: new THREE.DodecahedronGeometry(1),
   disc: new THREE.CircleGeometry(1, 24),
 };
-const star = (() => {
-  const s = new THREE.Shape();
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 ? 0.45 : 1, a = (i / 10) * Math.PI * 2 - Math.PI / 2;
-    i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  return new THREE.ExtrudeGeometry(s, { depth: 0.35, bevelEnabled: false }).translate(0, 0, -0.17);
-})();
 
 const mats = new Map();
 // Every model colour is softened a little towards a warm, muted storybook palette.
@@ -692,40 +685,6 @@ function campModel({ team, color }) {
   for (const m of o.children) if (m.userData.loop) m.position.z -= 4;
   return { group: o, spin: null, sway: null };
 }
-export function castleModel({ team, color, main }) {
-  const o = new THREE.Group();
-  shadow(o, 36);
-  part(g.cyl, mat('#a6bd78'), [32, 2, 32], [0, 1, 0], o);
-  const wall = mat('#f6ead2'), tower = mat('#eedfc2'), roof = mat(color);
-  // stone courses round the walls and a darker plinth
-  part(g.box, mat('#b9a684'), [33, 4, 33], [0, 4, 0], o);
-  for (const y of [14, 24]) part(g.box, mat('#d8c8a8'), [32.6, 0.8, 32.6], [0, y, 0], o);
-  part(g.box, wall, [32, 34, 32], [0, 19, 0], o);
-  for (const x of [-12, -4, 4, 12]) for (const z of [-16, 16]) part(g.box, wall, [5, 5, 3], [x, 38, z], o);
-  for (const z of [-4, 4]) for (const x of [-16, 16]) part(g.box, wall, [3, 5, 5], [x, 38, z], o);
-  for (const x of [-18, 18]) for (const z of [-18, 18]) {
-    part(g.cyl, tower, [7.5, 46, 7.5], [x, 25, z], o);
-    part(g.cone, roof, [10, 16, 10], [x, 56, z], o);
-  }
-  part(g.box, mat('#6b4423'), [11, 16, 1.5], [0, 10, 16.4], o);
-  // windows: a big one over the door, smaller ones either side and round the back, and a slit in each tower
-  const pane = win('#4a3424');
-  for (const [x, y, w, h] of [[0, 28, 5, 7], [-8, 19, 3, 5], [8, 19, 3, 5]]) for (const z of [-16.2, 16.2]) {
-    part(g.box, pane, [w, h, 1.2], [x, y, z], o); part(g.box, pane, [1.2, h, w], [z, y, x], o);
-  }
-  for (const x of [-18, 18]) for (const z of [-18, 18]) { part(g.box, pane, [2, 5, 15.4], [x, 38, z], o); part(g.box, pane, [15.4, 5, 2], [x, 38, z], o); }
-  part(g.cyl, mat('#4a3424'), [0.9, 34, 0.9], [0, 52, 0], o);
-  part(g.box, mat('#6b4423'), [16, 1.6, 1.6], [0, 67, 0], o);
-  part(g.ball, mat('#e0a43a'), [2, 2, 2], [0, 69, 0], o);
-  hung(o, team, color, 15, 21, 0, 67, 1.6);
-  const f = null;
-  let spin = null;
-  if (main) {
-    spin = part(star, mat('#f5c400', { emissive: '#8a6200', emissiveIntensity: 0.4 }), [9, 9, 9], [0, 82, 0], o);
-  }
-  return { group: o, spin, sway: f };
-}
-
 // You: a rounded, cartoon-style walker (cap, hoodie in team colour, jeans, trainers, backpack).
 const smooth = new Map();
 function soft(color) {
@@ -1484,7 +1443,7 @@ export class World3D {
   }
   add(kind, opts, [lat, lng]) {
     const self = this;
-    const model = kind === 'person' ? personModel(opts.color, opts.look) : kind === 'camp' ? campModel(opts) : kind === 'castle' ? castleModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
+    const model = kind === 'person' ? personModel(opts.color, opts.look) : kind === 'camp' ? campModel(opts) : kind === 'nest' ? nestTreeModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
     if (opts.alarm) alarmMark(model);
     const root = new THREE.Group(); root.add(model.group); this.scene.add(root);
     root.traverse((o) => { if (o.isMesh && o.material !== shadowMat && o.material !== FOOT_MIST) o.castShadow = true; });
@@ -1583,7 +1542,7 @@ export class World3D {
     return it;
   }
 }
-export { g as GEOM, mat, part, flag, shadowMat };
+export { g as GEOM, mat, part, flag, shadowMat, win, shadow, hung };
 
 // Your character up close, for the profile page: turns slowly, drag to spin it round.
 export class PersonView {

@@ -1,35 +1,36 @@
-import { ADMIN_IDS } from '../config.js?v=184';
+import { ADMIN_IDS } from '../config.js?v=185';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=184';
-import { planWays, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=184';
-import { makeStore, cellOf } from './store.js?v=184';
-import { placesAround } from './places.js?v=184';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=184';
-import { photoFor } from './photos.js?v=184';
-import { GameMap } from './gamemap.js?v=184';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=184';
-import { Overview, OV_RADIUS } from './overview.js?v=184';
-import { Explored, EXPLORE_R } from './explore.js?v=184';
-import { makeViews, BEEN } from './mapviews.js?v=184';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=184';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=184';
-import { NestScene, stageOf } from './nestscene.js?v=184';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=184';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=184';
+} from './rules.js?v=185';
+import { planWays, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=185';
+import { makeStore, cellOf } from './store.js?v=185';
+import { placesAround } from './places.js?v=185';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=185';
+import { photoFor } from './photos.js?v=185';
+import { GameMap } from './gamemap.js?v=185';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=185';
+import { Overview, OV_RADIUS } from './overview.js?v=185';
+import { Explored, EXPLORE_R } from './explore.js?v=185';
+import { makeViews, BEEN } from './mapviews.js?v=185';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=185';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=185';
+import { NestScene, stageOf } from './nestscene.js?v=185';
+import { NEST_LOOKS } from './nesttree.js?v=185';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=185';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=185';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=184';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=184';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=184';
-import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=184';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=184';
-import { makeLink } from './link.js?v=184';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=184';
+} from './structures.js?v=185';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=185';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=185';
+import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=185';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=185';
+import { makeLink } from './link.js?v=185';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=185';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -133,7 +134,7 @@ function placeModel(key, kind, opts, ll) {
   m.setLatLng(ll);
 }
 // How much ground each model takes up, in metres: map buildings and trees there are hidden.
-const CLEAR_R = { banner: 9, statue: 11, monument: 10, church: 18, dome: 17, playground: 15, allotment: 14, park: 13, wild: 11, castle: 18, fountain: 13, library: 19, windmill: 12, war: 11, bench: 10, pond: 15, pub: 19,
+const CLEAR_R = { banner: 9, statue: 11, monument: 10, church: 18, dome: 17, playground: 15, allotment: 14, park: 13, wild: 11, nest: 16, fountain: 13, library: 19, windmill: 12, war: 11, bench: 10, pond: 15, pub: 19,
   postbox: 8, phonebox: 9, plaque: 13, board: 10, viewpoint: 13, museum: 20, manor: 19, clock: 11, well: 10, cross: 11, tree: 14, mural: 15, hall: 19 };
 function renderMarkers() {
   const seen = new Set(), clear = [];
@@ -159,9 +160,9 @@ function renderMarkers() {
     for (const n of p.nests || []) {
       const key = 'n' + p.id + n.id;
       seen.add(key);
-      clear.push({ lat: n.lat, lng: n.lng, r: n.camp ? 11 : CLEAR_R.castle });
+      clear.push({ lat: n.lat, lng: n.lng, r: n.camp ? 11 : CLEAR_R.nest + (n.level || 1) });
       const color = TEAMS[p.team]?.color || '#333';
-      placeModel(key, n.camp ? 'camp' : 'castle', { team: p.team, color, main: !!n.main, size: n.camp ? 1.25 : 1.4 }, [n.lat, n.lng]);
+      placeModel(key, n.camp ? 'camp' : 'nest', { team: p.team, color, ...(n.camp ? {} : { level: n.level || 1 }), size: n.camp ? 1.25 : 1.4 }, [n.lat, n.lng]);
       const html = '<span class="hit wide"></span>'; // no label: tap it to see its name
       let m = markers.get(key);
       if (!m) { m = map.marker([n.lat, n.lng], { className: 'pin nest', onClick: () => openNest(n.id) }); markers.set(key, m); }
@@ -3126,7 +3127,7 @@ function renderNestView() {
   const tp = $('#nestView .nv-top'); if (tp._html !== top) { tp.innerHTML = top; tp._html = top; }
   // Bottom: nothing until you tap something, then a small card with just the main action.
   let card = '';
-  const nextLook = (l) => { const at = [4, 7, 10].find((x) => x > l); return at ? `New look at level ${at}.` : 'Top look reached.'; };
+  const nextLook = (l) => (l < MAX_LEVEL ? `Level ${l + 1} adds ${NEST_LOOKS[l + 1]}.` : 'Your tree is fully grown.');
   const head = (title, small) => `<div class="nv-head"><h3>${title} <small>${small}</small></h3><button class="nv-x" data-act="nv-none" aria-label="Close">✕</button></div>`;
   if (!sel) {
     card = '';
@@ -3138,7 +3139,7 @@ function renderNestView() {
     const canRaise = roomAt(p, n) && afford(p.res, birdCost(n));
     card = `${head(esc(nestName(n, i)), `Level ${n.level} of ${MAX_LEVEL}`)}
       ${tallyHtml(p, n)}
-      <p class="note">Birds fly ${(nestReach(n) / MILE).toFixed(2).replace(/0$/, '')} miles from this nest${n.level < MAX_LEVEL ? ` (${(nestReach({ level: n.level + 1 }) / MILE).toFixed(2).replace(/0$/, '')} at level ${n.level + 1})` : ''}. Each level adds room for 5 more birds, a little more range, and lets buildings go a level higher. ${nextLook(n.level)}</p>
+      <p class="note">${nextLook(n.level)} Birds fly ${(nestReach(n) / MILE).toFixed(2).replace(/0$/, '')} miles from this nest${n.level < MAX_LEVEL ? ` (${(nestReach({ level: n.level + 1 }) / MILE).toFixed(2).replace(/0$/, '')} at level ${n.level + 1})` : ''}. Each level adds room for 5 more birds, a little more range, and lets buildings go a level higher.</p>
       <div class="nv-acts">${nestButton(p, n, true)}<button class="go alt" data-act="raise" data-nest="${n.id}" ${canRaise ? '' : 'disabled'}>Raise a bird<small>${costText(birdCost(n))}</small></button><button class="go feather" data-act="feather-bird" data-nest="${n.id}" ${(p.feathers || 0) >= FEATHER.perBird && roomAt(p, n) ? '' : 'disabled'}>Recruit with feathers<small>${FEATHER.perBird} of your ${p.feathers || 0} ${featherIcon(14)}</small></button></div>`;
   } else {
     const b = BUILDINGS[sel], lvl = n.buildings[sel], c = upgradeCost(lvl), top = lvl >= MAX_LEVEL, capped = lvl >= n.level;
@@ -4653,7 +4654,7 @@ async function onAct(e) {
   if (act === 'up-nest') {
     const n = selNest(p); if (n.level >= MAX_LEVEL || levelOf(p.xp) < levelForNest(n.level + 1)) return;
     spend(p.res, nestUpgradeCost(n.level)); n.level++; gainXp(40 * n.level); bump('build');
-    log(`${nestName(n, p.nests.indexOf(n))} upgraded to level ${n.level}.`); savePlayer(true); renderHud(); return refreshSheet();
+    log(`${nestName(n, p.nests.indexOf(n))} upgraded to level ${n.level}.`); savePlayer(true); renderHud(); renderMarkers(); return refreshSheet();
   }
   if (act.startsWith('pick-nest-')) { s.nest = act.slice(10); s.count = null; if (S.nv) S.nv.nest = s.nest; return refreshSheet(); }
   if (act === 'migrate') {
@@ -5159,7 +5160,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 184;
+const APP_VERSION = 185;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
