@@ -45,6 +45,10 @@ This is an early test version to see how the rules feel.
 - **Test walk:** ignore GPS and tap the map to move.
 - **Fast time:** everything runs 60 times faster.
 
+## Inviting friends
+
+Profile, then **Friends**: a QR code, a link to send (share sheet, WhatsApp, text, email, copy or a picture) and a six-letter friend code. A new player who joins with it starts with a gift (150 wood, 150 grain, 30 gold, 3 diamonds). Whoever invited them gets 50 gold and 5 diamonds when that friend reaches level 5, plus extra rewards for 1, 3, 5, 10 and 25 friends: gold, diamonds, a title other players see, and two special backpacks. The numbers are at the top of `js/invites.js`.
+
 ## Putting it online (GitHub Pages)
 
 1. In the repository on GitHub, go to **Settings → Pages**.
@@ -102,6 +106,7 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - `js/overview.js`: the town map, a flat map that opens on the area around you and can be dragged anywhere, with a row of one-tap views and switches for what to show.
 - `js/mapviews.js`: what each view on the town map shows (danger, targets, convoys, the waystation planner, badges, links, earnings, team and history).
 - `js/planner.js`: the planner: the best spots for waystations, watchtowers and banners, and the area round each where it still works.
+- `js/invites.js`: inviting friends, the QR code and the rewards.
 - `js/allies.js`: sharing flights with teammates.
 - `js/trails.js`: the ground your scouts have flown over, for the Lookout Tower view and the town map.
 - `js/structures.js`: things players build (banners, waystations, bird tables, watchtowers, great trees), and flight range.

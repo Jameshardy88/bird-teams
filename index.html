@@ -12,10 +12,18 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bird Teams">
 <title>Bird Teams</title>
+<meta name="description" content="A walking game where teams send birds to take over real places near you. Free to play in your phone's browser.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Come and play Bird Teams">
+<meta property="og:description" content="Walk, explore and send your birds to take over real places near you. Free to play.">
+<meta property="og:url" content="https://jameshardy88.github.io/bird-teams/">
+<meta property="og:image" content="https://jameshardy88.github.io/bird-teams/icons/share.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=192">
+<link rel="stylesheet" href="style.css?v=193">
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -105,6 +113,7 @@
   <div class="card">
     <h1 class="logo">Bird Teams<small>Explore. Walk. Fight.</small></h1>
     <p>Play with everyone near you. Sign in so your birds and nests are kept safe, even if you change phones.</p>
+    <div id="siInv" class="inv-box" hidden></div>
     <button type="button" class="go" id="siGoogle">Sign in with Google</button>
     <button type="button" class="ghost" id="siEmailShow">Sign in with email</button>
     <div id="siEmailBox" hidden>
@@ -124,6 +133,7 @@
   <form id="onboardForm" class="card">
     <h1 class="logo">Bird Teams<small>Explore. Walk. Fight.</small></h1>
     <p>Claim real places near you, build your nest, and send your birds out with your team. Walk to an outpost to attack it.</p>
+    <div id="obInv" class="inv-box" hidden></div>
     <label for="name">Your name</label>
     <input id="name" maxlength="20" autocomplete="nickname" placeholder="e.g. Robin_J">
     <span class="lbl">Pick a team</span>
@@ -139,7 +149,7 @@
 
 <div id="linkBox" class="onboard link-box" role="dialog" aria-modal="true" aria-label="Link a phone and a tablet" hidden><div class="card"></div></div>
 
-<script src="vendor/maplibre-gl.js?v=192"></script>
-<script type="module" src="js/app.js?v=192"></script>
+<script src="vendor/maplibre-gl.js?v=193"></script>
+<script type="module" src="js/app.js?v=193"></script>
 </body>
 </html>

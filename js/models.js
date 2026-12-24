@@ -1,12 +1,12 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=192';
-import { EMBLEM } from './art.js?v=192';
-import { buildHouses, setHouseNight } from './houses.js?v=192';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=192';
-import { ReachRipples } from './reach.js?v=192';
-import { nestTreeModel } from './nesttree.js?v=192';
+import { buildCharacter, animateCharacter } from './character.js?v=193';
+import { EMBLEM } from './art.js?v=193';
+import { buildHouses, setHouseNight } from './houses.js?v=193';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=193';
+import { ReachRipples } from './reach.js?v=193';
+import { nestTreeModel } from './nesttree.js?v=193';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -713,13 +713,13 @@ export const LOOKS = {
   hair: ['#2b1d14', '#5a3418', '#8a5a2b', '#c98a3c', '#e8c27a', '#b04a2a', '#9aa0a6', '#f2f2f2'],
   legs: ['#3d5a80', '#2f3640', '#6b4f3a', '#5a6e3a', '#8a8f98', '#b4573a'],
   hat: ['cap', 'none', 'beanie', 'sunhat'],
-  pack: ['brown', 'none', 'green', 'red'],
+  pack: ['brown', 'none', 'green', 'red', 'gold', 'diamond'], // the last two are for inviting friends
   body: ['m', 'f'],
   hairStyle: ['short', 'buzzed', 'long', 'buns'],
   hood: ['up', 'down'],
   beard: [false, true],
 };
-const PACK_COL = { brown: '#8a5a2b', green: '#4f7a3a', red: '#b4473a' };
+const PACK_COL = { brown: '#8a5a2b', green: '#4f7a3a', red: '#b4473a', gold: '#f2b705', diamond: '#5fd0f0' };
 export function personModel(color, look = {}) {
   const o = new THREE.Group();
   shadow(o, 12);

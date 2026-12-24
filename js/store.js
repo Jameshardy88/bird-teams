@@ -9,7 +9,7 @@
 //   cells/link-{code}    a tablet waiting to be linked to a phone (link.js), only while its code is showing.
 //   cells/{cell}/o/{id}  outposts, and cells/{cell}/s/{id} things players built, in squares about 2 km across.
 //                        Each phone only listens to the squares around it, plus squares where it has birds or builds.
-import { FIREBASE_CONFIG } from '../config.js?v=192';
+import { FIREBASE_CONFIG } from '../config.js?v=193';
 
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 // Firebase drops empty lists and objects, so saves and map records are stored as JSON text inside a small wrapper.
@@ -124,7 +124,7 @@ class FirebaseStore {
   }
   async start(onPlayers, onOutposts, onStructs) {
     this.onPlayers = onPlayers; this.onOutposts = onOutposts; this.onStructs = onStructs || (() => {});
-    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=192`);
+    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=193`);
     const fb = window.firebase;
     this.app = fb.initializeApp(EMULATOR ? EMU_CONFIG : FIREBASE_CONFIG);
     this.auth = this.app.auth();
@@ -183,6 +183,16 @@ class FirebaseStore {
     on.on('value', put);
     return () => { on.off('value', put); ref.onDisconnect().cancel(); ref.remove().catch(() => {}); };
   }
+  // ---- inviting friends (invites.js) ----
+  // Put your friend code up. False if it's someone else's.
+  async putFriendCode(code) {
+    const ref = this.db.ref(`cells/friend-${code}/s/player`), has = (await ref.child('uid').get()).val();
+    if (has && has !== this.uid) return false;
+    if (!has) await ref.set({ lat: 0, lng: 0, uid: this.uid });
+    return true;
+  }
+  async findFriendCode(code) { return (await this.db.ref(`cells/friend-${code}/s/player/uid`).get()).val(); }
+  async readCard(uid) { return (await this.db.ref('public/' + uid).get()).val(); }
   async findLinkCode(code) { return (await this.db.ref(`cells/link-${code}/s/tablet/uid`).get()).val(); }
   // One fixed place per sender, which the rules won't let us write over: so only one position ever waits to be read.
   sendLinkPos(pid, pos) {

@@ -930,3 +930,30 @@ body.in-nest #menuBtn, body.in-nest .tabs.fan { display: none !important; }
 .camp-switch i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; }
 .camp-switch.on i { background: #4f8a34; }
 .camp-switch.on i::after { transform: translateX(20px); }
+
+/* inviting friends */
+.inv-box { display: flex; flex-direction: column; gap: 5px; background: #fff3d6; border: 2px solid var(--amber); border-radius: 16px; padding: 10px 12px; }
+.inv-box small { color: var(--soft); font-weight: 700; }
+.inv-box .inv-c, .inv-code b { letter-spacing: 2px; }
+.inv-type { display: flex; gap: 8px; }
+.inv-type input { flex: 1; min-width: 0; font: 900 18px Nunito, sans-serif; letter-spacing: 2px; text-transform: uppercase; padding: 8px 12px; border-radius: 14px; border: 2px solid #d6c4a3; background: #fff; box-sizing: border-box; }
+.inv-type input::placeholder { letter-spacing: 0; text-transform: none; font-weight: 700; color: #7a6a55; }
+.inv-type .ghost { width: auto; margin: 0; flex: none; padding: 0 16px; }
+.inv-r { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.inv-r span { display: inline-flex; align-items: center; gap: 3px; } .inv-r b { font: 900 14px Nunito, sans-serif; }
+.inv-card { background: linear-gradient(var(--bark2), var(--bark)); color: #fffaf0; border-radius: 20px; padding: 14px; text-align: center; margin-bottom: 10px; }
+.inv-card h3 { margin: 0 0 10px; color: #ffd36b; font: 24px 'Lilita One', Nunito, sans-serif; }
+.inv-card p { margin: 8px 0 0; font-weight: 700; } .inv-card .note { color: #fffaf0; }
+.inv-qr { width: min(64vw, 240px); margin: 0 auto; border-radius: 16px; overflow: hidden; background: #fff; } .inv-qr svg { display: block; width: 100%; height: auto; }
+.inv-code { font-size: 15px; } .inv-code b { font: 26px 'Lilita One', Nunito, sans-serif; color: #ffd36b; margin-left: 6px; user-select: all; -webkit-user-select: all; vertical-align: middle; }
+.inv-ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.inv-ways > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 60px; min-width: 0; border: 2px solid var(--amber); border-radius: 14px; background: rgba(0,0,0,.18); color: #fffaf0; font: 800 13px Nunito, sans-serif; text-decoration: none; }
+.inv-tiers { display: flex; flex-direction: column; gap: 8px; }
+.inv-t { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 14px; padding: 10px 12px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+.inv-t > div { flex: 1; min-width: 0; } .inv-t small { color: var(--soft); font-weight: 700; }
+.inv-t.can { box-shadow: 0 0 0 3px var(--amber); } .inv-t.got { background: #eef6e2; }
+.inv-n { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--bark); color: #ffd36b; font: 18px 'Lilita One', Nunito, sans-serif; } .inv-t.got .inv-n { background: #2f8a3a; color: #fff; }
+.inv-dot { display: inline-block; min-width: 18px; border-radius: 9px; background: #c0392b; color: #fff; font: 900 11px/18px Nunito, sans-serif; }
+#profile .prof-tabs { gap: 5px; padding-left: 10px; padding-right: 10px; } #profile .prof-tabs button { padding: 8px 2px; min-width: 0; white-space: nowrap; }
+@media (max-width: 360px) { #profile .prof-tabs button { font-size: 12.5px; } }
+.prof-id em { font: 14px/1 'Lilita One', Nunito, sans-serif; color: #ffd36b; background: var(--bark); padding: 4px 10px; border-radius: 999px; margin-bottom: 4px; }
