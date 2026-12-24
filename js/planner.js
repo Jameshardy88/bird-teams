@@ -5,9 +5,9 @@
 //   birds can land within a mile of the last one, and your team's waystations must be at least a mile apart.
 // Two ways to do it: "few" (as few builds as possible) and "fast" (closer together: each rest speeds up the rest of the trip).
 // Every spot comes with its window: build anywhere inside it and the plan still works with the same number of builds.
-import { distance, MILE } from './rules.js?v=190';
-import { reachSources, inReach, REACH, AREA, AWAY_FROM_NEST, STRUCT_GAP, RIVAL_TOWER_GAP, TOWER } from './structures.js?v=190';
-import { tierOf } from './territory.js?v=190';
+import { distance, MILE } from './rules.js?v=191';
+import { reachSources, inReach, REACH, AREA, AWAY_FROM_NEST, STRUCT_GAP, RIVAL_TOWER_GAP, TOWER } from './structures.js?v=191';
+import { tierOf } from './territory.js?v=191';
 
 const R = REACH.waystation, SPARE = 2;
 const FAST_GAP = 1.2 * MILE, FAST_WINDOW = 150, FAST_END = MILE / 4;
