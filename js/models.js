@@ -1,12 +1,12 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=182';
-import { EMBLEM } from './art.js?v=182';
-import { buildHouses, setHouseNight } from './houses.js?v=182';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=182';
-import { ReachRipples } from './reach.js?v=182';
-import { nestTreeModel } from './nesttree.js?v=182';
+import { buildCharacter, animateCharacter } from './character.js?v=183';
+import { EMBLEM } from './art.js?v=183';
+import { buildHouses, setHouseNight } from './houses.js?v=183';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=183';
+import { ReachRipples } from './reach.js?v=183';
+import { nestTreeModel } from './nesttree.js?v=183';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1550,7 +1550,7 @@ export class World3D {
     return it;
   }
 }
-export { g as GEOM, mat, part, flag, shadowMat, win, shadow, hung, star };
+export { g as GEOM, mat, part, flag, shadowMat, win, shadow, hung };
 
 // Your character up close, for the profile page: turns slowly, drag to spin it round.
 export class PersonView {

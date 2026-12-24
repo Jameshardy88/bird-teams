@@ -1,7 +1,7 @@
 // Your nest: a great old tree holding a huge nest of sticks. It grows with every level, and each level adds
 // something you can point at (see NEST_LOOKS), so level 10 looks nothing like level 1.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part, win, shadow, hung, star, birdModel } from './models.js?v=182';
+import { GEOM as g, mat, part, win, shadow, hung, birdModel } from './models.js?v=183';
 
 // What each level adds to the tree, for the nest card.
 export const NEST_LOOKS = ['', 'a young tree with a small nest', 'a bigger nest and a rope ladder', 'a wooden deck round the trunk', 'the first tree house',
@@ -98,7 +98,7 @@ function lamp(o, x, y, z, k = 1) {
 
 const GOLD = () => mat('#ffc61a', { emissive: '#a86a00', emissiveIntensity: 0.45 });
 
-export function nestTreeModel({ team, color, main, level = 1 }) {
+export function nestTreeModel({ team, color, level = 1 }) {
   const L = Math.max(1, Math.min(10, level)), t = (L - 1) / 9, o = new THREE.Group(), s = new THREE.Group(); o.add(s);
   const bark = mat('#7a5636'), barkD = mat('#5f4229'), gold = L >= 10, keep = new Set();
   const H = 30 + 46 * t, R = 4.2 + 6.8 * t, NR = 11 + 12 * t, ground = 24 + 14 * t, fork = H * 0.55;
@@ -181,7 +181,7 @@ export function nestTreeModel({ team, color, main, level = 1 }) {
     for (const x of [-8.5, 8.5]) { part(g.cyl, stone[0], [2.8, 15, 2.8], [x, 8.5, ground - 2], s); part(g.cone, mat(color), [3.8, 5, 3.8], [x, 18.5, ground - 2], s); }
   }
   // level 9: a lookout house on the tallest bough, behind the nest
-  let top = H + NR * 1.1;
+  let top = H + NR * 1.1 + 4;
   if (L >= 9) {
     const c = V(-NR * 0.95, 0, -NR * 1.2), y = H + NR * 0.95;
     limb([V(0, fork, 0), V(c.x * 0.9, H * 0.85, c.z * 0.95), V(c.x, y, c.z)], R * 0.55, R * 0.3, bark, s, 7);
@@ -204,7 +204,5 @@ export function nestTreeModel({ team, color, main, level = 1 }) {
   for (const w of b.wings) { w.scale.set(0.3, 1, 0.8); w.rotation.z = w.userData.side * 0.6; }
   s.add(b.group);
   bake(s, keep);
-  let spin = null;
-  if (main) { spin = part(star, mat('#f5c400', { emissive: '#8a6200', emissiveIntensity: 0.4 }), [7 + 3 * t, 7 + 3 * t, 7 + 3 * t], [0, H + NR * 1.1 + 13, 0], o); top = Math.max(top, H + NR * 1.1 + 24); }
-  return { group: o, spin, sway: null, top };
+  return { group: o, spin: null, sway: null, top };
 }

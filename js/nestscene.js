@@ -1,8 +1,8 @@
 // Your nest as its own little place: a 3D clearing with the nest in the middle and each building
 // around it. Buildings change look as they level up (levels 1, 4, 7 and 10), and your birds sit on the roost.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part, birdModel } from './models.js?v=182';
-import { nestTreeModel } from './nesttree.js?v=182';
+import { GEOM as g, mat, part, birdModel } from './models.js?v=183';
+import { nestTreeModel } from './nesttree.js?v=183';
 
 // Which look a level gets: 0 for levels 1 to 3, 1 for 4 to 6, 2 for 7 to 9, 3 for level 10.
 export const stageOf = (lvl) => (lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0);
@@ -261,12 +261,12 @@ export class NestScene {
       return built;
     };
     // the nest itself grows with each level, and gains something new
-    const nk = `nest:${n.level}:${team}:${n.main}`;
+    const nk = `nest:${n.level}:${team}`;
     if (this.parts.nest?.key !== nk) {
-      const c = nestTreeModel({ team, color, main: n.main, level: n.level });
+      const c = nestTreeModel({ team, color, level: n.level });
       c.group.traverse((m) => { if (m.material?.name === 'window') m.material = LANTERN; }); // windows and lamps glow at night, like the other buildings
       const grew = !!this.parts.nest && this.parts.nest.lvl < n.level;
-      place('nest', { o: c.group, spin: c.spin, top: c.top, key: nk, lvl: n.level }, [0, 0, 0], 0);
+      place('nest', { o: c.group, top: c.top, key: nk, lvl: n.level }, [0, 0, 0], 0);
       this.parts.nest.key = nk;
       if (grew) this.celebrate('nest');
       this.wall(stageOf(n.level), color);
@@ -412,7 +412,6 @@ export class NestScene {
       if (f.t > 1.1) { this.scene.remove(f.m); return false; }
       return true;
     });
-    if (this.parts.nest?.spin) this.parts.nest.spin.rotation.y = t * 1.2;
     // birds: perched ones bob and look about; flying ones circle above
     for (const b of this.birds) {
       if (b.perched) { b.body.rotation.y = Math.sin(t * 0.8 + b.ph) * 0.4; b.body.position.y = Math.max(0, Math.sin(t * 3 + b.ph * 3)) * 0.6; continue; }
