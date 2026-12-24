@@ -942,12 +942,6 @@ body.in-nest #menuBtn, body.in-nest .tabs.fan { display: none !important; }
 .camp-list li { background: #f8efdc; border-radius: 12px; padding: 8px 12px; }
 .camp-list b, .camp-list span { display: block; }
 .camp-list span { font-size: 14px; }
-.camp-warn { color: #b3261e; }
-.camp-switch { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 14px; border: 2px solid #eadcc0; border-radius: 14px; background: #fffaf0; color: #4a2f1b; font: 900 15px Nunito, sans-serif; cursor: pointer; }
-.camp-switch i { position: relative; width: 48px; height: 28px; border-radius: 14px; background: #b9ad98; transition: background .15s; }
-.camp-switch i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; }
-.camp-switch.on i { background: #4f8a34; }
-.camp-switch.on i::after { transform: translateX(20px); }
 
 /* inviting friends */
 .inv-box { display: flex; flex-direction: column; gap: 5px; background: #fff3d6; border: 2px solid var(--amber); border-radius: 16px; padding: 10px 12px; }

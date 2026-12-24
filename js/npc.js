@@ -6,9 +6,9 @@
 //     before making it, so two phones never make the same move twice.
 //   - Their attacks are noted on the target like anyone else's (its `inbound` list), and any phone can settle one that has landed.
 // They play by the same rules as people: same fights, same limits, same rewards for beating them.
-import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=207';
-import { cellOf } from './store.js?v=207';
-import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, growTree, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=207';
+import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=208';
+import { cellOf } from './store.js?v=208';
+import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, growTree, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=208';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
 export const NPC = {
@@ -234,7 +234,7 @@ export function makeNpcs(g) {
         if (isNpc(id)) continue;
         const b = back[id]?.back || 0, lost = (back[id]?.had || 0) - b;
         if (id === S.meId) g.tell('down', { o: { ...st, name }, back: b, lost, who: label(n), raidCount: x.count });
-        else g.notify(id, { birds: b, lat: st.lat, lng: st.lng, pop: 'warn', icon: '💥', def: { res: 'lost', name: `Your ${what}`, who: label(n), npc: true, count: x.count, lost, back: b }, title: `Your ${what} was knocked down`, text: `${label(n)} knocked down your ${what}${nearestTo(st)}.${b > 0 ? ` ${b} of your birds flew home.` : ''}` });
+        else g.notify(id, { birds: b, src: st.id, lat: st.lat, lng: st.lng, pop: 'warn', icon: '💥', def: { res: 'lost', name: `Your ${what}`, who: label(n), npc: true, count: x.count, lost, back: b }, title: `Your ${what} was knocked down`, text: `${label(n)} knocked down your ${what}${nearestTo(st)}.${b > 0 ? ` ${b} of your birds flew home.` : ''}` });
       }
     } else if (out.type === 'stood') {
       news.push({ at: x.at, team: st.team, text: `The ${TEAMS[st.team].name}s' ${what}${nearestTo(st)} stood firm against ${teamed(n)}.` });
@@ -377,7 +377,7 @@ export function makeNpcs(g) {
         const hurt = lose(k, r1.loserLossShare), gone = Math.min(x.count - 1, lose(x.count, r1.winnerLossShare));
         if (!await saveStruct(am.id, (cur) => (cur ? null : undefined))) continue;
         x.count -= gone; if (gone) lost.push([n.id, gone]);
-        g.notify(am.owner, { birds: k - hurt, lat: am.lat, lng: am.lng, pop: 'warn', icon: '🌩', title: 'Your ambush was beaten', text: `${label(n)}'s birds fought through your ambush${where}. ${hurt} of yours were lost and ${k - hurt} flew home${gone ? `; they lost ${gone}` : ''}.` });
+        g.notify(am.owner, { birds: k - hurt, nest: am.nestId || null, lat: am.lat, lng: am.lng, pop: 'warn', icon: '🌩', title: 'Your ambush was beaten', text: `${label(n)}'s birds fought through your ambush${where}. ${hurt} of yours were lost and ${k - hurt} flew home${gone ? `; they lost ${gone}` : ''}.` });
       }
       return true;
     }
