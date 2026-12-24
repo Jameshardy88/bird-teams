@@ -1,34 +1,34 @@
-import { ADMIN_IDS } from '../config.js?v=179';
+import { ADMIN_IDS } from '../config.js?v=180';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
-  lookoutView, EXPLORE, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
+  lookoutView, EXPLORE, SCOUT_UPS, scoutUpCost, scoutRank, scoutStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=179';
-import { planWays, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=179';
-import { makeStore, cellOf } from './store.js?v=179';
-import { placesAround } from './places.js?v=179';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=179';
-import { photoFor } from './photos.js?v=179';
-import { GameMap } from './gamemap.js?v=179';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=179';
-import { Overview, OV_RADIUS } from './overview.js?v=179';
-import { Explored, EXPLORE_R } from './explore.js?v=179';
-import { makeViews, BEEN } from './mapviews.js?v=179';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, SPOT_R, trailLine } from './trails.js?v=179';
-import { NestScene, stageOf } from './nestscene.js?v=179';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=179';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=179';
+} from './rules.js?v=180';
+import { planWays, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=180';
+import { makeStore, cellOf } from './store.js?v=180';
+import { placesAround } from './places.js?v=180';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=180';
+import { photoFor } from './photos.js?v=180';
+import { GameMap } from './gamemap.js?v=180';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=180';
+import { Overview, OV_RADIUS } from './overview.js?v=180';
+import { Explored, EXPLORE_R } from './explore.js?v=180';
+import { makeViews, BEEN } from './mapviews.js?v=180';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=180';
+import { NestScene, stageOf } from './nestscene.js?v=180';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=180';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=180';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=179';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=179';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=179';
-import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=179';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=179';
-import { makeLink } from './link.js?v=179';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=179';
+} from './structures.js?v=180';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=180';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=180';
+import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=180';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=180';
+import { makeLink } from './link.js?v=180';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=180';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -584,11 +584,11 @@ function exploreTick() {
   for (const o of Object.values(S.outposts)) if (o?.birds?.[p.id] > 0 && o.lat != null && !e.places.has(o.id)) { e.mark(o, 400); e.add([o]); }
   for (const tr of p.trails || []) {
     const landed = reports.has(tr.id), sig = `${tr.id} ${Math.round(tr.d / 150)} ${tr.full} ${landed}`; if (scoutedOut.has(sig)) continue; scoutedOut.add(sig);
-    const line = trailLine(tr), end = trailEnd(tr), path = { ...tr, full: false };
-    const over = tr.far ? (q) => trailGap(path, q).gap + SCOUTS.pathR <= EXPLORE.pathR || (tr.full && distance(q, tr.spot) <= EXPLORE.spotR) : (q) => trailGap(tr, q).gap <= 0;
+    const line = trailLine(tr), end = trailEnd(tr), path = { ...tr, full: false }, wide = EXPLORE.wide(tr.sight || 1);
+    const over = tr.far ? (q) => trailGap(path, q).gap + pathR(tr) <= EXPLORE.pathR * wide || (tr.full && distance(q, tr.spot) <= EXPLORE.spotR * wide) : (q) => trailGap(tr, q).gap <= 0;
     const under = tr.far ? over : (q) => trailGap(tr, q).gap <= 190; // any square the flight clips
     const along = (gap, from = gap) => { const out = []; let next = from, gone = 0; for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i], L = distance(a, b); for (; next <= gone + L; next += gap) { const k = (next - gone) / L; out.push({ lat: a.lat + (b.lat - a.lat) * k, lng: a.lng + (b.lng - a.lng) * k }); } gone += L; } return out; };
-    for (const q of [line[0], ...along(500), end]) e.mark(q, 1700, under);
+    for (const q of [line[0], ...along(500), end]) e.mark(q, q === end && tr.far ? 2600 : 1700, under);
     e.found(tr.id, e.add([...allOutpostIds()].map(outpostView).filter((o) => o?.lat != null && over(o))));
     // Look up the places there: round the spot, and on far trips every so often along the way (each look covers 2.5 km round it).
     for (const at of [...(tr.far ? along(4200, 2100) : []), ...(tr.full ? [tr.spot] : tr.far && landed ? [end] : [])]) findPlaces(tr.id, at, over);
@@ -626,8 +626,8 @@ function findsSheet() {
   <p class="note">Tap any place on the map to plan waystations to it.</p>`;
 }
 // ---------- explore trips: send a scout over the fog ----------
-const exploreRank = (n) => Math.min(EXPLORE.miles.length - 1, n.scoutRange || 0); // range upgrades bought at this nest
-const exploreRange = (n) => EXPLORE.miles[exploreRank(n)] * MILE;
+const exploreRange = (n) => scoutStat(n, 'range') * MILE;
+const milesText = (m) => { const v = +(m / MILE).toFixed(2); return `${v} mile${v === 1 ? '' : 's'}`; };
 function exploreFrom(p, at, want) {
   const all = realNests(p).sort((a, b) => distance(a, at) - distance(b, at)), have = all.filter((n) => (n.scouts || 0) > 0);
   if (!have.length) return { why: 'You need a scout first', tower: all[0] };
@@ -646,17 +646,19 @@ function exploreSheet() {
   const p = me(), s = S.sheet, at = { lat: s.lat, lng: s.lng }, lk = lockedAt('scouts'), opt = exploreFrom(p, at, s.nest), n = opt.n || opt.tower;
   const head = `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Explore here</h2><p>${metres(distance(n, at))} from ${esc(nestName(n, p.nests.indexOf(n)))}</p></div>`;
   if (lk) return `${head}<p class="note">🔒 Scouts unlock at player level ${lk}.</p>`;
-  const about = '<p class="note">A scout flies straight there and back, clearing the fog for half a mile either side and a mile round the spot. You\'ll see what places are there, but not who holds them unless it flies right over. Enemy watchtowers may catch it.</p>';
-  if (!opt.plan) return `${head}${about}${opt.far ? `<p class="note">The amber circle shows how far they can go: ${EXPLORE.miles[exploreRank(n)]} miles.${exploreRank(n) < EXPLORE.names.length ? ' Buy range upgrades at the Lookout Tower to go further.' : ''}</p>` : ''}<button class="go" disabled>${opt.why}</button>${opt.tower ? `<button class="go alt" data-act="fog-tower-${opt.tower.id}">Go to the Lookout Tower</button>` : ''}`;
+  const wide = EXPLORE.wide(scoutStat(n, 'sight')), about = `<p class="note">A scout flies straight there and back, clearing the fog for ${milesText(EXPLORE.pathR * wide)} either side and ${milesText(EXPLORE.spotR * wide)} round the spot. You'll see what places are there, but not who holds them unless it flies right over. Enemy watchtowers may catch it.</p>`;
+  if (!opt.plan) return `${head}${about}${opt.far ? `<p class="note">The amber circle shows how far they can go: ${scoutStat(n, 'range')} miles.${scoutRank(n, 'range') < SCOUT_UPS.range.names.length ? ' Buy range upgrades at the Lookout Tower to go further.' : ''}</p>` : ''}<button class="go" disabled>${opt.why}</button>${opt.tower ? `<button class="go alt" data-act="fog-tower-${opt.tower.id}">Go to the Lookout Tower</button>` : ''}`;
   const pl = opt.plan, m = (ms) => mins((ms * speed()) / 60e3), cost = EXPLORE.trip(distance(n, at));
   const chips = opt.ok.length > 1 ? `<div class="fchips">${opt.ok.map((x) => `<button class="fchip ${x === n ? 'on' : ''}" data-act="scout-nest-${x.id}">${esc(nestName(x, p.nests.indexOf(x)))}</button>`).join('')}</div>` : '';
   return `${head}${about}${chips}<div class="stats"><div><b>${m(pl.cFrom - pl.depart)}</b><small>to get there</small></div><div><b>${m(pl.arrive - pl.depart)}</b><small>whole trip</small></div><div><b>${scoutsFree(p, n)}</b><small>scouts ready</small></div></div>
   <button class="go" data-act="fog-send" data-nest="${n.id}" ${afford(p.res, cost) ? '' : 'disabled'}>Send a scout to explore<small>${costText(cost)}</small></button>`;
 }
-// The Lookout Tower's range upgrades: one opens at each tower level, and each is bought separately.
-function rangeRow(p, n) {
-  const k = exploreRank(n), next = EXPLORE.names[k], L = n.buildings?.lookout || 1, cost = EXPLORE.cost(k + 1);
-  return `<div class="range-row"><span>Explore range: ${EXPLORE.miles[k]} miles<small>${next ? `Next: ${next}, ${EXPLORE.miles[k + 1]} miles` : 'Fully upgraded'}</small></span>${!next ? '' : L < k + 2 ? `<button class="mini" disabled>Needs Lookout level ${k + 2}</button>` : `<button class="mini" data-act="scout-range" ${afford(p.res, cost) ? '' : 'disabled'}>Upgrade<small>${costText(cost)}</small></button>`}</div>`;
+// The Lookout Tower's scout upgrades: range, speed and sight. One of each opens at each tower level, and each is bought separately.
+const upText = { range: (v) => `${v} miles`, speed: (v) => `${v} times as fast`, sight: (v) => `${Math.round(SCOUTS.pathR * v)} m either side` };
+const upName = { range: 'Explore range', speed: 'Speed', sight: 'Sight' }, upShort = { range: (v) => `${v} miles`, speed: (v) => `${v} times`, sight: (v) => `${Math.round(SCOUTS.pathR * v)} m` };
+function scoutUpTile(p, n, line) {
+  const U = SCOUT_UPS[line], k = scoutRank(n, line), next = U.names[k], L = n.buildings?.lookout || 1, cost = next && scoutUpCost(k + 1), can = next && L >= k + 2;
+  return `<div class="up-tile"><small>${upName[line]}</small><b>${upShort[line](U.values[k])}</b>${!next ? '<span class="up-max">Fully upgraded</span>' : `<button class="mini" ${can ? `data-act="scout-up-${line}" aria-label="${esc(`${next}: ${upText[line](U.values[k + 1])}, costs ${costText(cost)}`)}"` : ''} ${can && afford(p.res, cost) ? '' : 'disabled'}><em>${next}</em>${upShort[line](U.values[k + 1])}<small>${can ? Object.entries(cost).map(([r, v]) => `<i class="${(p.res[r] || 0) < v ? 'short' : ''}">${resIcon(r, 13)}${v}</i>`).join('') : `Needs Lookout level ${k + 2}`}</small></button>`}</div>`;
 }
 // A place you found before, too far off to see now.
 function oldSheet() {
@@ -1732,7 +1734,7 @@ function scoutButton(p, at, name) {
 }
 const scoutSpot = (at) => { const n = spotName(at); return n === 'Park' ? 'that spot' : n; };
 // The scout's whole trip: out along the normal route (no rests), 3 laps round the spot, then home the same way.
-const scoutMsPerM = () => (travelMinutes(2000) * 60e3) / 2000 / SCOUTS.speedX / speed();
+const scoutMsPerM = (speedX) => (travelMinutes(2000) * 60e3) / 2000 / (speedX || SCOUTS.speedX) / speed();
 // far: an explore trip, straight there and back.
 function scoutPlan(p, n, at, t0 = now(), far = false) {
   const route = ((!far && routeVia(p, structList(), n, at, t0)) || []).map((x) => ({ lat: x.lat, lng: x.lng }));
@@ -1742,7 +1744,7 @@ function scoutPlan(p, n, at, t0 = now(), far = false) {
   if (!isFinite(a0) || distance(last, at) < 1) a0 = 0;
   const N = 24, circle = [];
   for (let i = 0; i <= N * SCOUTS.laps; i++) { const a = a0 + (i / N) * 2 * Math.PI; circle.push({ lat: at.lat + (Math.cos(a) * R) / ky, lng: at.lng + (Math.sin(a) * R) / kx }); }
-  const way = [...route, ...circle, ...route.slice().reverse()], mpm = scoutMsPerM();
+  const way = [...route, ...circle, ...route.slice().reverse()], mpm = scoutMsPerM(scoutStat(n, 'speed'));
   let t = t0, prev = n, cFrom = t0, cTo = t0;
   const stops = way.map((x, i) => { t += distance(prev, x) * mpm; prev = x; if (i === route.length) cFrom = t; if (i === route.length + circle.length - 1) cTo = t; return { lat: x.lat, lng: x.lng, arr: t, dep: t }; });
   return { stops, depart: t0, arrive: t + distance(prev, n) * mpm, cFrom, cTo };
@@ -1773,14 +1775,14 @@ function sendScout(n, at, name, far = false) {
   const p = me();
   if (lockedAt('scouts')) return;
   if (!n || scoutsFree(p, n) < 1) return toast("That nest's scouts are all out.");
-  if (far && distance(n, at) > exploreRange(n)) return toast(`That's further than this nest's scouts can go (${EXPLORE.miles[exploreRank(n)]} miles).`);
+  if (far && distance(n, at) > exploreRange(n)) return toast(`That's further than this nest's scouts can go (${scoutStat(n, 'range')} miles).`);
   if (!far && !canFlyFrom(p, n, at)) return toast('No route from that nest. Scouts follow the same routes as other birds.');
   const cost = far ? EXPLORE.trip(distance(n, at)) : SCOUTS.trip;
   if (!afford(p.res, cost)) return toast(`This scout trip needs ${costText(cost)}.`);
   spend(p.res, cost);
   const plan = scoutPlan(p, n, at, now(), far);
   const fl = { id: uid(), purpose: 'scout', target: { type: 'spot' }, from: { lat: n.lat, lng: n.lng }, fromId: n.id, toPos: { lat: n.lat, lng: n.lng }, count: 1,
-    depart: plan.depart, arrive: plan.arrive, stops: plan.stops, scout: { lat: at.lat, lng: at.lng, name: name || scoutSpot(at), cFrom: plan.cFrom, cTo: plan.cTo, last: plan.depart, ...(far ? { far: true } : {}) } };
+    depart: plan.depart, arrive: plan.arrive, stops: plan.stops, scout: { lat: at.lat, lng: at.lng, name: name || scoutSpot(at), cFrom: plan.cFrom, cTo: plan.cTo, last: plan.depart, speedX: scoutStat(n, 'speed'), sight: scoutStat(n, 'sight'), ...(far ? { far: true } : {}) } };
   if (!far) { const c = scoutCatch(p, fl); if (c) Object.assign(fl.scout, c); } // far off, the map has to load first: see scoutTick
   p.flights = [...(p.flights || []), fl];
   trailOf(p, fl); watchCell(at);
@@ -1793,7 +1795,7 @@ function recallScout(id) {
   const p = me(), f = (p.flights || []).find((x) => x.id === id && x.purpose === 'scout'); if (!f) return;
   const n = p.nests.find((x) => x.id === f.fromId) || nearestNest(p, f.toPos).nest, t = now(), here = flightAt(f, t);
   { const tr = trailOf(p, f); if (tr) { growTrail(tr, f, t); tr.back = true; } }
-  const back = ((!f.scout.far && routeVia(p, structList(), n, here, t)) || []).slice().reverse(), mpm = scoutMsPerM();
+  const back = ((!f.scout.far && routeVia(p, structList(), n, here, t)) || []).slice().reverse(), mpm = scoutMsPerM(f.scout.speedX);
   let tt = t, prev = here;
   f.stops = back.map((x) => { tt += distance(prev, x) * mpm; prev = x; return { lat: x.lat, lng: x.lng, arr: tt, dep: tt }; });
   f.arrive = tt + distance(prev, n) * mpm; f.depart = t; f.from = { lat: here.lat, lng: here.lng };
@@ -1805,7 +1807,7 @@ function scoutStatus(f) {
   const t = now(), sc = f.scout;
   return t < sc.cFrom ? `Flying to ${sc.name} · there in ${timeLeft(sc.cFrom - t)}` : t < sc.cTo ? `Circling ${sc.name} · ${timeLeft(sc.cTo - t)} left` : `Coming home · ${timeLeft(f.arrive - t)}`;
 }
-// Every second: what each scout of yours can see now (100 m either side on the way, 250 m while circling).
+// Every second: what each scout of yours can see now (100 m either side on the way, 250 m while circling, more with sight upgrades).
 function scoutTick(p, t) {
   for (const f of [...(p.flights || [])]) {
     if (f.purpose !== 'scout' || !f.scout || scoutHeld(p, f, t)) continue;
@@ -1849,7 +1851,7 @@ const scoutSpots = (p) => (p.flights || []).filter((f) => f.scout).map((f) => { 
 const openedAt = now();
 const scoutHeld = (p, f, t) => t - Math.max(openedAt, f.depart) < 20e3 && !S.store.cellsReady(trailOf(p, f)?.cells);
 function scoutLook(p, f, t0, t1) {
-  const sc = f.scout, step = Math.max(50, 40 * scoutMsPerM()), n = Math.min(400, Math.ceil((t1 - t0) / step));
+  const sc = f.scout, step = Math.max(50, 40 * scoutMsPerM(sc.speedX)), n = Math.min(400, Math.ceil((t1 - t0) / step));
   const items = [
     ...Object.values(S.outposts).filter((o) => o?.owner && o.team !== p.team).map((o) => ({ rec: o, type: 'outpost', at: outpostView(o.id) || o })),
     ...structList().filter((st) => st.owner && st.team !== p.team && (FOG_KINDS.has(st.kind) || st.kind === 'ambush')).map((st) => ({ rec: st, type: 'struct', at: st })),
@@ -1857,7 +1859,7 @@ function scoutLook(p, f, t0, t1) {
   if (!items.length) return;
   const got = new Set();
   for (let i = 1; i <= n; i++) {
-    const ts = t0 + ((t1 - t0) * i) / n, pos = flightAt(f, ts), R = ts >= sc.cFrom && ts <= sc.cTo ? SCOUTS.circleR : SCOUTS.pathR;
+    const ts = t0 + ((t1 - t0) * i) / n, pos = flightAt(f, ts), R = ts >= sc.cFrom && ts <= sc.cTo ? SCOUTS.circleR * (sc.sight || 1) : pathR(sc);
     for (const x of items) if (!got.has(x.rec.id) && x.at?.lat != null && distance(pos, x.at) <= R) got.add(x.rec.id) && noteSeen(p, x.rec, x.type);
   }
   if (got.size) { renderMarkers(); if ((S.sheet?.kind === 'outpost' || S.sheet?.kind === 'struct') && got.has(S.sheet.id)) refreshSheet(true); }
@@ -1886,10 +1888,10 @@ function scoutPanel(p, n) {
   if (lockedAt('scouts')) return '';
   const more = max < 3 ? ` Room for ${max + 1} at Lookout level ${max === 1 ? 5 : 10}.` : '';
   return `<h4 class="nv-sub">🔭 Scouts · ${have} of ${max}</h4>
-    <p class="note">Scouts fly 3 times as fast and show you everything they fly over. They only scout, and each one takes a place in this nest.${more}</p>
+    <p class="note">Scouts fly ${scoutStat(n, 'speed')} times as fast as other birds and show you everything they fly over. They only scout, and each one takes a place in this nest.${more}</p>
     ${out.map((f) => `<div class="scout-row"><span>${esc(scoutStatus(f))}</span><span class="scout-acts"><button class="mini" data-act="scout-ride-${f.id}">Fly with it</button><button class="mini" data-act="scout-home-${f.id}">Call home</button></span></div>`).join('')}
     ${(p.trails || []).filter((tr) => !out.some((f) => f.scout.trail === tr.id)).slice().reverse().map((tr) => `<div class="scout-row"><span>${esc(tr.name)} · scouted ${ago(tr.t)}</span><button class="mini" data-act="scout-trail-${tr.id}">Look</button></div>`).join('')}
-    ${rangeRow(p, n)}
+    <div class="up-tiles">${Object.keys(SCOUT_UPS).map((k) => scoutUpTile(p, n, k)).join('')}</div>
     <div class="nv-acts"><button class="go alt" data-act="scout-pick" ${free > 0 ? '' : 'disabled'}>Send a scout<small>${free} ready · ${costText(SCOUTS.trip)}</small></button>
     <button class="go" data-act="scout-train" ${canTrain ? '' : 'disabled'}>Train a scout<small>${have >= max ? 'Full' : `1 bird + ${costText(SCOUTS.train)}`}</small></button></div>`;
 }
@@ -1906,7 +1908,7 @@ function scoutSheet() {
   const p = me(), s = S.sheet, at = { lat: s.lat, lng: s.lng }, name = s.name || scoutSpot(at);
   const opt = scoutFrom(p, at, s.nest);
   const head = `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>🔭 Scout ${esc(name)}</h2><p>${metres(S.pos ? distance(S.pos, at) : Infinity)} from you</p></div>`;
-  const about = `<p class="note">Your scout flies there 3 times as fast as other birds, circles ${SCOUTS.laps} times to see everything within ${SPOT_R} m, then flies home. On the way it sees ${SCOUTS.pathR} m either side. You see it all straight away, your team does too, and it stays known for ${SCOUTS.keepHours} hours. Its path also opens up in your Lookout Tower view and on the town map. Enemy watchtowers it passes may catch it.</p>`;
+  const eyes = { sight: scoutStat(opt.n, 'sight') }, about = `<p class="note">Your scout flies there ${scoutStat(opt.n, 'speed')} times as fast as other birds, circles ${SCOUTS.laps} times to see everything within ${Math.round(spotR(eyes))} m, then flies home. On the way it sees ${Math.round(pathR(eyes))} m either side. You see it all straight away, your team does too, and it stays known for ${SCOUTS.keepHours} hours. Its path also opens up in your Lookout Tower view and on the town map. Enemy watchtowers it passes may catch it.</p>`;
   if (lockedAt('scouts')) return `${head}<p class="note">🔒 Scouts unlock at player level ${lockedAt('scouts')}.</p>`;
   if (!opt.n) return `${head}${about}<button class="go" disabled>${opt.why}</button>${exploreFrom(p, at).plan ? '<button class="go alt" data-act="fog-here">Send one to explore instead<small>Explore trips go further, without a route</small></button>' : ''}`;
   const pl = opt.plan, chips = opt.ok.length > 1 ? `<div class="fchips">${opt.ok.map((x) => `<button class="fchip ${x === opt.n ? 'on' : ''}" data-act="scout-nest-${x.id}">${esc(nestName(x, p.nests.indexOf(x)))}</button>`).join('')}</div>` : '';
@@ -2573,7 +2575,7 @@ let lookBound = false;
 // Look round where one of your scouts has been.
 function lookTrail(id) {
   const tr = (me()?.trails || []).find((x) => x.id === id); if (!tr) return toast('That was too long ago: what your scout saw has gone out of date.');
-  lookFrom(trailEnd(tr), tr.full ? SPOT_R : SCOUTS.pathR, `Scouted · ${tr.name}`, 'here');
+  lookFrom(trailEnd(tr), tr.full ? spotR(tr) : pathR(tr), `Scouted · ${tr.name}`, 'here');
 }
 // Fly with a scout: the camera stays on it, looking the way it's going, and you see what it sees as it sees it.
 function startRide(id) {
@@ -2604,7 +2606,7 @@ function rideTick(p, t) {
   if (!f) return endLookout();
   const at = flightAt(f, t); S.look.centre = { lat: at.lat, lng: at.lng };
   $('#lookSub').textContent = `${scoutStatus(f)}. Drag to look round, tap things to see them.`;
-  map.setRange(at.lat, at.lng, t >= f.scout.cFrom && t <= f.scout.cTo ? SCOUTS.circleR : SCOUTS.pathR, '#ffd36b');
+  map.setRange(at.lat, at.lng, t >= f.scout.cFrom && t <= f.scout.cTo ? SCOUTS.circleR * (f.scout.sight || 1) : pathR(f.scout), '#ffd36b');
   S.store.setArea(S.look.centre);
   if (!S.placesCentre || distance(S.placesCentre, at) > 1500) loadPlaces(at, true, true);
 }
@@ -4487,11 +4489,11 @@ async function onAct(e) {
   if (act === 'fog-old') { const o = explored?.get(S.sheet?.id); return o && openExplore({ lat: o.lat, lng: o.lng }); }
   if (act.startsWith('fog-tower-')) { const id = act.slice(10); closeSheet(); openNest(id); if (S.nv) { S.nv.town = true; S.nv.sel = 'lookout'; renderNestView(); } return; }
   if (act.startsWith('old-open-')) { const o = explored?.get(act.slice(9)); if (!o) return; goTown(o, 13.5); return overview.data.old.some((x) => x.id === o.id) || !outpostView(o.id) ? openSheet('old', { id: o.id }) : openOutpost(o.id); }
-  if (act === 'scout-range') {
-    const n = p.nests.find((x) => x.id === S.nv?.nest); if (!n || lockedAt('scouts')) return;
-    const k = exploreRank(n), cost = EXPLORE.cost(k + 1); if (!EXPLORE.names[k] || (n.buildings?.lookout || 1) < k + 2 || !afford(p.res, cost)) return;
-    spend(p.res, cost); n.scoutRange = k + 1; gainXp(10 * (k + 1));
-    log(`${EXPLORE.names[k]}: scouts at ${nestName(n, p.nests.indexOf(n))} can now explore ${EXPLORE.miles[k + 1]} miles out.`); savePlayer(true); renderHud(); return refreshSheet();
+  if (act.startsWith('scout-up-')) {
+    const line = act.slice(9), U = SCOUT_UPS[line], n = p.nests.find((x) => x.id === S.nv?.nest); if (!U || !n || lockedAt('scouts')) return;
+    const k = scoutRank(n, line), next = U.names[k], cost = next && scoutUpCost(k + 1); if (!next || (n.buildings?.lookout || 1) < k + 2 || !afford(p.res, cost)) return;
+    spend(p.res, cost); n[U.key] = k + 1; gainXp(10 * (k + 1)); const v = upText[line](U.values[k + 1]), who = `scouts at ${nestName(n, p.nests.indexOf(n))} now`;
+    log(`${next}: ${line === 'range' ? `${who} explore up to ${v} out` : line === 'speed' ? `${who} fly ${v} as other birds` : `${who} see ${v}`}.`); savePlayer(true); renderHud(); return refreshSheet();
   }
   if (act.startsWith('scout-ride-')) return startRide(act.slice(11));
   if (act.startsWith('scout-trail-')) return lookTrail(act.slice(12));
@@ -5019,7 +5021,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 179;
+const APP_VERSION = 180;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
