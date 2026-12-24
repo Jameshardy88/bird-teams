@@ -1,7 +1,7 @@
 // Expeditions from the Migration Tree: send a flock on a long trip to a real place, then come back later to
 // see how it went. Routes unlock as the Migration Tree levels up. More (or stronger) birds raise the odds.
 // A failed trip brings nothing back: some birds come home empty-handed and some are lost.
-import { hash, seeded } from './rules.js?v=180';
+import { hash, seeded } from './rules.js?v=181';
 
 // Regions of the world, each with famous real places (as [lat, lng]), its own goods and five keepsakes.
 // Farther regions open at higher Migration Tree levels and take longer.
@@ -110,6 +110,9 @@ export function outcome(e, owned = {}) {
   const goods = Math.round(e.hours * (0.5 + 0.3 * rnd()));
   let keepsake = null;
   const missing = r.keepsakes.filter(([id]) => !owned[id]);
-  if (missing.length && rnd() < (e.hours >= 30 ? 0.15 : 0.1)) keepsake = missing[Math.floor(rnd() * missing.length)][0];
-  return { ok, back: e.count, lost: 0, reward, goods, keepsake };
+  if (missing.length && rnd() < (e.hours >= 30 ? 0.15 : 0.1) * (e.luck || 1)) keepsake = missing[Math.floor(rnd() * missing.length)][0];
+  // Lucky finds upgrades: up to an even chance of half as much gold and feathers again.
+  const lucky = (e.luck || 1) > 1 && rnd() < e.luck - 1;
+  if (lucky) for (const k of ['gold', 'feathers']) reward[k] += Math.max(1, Math.round(reward[k] / 2));
+  return { ok, back: e.count, lost: 0, reward, goods, keepsake, ...(lucky ? { lucky } : {}) };
 }
