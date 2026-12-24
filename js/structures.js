@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE } from './rules.js?v=202';
+import { distance, MILE } from './rules.js?v=203';
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
@@ -47,7 +47,7 @@ export const STRUCTS = {
   },
   tree: {
     name: 'Great tree', cost: { wood: 150, grain: 150 }, max: Infinity,
-    does: 'A huge tree your team grows together, only in parks. Grows through 5 stages as people tend it.',
+    does: 'A huge tree your team grows together, only in parks. Grows through 5 stages as people tend it, and drops wood, grain and feathers each time you do.',
   },
 };
 export const BUILDABLE = ['banner', 'waystation', 'secret', 'table', 'tower', 'post', 'fire', 'rookery', 'scout'];
@@ -122,13 +122,19 @@ export const towerCap = (s) => TOWER.perLevel * (s.level || 1);
 // Great trees
 export const TREE = {
   stages: 5,
-  visits: [0, 5, 10, 20, 40],                               // visits needed to reach the next stage, from stage 1 to 4
+  need: [0, 6, 12, 24, 48],                                 // growth points needed to reach the next stage, from stage 1 to 4
+  oldNeed: [0, 5, 10, 20, 40],                              // the same before trees grew by points, for trees from back then
+  worth: [3, 2, 1], npcWorth: 1, dayMax: 12,                // points from the first, second and every later player each day; from an NPC; most in a day
   tendCost: (stage) => [null, { wood: 20, grain: 20 }, { wood: 40, grain: 40 }, { wood: 60, grain: 60, stone: 20 }, { wood: 80, grain: 80, stone: 40 }][stage],
   spacing: 400, edge: 25, minPark: 8000,
   radius: (stage) => 250 + 75 * stage,
   defence: (stage) => 3 * stage,                            // the tree's own defence, in birds
   mineBonus: (stage) => 0.05 * stage, fightBonus: (stage) => 0.05 * stage,
   gold: (stage) => 15 * stage,
+  lookout: (stage) => (stage >= 3 ? 150 * (stage - 1) : 0),  // metres round it your team can see
+  reach: (stage) => (stage >= 4 ? 1.5 : 1) * MILE,          // how far birds can fly from it
+  loot: { res: 250, feathers: 35, mult: [0, 1, 1.3, 1.6, 2, 2.5], vary: 0.15, perDay: 3 }, // dropped when you tend it. perDay: trees a day that drop any
+  landmark: { days: 3, gold: 40, diamonds: 2 },             // visit an ancient tree on this many days in a week
   helpMax: 20,                                              // great trees you can plant or tend at once
 };
 export const STAGE_NAMES = ['', 'Seedling', 'Sapling', 'Young tree', 'Great tree', 'Ancient tree'];
@@ -174,7 +180,7 @@ export function allStructures(structs, t, speed = 1) {
 export function reachSources(p, all, t = Date.now()) {
   const src = (p.nests || []).map((n) => ({ lat: n.lat, lng: n.lng, r: nestReach(n), kind: 'nest', id: n.id }));
   const ways = all.filter((s) => (s.kind === 'secret' ? s.owner === p.id : s.team === p.team && s.kind === 'waystation' && !wayOut(s, t))); // waystations are shared by the whole team, secret ones aren't
-  for (const tr of all.filter((s) => s.kind === 'tree' && s.team === p.team)) src.push({ lat: tr.lat, lng: tr.lng, r: REACH.waystation, kind: 'tree', id: tr.id });
+  for (const tr of all.filter((s) => s.kind === 'tree' && s.team === p.team)) src.push({ lat: tr.lat, lng: tr.lng, r: TREE.reach(tr.stage || 1), kind: 'tree', id: tr.id });
   let added = true;
   const used = new Set();
   while (added) {
@@ -185,6 +191,33 @@ export function reachSources(p, all, t = Date.now()) {
     }
   }
   return src;
+}
+// ---------- growing great trees ----------
+// Points towards the next stage. Trees from before points keep their share of the way there.
+export const treePoints = (st) => (st.pts ? st.visits || 0 : Math.floor(((st.visits || 0) * TREE.need[st.stage || 1]) / (TREE.oldNeed[st.stage || 1] || 1)) || 0);
+const isNpcId = (id) => id.startsWith('npc-');
+// What the visits so far today were worth. The first player each day counts most, so a lone player isn't left far behind a crowd.
+const dayPoints = (ids) => { const n = ids.filter((id) => !isNpcId(id)).length; return Math.min(TREE.dayMax, (ids.length - n) * TREE.npcWorth + Array.from({ length: n }, (_, i) => TREE.worth[Math.min(i, TREE.worth.length - 1)]).reduce((a, b) => a + b, 0)); };
+export const tendedToday = (st, day = today()) => Object.keys(st.tended || {}).filter((id) => st.tended[id] === day);
+export const tendWorth = (st, id, day = today()) => { const ids = tendedToday(st, day); return ids.includes(id) ? 0 : dayPoints([...ids, id]) - dayPoints(ids); };
+// Someone tends a tree: the record after it, and the stage it's just reached (0: none). Null if they already have today.
+export function growTree(st, id, day = today()) {
+  if (st.tended?.[id] === day) return null;
+  let stage = st.stage || 1, visits = treePoints(st) + tendWorth(st, id, day), grew = 0;
+  if (stage < TREE.stages && visits >= TREE.need[stage]) { visits -= TREE.need[stage]; stage++; grew = stage; }
+  if (stage >= TREE.stages) visits = 0;
+  return { next: { ...st, stage, visits, pts: 1, tended: { ...Object.fromEntries(tendedToday(st, day).map((k) => [k, day])), [id]: day } }, grew };
+}
+// What falls out of a tree when you tend it: lots of small drops, a bit different every time. [{ res, n }]
+export function treeLoot(stage, rnd = Math.random) {
+  const L = TREE.loot, about = (n) => n * L.mult[stage] * (1 - L.vary + 2 * L.vary * rnd()), res = about(L.res), out = [];
+  const split = (k, total, parts) => {
+    const w = Array.from({ length: parts }, () => 0.5 + rnd()), sum = w.reduce((a, b) => a + b, 0); let left = Math.round(total);
+    w.forEach((x, i) => { const n = i === parts - 1 ? left : Math.max(1, Math.round((total * x) / sum)); left -= n; if (n > 0) out.push({ res: k, n }); });
+  };
+  split('wood', (res * 2) / 3, 4 + stage); split('grain', res / 3, 2 + stage); split('feathers', about(L.feathers), 4 + stage);
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
 }
 // Would a new waystation here link up with your range?
 export const wayLinks = (p, all, pos, t) => reachSources(p, all, t).some((s) => distance(s, pos) <= s.r + REACH.waystation);

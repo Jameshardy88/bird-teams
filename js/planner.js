@@ -7,9 +7,9 @@
 // Secret waystations plan the same way (kind 'secret'), but can go as close together as any two buildings, and there's no "fast", as they
 // give no speed boost. To plan a network that stands on its own, leave the shared waystations and great trees out of `all`.
 // Every spot comes with its window: build anywhere inside it and the plan still works with the same number of builds.
-import { distance, MILE } from './rules.js?v=202';
-import { reachSources, inReach, REACH, AREA, AWAY_FROM_NEST, STRUCT_GAP, RIVAL_TOWER_GAP, TOWER } from './structures.js?v=202';
-import { tierOf } from './territory.js?v=202';
+import { distance, MILE } from './rules.js?v=203';
+import { TREE, reachSources, inReach, REACH, AREA, AWAY_FROM_NEST, STRUCT_GAP, RIVAL_TOWER_GAP, TOWER } from './structures.js?v=203';
+import { tierOf } from './territory.js?v=203';
 
 const R = REACH.waystation, SPARE = 2;
 const FAST_GAP = 1.2 * MILE, FAST_WINDOW = 150, FAST_END = MILE / 4;
@@ -81,7 +81,7 @@ export function planWays(p, all, goal, t, trip, kind = 'waystation', seen = []) 
   for (const s of starts) s.home = Math.min(...p.nests.map((n) => distance(n, s)));
   const linked = new Set(starts.map((s) => s.id));
   if (!starts.length) return null;
-  const loose = all.filter((s) => !linked.has(s.id) && (team.includes(s) || (s.kind === 'tree' && s.team === p.team) || (s.kind === 'secret' && s.owner === p.id))).map((s) => ({ lat: s.lat, lng: s.lng, r: R, kind: s.kind, id: s.id, loose: true }));
+  const loose = all.filter((s) => !linked.has(s.id) && (team.includes(s) || (s.kind === 'tree' && s.team === p.team) || (s.kind === 'secret' && s.owner === p.id))).map((s) => ({ lat: s.lat, lng: s.lng, r: s.kind === 'tree' ? TREE.reach(s.stage || 1) : R, kind: s.kind, id: s.id, loose: true }));
   const end = { lat: goal.lat, lng: goal.lng, r: goal.r || 0, kind: 'goal', id: 'goal' };
   // Where the game lets you build at all.
   const taken = kind === 'secret' ? seen : team, gap = kind === 'secret' ? STRUCT_GAP + 2 : AREA.waystation.r + 10;

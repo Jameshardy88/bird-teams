@@ -1,38 +1,38 @@
-import { ADMIN_IDS } from '../config.js?v=202';
+import { ADMIN_IDS } from '../config.js?v=203';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=202';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=202';
-import { makeStore, cellOf } from './store.js?v=202';
-import { placesAround, wildIn, realIn } from './places.js?v=202';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=202';
-import { photoFor } from './photos.js?v=202';
-import { GameMap } from './gamemap.js?v=202';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=202';
-import { Overview, OV_RADIUS } from './overview.js?v=202';
-import { Explored, EXPLORE_R } from './explore.js?v=202';
-import { makeViews, BEEN } from './mapviews.js?v=202';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=202';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=202';
-import { NestScene, stageOf } from './nestscene.js?v=202';
-import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=202';
-import { NEST_LOOKS } from './nesttree.js?v=202';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=202';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=202';
+} from './rules.js?v=203';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=203';
+import { makeStore, cellOf } from './store.js?v=203';
+import { placesAround, wildIn, realIn } from './places.js?v=203';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=203';
+import { photoFor } from './photos.js?v=203';
+import { GameMap } from './gamemap.js?v=203';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=203';
+import { Overview, OV_RADIUS } from './overview.js?v=203';
+import { Explored, EXPLORE_R } from './explore.js?v=203';
+import { makeViews, BEEN } from './mapviews.js?v=203';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=203';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=203';
+import { NestScene, stageOf } from './nestscene.js?v=203';
+import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=203';
+import { NEST_LOOKS } from './nesttree.js?v=203';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=203';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=203';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
-  birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=202';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=202';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=202';
-import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=202';
-import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=202';
-import { makeLink } from './link.js?v=202';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=202';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=202';
+  birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
+} from './structures.js?v=203';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=203';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=203';
+import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=203';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=203';
+import { makeLink } from './link.js?v=203';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=203';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=203';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -357,7 +357,7 @@ function groundBar(p) {
 }
 // Where your birds can fly: 2 miles from a nest, a mile from your waystations (they chain) and your team's great trees.
 const canReach = (p, pos) => inReach(reachSources(p, structList(), now()), pos);
-const tooFarNote = 'Too far for your birds. They can fly 1.5 to 2 miles from a nest (more at higher nest levels), or a mile from one of your waystations or your team\'s great trees.';
+const tooFarNote = 'Too far for your birds. They can fly 1.5 to 2 miles from a nest (more at higher nest levels), or a mile from one of your waystations or your team\'s great trees (1.5 miles from level 4 trees).';
 // Your team's great trees whose reach covers a spot.
 const teamTreesAt = (team, pos) => structList().filter((t) => t.kind === 'tree' && t.team === team && distance(t, pos) <= TREE.radius(t.stage || 1));
 const bestTree = (team, pos) => teamTreesAt(team, pos).reduce((a, t) => Math.max(a, t.stage || 1), 0);
@@ -935,6 +935,91 @@ function gatherForage(id, auto = false) {
   bump('forage');
   savePlayer(); renderFeathers(); renderHud();
 }
+
+// ---------- tending great trees, and what falls out ----------
+// The drops land round the tree one after another. Tap them to pick them up. They're in your save until you do
+// (p.drops), and any still there after a while come to you by themselves, so nothing is ever lost.
+const DROP = { gap: 130, wait: 90e3 };
+const dropMarkers = new Map();
+async function tendTree(id) {
+  const p = me(), st = S.structs[id]; if (!p || st?.kind !== 'tree' || st.team !== p.team || !S.pos || distance(S.pos, st) > BUILD_NEAR) return;
+  const full = (st.stage || 1) >= TREE.stages, c = full ? {} : TREE.tendCost(st.stage || 1);
+  if (!afford(p.res, c)) return;
+  if (!full && !canHelpTree(p, id)) return toast(`You're already helping ${TREE.helpMax} great trees. Stop helping one to tend this.`);
+  let done = null;
+  const r = await S.store.txStruct(id, (cur) => { done = cur && cur.team === p.team ? growTree(cur, p.id) : null; return done ? done.next : undefined; });
+  if (!r.committed || !done) return refreshSheet();
+  const { next, grew } = done, stage = next.stage;
+  if (!full) helpTree(p, id);
+  spend(p.res, c); gainXp(grew ? 80 : 15); bump('build');
+  const day = today(), had = p.treeDay?.d === day ? p.treeDay.ids : [], loot = had.length < TREE.loot.perDay ? treeLoot(stage) : [];
+  if (loot.length) p.treeDay = { d: day, ids: [...had, id] };
+  // A landmark visited on enough days this week: once a week, whichever tree it is.
+  const week = Math.floor((Date.parse(day) / DAY + 3) / 7), w = p.treeWeek?.w === week ? { ...p.treeWeek, by: { ...p.treeWeek.by } } : { w: week, by: {} }; // weeks start on Monday
+  let bonus = false;
+  if (stage >= TREE.stages) {
+    w.by[id] = (w.by[id] || 0) + 1;
+    if (!w.done && w.by[id] >= TREE.landmark.days) { w.done = bonus = true; for (let i = 0; i < 4; i++) loot.push({ res: 'gold', n: TREE.landmark.gold / 4 }); for (let i = 0; i < TREE.landmark.diamonds; i++) loot.push({ res: 'diamonds', n: 1 }); }
+    p.treeWeek = w;
+  }
+  const t = Date.now(), spots = dropSpots(st, stage, loot.length);
+  p.drops = [...(p.drops || []), ...loot.map((x, i) => {
+    return { ...x, id: uid(), ...spots[i], from: [st.lat, st.lng], at: t + 250 + i * DROP.gap, until: t + DROP.wait };
+  })];
+  savePlayer(true); renderHud();
+  if (grew) { log(`The tree grew into a ${STAGE_NAMES[grew].toLowerCase()}!`, true); pop({ title: 'The tree grew!', sub: `It's now a ${STAGE_NAMES[grew].toLowerCase()}. ${TREE_NEW[grew]}`, r: { xp: 80 }, icon: '🌳' }); }
+  if (bonus) pop({ title: 'Landmark bonus!', sub: `You visited on ${TREE.landmark.days} days this week. Gold and diamonds are in the drops.`, icon: '🌳' });
+  if (!loot.length) { quick('You tended the great tree', '🌱'); toast(`You've had drops from ${TREE.loot.perDay} trees today, so this one kept its loot. It still grew.`); return refreshSheet(); }
+  closeSheet(); if (inTown()) overview.close(); // so you can watch it all fall
+  renderDrops();
+}
+// Where they land: scattered round the tree, but not on top of each other as you see it now. Further out only if it's crowded.
+function dropSpots(st, stage, n) {
+  const kx = 111320 * Math.cos((st.lat * Math.PI) / 180), out = 6 + 2 * stage, spots = [], px = [];
+  for (let i = 0; i < n; i++) {
+    let best = null, room = -1;
+    for (let go = 0; go < 60 && room < 1; go++) {
+      const a = Math.random() * 2 * Math.PI, d = out + Math.random() * (14 + go), q = { lat: st.lat + (Math.sin(a) * d) / 110540, lng: st.lng + (Math.cos(a) * d) / kx };
+      let s = { x: Math.cos(a) * d * 3, y: Math.sin(a) * d * 3 }; try { s = map.map.project([q.lng, q.lat]); } catch { /* map not ready */ }
+      const gap = Math.min(1, ...px.map((o) => Math.hypot((o.x - s.x) / 38, (o.y - s.y) / 40)));
+      if (gap > room) { room = gap; best = { q, s }; }
+    }
+    spots.push(best.q); px.push(best.s);
+  }
+  return spots;
+}
+function renderDrops() {
+  const p = me(); if (!p) return;
+  const t = Date.now(), list = p.drops || [], seen = new Set(list.map((x) => x.id));
+  for (const x of list) {
+    if (dropMarkers.has(x.id)) continue;
+    dropMarkers.set(x.id, null);
+    setTimeout(() => {
+      if (!(me()?.drops || []).some((q) => q.id === x.id)) return dropMarkers.delete(x.id);
+      let arc = ''; try { const a = map.map.project([x.from[1], x.from[0]]), b = map.map.project([x.lng, x.lat]); arc = `--dx:${Math.round(a.x - b.x)}px;--dy:${Math.round(a.y - b.y)}px`; } catch { /* map not ready */ }
+      const what = x.res === 'feathers' && x.n === 1 ? 'feather' : x.res;
+      dropMarkers.set(x.id, map.marker([x.lat, x.lng], { className: 'loot loot-' + x.res, anchor: 'bottom', html: `<span class="hop" style="${arc}" role="button" aria-label="Pick up ${x.n} ${what}">${x.res === 'feathers' ? featherIcon(22) : resIcon(x.res, 24)}<b>${x.n}</b></span>`, onClick: () => takeDrops([x.id]) }));
+    }, Math.max(0, x.at - t));
+  }
+  for (const [k, m] of dropMarkers) if (m && !seen.has(k)) { dropMarkers.delete(k); m.el.classList.add('leaving'); setTimeout(() => m.remove(), 300); }
+}
+// They're rewards, so they go in even past your storehouse limit.
+function takeDrops(ids) {
+  const p = me(), got = (p?.drops || []).filter((x) => ids.includes(x.id)); if (!got.length) return null;
+  p.drops = p.drops.filter((x) => !ids.includes(x.id));
+  const sum = {}; for (const x of got) sum[x.res] = (sum[x.res] || 0) + x.n;
+  giveReward(sum);
+  if (got.length === 1) quick(`+${got[0].n} ${got[0].res === 'feathers' && got[0].n === 1 ? 'feather' : got[0].res}`, got[0].res === 'feathers' ? featherIcon(18) : resIcon(got[0].res, 18));
+  savePlayer(true); renderDrops(); renderHud(); if (S.sheet?.kind === 'birds') refreshSheet();
+  return sum;
+}
+// Whatever you left on the ground.
+function sweepDrops() {
+  const t = Date.now(), old = (me()?.drops || []).filter((x) => x.until <= t); if (!old.length) return;
+  const sum = takeDrops(old.map((x) => x.id)); if (sum) pop({ title: 'Loot gathered up', sub: 'What was left round the great tree.', r: sum, icon: '🌳' });
+}
+// What each stage adds.
+const TREE_NEW = ['', '', 'It drops more when you tend it.', `Your team can now see everything within ${TREE.lookout(3)} m of it.`, `Your birds can now fly 1.5 miles from it, and your team can see ${TREE.lookout(4)} m round it.`, `It's a landmark that every team can see. Visit it on ${TREE.landmark.days} days in a week for ${TREE.landmark.gold} gold and ${TREE.landmark.diamonds} diamonds.`];
 
 // ---------- daily challenges and streak ----------
 // Rewards go straight in, even past your storehouse limit, and show a pop-up so you see what you got.
@@ -1854,6 +1939,7 @@ function viewSpots(p) {
   const list = (p.nests || []).map((n) => ({ id: n.id, lat: n.lat, lng: n.lng, r: lookoutView(n.buildings?.lookout), own: true }));
   for (const st of myPosts(p)) if (postPaid(st, now())) list.push({ id: st.id, lat: st.lat, lng: st.lng, r: POST.view(st.level), own: true });
   for (const st of structList()) if (st.kind === 'tower' && st.team === p.team && birdsAt(st) > 0) list.push({ id: st.id, lat: st.lat, lng: st.lng, r: TOWER.range(st.level || 1), own: st.owner === p.id });
+  for (const st of structList()) if (st.kind === 'tree' && st.team === p.team && TREE.lookout(st.stage || 1)) list.push({ id: st.id, lat: st.lat, lng: st.lng, r: TREE.lookout(st.stage || 1), own: (p.trees || []).includes(st.id) });
   for (const o of Object.values(S.outposts)) if (o?.lat != null && o.team === p.team && o.birds?.[p.id] > 0) list.push({ id: o.id, lat: o.lat, lng: o.lng, r: SCOUTS.near, own: true });
   viewMemo = { p, o: S.outposts, s: S.structs, at: Date.now(), list };
   return list;
@@ -2359,6 +2445,7 @@ async function tick() {
   // Mines keep paying while the game is closed: pay for all the time since we last paid.
   const t = now(), dt = Math.max(0, t - (p.paidAt || t)); p.paidAt = t;
   for (const k of RESOURCES) if (p.res[k] == null) p.res[k] = k === 'stone' ? START.stone : 0; // players from before stone and diamonds
+  sweepDrops(); renderDrops();
   launchMusters(p); revealRookeries(p);
   for (const f of p.flights || []) if (f.fire && !f.announced && f.depart <= now()) { const tr = f.target?.type === 'outpost' ? S.outposts[f.target.id] : S.structs[f.target?.id]; announceAttack(p, f, tr); }
   // Your lookout posts: pay the week's upkeep when it runs out, if you have a diamond.
@@ -4045,19 +4132,20 @@ function structSheet() {
     body += structBirds(p, st, here);
   }
   if (st.kind === 'tree') {
-    const S1 = st.stage || 1, need = TREE.visits[S1], c = TREE.tendCost(S1), tended = st.tended?.[p.id] === today();
+    const S1 = st.stage || 1, need = TREE.need[S1], pts = treePoints(st), full = S1 >= TREE.stages, c = full ? {} : TREE.tendCost(S1), worth = tendWorth(st, p.id), dry = p.treeDay?.d === today() && p.treeDay.ids.length >= TREE.loot.perDay, tended = st.tended?.[p.id] === today();
     stats = `<div><b>${S1}/5</b><small>${STAGE_NAMES[S1]}</small></div><div><b>${birdsAt(st)}</b><small>birds defending</small></div>` + stats;
-    if (S1 < TREE.stages) body += `<div class="badge-box"><span><b>Growing to: ${STAGE_NAMES[S1 + 1]}</b><small>${st.visits || 0} of ${need} visits. Each player can tend it once a day.</small><span class="bar"><i style="width:${Math.round(((st.visits || 0) / need) * 100)}%;background:${color}"></i></span></span></div>`;
-    else body += '<p class="note">Fully grown!</p>';
-    body += `<p class="note">Within ${TREE.radius(S1)} m: ${friendly ? 'your' : 'their'} team's mines pay ${Math.round(TREE.mineBonus(S1) * 100)}% more, defenders fight ${Math.round(TREE.fightBonus(S1) * 100)}% harder, more feathers and forage turn up, and ${friendly ? 'your' : 'their'} team's birds can fly a mile from it.${stationed ? ` Defending: ${stationed}.` : ''}</p>`;
+    if (S1 < TREE.stages) body += `<div class="badge-box"><span><b>Growing to: ${STAGE_NAMES[S1 + 1]}</b><small>${pts} of ${need} growth. ${friendly && worth ? `Tending it now adds ${worth}. ` : ''}The first player each day adds ${TREE.worth[0]}, the second ${TREE.worth[1]}, the rest 1.</small><span class="bar"><i style="width:${Math.min(100, Math.round((pts / need) * 100))}%;background:${color}"></i></span></span></div>`;
+    else { const w = p.treeWeek?.w === Math.floor((Date.parse(today()) / DAY + 3) / 7) ? p.treeWeek : null; body += `<p class="note">Fully grown! It's a landmark, so every team can see it.${friendly ? ` Visit on ${TREE.landmark.days} days in a week for ${TREE.landmark.gold} gold and ${TREE.landmark.diamonds} diamonds: ${w?.done ? 'done for this week.' : `${w?.by?.[st.id] || 0} of ${TREE.landmark.days} so far.`}` : ''}</p>`; }
+    body += `<p class="note">Within ${TREE.radius(S1)} m: ${friendly ? 'your' : 'their'} team's mines pay ${Math.round(TREE.mineBonus(S1) * 100)}% more, defenders fight ${Math.round(TREE.fightBonus(S1) * 100)}% harder, more feathers and forage turn up, and ${friendly ? 'your' : 'their'} team's birds can fly ${S1 >= 4 ? '1.5 miles' : 'a mile'} from it.${TREE.lookout(S1) ? ` ${friendly ? 'Your' : 'Their'} team sees everything within ${TREE.lookout(S1)} m.` : ''}${!full ? ` <b>Next level:</b> ${TREE_NEW[S1 + 1].replace(/ now /, ' ')}` : ''}${stationed ? ` Defending: ${stationed}.` : ''}</p>`;
     const helping = treesHelping(p), mineTree = helping.includes(st.id), carer = npcOf(carerOf(st));
     if (carer && S1 < TREE.stages) body += `<p class="note">${esc(carer.name)} (NPC) is helping this one grow.</p>`;
     if (friendly) body += `<p class="note">You're helping ${helping.length} of ${TREE.helpMax} great trees${mineTree ? ', including this one' : ''}.</p>`;
-    if (friendly && S1 < TREE.stages) {
-      body += tended ? '<button class="go" disabled>You\'ve tended it today</button>'
-        : !mineTree && helping.length >= TREE.helpMax ? `<button class="go" disabled>You're helping ${TREE.helpMax} trees already</button>`
-        : here > BUILD_NEAR ? `<button class="go" disabled>Walk closer to tend it (${metres(here)} away)</button>`
-        : `<button class="go" data-act="st-tend" ${afford(p.res, c) ? '' : 'disabled'}>Tend the tree · ${costText(c)}</button>`;
+    if (friendly) {
+      if (!tended) body += `<p class="note">${dry ? `You've had drops from ${TREE.loot.perDay} trees today, so this one won't drop any until tomorrow.` : `Drops about ${Math.round((TREE.loot.res * TREE.loot.mult[S1]) / 10) * 10} wood and grain, and ${Math.round(TREE.loot.feathers * TREE.loot.mult[S1])} feathers, once a day.`}</p>`;
+      body += tended ? `<button class="go" disabled>You've ${full ? 'visited' : 'tended'} it today</button>`
+        : !full && !mineTree && helping.length >= TREE.helpMax ? `<button class="go" disabled>You're helping ${TREE.helpMax} trees already</button>`
+        : here > BUILD_NEAR ? `<button class="go" disabled>Walk closer to ${full ? 'visit' : 'tend'} it (${metres(here)} away)</button>`
+        : `<button class="go" data-act="st-tend" ${afford(p.res, c) ? '' : 'disabled'}>${full ? 'Shake the tree · free' : `Tend the tree · ${costText(c)}`}</button>`;
     }
     if (friendly && mineTree) body += '<button class="ghost" data-act="st-unhelp">Stop helping this tree</button>';
     if (!friendly) body += `<p class="note">Beat its defenders to knock it down a stage and win gold. A seedling that loses is destroyed.</p>`;
@@ -4332,7 +4420,7 @@ function seedSheet() {
     : lockedAt('tree') ? `<button class="go" disabled>🔒 Great trees unlock at level ${lockedAt('tree')}</button>` : `<button class="go" data-act="plant" ${afford(p.res, d.cost) ? '' : 'disabled'}>Plant a great tree · ${costText(d.cost)}</button>`;
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Great tree spot</h2><p>A tree could grow here</p></div>
   <p class="note">${d.does} Only one tree can grow in any small area, so the first team to plant here claims it.</p>
-  <p class="note">Stages: ${STAGE_NAMES.slice(1).join(', ')}. It takes ${TREE.visits.slice(1).join(', ')} visits to reach each next stage. Tending it costs a few resources each time.</p>${btn}`;
+  <p class="note">Stages: ${STAGE_NAMES.slice(1).join(', ')}. Tend it once a day to help it grow. That costs a few resources, but it drops more than you spend: wood, grain and feathers. The first player each day helps most, so you can grow one alone in about a month, or faster with others.</p>${btn}`;
 }
 
 function ago(t) {
@@ -4747,28 +4835,7 @@ async function onAct(e) {
     if (ok) { spend(p.res, c); gainXp(30); bump('build'); savePlayer(true); renderHud(); log(`Watchtower upgraded to level ${L + 1}. It can hold ${TOWER.perLevel * (L + 1)} birds.`); }
     return refreshSheet();
   }
-  if (act === 'st-tend') {
-    const st = S.structs[s.id]; if (!st) return;
-    const c = TREE.tendCost(st.stage || 1);
-    if (!afford(p.res, c) || !S.pos || distance(S.pos, st) > BUILD_NEAR) return;
-    if (!canHelpTree(p, st.id)) return toast(`You're already helping ${TREE.helpMax} great trees. Stop helping one to tend this.`);
-    let grew = 0, ok = false;
-    await S.store.txStruct(s.id, (cur) => {
-      ok = false; grew = 0;
-      if (!cur || cur.team !== p.team || (cur.stage || 1) >= TREE.stages || cur.tended?.[p.id] === today()) return undefined;
-      ok = true;
-      const tended = Object.fromEntries(Object.entries(cur.tended || {}).filter(([, dd]) => dd === today()));
-      tended[p.id] = today();
-      let stage = cur.stage || 1, visits = (cur.visits || 0) + 1;
-      if (visits >= TREE.visits[stage]) { stage++; visits = 0; grew = stage; }
-      return { ...cur, stage, visits, tended };
-    });
-    if (ok) {
-      helpTree(p, st.id); spend(p.res, c); gainXp(grew ? 80 : 15); bump('build'); savePlayer(true); renderHud();
-      if (grew) { log(`The tree grew into a ${STAGE_NAMES[grew].toLowerCase()}!`, true); pop({ title: 'The tree grew!', sub: `It's now a ${STAGE_NAMES[grew].toLowerCase()}.`, r: { xp: 80 }, icon: '🌳' }); } else quick('You tended the great tree', '🌱');
-    }
-    return refreshSheet();
-  }
+  if (act === 'st-tend') return tendTree(s.id);
   if (act === 'st-unhelp') { p.trees = (p.trees || []).filter((id) => id !== s.id); savePlayer(true); return refreshSheet(); }
   if (act === 'way-up') {
     const st = S.structs[s.id]; if (!st || !S.pos || distance(S.pos, st) > BUILD_NEAR) return;
@@ -5366,7 +5433,7 @@ function townData() {
   const about = (x) => distance(x, here) <= OV_RADIUS * 1.5 || trails.some((tr) => trailGap(tr, x).gap <= 0);
   const viewed = (x, size) => spots.some((v) => distance(v, x) <= size(v)) && ready(x); // only once we've heard who's there
   const live = (x) => about(x) || viewed(x, (v) => v.r), liveSquare = (x) => about(x) || viewed(x, fogR);
-  const all = dbg('seeAll'), near = (x) => all || live(x) || x.owner === p.id || x.birds?.[p.id] > 0; // your own things show wherever they are
+  const all = dbg('seeAll'), near = (x) => all || live(x) || x.owner === p.id || x.birds?.[p.id] > 0 || (x.kind === 'tree' && (x.stage || 1) >= TREE.stages); // your own things show wherever they are, and so do landmarks
   const outposts = [], shown = new Set();
   for (const id of allOutpostIds()) {
     const o = outpostView(id);
@@ -5505,7 +5572,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 202;
+const APP_VERSION = 203;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

@@ -1,12 +1,12 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=202';
-import { EMBLEM } from './art.js?v=202';
-import { buildHouses, setHouseNight } from './houses.js?v=202';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=202';
-import { ReachRipples } from './reach.js?v=202';
-import { nestTreeModel } from './nesttree.js?v=202';
+import { buildCharacter, animateCharacter } from './character.js?v=203';
+import { EMBLEM } from './art.js?v=203';
+import { buildHouses, setHouseNight } from './houses.js?v=203';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=203';
+import { ReachRipples } from './reach.js?v=203';
+import { nestTreeModel } from './nesttree.js?v=203';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),

@@ -6,9 +6,9 @@
 //     before making it, so two phones never make the same move twice.
 //   - Their attacks are noted on the target like anyone else's (its `inbound` list), and any phone can settle one that has landed.
 // They play by the same rules as people: same fights, same limits, same rewards for beating them.
-import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=202';
-import { cellOf } from './store.js?v=202';
-import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=202';
+import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=203';
+import { cellOf } from './store.js?v=203';
+import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, growTree, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=203';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
 export const NPC = {
@@ -478,9 +478,8 @@ export function makeNpcs(g) {
       const day = today(); let grew = 0;
       const ok = await saveStruct(tree.id, (cur) => {
         grew = 0; if (!cur || !canTend(n, cur)) return undefined;
-        let stage = cur.stage || 1, visits = (cur.visits || 0) + 1;
-        if (visits >= TREE.visits[stage]) { stage++; visits = 0; grew = stage; }
-        return { ...cur, stage, visits, npc: n.id, tended: { ...Object.fromEntries(Object.entries(cur.tended || {}).filter(([, d]) => d === day)), [n.id]: day } };
+        const g1 = growTree(cur, n.id, day); if (!g1) return undefined;
+        grew = g1.grew; return { ...g1.next, npc: n.id };
       });
       if (ok && grew) news.push({ at: t, team: n.team, text: `${teamed(n)} helped the ${TEAMS[n.team].name}s' great tree${nearestTo(tree)} grow into a ${STAGE_NAMES[grew].toLowerCase()}.` });
       return ok;

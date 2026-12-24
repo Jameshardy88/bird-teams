@@ -7,11 +7,11 @@
 //   toggle { label, sub, on, do } a switch under the note   reach  how far to show birds reaching, if not as far as they really can
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=202';
-import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=202';
-import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=202';
-import { birdsAt, wayOut, secretCost } from './structures.js?v=202';
-import { inWindow } from './planner.js?v=202';
+import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=203';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=203';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=203';
+import { birdsAt, wayOut, secretCost } from './structures.js?v=203';
+import { inWindow } from './planner.js?v=203';
 
 // The first four have their own button; the rest are under More.
 export const MAIN_VIEWS = 4;

@@ -1022,3 +1022,19 @@ button.tag { min-height: 38px; padding: 0 13px; font-size: 13px; }
 .tag-list .tag { font-size: 14px; }
 .tag-box .tag-del { border: 0; background: none; color: #a12b1f; font: 800 14px Nunito, sans-serif; min-height: 40px; }
 .ov-home { position: absolute; left: -7px; bottom: -5px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #fffdf6; box-shadow: 0 0 0 1.5px #5a4022; font: normal 11px/1 sans-serif; }
+/* loot from great trees: each piece hops out of the tree and lands */
+.mk.loot { z-index: 5; cursor: pointer; transition: opacity .25s; }
+.mk.loot.leaving { opacity: 0; pointer-events: none; }
+.mk.loot .hop { position: relative; display: grid; place-items: center; width: 36px; height: 36px; box-sizing: border-box; border-radius: 50%; background: rgba(255, 250, 235, .95); border: 2.5px solid #8a5a32; box-shadow: 0 3px 4px rgba(0,0,0,.35); animation: loot-hop .62s both; }
+.mk.loot .hop::after { content: ''; position: absolute; inset: -5px; } /* easier to tap */
+.mk.loot .hop b { position: absolute; right: -8px; bottom: -6px; padding: 0 4px; border-radius: 7px; background: #3a2412; color: #fff; font: 900 11px/15px Nunito, sans-serif; }
+.mk.loot-feathers .hop { border-color: #5b86a8; }
+.mk.loot-gold .hop, .mk.loot-diamonds .hop { border-color: #e0a93a; box-shadow: 0 0 10px #fde68a; }
+@keyframes loot-hop {
+  0% { transform: translate(var(--dx, 0), var(--dy, 0)) scale(.3); opacity: 0; animation-timing-function: ease-out; }
+  12% { opacity: 1; }
+  45% { transform: translate(calc(var(--dx, 0px) * .5), calc(var(--dy, 0px) * .5 - 85px)) scale(1.1); animation-timing-function: ease-in; }
+  78% { transform: none; animation-timing-function: ease-out; }
+  88% { transform: translateY(-10px); animation-timing-function: ease-in; }
+  100% { transform: none; }
+}
