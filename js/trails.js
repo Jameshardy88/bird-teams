@@ -1,10 +1,12 @@
 // Scout trails: the strip of ground a scout has flown over, kept for as long as what it saw stays known.
 // The Lookout Tower's view and the town map both open up along them.
-import { distance, SCOUTS } from './rules.js?v=180';
-import { cellOf } from './store.js?v=180';
+import { distance, SCOUTS } from './rules.js?v=181';
+import { cellOf } from './store.js?v=181';
 
-// While circling, a scout flies a ring circleR out and sees circleR either side of it, so it sees twice that far from the spot.
-export const SPOT_R = SCOUTS.circleR * 2;
+// How far a scout sees either side on the way, and from the spot it circles (it flies a ring circleR out and sees either side
+// of that). sight: how many times as far as an ordinary scout, from upgrades. Kept on the trail.
+export const pathR = (x) => SCOUTS.pathR * (x?.sight || 1);
+export const spotR = (x) => SCOUTS.circleR * (1 + (x?.sight || 1));
 const kxAt = (lat) => 111320 * Math.cos((lat * Math.PI) / 180), KY = 110540;
 const between = (a, b, k) => ({ lat: a.lat + (b.lat - a.lat) * k, lng: a.lng + (b.lng - a.lng) * k });
 
@@ -12,7 +14,7 @@ const between = (a, b, k) => ({ lat: a.lat + (b.lat - a.lat) * k, lng: a.lng + (
 export function newTrail(id, f) {
   const pts = [f.from, ...(f.stops || []).filter((x) => x.arr <= f.scout.cFrom)].map((x) => ({ lat: x.lat, lng: x.lng }));
   const spot = { lat: f.scout.lat, lng: f.scout.lng };
-  return { id, t: f.depart, pts, spot, name: f.scout.name, d: 0, full: false, cells: cellsFor(pts, spot) };
+  return { id, t: f.depart, pts, spot, name: f.scout.name, d: 0, full: false, sight: f.scout.sight || 1, cells: cellsFor(pts, spot, f.scout) };
 }
 export const trailLength = (pts) => pts.slice(1).reduce((a, b, i) => a + distance(pts[i], b), 0);
 // Move the trail on to where the scout is at time t. Once it's called home it only retraces its steps, so just the time moves.
@@ -49,21 +51,21 @@ export function trailGap(tr, pos) {
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1], b = line[i], dx = (b.lng - a.lng) * kx, dy = (b.lat - a.lat) * KY, L = dx * dx + dy * dy;
     const k = L ? Math.max(0, Math.min(1, ((pos.lng - a.lng) * kx * dx + (pos.lat - a.lat) * KY * dy) / L)) : 0;
-    near(between(a, b, k), SCOUTS.pathR);
+    near(between(a, b, k), pathR(tr));
   }
-  if (tr.full) near(tr.spot, SPOT_R);
+  if (tr.full) near(tr.spot, spotR(tr));
   return best || { gap: Infinity, at: pos };
 }
 
 // The shared world's squares a scout passes over, so everything it flies past is loaded and not just what's at the end.
-function cellsFor(pts, spot) {
-  const out = new Set(), R = SCOUTS.pathR;
+function cellsFor(pts, spot, scout) {
+  const out = new Set(), R = pathR(scout);
   const add = (p, r) => { for (const [x, y] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) out.add(cellOf(p.lat + (y * r) / KY, p.lng + (x * r) / kxAt(p.lat))); };
   for (let i = 1; i < pts.length; i++) {
     const n = Math.max(1, Math.ceil(distance(pts[i - 1], pts[i]) / R));
     for (let j = 0; j <= n; j++) add(between(pts[i - 1], pts[i], j / n), R);
   }
-  add(spot, SPOT_R);
+  add(spot, spotR(scout));
   return [...out];
 }
 
@@ -75,7 +77,7 @@ export function trailFeatures(trails) {
     const kx = kxAt(tr.spot.lat);
     if (tr.full) {
       // stop the strip at the edge of the disc, so they don't show double where they meet
-      const R = SPOT_R * 0.98, i = line.findIndex((p) => distance(p, tr.spot) < R);
+      const R = spotR(tr) * 0.98, i = line.findIndex((p) => distance(p, tr.spot) < R);
       if (i === 0) line = [];
       else if (i > 0) {
         let lo = 0, hi = 1;
@@ -83,11 +85,11 @@ export function trailFeatures(trails) {
         line = [...line.slice(0, i), between(line[i - 1], line[i], lo)];
       }
       const ring = [];
-      for (let n = 0; n <= 64; n++) { const a = (n / 64) * Math.PI * 2; ring.push([tr.spot.lng + (Math.cos(a) * SPOT_R) / kx, tr.spot.lat + (Math.sin(a) * SPOT_R) / KY]); }
+      for (let n = 0; n <= 64; n++) { const a = (n / 64) * Math.PI * 2; ring.push([tr.spot.lng + (Math.cos(a) * spotR(tr)) / kx, tr.spot.lat + (Math.sin(a) * spotR(tr)) / KY]); }
       features.push({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } });
     }
     // w: how many pixels wide the strip is at zoom 10. It doubles with each zoom level, like the ground does.
-    const w = (2 * SCOUTS.pathR * 512 * 2 ** 10) / (40075016 * Math.cos((tr.spot.lat * Math.PI) / 180));
+    const w = (2 * pathR(tr) * 512 * 2 ** 10) / (40075016 * Math.cos((tr.spot.lat * Math.PI) / 180));
     if (line.length > 1) features.push({ type: 'Feature', properties: { w }, geometry: { type: 'LineString', coordinates: line.map((p) => [p.lng, p.lat]) } });
   }
   return { type: 'FeatureCollection', features };

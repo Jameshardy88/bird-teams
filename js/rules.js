@@ -94,7 +94,8 @@ export function nestCap(n) {
   return (n.main ? 50 : 15) + 3 * ((n.buildings?.roost || 1) - 1) + 5 * ((n.level || 1) - 1) - (n.scouts || 0);
 }
 // Scout birds: trained at a nest's Lookout Tower from an ordinary bird, and they only scout. They fly 3 times as fast
-// (no corridor boost, no rests), see 100 m either side on the way and 250 m while circling the spot 3 times.
+// (no corridor boost, no rests), see 100 m either side on the way and 250 m while circling the spot 3 times. Upgrades add to
+// speed and sight (SCOUT_UPS); a flight keeps what its scout had when it set off.
 // What they see stays known for 2 hours. Lookout level 1 holds 1 scout, level 5 holds 2, level 10 holds 3.
 // Mine stashes: extra resources build up at each of your mines, at a third of its pay, for up to 7 days. Convoys of
 // birds bring them home (each bird carries 50). Rare finds come along too and weigh nothing. Whoever takes the
@@ -105,15 +106,26 @@ export const STASH = { share: 1 / 3, fullHours: 168, lootHours: 48, carry: 50, f
 export const AMBUSH = { range: 150, hours: [1, 3, 6], grain: 2, surprise: 1.5, rivalGap: 500, teamGap: 300, lookShare: 0.5, revealHours: 1, gold: 1, max: (L) => (L >= 5 ? 2 : 1) };
 export const SCOUTS = { speedX: 3, pathR: 100, circleR: 250, laps: 3, keepHours: 2, near: 200, catch: 1 / 3, trip: { grain: 5 }, train: { grain: 40, gold: 5 }, max: (L) => (L >= 10 ? 3 : L >= 5 ? 2 : 1) };
 // Explore trips: a scout flies straight out over ground you've never seen, further than other birds can go, and clears the fog.
-// How far depends on range upgrades bought at the nest's Lookout Tower: each tower level from 2 opens the next one.
+// How far depends on the nest's range upgrades: see SCOUT_UPS.
 export const EXPLORE = {
-  miles: [5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 10], // with none, one, two... upgrades bought
-  names: ['Trail maps', 'Light packs', 'Spyglasses', 'Tail winds', 'Star charts', 'Night flying', 'Weather sense', 'High flyers', 'World travellers'],
-  gems: [3, 6, 10, 16, 24, 34, 46, 60, 80], // diamonds are what really holds these back: a reason to fight over diamond mines
-  cost: (r) => ({ wood: 60 * r, grain: 80 * r, gold: 5 * r, diamonds: EXPLORE.gems[r - 1] }), // the r-th upgrade, from 1
   trip: (m) => ({ grain: 5 * Math.max(2, Math.ceil(m / 1609.344)) }), // 5 grain a mile
   pathR: 805, spotR: 1609, // metres of fog cleared either side of the way there, and round the spot
+  wide: (sight) => 1 + (sight - 1) / 2, // sight upgrades widen that too, by half as much (place look-ups only reach 2.5 km)
 };
+// Scout upgrades, bought at a nest's Lookout Tower for the scouts that live there. Three lines, each bought in order, and each
+// tower level from 2 opens the next one in every line. values: with none, one, two... bought. key: where the nest keeps its count.
+export const SCOUT_UPS = {
+  range: { key: 'scoutRange', values: [5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 10], // miles an explore trip can go
+    names: ['Trail maps', 'Light packs', 'Long haul', 'Tail winds', 'Star charts', 'Night flying', 'Weather sense', 'High flyers', 'World travellers'] },
+  speed: { key: 'scoutSpeed', values: [3, 3.3, 3.6, 4, 4.3, 4.6, 5, 5.3, 5.6, 6], // times as fast as other birds
+    names: ['Quick starts', 'Sleek feathers', 'Strong wings', 'Swift turns', 'Wind riders', 'Storm chasers', 'Falcon training', 'Racing hearts', 'Lightning wings'] },
+  sight: { key: 'scoutSight', values: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.85, 2], // times as far as an ordinary scout sees
+    names: ['Sharp eyes', 'Spyglasses', 'Wide glances', 'Head for heights', 'Clear skies', 'Field notes', 'Hawk eyes', 'Telescopes', 'All-seeing eyes'] },
+};
+const GEMS = [3, 6, 10, 16, 24, 34, 46, 60, 80]; // diamonds are what really holds these back: a reason to fight over diamond mines
+export const scoutUpCost = (r) => ({ wood: 60 * r, grain: 80 * r, gold: 5 * r, diamonds: GEMS[r - 1] }); // the r-th in any line, from 1
+export const scoutRank = (n, line) => Math.min(SCOUT_UPS[line].names.length, n?.[SCOUT_UPS[line].key] || 0);
+export const scoutStat = (n, line) => SCOUT_UPS[line].values[scoutRank(n, line)];
 // Your total bird cap: all your nests added up.
 export function birdCap(p) { return (p.nests || []).reduce((a, n) => a + nestCap(n), 0); }
 // How hard birds from a nest fight (its Training Perch).
