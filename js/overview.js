@@ -3,9 +3,9 @@
 // (mapviews.js). "Map" is the plain map, with switches behind the Show button to show
 // or hide outposts by resource and holder, the things players have built, territory, how far your birds reach,
 // and birds in the air with the paths they're flying.
-import { resIcon, viewIcon, TAB_ICON } from './art.js?v=199';
-import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=199';
-import { trailLayers, trailFeatures } from './trails.js?v=199';
+import { resIcon, viewIcon, TAB_ICON } from './art.js?v=200';
+import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=200';
+import { trailLayers, trailFeatures } from './trails.js?v=200';
 
 export const OV_RADIUS = 2000; // metres around you
 
@@ -111,7 +111,7 @@ export class Overview {
     if (!this.map) return;
     const pins = this.now?.pins || [], me = this.data.me, far = (q) => Math.hypot((q.lat - me.lat) * 110540, (q.lng - me.lng) * 111320 * Math.cos((me.lat * Math.PI) / 180)) > 10000;
     if (this.now?.show) { const c = circle(me.lat, me.lng, this.now.show, 4); this.map.fitBounds([[c[2][0], c[3][1]], [c[0][0], c[1][1]]], { padding: 0, duration: 0 }); return; }
-    const main = [...pins, ...(this.now?.include || [])].filter((q) => !q.dot && (this.now.tap || !far(q))); if (!main.length) return;
+    const main = [...pins, ...(this.now?.include || [])].filter((q) => !q.dot && (this.now.tap || this.now.wide || !far(q))); if (!main.length) return;
     const xs = [me.lng, ...main.map((q) => q.lng)], ys = [me.lat, ...main.map((q) => q.lat)];
     this.map.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 36, maxZoom: 15.5, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500 });
   }

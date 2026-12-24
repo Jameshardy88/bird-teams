@@ -86,6 +86,7 @@ export const TAB_ICON = {
 };
 // The town map's views, in the same gold as the tab bar.
 export const VIEW_ICON = {
+  tags: '<path d="M3 4 H12 L21.5 13.5 L13.5 21.5 L3 12 Z" fill="#f5c400"/><path d="M12 4 L21.5 13.5 L13.5 21.5 L10.5 18.6 Z" fill="#92400e"/><circle cx="7" cy="8" r="1.9" fill="#4a2f1b"/>',
   all: '<path d="M2 6 L8.5 3.5 L15.5 6 L22 3.5 V18 L15.5 20.5 L8.5 18 L2 20.5 Z" fill="#f5c400"/><path d="M8.5 3.5 L15.5 6 V20.5 L8.5 18 Z" fill="#92400e"/>',
   danger: TAB_ICON.defence,
   targets: '<circle cx="11" cy="13" r="9" fill="#f5c400"/><circle cx="11" cy="13" r="6" fill="#92400e"/><circle cx="11" cy="13" r="3" fill="#f5c400"/><path d="M11 13 L18.5 5.5" stroke="#4a2f1b" stroke-width="4"/><path d="M11 13 L19 5" stroke="#ffe9a3" stroke-width="2" stroke-linecap="round"/><path d="M17 7 L17.4 3.6 L20.4 1 L20.8 3.2 L23 3.6 L20.4 6.6 Z" fill="#ffe9a3"/>',

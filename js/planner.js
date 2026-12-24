@@ -7,9 +7,9 @@
 // Secret waystations plan the same way (kind 'secret'), but can go as close together as any two buildings, and there's no "fast", as they
 // give no speed boost. To plan a network that stands on its own, leave the shared waystations and great trees out of `all`.
 // Every spot comes with its window: build anywhere inside it and the plan still works with the same number of builds.
-import { distance, MILE } from './rules.js?v=199';
-import { reachSources, inReach, REACH, AREA, AWAY_FROM_NEST, STRUCT_GAP, RIVAL_TOWER_GAP, TOWER } from './structures.js?v=199';
-import { tierOf } from './territory.js?v=199';
+import { distance, MILE } from './rules.js?v=200';
+import { reachSources, inReach, REACH, AREA, AWAY_FROM_NEST, STRUCT_GAP, RIVAL_TOWER_GAP, TOWER } from './structures.js?v=200';
+import { tierOf } from './territory.js?v=200';
 
 const R = REACH.waystation, SPARE = 2;
 const FAST_GAP = 1.2 * MILE, FAST_WINDOW = 150, FAST_END = MILE / 4;

@@ -7,11 +7,11 @@
 //   toggle { label, sub, on, do } a switch under the note   reach  how far to show birds reaching, if not as far as they really can
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=199';
-import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=199';
-import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=199';
-import { birdsAt, wayOut, secretCost } from './structures.js?v=199';
-import { inWindow } from './planner.js?v=199';
+import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=200';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=200';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=200';
+import { birdsAt, wayOut, secretCost } from './structures.js?v=200';
+import { inWindow } from './planner.js?v=200';
 
 // The first four have their own button; the rest are under More.
 export const MAIN_VIEWS = 4;
@@ -22,6 +22,7 @@ export const VIEWS = [
   { id: 'convoys', name: 'Convoys', ask: "What's ready to collect?" },
   { id: 'plan', name: 'Planner', ask: 'Where should I build?' },
   { id: 'badges', name: 'Badges', ask: 'Where am I strong?' },
+  { id: 'tags', name: 'Tags', ask: 'Where are my tagged places?' },
   { id: 'links', name: 'Links', ask: 'What joins up?' },
   { id: 'earnings', name: 'Earnings', ask: 'What pays me most?' },
   { id: 'team', name: 'Team', ask: 'Who could use my birds?' },
@@ -226,6 +227,17 @@ export function makeViews(g) {
     return { note: `<b>You've been to ${been} of the ${all} places here.</b>${n.never ? ' Grey dots are still to explore.' : ' That\'s all of them!'} It only knows about captures and losses since this view was added.`, pins, key: [[color, 'Yours now'], [AMBER, 'Held before'], [RED, 'Taken from you'], ['#0e8f9c', 'Visited'], [GREY, 'Not yet']] };
   }
 
+  // Places you've tagged, however far off, in their tag's colour.
+  function tags(p) {
+    const list = p.tags || [], one = list.find((t) => t.id === g.mapTag()), places = g.dirPlaces(p).filter((x) => x.lat != null && (one ? x.tags.includes(one) : x.tags.length));
+    if (!list.length || (!one && !places.length)) return { note: '<b>No tagged places yet.</b> Tag outposts to find them again, even when you don\'t hold them.', pins: [], key: [], acts: [{ label: 'Open the directory', do: 'dir', go: true }] };
+    const ours = places.filter((x) => x.held === 'mine' || x.held === 'team').length, lost = places.filter((x) => x.held === 'rival' || x.held === 'free').length;
+    const pins = places.map((x) => { const held = x.held === 'mine' || x.held === 'team'; return pin(x, { color: g.tagColour(one || x.tags[0]), fill: held, tag: held ? '⚑' : x.held === 'unknown' ? '?' : '✕' }); });
+    return { note: `<b>${places.length ? `${ours} of ${plural(places.length, 'tagged place')} held by you or your team.` : 'No places have this tag yet.'}</b>${lost ? ` ${lost} marked ✕ to retake.` : ''}`, pins, wide: true,
+      key: (one ? [one] : list.filter((t) => places.some((x) => x.tags[0] === t))).map((t) => [g.tagColour(t), g.esc(t.name)]),
+      acts: [{ label: 'All', do: 'tag:', on: !one }, ...list.map((t) => ({ label: g.esc(t.name), do: 'tag:' + t.id, on: t === one })), { label: 'Directory', do: 'dir' }] };
+  }
+
   // The planner: pick what you're building, then see where it works best (planner.js does the sums).
   const PURPLE = '#7c3aed', BACK = { label: '‹ Back', do: 'menu' };
   const lockNote = (k, name) => (g.lockedAt(k) ? ` You can build ${name} from level ${g.lockedAt(k)}.` : '');
@@ -356,7 +368,7 @@ export function makeViews(g) {
       key: [BUILD_KEY, ...(joined ? [] : [[PURPLE, 'Your flag (tap the map to move it)']]), ...ways, ...(mend.size ? [[AMBER, 'Not joined up yet']] : [])] };
   }
 
-  const all = { danger, targets, convoys, plan, badges, links, earnings, team, history };
+  const all = { tags, danger, targets, convoys, plan, badges, links, earnings, team, history };
   return {
     view: (id, p) => all[id]?.(p) || null,
     // The little numbers on the buttons: only things that need you.

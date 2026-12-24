@@ -1,37 +1,38 @@
-import { ADMIN_IDS } from '../config.js?v=199';
+import { ADMIN_IDS } from '../config.js?v=200';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=199';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=199';
-import { makeStore, cellOf } from './store.js?v=199';
-import { placesAround, wildIn, realIn } from './places.js?v=199';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=199';
-import { photoFor } from './photos.js?v=199';
-import { GameMap } from './gamemap.js?v=199';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=199';
-import { Overview, OV_RADIUS } from './overview.js?v=199';
-import { Explored, EXPLORE_R } from './explore.js?v=199';
-import { makeViews, BEEN } from './mapviews.js?v=199';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=199';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=199';
-import { NestScene, stageOf } from './nestscene.js?v=199';
-import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=199';
-import { NEST_LOOKS } from './nesttree.js?v=199';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=199';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=199';
+} from './rules.js?v=200';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=200';
+import { makeStore, cellOf } from './store.js?v=200';
+import { placesAround, wildIn, realIn } from './places.js?v=200';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=200';
+import { photoFor } from './photos.js?v=200';
+import { GameMap } from './gamemap.js?v=200';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=200';
+import { Overview, OV_RADIUS } from './overview.js?v=200';
+import { Explored, EXPLORE_R } from './explore.js?v=200';
+import { makeViews, BEEN } from './mapviews.js?v=200';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=200';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=200';
+import { NestScene, stageOf } from './nestscene.js?v=200';
+import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=200';
+import { NEST_LOOKS } from './nesttree.js?v=200';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=200';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=200';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=199';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=199';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=199';
-import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=199';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=199';
-import { makeLink } from './link.js?v=199';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=199';
+} from './structures.js?v=200';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=200';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=200';
+import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=200';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=200';
+import { makeLink } from './link.js?v=200';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=200';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=200';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -1116,7 +1117,7 @@ function logText(l, named) {
   return i < 0 ? `${esc(l.text)} ${placeLink(ref, 'See it')}` : esc(l.text.slice(0, i)) + placeLink(ref, n) + esc(l.text.slice(i + n.length));
 }
 // Open the card for a place in the journal. Far-off squares of the map are fetched first, so you see who holds it now.
-async function openPlace(ref) {
+async function openPlace(ref, back = 'journal') {
   if (ref.k === 'n') { const n = me().nests.find((x) => x.id === ref.id); return n ? openNest(n.id) : toast('That nest is gone.'); }
   const from = S.sheet, has = () => (ref.k === 's' ? structOf(ref.id) : S.outposts[ref.id]);
   if (!has() && ref.lat != null) {
@@ -1128,16 +1129,16 @@ async function openPlace(ref) {
     await new Promise((ok) => setTimeout(ok, 80)); // the store passes on what arrived a moment later
     if (S.sheet !== from) return; // you've moved on
   }
-  if (ref.k === 's') { const st = structOf(ref.id); if (!st) return toast("That isn't there any more."); if (!map.locked) { followMe = false; map.setView([st.lat, st.lng]); } return openSheet('struct', { id: st.id, back: 'journal' }); }
+  if (ref.k === 's') { const st = structOf(ref.id); if (!st) return toast("That isn't there any more."); if (!map.locked) { followMe = false; map.setView([st.lat, st.lng]); } return openSheet('struct', { id: st.id, back }); }
   if (!outpostView(ref.id)) {
     if (ref.lat == null) return toast('That place is too far away to look up.');
     S.places[ref.id] = { id: ref.id, name: ref.n || 'Outpost', lat: ref.lat, lng: ref.lng, res: ref.res || 'grain', look: ref.id.startsWith('grid-') ? 'wild' : 'banner' };
     renderMarkers();
   }
   const o = outpostView(ref.id); if (!map.locked) { followMe = false; map.setView([o.lat, o.lng]); }
-  openOutpost(o.id); S.sheet.back = 'journal'; refreshSheet(); $('#sheet .panel').scrollTop = 0;
+  openOutpost(o.id); S.sheet.back = back; refreshSheet(); $('#sheet .panel').scrollTop = 0;
 }
-const backBtn = () => (S.sheet?.back === 'journal' ? '<button class="op-back" data-act="journal-back">‹ Journal</button>' : '<button class="op-back" data-act="op-all">‹ All my outposts</button>');
+const backBtn = () => (S.sheet?.back === 'dir' ? '<button class="op-back" data-act="dir">‹ Directory</button>' : S.sheet?.back === 'journal' ? '<button class="op-back" data-act="journal-back">‹ Journal</button>' : '<button class="op-back" data-act="op-all">‹ All my outposts</button>');
 
 // ---------- birds ----------
 function birdsTotal(p) {
@@ -1319,7 +1320,8 @@ function watchCell(pos) {
   if (!p.watch?.[c]) { p.watch = { ...(p.watch || {}), [c]: now() }; syncWatch(p); }
 }
 // ...and so do the squares your scouts are flying over or have just been to.
-function syncWatch(p) { S.store.watchCells([...planCells(p), ...viewCells(p), ...peek.cells, ...Object.keys(p.watch || {}), ...(p.trails || []).flatMap((tr) => tr.cells || [])]); }
+let dirCells = []; // squares the outpost directory is looking at
+function syncWatch(p) { S.store.watchCells([...planCells(p), ...viewCells(p), ...peek.cells, ...dirCells, ...Object.keys(p.watch || {}), ...(p.trails || []).flatMap((tr) => tr.cells || [])]); }
 // Tell another player something that happened to their birds or builds (it waits in their inbox).
 function notify(pid, msg) { if (pid && pid !== me()?.id) S.store.mail(pid, { at: now(), ...msg }); }
 function readMail(m) {
@@ -1885,7 +1887,7 @@ function fogOutpostCard(p, o) {
   const here = S.pos ? distance(S.pos, o) : Infinity;
   return `<div class="op-nav">${backBtn()}</div>${photoBlock(o)}<div class="head" style="--c:${TEAMS[o.team].color}"><h2>${esc(o.name)}</h2><p>Held by the ${TEAMS[o.team].name} team</p></div>
   <div class="stats"><div><b>?</b><small>birds here</small></div><div><b>${metres(here)}</b><small>from you</small></div><div><b>${RES_NAME[o.res] || 'Grain'}</b><small>mine</small></div></div>${guideRow({ type: 'outpost', id: o.id, name: o.name, lat: o.lat, lng: o.lng })}
-  ${afarShare(p, o) ? `${badgeBlock(p, o)}<p class="note">Get a look at it first, then you can attack from afar.</p>` : ''}${fogBox()}${scoutButton(p, o, o.name)}`;
+  ${tagRow(p, o)}${afarShare(p, o) ? `${badgeBlock(p, o)}<p class="note">Get a look at it first, then you can attack from afar.</p>` : ''}${fogBox()}${scoutButton(p, o, o.name)}`;
 }
 function fogStructCard(p, st) {
   const d = STRUCTS[st.kind], here = S.pos ? distance(S.pos, st) : Infinity;
@@ -2417,6 +2419,7 @@ async function tick() {
   renderHud(); renderFlights();
   if (Math.floor(t / 5000) !== Math.floor((t - 1000) / 5000)) renderFeathers(); // new feathers appear every so often
   if (Math.floor(t / 30000) !== Math.floor((t - 1000) / 30000)) renderMarkers(); // banners fade
+  dirWatch();
   if (S.sheet) refreshSheet(true);
   savePlayer();
 }
@@ -2636,7 +2639,7 @@ function toast(text) {
 }
 
 // ---------- sheets ----------
-const TAB_FOR = { nest: 'nest', birds: 'birds', defence: 'defence', journal: 'journal', teams: 'teams' };
+const TAB_FOR = { nest: 'nest', birds: 'birds', dir: 'birds', defence: 'defence', journal: 'journal', teams: 'teams' };
 function openSheet(kind, data = {}) {
   if (!me() && kind !== 'settings') { toast('Build your nest first: tap "Build my nest here" at the top.'); return; }
   if (kind !== 'nest' && kind !== 'settings') closeNestView();
@@ -2681,8 +2684,9 @@ $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') clos
 function refreshSheet(fromTick = false) {
   if (S.nv) renderNestView();
   const s = S.sheet; if (!s) return;
+  if (fromTick && s.kind === 'dir') return dirPaint();
   if (fromTick && !['birds', 'defence', 'outpost', 'journal', 'struct', 'camp'].includes(s.kind)) return; // avoid redrawing forms every second
-  const html = { camp: campSheet, ambush: ambushSheet, scout: scoutSheet, outpost: outpostSheet, old: oldSheet, explore: () => exploreSheet() + guideRow({ lat: S.sheet.lat, lng: S.sheet.lng }), flag: flagSheet, finds: findsSheet, nest: nestSheet, birds: birdsSheet, defence: defenceSheet, settings: settingsSheet, journal: journalSheet, teams: teamsSheet, build: buildSheet, struct: () => (S.sheet.back ? `<div class="op-nav">${backBtn()}</div>` : "") + structSheet(), seed: seedSheet }[s.kind]();
+  const html = { camp: campSheet, ambush: ambushSheet, scout: scoutSheet, outpost: outpostSheet, old: oldSheet, explore: () => exploreSheet() + guideRow({ lat: S.sheet.lat, lng: S.sheet.lng }), flag: flagSheet, finds: findsSheet, nest: nestSheet, birds: birdsSheet, dir: dirSheet, defence: defenceSheet, settings: settingsSheet, journal: journalSheet, teams: teamsSheet, build: buildSheet, struct: () => (S.sheet.back ? `<div class="op-nav">${backBtn()}</div>` : "") + structSheet(), seed: seedSheet }[s.kind]();
   const body = $('#sheetBody');
   if (body._html === html) return;
   body._html = html; body.innerHTML = html;
@@ -3337,6 +3341,7 @@ function outpostSheet() {
   return `${nav}${photoBlock(o)}<div class="head" style="--c:${color}"><h2>${esc(o.name)}</h2><p>${held}</p></div>${seenNote}
   <div class="stats"><div><b>${o.owner ? stationedTotal(o) : o.pigeons}</b><small>${o.owner ? 'birds here' : 'pigeons (half strength)'}</small></div><div><b>${here === Infinity ? '?' : here < 1000 ? Math.round(here) + ' m' : (here / MILE).toFixed(1) + ' mi'}</b><small>from you</small></div><div><b>${mins(flight)}</b><small>flight from nest</small></div></div>${guideRow({ type: 'outpost', id: o.id, name: o.name, lat: o.lat, lng: o.lng })}
   ${badgeBlock(p, o)}
+  ${tagRow(p, o)}
   ${o.owner ? holdersTable(o, p) : ''}
   <p class="note">${kindText}. ${o.owner ? (towersHere.length ? `Plus ${helpCount(towersHere)} from ${TEAMS[o.team].name} watchtower${towersHere.length > 1 ? 's' : ''} if attacked.` : '') : 'Birds here: ' + stationed + '.'}${outpostCover(o) ? ` Protected by ${outpostCover(o) / COVER_BONUS} defence post${outpostCover(o) / COVER_BONUS === 1 ? '' : 's'} nearby.` : ''}</p>${actions}${groundHtml(p, o)}${ups}`;
 }
@@ -3793,7 +3798,7 @@ function birdsSheet() {
   const tabs = [['all', 'Overview', ''], ['outposts', 'Outposts', inOutposts], ['posts', 'Towers', inPosts], ['nests', 'Nests', homeBirds(p)], ['convoys', 'Convoys', '']];
   const tabBar = `<div class="prof-tabs btabs">${tabs.map(([k, label, n]) => `<button class="${tab === k ? 'on' : ''}" data-act="btab-${k}">${label}${k === 'convoys' && fullStashes(p) ? ' 📦' : ''}${n !== '' ? ` <small>${n}</small>` : ''}</button>`).join('')}</div>`;
   const summary = `<div class="bsum">${[['🏠', homeBirds(p), 'at home', 'nests'], ['📍', inOutposts, 'in outposts', 'outposts'], ['🗼', inPosts, 'in towers & trees', 'posts'], ['🪽', flying, 'flying', 'all']].map(([i, n, l, k]) => `<button data-act="btab-${k}"><span>${i}</span><b>${n}</b><small>${l}</small></button>`).join('')}</div>`;
-  const body = tab === 'outposts' ? `<h3>Your outposts</h3><ul class="olist">${rows}</ul>`
+  const body = tab === 'outposts' ? `${dirLink(p)}<h3>Your outposts</h3><ul class="olist">${rows}</ul>`
     : tab === 'posts' ? `<h3>Watchtowers and great trees</h3><ul class="olist">${postRows}</ul>`
     : tab === 'convoys' ? convoysTab(p)
     : tab === 'nests' ? `<h3>At home</h3>${nestRows}
@@ -4332,6 +4337,121 @@ function ago(t) {
   const m = Math.floor((now() - t) / 60000);
   return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} d ago`;
 }
+// ---------- outpost directory and tags ----------
+// Every outpost where you've earned badge points, held or not, with your own tags on them.
+S.dir = { q: '', f: 'all', sort: 'near', more: 60, pick: null }; // f: 'all', 'mine', 'retake', 'none' or a tag's id. pick: the tag you're choosing places for
+const dirIds = (p) => Object.keys(p.badges || {}).filter((id) => p.badges[id].pts > 0);
+function dirPlaces(p) {
+  return dirIds(p).map((id) => {
+    const b = p.badges[id], v = outpostView(id), o = S.outposts[id], lat = v?.lat ?? b.lat, lng = v?.lng ?? b.lng;
+    const known = !!o || (lat != null && S.store.cellsReady([cellOf(lat, lng)])), n = o?.birds?.[p.id] || 0;
+    const held = !known ? 'unknown' : !o?.owner ? 'free' : o.owner === p.id ? 'mine' : o.team === p.team ? 'team' : 'rival';
+    return { id, name: v?.name || b.name || 'Outpost', res: v?.res || b.res || 'grain', lat, lng, pts: b.pts, held, birds: n, team: o?.team, rec: o, tags: tagsAt(p, id) };
+  });
+}
+const RETAKE = ['rival', 'free'];
+function placeState(p, x) {
+  const birds = x.birds ? ` · ${x.birds} of your birds` : '';
+  if (x.held === 'mine') return `Yours${birds}`;
+  if (x.held === 'team') return `Held by your team${birds}`;
+  if (x.held === 'unknown') return x.lat == null ? 'Visit it again to see who holds it' : dirCells.includes(cellOf(x.lat, x.lng)) ? 'Checking who holds it…' : 'Tap to see who holds it';
+  const o = outpostView(x.id), afar = o && !afarWhy(p, o) && p.nests.some((n) => n.birds > 0 && canFlyFrom(p, n, o));
+  return `${x.held === 'free' ? 'Held by pigeons' : `Held by the ${TEAMS[x.team]?.name || 'other'} team`}${afar ? ' · ⚔ you can attack from afar' : ''}`;
+}
+// Keep an ear out for who holds the places you're looking at (tagged ones first), only while you're looking.
+function dirWatch() {
+  const p = me(); if (!p) return;
+  const on = S.sheet?.kind === 'dir' || S.sheet?.back === 'dir' || (inTown() && overview.view === 'tags');
+  const score = (id) => (p.tagged?.[id] ? 1e9 : 0) + p.badges[id].pts, want = new Set();
+  if (on) for (const id of dirIds(p).sort((a, b) => score(b) - score(a))) { const b = p.badges[id]; if (b.lat != null) want.add(cellOf(b.lat, b.lng)); if (want.size >= 40) break; }
+  const list = [...want].sort(); if (list.join() !== dirCells.join()) { dirCells = list; syncWatch(p); }
+}
+const dirLink = (p) => `<button class="def-link" data-act="dir"><span>🏷️</span><span><b>Outpost directory</b><small>Search and tag every place you've fought for (${dirIds(p).length})</small></span><i>›</i></button>`;
+function tagRow(p, o) {
+  if (!(p.badges?.[o.id]?.pts > 0)) return '<p class="note">🏷️ Attack here or send birds, and you can tag it.</p>';
+  const t = tagsAt(p, o.id);
+  return `<div class="tag-row card-tags">${t.map((x) => tagChip(x, esc)).join('')}<button class="tag add" data-act="tag-place" data-id="${esc(o.id)}">${t.length ? 'Change tags' : '🏷️ Add a tag'}</button></div>`;
+}
+function dirList() {
+  const p = me(), d = S.dir, all = dirPlaces(p), pick = (p.tags || []).find((t) => t.id === d.pick), from = S.pos || p.nests[0];
+  const has = (x, id) => x.tags.some((t) => t.id === id);
+  const show = all.filter((x) => pick || d.f === 'all' || (d.f === 'mine' ? x.held === 'mine' : d.f === 'retake' ? RETAKE.includes(x.held) : d.f === 'none' ? !x.tags.length : has(x, d.f)))
+    .filter((x) => !d.q.trim() || matches(d.q.trim(), [x.name, RES_NAME[x.res], ...x.tags.map((t) => t.name), placeState(p, x)].join(' ')));
+  // Choosing places for a tag: nearest to the ones already in it, so a cluster is quick to tick.
+  const group = pick ? all.filter((x) => x.lat != null && d.near?.includes(x.id)) : [];
+  const far = new Map(show.map((x) => [x.id, x.lat == null ? Infinity : distance(x, from)])), gap = (x) => (x.lat == null ? Infinity : group.length ? Math.min(...group.map((g) => distance(g, x))) : far.get(x.id));
+  const by = pick ? new Map(show.map((x) => [x.id, gap(x)])) : far, cmp = (a, b) => (by.get(a.id) === by.get(b.id) ? 0 : by.get(a.id) - by.get(b.id));
+  show.sort((a, b) => (!pick && d.sort === 'name' ? a.name.localeCompare(b.name) : !pick && d.sort === 'badge' ? b.pts - a.pts : cmp(a, b)) || a.name.localeCompare(b.name));
+  if (!show.length) return `<p class="note">${!all.length ? 'Nothing here yet. Attack an outpost, or send birds to one, and it stays in this list for good.' : d.q.trim() ? 'Nothing matches your search.' : (p.tags || []).some((t) => t.id === d.f) ? 'No places have this tag yet. Tap <b>Add or remove places</b>.' : 'Nothing here right now.'}</p>`;
+  const rows = show.slice(0, d.more).map((x) => {
+    const bt = badgeTier(x.pts).i, id = esc(x.id), away = far.get(x.id), on = pick && has(x, pick.id);
+    const info = `<small class="st">${esc(placeState(p, x))}</small><small>${RES_NAME[x.res] || 'Grain'}${away < Infinity ? ` · ${metres(away)} away` : ''}</small>${x.tags.length ? `<span class="tag-row">${x.tags.map((t) => tagChip(t, esc)).join('')}</span>` : ''}`;
+    const medal = bt >= 0 ? `<span class="medal" title="${BADGE_TIERS[bt].name} badge">${badgeSvg(bt, 18)}</span>` : '';
+    if (pick) return `<li class="dir-row ${x.held}"><button class="dir-tick" role="checkbox" aria-checked="${!!on}" data-act="dir-tick" data-id="${id}"><i>${on ? '✓' : ''}</i><span class="ot"><b>${esc(x.name)}${medal}</b>${info}</span></button></li>`;
+    return `<li class="dir-row ${x.held}"><span class="oi">${resIcon(x.res, 26)}</span><span class="ot"><span><button class="link" data-act="dir-open" data-id="${id}">${esc(x.name)}</button>${medal}</span>${info}</span><button class="mini plain" data-act="tag-place" data-id="${id}" aria-label="Tags for ${esc(x.name)}">🏷️</button></li>`;
+  }).join('');
+  return `<ul class="olist">${rows}</ul>${show.length > d.more ? `<button class="ghost" data-act="dir-more">Show more (${show.length - d.more} left)</button>` : ''}`;
+}
+function dirTop() {
+  const p = me(), d = S.dir, all = dirPlaces(p), n = (f) => all.filter(f).length, tag = (p.tags || []).find((t) => t.id === d.f);
+  const chip = (k, label, c, colour) => `<button class="${d.f === k ? 'on' : ''}${colour ? ' tag' : ''}" ${colour ? `style="--c:${colour}"` : ''} aria-pressed="${d.f === k}" data-act="dir-f" data-f="${k}">${label} <small>${c}</small></button>`;
+  const inTag = tag ? all.filter((x) => x.tags.includes(tag)) : [], ours = inTag.filter((x) => ['mine', 'team'].includes(x.held)).length, lost = inTag.filter((x) => RETAKE.includes(x.held)).length;
+  return `<div class="dir-fs">${chip('all', 'All', all.length)}${chip('mine', 'Yours now', n((x) => x.held === 'mine'))}${chip('retake', 'To retake', n((x) => RETAKE.includes(x.held)))}${(p.tags || []).map((t) => chip(t.id, esc(t.name), n((x) => x.tags.includes(t)), tagColour(t))).join('')}${(p.tags || []).length ? chip('none', 'No tag', n((x) => !x.tags.length)) : ''}${(p.tags || []).length < TAG_MAX ? '<button class="new" data-act="tag-new">+ New tag</button>' : ''}</div>
+  ${tag ? `<div class="dir-tag" style="--c:${tagColour(tag)}"><b>${esc(tag.name)}</b><small>${inTag.length ? `${ours} of ${inTag.length} held by you or your team${lost ? ` · ${lost} to retake` : ''}` : 'No places yet'}</small><div><button class="mini" data-act="dir-pick">Add or remove places</button>${inTag.some((x) => x.lat != null) ? '<button class="mini plain" data-act="dir-map">See on map</button>' : ''}<button class="mini plain" data-act="tag-edit">Edit tag</button></div></div>` : ''}`;
+}
+function dirSheet() {
+  const p = me(), d = S.dir, pick = (p.tags || []).find((t) => t.id === d.pick);
+  if (!pick) d.pick = null;
+  if (!['all', 'mine', 'retake', 'none'].includes(d.f) && !(p.tags || []).some((t) => t.id === d.f)) d.f = 'all';
+  const search = `<input id="dirQ" type="search" placeholder="Search by name, tag or what it mines" aria-label="Search your outposts" autocomplete="off" enterkeyhint="search" value="${esc(d.q)}">`;
+  if (pick) return `<div class="head" style="--c:${tagColour(pick)}"><h2>${esc(pick.name)}</h2><p>Tap every place that belongs in this tag</p></div>${search}<p class="note">Closest together first, so a cluster is quick to tick.</p><div id="dirList">${dirList()}</div><div class="dir-done"><button class="go" data-act="dir-done">Done</button></div>`;
+  return `<div class="op-nav"><button class="op-back" data-act="op-all">‹ All my outposts</button></div><div class="head" style="--c:${TEAMS[p.team].color}"><h2>Outpost directory</h2><p>Every place you've fought for, even if you don't hold it now</p></div>
+  ${search}<div id="dirTop">${dirTop()}</div>
+  <label class="fly-from"><span>Sort by</span><select id="dirSort">${[['near', 'Nearest'], ['badge', 'Best badge'], ['name', 'Name']].map(([k, l]) => `<option value="${k}" ${d.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><div id="dirList">${dirList()}</div>`;
+}
+// Bring the list up to date without touching the search box, so you can keep typing.
+function dirPaint() {
+  for (const [sel, html] of [['#dirTop', dirTop], ['#dirList', dirList]]) { const el = $(sel); if (!el) continue; const h = html(); if (el._html !== h) { el._html = h; el.innerHTML = h; } }
+  $('#sheetBody')._html = null; // what's on the page is newer than what was last drawn
+}
+async function makeTag() {
+  const p = me(); if ((p.tags || []).length >= TAG_MAX) { toast(`You can have up to ${TAG_MAX} tags.`); return null; }
+  const x = await editTag(p, null, esc); if (!x) return null;
+  const q = me(), t = { id: 't' + uid(), ...x }; q.tags = [...(q.tags || []), t]; savePlayer(true); return t.id;
+}
+function tagPlace(id) {
+  const name = outpostView(id)?.name || me().badges?.[id]?.name || 'this outpost';
+  pickTags({ name, player: me, id, esc, make: makeTag, toggle: (t, on) => { setTag(me(), id, t, on); savePlayer(true); refreshSheet(); if (inTown()) overview.refresh(townData()); } });
+}
+async function dirAct(act, btn) {
+  const d = S.dir, p = me(), top = () => { refreshSheet(); $('#sheet .panel').scrollTop = 0; };
+  if (act === 'dir') { d.pick = null; openSheet('dir'); dirWatch(); refreshSheet(); return; }
+  if (act === 'dir-f') { d.f = btn.dataset.f; d.more = 60; return refreshSheet(); }
+  if (act === 'dir-more') { d.more += 60; return refreshSheet(); }
+  if (act === 'dir-open') {
+    const id = btn.dataset.id, b = p.badges[id], v = outpostView(id), lat = v?.lat ?? b.lat;
+    if (lat == null) return toast('This is an old entry with no spot saved. Visit it again and it will fill in.');
+    return openPlace({ k: 'o', id, n: v?.name || b.name, lat, lng: v?.lng ?? b.lng, res: v?.res || b.res }, 'dir');
+  }
+  const start = (t) => { d.pick = t; d.near = taggedIds(p, t); d.q = ''; d.more = 60; top(); };
+  if (act === 'dir-pick') return start(d.f);
+  if (act === 'dir-tick') { setTag(p, btn.dataset.id, d.pick, btn.getAttribute('aria-checked') !== 'true'); if (!d.near.length) d.near = taggedIds(p, d.pick); savePlayer(true); return dirPaint(); }
+  if (act === 'dir-done') { d.f = d.pick; d.pick = null; d.q = ''; return top(); }
+  if (act === 'dir-map') { S.mapTag = d.f; closeSheet(); if (inTown()) overview.setView('tags'); else { overview.view = 'tags'; overview.onView('tags'); overview.open(townData()); } return dirWatch(); }
+  if (act === 'tag-place') return tagPlace(btn.dataset.id);
+  if (act === 'tag-new') { const t = await makeTag(); if (!t) return; d.f = t; if (S.sheet?.kind === 'dir') start(t); return; }
+  if (act === 'tag-edit') {
+    const t = p.tags.find((x) => x.id === d.f), x = t && (await editTag(p, t, esc)); if (!x) return;
+    const q = me(), now_ = q.tags.find((y) => y.id === t.id); if (!now_) return;
+    if (x === 'delete') {
+      const n = taggedIds(q, t.id).length;
+      if (!(await askChoice({ title: `Delete "${t.name}"?`, text: `${n ? `It comes off ${n} outpost${n === 1 ? '' : 's'}. ` : ''}The outposts stay in your directory.`, buttons: [{ label: 'Keep it', value: false, cls: 'go' }, { label: 'Delete the tag', value: true, cls: 'danger' }] }))) return;
+      dropTag(me(), t.id); d.f = 'all';
+    } else Object.assign(now_, x);
+    savePlayer(true); return refreshSheet();
+  }
+}
+$('#sheetBody').addEventListener('input', (e) => { if (e.target.id === 'dirQ') { S.dir.q = e.target.value; S.dir.more = 60; dirPaint(); } });
 function badgesHtml(p) {
   const list = Object.entries(p.badges || {}).map(([id, b]) => ({ id, ...b, t: badgeTier(b.pts) })).filter((b) => b.t.i >= 0).sort((a, b) => b.pts - a.pts);
   const counts = BADGE_TIERS.map((t, i) => `${list.filter((b) => b.t.i === i).length} ${t.name.toLowerCase()}`).join(' · ');
@@ -4423,6 +4543,7 @@ function settingsSheet() {
 
 // sheet buttons
 $('#sheetBody').addEventListener('change', (e) => {
+  if (e.target.id === 'dirSort') { S.dir.sort = e.target.value; return refreshSheet(); }
   if (e.target.id === 'flyFrom') { S.sheet.from = e.target.value; S.sheet.count = null; return refreshSheet(); }
   if (e.target.id === 'moveTo') { S.sheet.to = e.target.value; S.sheet.count = null; return refreshSheet(); }
   if (e.target.classList.contains('post-name')) {
@@ -4452,6 +4573,7 @@ $('#sheetBody').addEventListener('change', (e) => {
 async function onAct(e) {
   const btn = e.target.closest('button[data-act]'); if (!btn || btn.disabled) return;
   const act = btn.dataset.act, p = me(), s = S.sheet || S.nv || {};
+  if (act === 'dir' || act.startsWith('dir-') || act.startsWith('tag-')) return dirAct(act, btn);
   if (act.startsWith('nvgo-')) {
     const k = act.slice(5), i = p.nests.findIndex((x) => x.id === S.nv.nest);
     if (k === 'list') { S.nv.list = !S.nv.list; return renderNestView(); }
@@ -5173,7 +5295,7 @@ const views = makeViews({
   structIcon: { tower: '🗼', tree: '🌳', waystation: '🛖', post: '🔭', scout: '🔭', rookery: '🐦', fire: '🔥', table: '🐦', banner: '🚩' },
   resColor: { wood: '#a0612b', grain: '#c08a10', stone: '#64748b', diamonds: '#2b8fbf' },
   // Outposts on the town map. more: also ones a bit further off where you have birds or a badge.
-  nearby: nearbyOutposts,
+  nearby: nearbyOutposts, dirPlaces, placeState, tagColour, mapTag: () => S.mapTag,
 });
 function nearbyOutposts(more) {
     const p = me(), at = S.pos || p.nests[0], out = [];
@@ -5189,6 +5311,7 @@ const overview = new Overview($('#overview'), {
   onFilters: (f) => { S.settings.ovFilters = f; saveSettings(); },
   onPick: (kind, id) => {
     // Cards open over the map. A nest fills the screen, but leaving it brings you back here.
+    if (kind === 'outpost' && overview.view === 'tags' && !S.outposts[id] && me().badges?.[id]) return dirAct('dir-open', { dataset: { id } });
     if (kind === 'outpost') {
       const o = !outpostView(id) && (peekPlaces.get(id) || explored?.get(id)); // far off, but in view of a tower: bring its details in
       if (o) { S.places[id] = { ...o, look: o.look || (id.startsWith('grid-') ? 'wild' : 'banner') }; renderMarkers(); }
@@ -5206,6 +5329,8 @@ const overview = new Overview($('#overview'), {
     } else if (kind === 'spot') { S.planSel = id; return overview.refresh(townData()); }
     else if (kind === 'pick') return pickForPlan(id);
     else if (kind === 'plan') {
+      if (id === 'dir') return dirAct('dir');
+      if (id.startsWith('tag:')) { S.mapTag = id.slice(4) || null; overview.refresh(townData()); return overview.fit(); }
       if (id === 'now') return openSheet('build');
       if (id.startsWith('now-')) return buildNow(id.slice(4));
       if (id === 'menu' || id.startsWith('kind-')) { if (S.sheet) closeSheet(); S.settings.planKind = id === 'menu' ? null : PLANS[id.slice(5)]; saveSettings(); return showPlan(true); }
@@ -5377,7 +5502,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 199;
+const APP_VERSION = 200;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
