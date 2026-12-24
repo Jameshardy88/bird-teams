@@ -4,11 +4,11 @@
 // Things count from the start, whatever order you do them in, so nobody has to do anything twice.
 export const REST_MINS = 2; // a breather after First steps before the first new feature opens
 export const STEPS = [
-  { id: 'take', stat: 'take', goal: 1, icon: '🚩', text: 'Take an outpost', reward: { wood: 60, grain: 60 } },
-  { id: 'nest', stat: 'nest', goal: 1, icon: '🪺', text: 'Upgrade your nest', reward: { grain: 60 } },
-  { id: 'raise', stat: 'raise', goal: 2, icon: '🐣', text: 'Raise 2 birds', reward: { wood: 60, stone: 40 } },
+  { id: 'take', stat: 'take', goal: 1, icon: '🚩', text: 'Take an outpost', name: 'Outposts', say: 'Walk to an outpost and send birds to attack it. Win, and its mine pays you every hour, even while the game is closed.', reward: { wood: 60, grain: 60 } },
+  { id: 'nest', stat: 'nest', goal: 1, icon: '🪺', text: 'Upgrade your nest', name: 'Your nest', say: 'Upgrade it to hold more birds and let them fly further. Its buildings make your birds stronger and your stores bigger.', reward: { grain: 60 } },
+  { id: 'raise', stat: 'raise', goal: 2, icon: '🐣', text: 'Raise 2 birds', name: 'Raising birds', say: 'Birds do everything: they attack, defend and carry. Raise more at your nest, or collect feathers as you walk to recruit them.', reward: { wood: 60, stone: 40 } },
   { id: 'take2', stat: 'take', goal: 2, icon: '🚩', text: 'Take a second outpost', reward: { wood: 60, grain: 60 } },
-  { id: 'send', stat: 'topup', goal: 1, icon: '🐦', text: 'Send extra birds to an outpost', reward: { gold: 30, stone: 40 } },
+  { id: 'send', stat: 'topup', goal: 1, icon: '🐦', text: 'Send extra birds to an outpost', name: 'Holding on', say: 'Pigeons and other teams will try to take your outposts. The more birds you leave there, the harder that is.', reward: { gold: 30, stone: 40 } },
 ];
 export const freshSteps = () => ({ i: 0, got: {} });
 // Your record. Anyone who was already playing before First steps doesn't get them.

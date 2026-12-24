@@ -49,7 +49,8 @@ function viewPin(q) {
 }
 
 export class Overview {
-  constructor(el, { onPick, onEmpty, onHold, onMoved, filters, onFilters, view, onView, getView, onButton }) {
+  constructor(el, { onPick, onEmpty, onHold, onMoved, filters, onFilters, view, onView, getView, onButton, can = () => true }) {
+    this.can = can; // which views this player has so far
     this.el = el; this.view = VIEWS.some((v) => v.id === view) ? view : 'all'; this.onView = onView; this.getView = getView; this.onPick = onPick; this.onEmpty = onEmpty; this.onHold = onHold; this.onMoved = onMoved; this.onFilters = onFilters;
     this.on = { ...Object.fromEntries(OV_FILTERS.flatMap((g) => g.items.map(([k]) => [k, true]))), ...(filters || {}) };
     this.markers = [];
@@ -94,16 +95,22 @@ export class Overview {
   }
   // Work out what the view shows now. True if it's different from last time.
   look() {
+    if (!this.can(this.view)) this.view = 'all';
     const { view, counts } = this.getView(this.view), sig = JSON.stringify([this.view, view]);
     this.now = view;
     // More takes on the look of the view you picked from it, so you can always see where you are.
-    const other = VIEWS.slice(MAIN_VIEWS), cur = other.find((v) => v.id === this.view), more = this.el.querySelector('.ov-more'), n = other.reduce((a, v) => a + (v.id === cur?.id ? 0 : counts[v.id] || 0), 0);
+    const other = VIEWS.slice(MAIN_VIEWS).filter((v) => this.can(v.id)), cur = other.find((v) => v.id === this.view), more = this.el.querySelector('.ov-more'), n = other.reduce((a, v) => a + (v.id === cur?.id ? 0 : counts[v.id] || 0), 0);
     more.classList.toggle('on', !!cur); more.querySelector('em').hidden = !n; more.querySelector('em').textContent = n;
     if (more.dataset.is !== this.view) { more.dataset.is = this.view; more.querySelector('i').innerHTML = viewIcon(cur?.id || 'more'); more.querySelector('span').textContent = cur?.name || 'More'; more.setAttribute('aria-label', cur ? `${cur.name}: change to another view` : 'More views'); }
     for (const b of this.el.querySelectorAll('.ov-views button[data-v], .ov-list button')) {
       const n = counts[b.dataset.v] || 0, em = b.querySelector('em'), on = b.dataset.v === this.view;
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); em.hidden = !n; em.textContent = n;
     }
+    // Views you haven't got yet stay out of sight, and with only the plain map there's nothing to choose.
+    for (const b of this.el.querySelectorAll('.ov-views button[data-v], .ov-list button')) b.hidden = !this.can(b.dataset.v);
+    more.hidden = !other.length;
+    const strip = this.el.querySelector('.ov-views'), shown = [...strip.children].filter((b) => !b.hidden).length;
+    strip.hidden = shown < 2; strip.style.gridTemplateColumns = `repeat(${shown}, 1fr)`;
     const changed = sig !== this.nowSig; this.nowSig = sig; return changed;
   }
   // Let the map reach everything the view shows, and bring it all into sight.

@@ -1059,3 +1059,13 @@ body.has-steps:not(.sheet-open):not(.in-town):not(.in-nest) .toast { top: calc(m
 body[data-step="nest"] .go[data-act="up-nest"]:not(:disabled), body[data-step="raise"] .go[data-act="raise"]:not(:disabled), body[data-step="take"] .go[data-act="attack"]:not(:disabled), body[data-step="send"] .want [data-act="want-go"]:not(:disabled), body[data-step="send"] .want [data-act="wmore"] { outline: 4px solid #f5c400; outline-offset: 2px; animation: pulse 1.4s ease-in-out infinite; }
 #tabs button[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { body[data-step] .go, body[data-step] .want button { animation: none !important; } }
+
+.lvlup-burst span img { width: 88px; height: 88px; object-fit: contain; display: block; }
+.ov-views button[hidden], .ov-views[hidden], .ov-list button[hidden] { display: none; }
+.howto .ico { font-size: 28px; }
+.howto .feat-where { display: block; margin-top: 2px; font-weight: 800; color: #7a5232; }
+.howto { align-items: flex-start; }
+.howto .ico { flex: none; width: 48px; text-align: center; }
+.howto .ico img { width: 48px; height: 48px; object-fit: contain; display: block; }
+.howto button { margin-top: 8px; padding: 8px 14px; min-height: 40px; }
+#howBtn { width: calc(100% - 24px); margin: 10px 12px 0; }
