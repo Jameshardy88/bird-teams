@@ -1,38 +1,38 @@
-import { ADMIN_IDS } from '../config.js?v=201';
+import { ADMIN_IDS } from '../config.js?v=202';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=201';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=201';
-import { makeStore, cellOf } from './store.js?v=201';
-import { placesAround, wildIn, realIn } from './places.js?v=201';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=201';
-import { photoFor } from './photos.js?v=201';
-import { GameMap } from './gamemap.js?v=201';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=201';
-import { Overview, OV_RADIUS } from './overview.js?v=201';
-import { Explored, EXPLORE_R } from './explore.js?v=201';
-import { makeViews, BEEN } from './mapviews.js?v=201';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=201';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=201';
-import { NestScene, stageOf } from './nestscene.js?v=201';
-import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=201';
-import { NEST_LOOKS } from './nesttree.js?v=201';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=201';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=201';
+} from './rules.js?v=202';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=202';
+import { makeStore, cellOf } from './store.js?v=202';
+import { placesAround, wildIn, realIn } from './places.js?v=202';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=202';
+import { photoFor } from './photos.js?v=202';
+import { GameMap } from './gamemap.js?v=202';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=202';
+import { Overview, OV_RADIUS } from './overview.js?v=202';
+import { Explored, EXPLORE_R } from './explore.js?v=202';
+import { makeViews, BEEN } from './mapviews.js?v=202';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=202';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=202';
+import { NestScene, stageOf } from './nestscene.js?v=202';
+import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=202';
+import { NEST_LOOKS } from './nesttree.js?v=202';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=202';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=202';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=201';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=201';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=201';
-import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=201';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=201';
-import { makeLink } from './link.js?v=201';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=201';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=201';
+} from './structures.js?v=202';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=202';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=202';
+import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=202';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=202';
+import { makeLink } from './link.js?v=202';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=202';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=202';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -2437,6 +2437,7 @@ const npcs = makeNpcs({
   env: { strOf: (id) => birdStrength(S.players[id]), bonus: (o) => outpostDefence(o) * groundFight(o.team, o), helpers: (o) => helpStrength(towerHelpers(o.team, o, o.id)), base: (st) => structDefence(st) },
   stashAt: (e) => stashAt(e), nameOf: (st) => structName(st),
   wet: (pos) => { try { return wetAt(pos, map.waterShapes()); } catch { return false; } },
+  treeSpots: (trees) => { try { return S.pos ? treeSpots(map.parks(), S.pos, trees, map.waterShapes(), 2000, 12).spots : []; } catch { return []; } }, // map not ready
   alert: (team, a) => S.store.postAlert(team, a),
   towersAfter: (o, out, who) => { const h = o.owner ? towerHelpers(o.team, o, o.id) : []; if (h.length) towerAfter(h, out.r.attackerWins ? out.r.loserLossShare : out.r.winnerLossShare, o.name, !out.r.attackerWins, who); },
   changed: () => { renderFlights(); if (S.sheet?.kind === 'teams') refreshSheet(true); },
@@ -4054,7 +4055,8 @@ function structSheet() {
     if (S1 < TREE.stages) body += `<div class="badge-box"><span><b>Growing to: ${STAGE_NAMES[S1 + 1]}</b><small>${st.visits || 0} of ${need} visits. Each player can tend it once a day.</small><span class="bar"><i style="width:${Math.round(((st.visits || 0) / need) * 100)}%;background:${color}"></i></span></span></div>`;
     else body += '<p class="note">Fully grown!</p>';
     body += `<p class="note">Within ${TREE.radius(S1)} m: ${friendly ? 'your' : 'their'} team's mines pay ${Math.round(TREE.mineBonus(S1) * 100)}% more, defenders fight ${Math.round(TREE.fightBonus(S1) * 100)}% harder, more feathers and forage turn up, and ${friendly ? 'your' : 'their'} team's birds can fly a mile from it.${stationed ? ` Defending: ${stationed}.` : ''}</p>`;
-    const helping = treesHelping(p), mineTree = helping.includes(st.id);
+    const helping = treesHelping(p), mineTree = helping.includes(st.id), carer = npcOf(carerOf(st));
+    if (carer && S1 < TREE.stages) body += `<p class="note">${esc(carer.name)} (NPC) is helping this one grow.</p>`;
     if (friendly) body += `<p class="note">You're helping ${helping.length} of ${TREE.helpMax} great trees${mineTree ? ', including this one' : ''}.</p>`;
     if (friendly && S1 < TREE.stages) {
       body += tended ? '<button class="go" disabled>You\'ve tended it today</button>'
@@ -5508,7 +5510,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 201;
+const APP_VERSION = 202;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
