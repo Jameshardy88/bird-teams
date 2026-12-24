@@ -88,9 +88,25 @@ export function normaliseNests(p) {
   return p;
 }
 // How many birds a nest can house. The main nest starts with room for 50, extra nests 15.
+// The travel camp's own buildings, kept in its kit: { bunks: level, ... }. They start unbuilt (level 0), and can't go above
+// the camp's level. A level costs what a nest building's does (upgradeCost).
+export const CAMP_KIT = {
+  bunks: { name: 'Bunk tents', icon: '🛏️', room: 3 },        // room for this many more birds a level
+  fire: { name: 'Campfire', icon: '🔥', off: 0.05 },          // off the price of raising a bird there, a level
+  pack: { name: 'Backpack', icon: '🎒', store: 200 },         // more of each resource you can hold, a level
+  glass: { name: 'Spyglass', icon: '🔭', lock: 'scouts' },    // works as the camp's Lookout Tower
+  // How many miles away birds left behind can hear it, at each level. Opens at camp level 5, so it has 6 levels.
+  whistle: { name: 'Homing whistle', icon: '📯', from: 5, miles: [0, 5, 10, 25, 50, 100, Infinity] },
+};
+export const kitLevel = (n, k) => n?.kit?.[k] || 0;
+export const kitTop = (k) => (CAMP_KIT[k].miles ? CAMP_KIT[k].miles.length - 1 : MAX_LEVEL);
+// The camp level needed for a building to reach a level, and what that costs.
+export const kitNeeds = (k, level) => level + (CAMP_KIT[k].from || 1) - 1;
+export const kitCost = (k, level) => upgradeCost(kitNeeds(k, level));
+export const campBirdCost = (n) => Object.fromEntries(Object.entries(COST.bird).map(([r, v]) => [r, Math.round(v * (1 - CAMP_KIT.fire.off * kitLevel(n, 'fire')))]));
 export const CAMP_ROOM = 35; // a travel camp's room at level 1, wherever its birds are (5 more a level): see camp.js
 export function nestCap(n) {
-  if (n.camp) return CAMP_ROOM + 5 * ((n.level || 1) - 1);
+  if (n.camp) return CAMP_ROOM + 5 * ((n.level || 1) - 1) + CAMP_KIT.bunks.room * kitLevel(n, 'bunks') - (n.scouts || 0);
   // scouts live at the nest too, so each one takes a place
   return (n.main ? 50 : 15) + 3 * ((n.buildings?.roost || 1) - 1) + 5 * ((n.level || 1) - 1) + upStat(n, 'room') - (n.scouts || 0);
 }
@@ -156,8 +172,8 @@ export function birdStrength(p) {
 export function protectedShare(n) {
   return Math.min(0.8, 0.3 + 0.1 * (n?.buildings?.storehouse || 1));
 }
-// How much wood, grain and stone you can hold: every nest's Storehouse adds to it.
-export function storageCap(p) { return (p?.nests || []).reduce((a, n) => a + (n.camp ? 0 : 1) * (600 + 400 * (n.buildings?.storehouse || 1) + upStat(n, 'storage')), 0); }
+// How much wood, grain and stone you can hold: every nest's Storehouse adds to it, and so does your camp's Backpack.
+export function storageCap(p) { return (p?.nests || []).reduce((a, n) => a + (n.camp ? CAMP_KIT.pack.store * kitLevel(n, 'pack') : 600 + 400 * (n.buildings?.storehouse || 1) + upStat(n, 'storage')), 0); }
 // Extra warning of attacks from your best Lookout Tower: 10 minutes a level above 1.
 // How far you can see from a nest's Lookout Tower: 600 m at level 1, up to 2.4 km at level 10.
 export const lookoutView = (level) => 400 + 200 * Math.max(1, level || 1);

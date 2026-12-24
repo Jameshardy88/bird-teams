@@ -1039,3 +1039,6 @@ button.tag { min-height: 38px; padding: 0 13px; font-size: 13px; }
 
 /* Playing on another device: covers everything, pop-ups included */
 .onboard.taken { z-index: 10000; }
+.bld.kit .lv { background: #f3dfb4; font-size: 22px; }
+.bld.kit.new .lv { filter: grayscale(1); opacity: .7; }
+.bld.kit button { max-width: 128px; }

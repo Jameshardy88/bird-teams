@@ -3,13 +3,15 @@
 //   - It can't go within range of your own nests, and it moves at most once every 2 hours.
 //   - It can't move while any of its birds are in the air, on an ambush, or helping a teammate.
 //   - Birds left at outposts stay there. They still take up the camp's places, and can only be called home once the camp is
-//     back within flying range.
-import { distance } from './rules.js?v=207';
-import { nestReach } from './structures.js?v=207';
+//     back within flying range, or its homing whistle reaches them.
+// Its own buildings (bunk tents, campfire and so on) are in CAMP_KIT in rules.js.
+import { distance } from './rules.js?v=208';
+import { nestReach } from './structures.js?v=208';
 
 export const CAMP = {
   starters: 25,     // birds that come with it, the first time only (rules.js has its room)
   moveHours: 2,     // how long between moves
+  whistleMins: 60,  // the longest birds called by the homing whistle take to get back
 };
 export const campOf = (p) => (p?.nests || []).find((n) => n.camp) || null;
 export const realNests = (p) => (p?.nests || []).filter((n) => !n.camp);
