@@ -1,10 +1,10 @@
 // The town map: a flat, top-down map of the area around you (about 2 km each way), with a row of one-tap views
-// (mapviews.js). "Everything" is the plain map, with switches behind the Show button to show
+// (mapviews.js). "Map" is the plain map, with switches behind the Show button to show
 // or hide outposts by resource and holder, the things players have built, territory, how far your birds reach,
 // and birds in the air with the paths they're flying.
-import { resIcon } from './art.js?v=172';
-import { VIEWS } from './mapviews.js?v=172';
-import { trailLayers, trailFeatures } from './trails.js?v=172';
+import { resIcon, viewIcon, TAB_ICON } from './art.js?v=173';
+import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=173';
+import { trailLayers, trailFeatures } from './trails.js?v=173';
 
 export const OV_RADIUS = 2000; // metres around you
 
@@ -59,11 +59,25 @@ export class Overview {
       this.draw(); this.drawAir();
     });
     const strip = el.querySelector('.ov-views');
-    strip.innerHTML = VIEWS.map((v) => `<button data-v="${v.id}"><i aria-hidden="true">${v.icon}</i>${v.name}<em hidden></em></button>`).join('');
-    strip.addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) this.setView(b.dataset.v); });
+    strip.innerHTML = VIEWS.slice(0, MAIN_VIEWS).map((v) => `<button data-v="${v.id}">${viewIcon(v.id)}<span>${v.name}</span><em hidden></em></button>`).join('')
+      + '<button class="ov-more" aria-haspopup="true" aria-expanded="false"><i></i><span></span><em hidden></em></button>';
+    strip.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v) this.setView(b.dataset.v); else this.setMore(!this.more); });
+    // The other views, in a list that opens above the More button.
+    const list = el.querySelector('.ov-list');
+    list.innerHTML = VIEWS.slice(MAIN_VIEWS).map((v) => `<button data-v="${v.id}">${viewIcon(v.id, 32)}<span><b>${v.name}</b><small>${v.ask}</small></span><em hidden></em></button>`).join('');
+    list.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) this.setView(b.dataset.v); });
+    // Tapping anywhere else puts the list away.
+    document.addEventListener('pointerdown', (e) => { if (this.more && !e.target.closest('.ov-list, .ov-more')) this.setMore(false); }, true);
+    document.addEventListener('keydown', (e) => { if (this.more && e.key === 'Escape') { this.setMore(false); strip.querySelector('.ov-more').focus(); } });
     this.showBtn = el.querySelector('.ov-show');
     this.showBtn.addEventListener('click', () => this.setPanel(!this.panel));
     el.querySelector('.ov-note').addEventListener('click', (e) => { if (e.target.closest('button') && this.now?.btn) onButton(this.now.btn); });
+  }
+  setMore(open) {
+    if (open) this.onEmpty?.(); // a card would cover the list
+    this.more = open;
+    this.el.querySelector('.ov-list').hidden = !open;
+    this.el.querySelector('.ov-more').setAttribute('aria-expanded', String(open));
   }
   // The switches fold away, so the map gets the screen.
   setPanel(open) {
@@ -73,7 +87,7 @@ export class Overview {
     this.map?.resize();
   }
   setView(id) {
-    this.view = id; this.onView?.(id);
+    this.view = id; this.onView?.(id); this.setMore(false);
     this.onEmpty?.(); // put any open card away: it belongs to the last view
     this.look(); this.setPanel(false); this.draw(); this.drawAir(); this.map?.resize(); this.fit();
   }
@@ -81,7 +95,11 @@ export class Overview {
   look() {
     const { view, counts } = this.getView(this.view), sig = JSON.stringify([this.view, view]);
     this.now = view;
-    for (const b of this.el.querySelectorAll('.ov-views button')) {
+    // More takes on the look of the view you picked from it, so you can always see where you are.
+    const other = VIEWS.slice(MAIN_VIEWS), cur = other.find((v) => v.id === this.view), more = this.el.querySelector('.ov-more'), n = other.reduce((a, v) => a + (v.id === cur?.id ? 0 : counts[v.id] || 0), 0);
+    more.classList.toggle('on', !!cur); more.querySelector('em').hidden = !n; more.querySelector('em').textContent = n;
+    if (more.dataset.is !== this.view) { more.dataset.is = this.view; more.querySelector('i').innerHTML = viewIcon(cur?.id || 'more'); more.querySelector('span').textContent = cur?.name || 'More'; more.setAttribute('aria-label', cur ? `${cur.name}: change to another view` : 'More views'); }
+    for (const b of this.el.querySelectorAll('.ov-views button[data-v], .ov-list button')) {
       const n = counts[b.dataset.v] || 0, em = b.querySelector('em'), on = b.dataset.v === this.view;
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); em.hidden = !n; em.textContent = n;
     }
@@ -143,9 +161,8 @@ export class Overview {
     this.setPanel(false); this.draw(); this.drawAir();
     this.map.resize(); // the rows round the map have just been drawn, so its size has changed
     this.fit();
-    const strip = this.el.querySelector('.ov-views'), b = strip.querySelector('.on'); if (b) strip.scrollLeft = b.offsetLeft - 60;
   }
-  close() { this.el.hidden = true; document.body.classList.remove('in-town'); }
+  close() { this.setMore(false); this.el.hidden = true; document.body.classList.remove('in-town'); }
   // Bring the map back just as you left it: same spot, same zoom.
   show() { this.el.hidden = false; document.body.classList.add('in-town'); }
   // Redraw with the latest news, without moving the map.
@@ -235,7 +252,7 @@ export class Overview {
       shown++;
       add(s.lat, s.lng, `<span class="ov-st" style="border-color:${s.color}">${STRUCT_ICON[s.kind]}</span>${s.badge ? `<b style="background:${s.color}">${s.badge}</b>` : ''}`, 'ov-s', () => this.onPick('struct', s.id), 'struct:' + s.id);
     }
-    for (const n of d.nests) add(n.lat, n.lng, v ? `<span class="ov-home" style="background:${n.color}">🏠</span>` : `<span class="ov-nest" style="background:${n.color}">${n.name}</span>`, 'ov-n', () => this.onPick('nest', n.id), null, n.name);
+    for (const n of d.nests) add(n.lat, n.lng, v ? `<span class="ov-home" style="background:${n.color}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON.nest}</svg></span>` : `<span class="ov-nest" style="background:${n.color}">${n.name}</span>`, 'ov-n', () => this.onPick('nest', n.id), null, n.name);
     add(d.me.lat, d.me.lng, `<span class="ov-me" style="background:${d.me.color}"></span>`, 'ov-you');
     this.el.querySelector('.ov-top b').textContent = v ? info.name : 'Town map';
     this.el.querySelector('.ov-count').textContent = v ? info.ask : `${shown} shown within ${(OV_RADIUS / 1609).toFixed(1)} miles${d.trails.length ? ' or scouted' : ''}`;

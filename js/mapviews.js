@@ -4,21 +4,23 @@
 //   ground, air, range   whether to also show territory, birds in the air, and how far your birds reach
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=172';
-import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=172';
-import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=172';
-import { birdsAt } from './structures.js?v=172';
+import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=173';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=173';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=173';
+import { birdsAt } from './structures.js?v=173';
 
+// The first four have their own button; the rest are under More.
+export const MAIN_VIEWS = 4;
 export const VIEWS = [
-  { id: 'all', icon: '🗺️', name: 'Everything' },
-  { id: 'danger', icon: '🛡️', name: 'Danger', ask: 'What do I need to save?' },
-  { id: 'targets', icon: '🎯', name: 'Targets', ask: 'What can I win?' },
-  { id: 'convoys', icon: '📦', name: 'Convoys', ask: "What's ready to collect?" },
-  { id: 'badges', icon: '🏅', name: 'Badges', ask: 'Where am I strong?' },
-  { id: 'links', icon: '🔗', name: 'Links', ask: 'What joins up?' },
-  { id: 'earnings', icon: '💰', name: 'Earnings', ask: 'What pays me most?' },
-  { id: 'team', icon: '🤝', name: 'Team', ask: 'Who could use my birds?' },
-  { id: 'history', icon: '👣', name: 'History', ask: 'Where have I been?' },
+  { id: 'all', name: 'Map' },
+  { id: 'danger', name: 'Danger', ask: 'What do I need to save?' },
+  { id: 'targets', name: 'Targets', ask: 'What can I win?' },
+  { id: 'convoys', name: 'Convoys', ask: "What's ready to collect?" },
+  { id: 'badges', name: 'Badges', ask: 'Where am I strong?' },
+  { id: 'links', name: 'Links', ask: 'What joins up?' },
+  { id: 'earnings', name: 'Earnings', ask: 'What pays me most?' },
+  { id: 'team', name: 'Team', ask: 'Who could use my birds?' },
+  { id: 'history', name: 'History', ask: 'Where have I been?' },
 ];
 
 const RED = '#c0281c', AMBER = '#d98a00', GREEN = '#2f8a3a', GREY = '#8b8577', BLUE = '#2563eb';
@@ -213,7 +215,7 @@ export function makeViews(g) {
       const b = p.been?.[o.id] || 0;
       const k = o.owner === p.id ? 'now' : b & BEEN.lost ? 'lost' : b & BEEN.taken ? 'was' : b & BEEN.visited || p.badges?.[o.id]?.pts >= 1 ? 'seen' : 'never';
       n[k]++;
-      return pin(o, k === 'never' ? { dot: true, color: GREY } : { color: { now: color, was: AMBER, lost: RED, seen: '#0e8f9c' }[k], fill: k === 'now', tag: { now: '🚩', was: '✓', lost: '✕', seen: '' }[k] });
+      return pin(o, k === 'never' ? { dot: true, color: GREY } : { color: { now: color, was: AMBER, lost: RED, seen: '#0e8f9c' }[k], fill: k === 'now', tag: { now: '⚑', was: '✓', lost: '✕', seen: '' }[k] });
     });
     const all = pins.length, been = all - n.never;
     return { note: `<b>You've been to ${been} of the ${all} places here.</b>${n.never ? ' Grey dots are still to explore.' : ' That\'s all of them!'} It only knows about captures and losses since this view was added.`, pins, key: [[color, 'Yours now'], [AMBER, 'Held before'], [RED, 'Taken from you'], ['#0e8f9c', 'Visited'], [GREY, 'Not yet']] };

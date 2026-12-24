@@ -100,6 +100,20 @@ export const TAB_ICON = {
   journal: '<path d="M2 5 Q7 3 12 6 Q17 3 22 5 L22 20 Q17 18 12 20.5 Q7 18 2 20 Z" fill="#f5c400"/><path d="M12 6 L12 20.5" stroke="#92400e" stroke-width="1.5"/>',
   teams: '<path d="M6 3 L18 3 L18 9 Q18 15 12 15 Q6 15 6 9 Z" fill="#f5c400"/><path d="M6 5 L3 5 Q3 10 7 11 M18 5 L21 5 Q21 10 17 11" stroke="#f5c400" stroke-width="1.8" fill="none"/><rect x="10.5" y="15" width="3" height="4" fill="#f5c400"/><rect x="7" y="19" width="10" height="2.5" rx="1" fill="#f5c400"/>',
 };
+// The town map's views, in the same gold as the tab bar.
+export const VIEW_ICON = {
+  all: '<path d="M2 6 L8.5 3.5 L15.5 6 L22 3.5 V18 L15.5 20.5 L8.5 18 L2 20.5 Z" fill="#f5c400"/><path d="M8.5 3.5 L15.5 6 V20.5 L8.5 18 Z" fill="#92400e"/>',
+  danger: TAB_ICON.defence,
+  targets: '<circle cx="11" cy="13" r="9" fill="#f5c400"/><circle cx="11" cy="13" r="6" fill="#92400e"/><circle cx="11" cy="13" r="3" fill="#f5c400"/><path d="M11 13 L18.5 5.5" stroke="#4a2f1b" stroke-width="4"/><path d="M11 13 L19 5" stroke="#ffe9a3" stroke-width="2" stroke-linecap="round"/><path d="M17 7 L17.4 3.6 L20.4 1 L20.8 3.2 L23 3.6 L20.4 6.6 Z" fill="#ffe9a3"/>',
+  convoys: '<path d="M3 8 L12 4 L21 8 V18 L12 22 L3 18 Z" fill="#f5c400"/><path d="M12 12 L21 8 V18 L12 22 Z" fill="#92400e"/><path d="M7.3 6.1 L16.4 10.1 V13.4" stroke="#4a2f1b" stroke-width="1.8" fill="none"/><path d="M3 8 L12 12 L21 8 M12 12 V22" stroke="#4a2f1b" stroke-width="1.1" fill="none"/>',
+  badges: '<path d="M6 2 H10.5 L13 9 L9 11 Z M18 2 H13.5 L11 9 L15 11 Z" fill="#92400e"/><circle cx="12" cy="15" r="7.2" fill="#f5c400"/><path d="M12 10.6 L13.4 13.5 L16.5 13.9 L14.2 16.1 L14.8 19.2 L12 17.7 L9.2 19.2 L9.8 16.1 L7.5 13.9 L10.6 13.5 Z" fill="#92400e"/>',
+  links: '<path d="M6 17 L12 6 L18.5 16 Z" stroke="#c77d12" stroke-width="3" fill="none" stroke-linejoin="round"/><circle cx="12" cy="6" r="4" fill="#f5c400"/><circle cx="5.5" cy="17.5" r="4" fill="#f5c400"/><circle cx="18.5" cy="17.5" r="4" fill="#f5c400"/>',
+  earnings: '<g stroke="#4a2f1b" stroke-width="1"><path d="M2.5 17 V19.5 A6 2.6 0 0 0 14.5 19.5 V17 Z" fill="#92400e"/><ellipse cx="8.5" cy="17" rx="6" ry="2.6" fill="#f5c400"/><path d="M2.5 13 V15.5 A6 2.6 0 0 0 14.5 15.5 V13 Z" fill="#92400e"/><ellipse cx="8.5" cy="13" rx="6" ry="2.6" fill="#f5c400"/></g><circle cx="16.5" cy="7.5" r="5.5" fill="#f5c400"/><circle cx="16.5" cy="7.5" r="3.3" fill="none" stroke="#92400e" stroke-width="1.5"/>',
+  team: '<ellipse cx="7.5" cy="17" rx="6" ry="5" fill="#92400e"/><circle cx="8" cy="9.5" r="4" fill="#92400e"/><path d="M4.4 8.5 L1.5 9.8 L4.4 11 Z" fill="#f97316"/><ellipse cx="15.5" cy="17" rx="6.5" ry="5.5" fill="#f5c400"/><circle cx="16" cy="8.5" r="4.6" fill="#f5c400"/><path d="M20.2 7.4 L23.4 8.8 L20.2 10.2 Z" fill="#f97316"/><circle cx="17.2" cy="7.6" r="1" fill="#4a2f1b"/>',
+  history: '<g stroke="#f5c400" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path transform="translate(7 16) rotate(-8)" d="M0 5.5 V-6 M0 1.5 L-4.2 -3.6 M0 1.5 L4.2 -3.6"/><path transform="translate(17 8) rotate(12)" d="M0 5.5 V-6 M0 1.5 L-4.2 -3.6 M0 1.5 L4.2 -3.6"/></g>',
+  more: '<rect x="3" y="3" width="8" height="8" rx="2" fill="#f5c400"/><rect x="13" y="3" width="8" height="8" rx="2" fill="#92400e"/><rect x="3" y="13" width="8" height="8" rx="2" fill="#92400e"/><rect x="13" y="13" width="8" height="8" rx="2" fill="#f5c400"/>',
+};
+export const viewIcon = (k, size = 26) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${VIEW_ICON[k] || ''}</svg>`;
 
 // The weather, drawn as a round backdrop for the compass. Detail stays near the edges, clear of the needle.
 // The wa-* classes move gently (see style.css); with animation off, everything rests where it is drawn.
