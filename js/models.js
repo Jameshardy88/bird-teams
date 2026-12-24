@@ -1,12 +1,13 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=207';
-import { EMBLEM } from './art.js?v=207';
-import { buildHouses, setHouseNight } from './houses.js?v=207';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=207';
-import { ReachRipples } from './reach.js?v=207';
-import { nestTreeModel } from './nesttree.js?v=207';
+import { buildCharacter, animateCharacter } from './character.js?v=208';
+import { EMBLEM } from './art.js?v=208';
+import { buildHouses, setHouseNight } from './houses.js?v=208';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=208';
+import { TEAMS } from './rules.js?v=208';
+import { ReachRipples } from './reach.js?v=208';
+import { nestTreeModel } from './nesttree.js?v=208';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -818,6 +819,7 @@ function lantern(o, x, y, z, k = 1) {
 }
 
 // Things players build: territory banners, waystations, bird tables, watchtowers and great trees.
+const treeRing = new THREE.RingGeometry(0.86, 1, 40);
 function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, rangeM = 0 }) {
   const o = new THREE.Group();
   const wood = mat('#8a5a2b'), dark = mat('#6b4423'), tm = mat(color), stone = mat('#cfc9bf');
@@ -973,6 +975,15 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     patrolBirds = { birds: patrol, rangeM };
   } else if (kind === 'tree') {
     const k = [0, 0.35, 0.6, 0.85, 1.15, 1.45][stage] || 1;
+    // Whose it is, to see at a glance: a ring of the team's colour on the ground and a banner at the edge of the leaves.
+    const lit = TEAMS[team]?.lit || color, rr = Math.max(15, 40 * k);
+    const ring = part(treeRing, mat(lit, { emissive: lit, emissiveIntensity: 0.45, side: THREE.DoubleSide }), [rr, rr, 1], [0, 1.1, 0], o); ring.rotation.x = -Math.PI / 2;
+    // the same hanging banner as nests and outposts
+    const fw = 9 + 7 * k, fh = fw * 1.4, by = fh + 7 + 16 * k, fx = -rr * 0.72, fz = rr * 0.72;
+    const banner = new THREE.Group(); banner.position.set(fx, 0, fz); o.add(banner);
+    part(g.cyl, dark, [0.9, by + 3, 0.9], [0, (by + 3) / 2, 0], banner); part(g.cyl, dark, [0.8, fw * 1.24, 0.8], [0, by, 0], banner).rotation.z = Math.PI / 2;
+    part(g.ball, mat('#e0a43a'), [1.8, 1.8, 1.8], [0, by + 4, 0], banner);
+    hung(banner, team, color, fw, fh, 0, by, 1.6);
     shadow(o, 34 * k);
     const bark = mat(stage >= 5 ? '#5b4129' : '#6b4a2b');
     if (stage === 1) {
@@ -997,7 +1008,10 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
           if (!blobs.some(([X, Y, Z, Q], m) => m !== i && Math.hypot((pt[0] - X * 26 * k) / (26 * k * Q), (pt[1] - trunk * Y - 10 * k) / (22 * k * Q), (pt[2] - Z * 26 * k) / (26 * k * Q)) < 1)) fairy.push(pt);
         }
       });
-      part(g.cyl, tm, [7.4 * k, 3, 7.4 * k], [0, trunk * 0.35, 0], o);
+      // a big ribbon round the trunk, with a bow
+      const rib = mat(lit), ry = trunk * 0.36; part(g.cyl, rib, [7.9 * k, 9 * k, 7.9 * k], [0, ry, 0], o);
+      for (const q of [-1, 1]) { const b = part(g.ball, rib, [5 * k, 3.2 * k, 2 * k], [q * 4.6 * k, ry + k, 8.6 * k], o); b.rotation.z = q * 0.35; const e = part(g.box, rib, [2.4 * k, 9 * k, 0.8 * k], [q * 2.6 * k, ry - 6 * k, 8.8 * k], o); e.rotation.z = q * 0.3; }
+      part(g.ball, tm, [2.2 * k, 2.2 * k, 2.2 * k], [0, ry + k, 9.4 * k], o);
       if (stage >= 4) for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; part(g.ball, mat('#ffe08a', { emissive: '#ffcf4d', emissiveIntensity: 0.7 }), [1.6, 1.6, 1.6], [Math.cos(a) * 24 * k, trunk * 0.85, Math.sin(a) * 24 * k], o); }
       if (stage >= 5) part(g.ball, mat('#f5d0e6'), [14 * k, 8 * k, 14 * k], [0, trunk * 1.55 + 10 * k, 0], o);
     }
@@ -1006,7 +1020,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     r.rotation.x = -Math.PI / 2;
     spin = part(g.octa, mat('#ffe08a', { emissive: '#ffcf4d', emissiveIntensity: 0.8 }), [3, 4.5, 3], [0, 12, 0], o);
   }
-  return { group: o, spin, patrol: patrolBirds, fairy };
+  return { group: o, spin, patrol: patrolBirds, fairy, lit: TEAMS[team]?.lit };
 }
 
 // How each thing players build is lit. Spotlights are for places that want to be seen (nests and outposts get four);
@@ -1084,12 +1098,17 @@ const beamGeom = (count) => {
 const BEAMS = { 2: beamGeom(2), 4: beamGeom(4) }; // two lamps stand on the side the flag faces
 const CASE_MAT = hazy(new THREE.MeshLambertMaterial({ color: '#3b4048', flatShading: true }), { shrink: false }), LENS_MAT = hazy(new THREE.MeshBasicMaterial({ color: '#fffbe6' }), { shrink: false });
 const HALO_MAT = new THREE.MeshBasicMaterial({ color: '#ffc65c', transparent: true, opacity: 0, depthWrite: false });
-const FAIRY = ['#ffe9a8', '#ffc861'].map((c) => ({ base: new THREE.Color(c), mat: new THREE.MeshBasicMaterial({ color: c }) }));
+// Fairy lights in each team's colour, with paler ones in between.
+const FAIRY = new Map();
+function fairyLights(lit = '#ffc861') {
+  if (!FAIRY.has(lit)) FAIRY.set(lit, [new THREE.Color(lit).lerp(new THREE.Color('#ffffff'), 0.45), new THREE.Color(lit)].map((c) => ({ base: c, mat: new THREE.MeshBasicMaterial({ color: c }) })));
+  return FAIRY.get(lit);
+}
 const LAMPLIGHT = new THREE.Vector3(1, 0.82, 0.52), FIRELIGHT = new THREE.Vector3(1, 0.55, 0.2);
 let firePoolMat = null;
 const firePool = () => firePoolMat || (firePoolMat = hazeLight(floodPool().clone(), 0.85));
 // Fairy lights twinkle: two sets, brightening in turn.
-function twinkle(t) { FAIRY.forEach((f, i) => f.mat.color.copy(f.base).multiplyScalar(0.8 + 0.2 * Math.sin(t * 1.8 + i * Math.PI))); }
+function twinkle(t) { for (const set of FAIRY.values()) set.forEach((f, i) => f.mat.color.copy(f.base).multiplyScalar(0.8 + 0.2 * Math.sin(t * 1.8 + i * Math.PI))); }
 function addFloodlights(model, how = { spots: 4 }) {
   const group = model.group, shades = [], made = new Map(), skip = new Set(), box = new THREE.Box3(), b = new THREE.Box3();
   model.spin?.traverse((o) => skip.add(o)); // the floating token on top doesn't count towards the height
@@ -1116,8 +1135,8 @@ function addFloodlights(model, how = { spots: 4 }) {
   }
   if (model.fairy) {
     U.uGlow.value.y = h * 0.6;
-    const M = new THREE.Matrix4(), size = 0.9 + r / 60;
-    FAIRY.forEach((f, i) => {
+    const M = new THREE.Matrix4(), size = 1.2 + r / 40;
+    fairyLights(model.lit).forEach((f, i) => {
       const pts = model.fairy.filter((_, j) => j % 2 === i), m = new THREE.InstancedMesh(g.octa, f.mat, pts.length);
       pts.forEach((p, j) => m.setMatrixAt(j, M.makeScale(size, size, size).setPosition(...p))); lights.add(m);
     });

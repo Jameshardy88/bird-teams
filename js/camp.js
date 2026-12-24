@@ -4,8 +4,8 @@
 //   - It can't move while any of its birds are in the air, on an ambush, or helping a teammate.
 //   - Birds left at outposts stay there. They still take up the camp's places, and can only be called home once the camp is
 //     back within flying range.
-import { distance } from './rules.js?v=207';
-import { nestReach } from './structures.js?v=207';
+import { distance } from './rules.js?v=208';
+import { nestReach } from './structures.js?v=208';
 
 export const CAMP = {
   starters: 25,     // birds that come with it, the first time only (rules.js has its room)
