@@ -3,9 +3,9 @@
 // (mapviews.js). "Map" is the plain map, with switches behind the Show button to show
 // or hide outposts by resource and holder, the things players have built, territory, how far your birds reach,
 // and birds in the air with the paths they're flying.
-import { resIcon, viewIcon, TAB_ICON } from './art.js?v=183';
-import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=183';
-import { trailLayers, trailFeatures } from './trails.js?v=183';
+import { resIcon, viewIcon, TAB_ICON } from './art.js?v=184';
+import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=184';
+import { trailLayers, trailFeatures } from './trails.js?v=184';
 
 export const OV_RADIUS = 2000; // metres around you
 
@@ -206,7 +206,7 @@ export class Overview {
     const d = this.data; if (!d || !this.map) return;
     const v = this.now, birds = v ? v.air : this.on.birds, paths = v ? v.air : this.on.paths;
     if (this.loaded) {
-      const lines = paths ? d.flights.map((f) => ({ type: 'Feature', properties: { color: f.color }, geometry: { type: 'LineString', coordinates: f.pts } })) : [];
+      const lines = paths ? d.flights.filter((f) => f.pts).map((f) => ({ type: 'Feature', properties: { color: f.color }, geometry: { type: 'LineString', coordinates: f.pts } })) : [];
       const sig = JSON.stringify(lines);
       if (sig !== this.pathSig) { this.pathSig = sig; this.map.getSource('paths').setData({ type: 'FeatureCollection', features: lines }); }
     }

@@ -9,7 +9,7 @@
 //   cells/link-{code}    a tablet waiting to be linked to a phone (link.js), only while its code is showing.
 //   cells/{cell}/o/{id}  outposts, and cells/{cell}/s/{id} things players built, in squares about 2 km across.
 //                        Each phone only listens to the squares around it, plus squares where it has birds or builds.
-import { FIREBASE_CONFIG } from '../config.js?v=183';
+import { FIREBASE_CONFIG } from '../config.js?v=184';
 
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 // Firebase drops empty lists and objects, so saves and map records are stored as JSON text inside a small wrapper.
@@ -58,6 +58,8 @@ class LocalStore {
   postAlert(team, a) { if (this.alertTeam === team) this.alertFn?.({ ...a, id: a.id || String(Math.random()).slice(2) }); }
   onAlerts(team, fn) { this.alertTeam = team; this.alertFn = fn; }
   dropAlert() {}
+  onSky() {}
+  postSky() {}
   mail(pid, msg) {
     if (pid.startsWith('npc-')) return; // NPC players don't read their post
     if (pid === this.meId) return this.mailFn(msg);
@@ -122,7 +124,7 @@ class FirebaseStore {
   }
   async start(onPlayers, onOutposts, onStructs) {
     this.onPlayers = onPlayers; this.onOutposts = onOutposts; this.onStructs = onStructs || (() => {});
-    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=183`);
+    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=184`);
     const fb = window.firebase;
     this.app = fb.initializeApp(EMULATOR ? EMU_CONFIG : FIREBASE_CONFIG);
     this.auth = this.app.auth();
@@ -167,6 +169,11 @@ class FirebaseStore {
     ref.on('child_added', (s) => { try { fn({ ...s.val(), id: s.key }); } catch (e) { console.warn('alert', e); } }, () => setTimeout(() => { if (this.alertRef === ref) this.onAlerts(team, fn); }, 5000));
   }
   dropAlert(team, id) { this.db.ref(`alerts/${team}/${id}`).remove().catch(() => {}); }
+  // Rivals' birds passing through a square (see allies.js): one short note per player, kept beside the square in cells/air-<square>
+  // so that only phones looking at that part of the map ever fetch it. sky(square, notes) is told of every change.
+  onSky(fn) { this.sky = fn; for (const [c, x] of this.cells) if (x.air) fn(c, x.air); }
+  postSky(cell, note) { if (!this.uid) return; const ref = this.db.ref(`cells/air-${cell}/s/${this.uid}`); (note ? ref.set(note) : ref.remove()).catch(() => {}); }
+  dropSky(cell, uid) { this.db.ref(`cells/air-${cell}/s/${uid}`).remove().catch(() => {}); }
   mail(pid, msg) { if (pid && pid !== 'pigeons' && !pid.startsWith('npc-')) this.db.ref('inbox/' + pid).push({ ...msg, from: this.uid }); }
   // ---- a phone lending its location to a tablet (link.js) ----
   // Put a code up for the phone to find, until the returned function is called or we go offline.
@@ -208,13 +215,14 @@ class FirebaseStore {
   syncCells() {
     if (!this.db || !this.uid) return;
     const want = new Set([...this.area, ...this.extra]);
-    for (const [c, x] of this.cells) if (!want.has(c)) { x.ref.off(); this.cells.delete(c); }
+    for (const [c, x] of this.cells) if (!want.has(c)) { x.ref.off(); x.airRef.off(); this.cells.delete(c); this.sky?.(c, null); }
     for (const c of want) {
       if (this.cells.has(c)) continue;
-      const x = { ref: this.db.ref('cells/' + c), o: {}, s: {} };
+      const x = { ref: this.db.ref('cells/' + c), airRef: this.db.ref(`cells/air-${c}/s`), o: {}, s: {} };
       this.cells.set(c, x);
       const open = (m) => Object.fromEntries(Object.entries(m || {}).map(([k, w]) => [k, unpack(w)]).filter(([, v]) => v));
       x.ref.on('value', (s) => { const v = s.val() || {}; x.o = open(v.o); x.s = open(v.s); x.got = true; this.soon('cells'); });
+      x.airRef.on('value', (s) => { x.air = s.val() || {}; this.sky?.(c, x.air); });
     }
     this.soon('cells');
   }
