@@ -1,36 +1,36 @@
-import { ADMIN_IDS } from '../config.js?v=193';
+import { ADMIN_IDS } from '../config.js?v=194';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=193';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=193';
-import { makeStore, cellOf } from './store.js?v=193';
-import { placesAround } from './places.js?v=193';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=193';
-import { photoFor } from './photos.js?v=193';
-import { GameMap } from './gamemap.js?v=193';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=193';
-import { Overview, OV_RADIUS } from './overview.js?v=193';
-import { Explored, EXPLORE_R } from './explore.js?v=193';
-import { makeViews, BEEN } from './mapviews.js?v=193';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=193';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=193';
-import { NestScene, stageOf } from './nestscene.js?v=193';
-import { NEST_LOOKS } from './nesttree.js?v=193';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=193';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=193';
+} from './rules.js?v=194';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=194';
+import { makeStore, cellOf } from './store.js?v=194';
+import { placesAround } from './places.js?v=194';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=194';
+import { photoFor } from './photos.js?v=194';
+import { GameMap } from './gamemap.js?v=194';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=194';
+import { Overview, OV_RADIUS } from './overview.js?v=194';
+import { Explored, EXPLORE_R } from './explore.js?v=194';
+import { makeViews, BEEN } from './mapviews.js?v=194';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=194';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=194';
+import { NestScene, stageOf } from './nestscene.js?v=194';
+import { NEST_LOOKS } from './nesttree.js?v=194';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=194';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=194';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=193';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=193';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=193';
-import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=193';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=193';
-import { makeLink } from './link.js?v=193';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=193';
+} from './structures.js?v=194';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=194';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=194';
+import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=194';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=194';
+import { makeLink } from './link.js?v=194';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=194';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -3796,35 +3796,42 @@ function buildThumbs() {
   }
   return thumbs;
 }
-function buildSheet() {
-  const p = me(), mine = structList().filter((x) => x.owner === p.id);
+// Can you build a k right where you're standing? why: what's stopping you, if anything. clash: the build that's in the way.
+function buildCheck(k) {
+  const p = me(), d = { ...STRUCTS[k], cost: buildCost(p, k) }, have = structList().filter((x) => x.owner === p.id && x.kind === k).length, src = S.pos && launchNest(p, S.pos);
   const nearNest = S.pos ? Math.min(...p.nests.map((n) => distance(n, S.pos))) : 0;
   const nearStruct = S.pos ? Math.min(Infinity, ...structList().filter(wayVisible).map((x) => distance(x, S.pos))) : Infinity; // others' lookout posts are invisible, so they don't block you
-  const thumbs = buildThumbs();
+  let why = '', clash = null;
+  if (lockedAt(k)) why = `🔒 Unlocks at level ${lockedAt(k)}`;
+  else if (!S.pos) why = 'Waiting for your location';
+  else if (have >= d.max) why = `You have the most allowed (${d.max})`;
+  else if (nearNest < AWAY_FROM_NEST) why = `Too close to your nest. Walk ${Math.ceil(AWAY_FROM_NEST - nearNest)} m further away`;
+  else if (k === 'banner' && !ground().canPlant(S.pos, p.team)) why = `Needs to be on your team's ground, or within ${GROUND.plantNear} m of it. Take an outpost first to claim some`;
+  else if (nearStruct < STRUCT_GAP) why = `Too close to another structure. Walk ${Math.ceil(STRUCT_GAP - nearStruct)} m away`;
+  else if (k === 'tower' && (clash = rivalTowerClash(p.team, S.pos, structList()))) why = `Too close to ${TEAMS[clash.team]?.name || 'another'} team's watchtower (${metres(distance(clash, S.pos))} away). Rival watchtowers must be at least ${RIVAL_TOWER_GAP} m apart`;
+  else if ((clash = areaClash(k, p.team, S.pos, structList()))) why = `${AREA[k].team ? 'Your team already has' : 'There\'s already'} a ${d.name.toLowerCase()} ${AREA[k].near} (${clash.ownerName ? clash.ownerName + '\'s, ' : ''}${metres(distance(clash, S.pos))} away)`;
+  else if (k !== 'table' && k !== 'waystation' && k !== 'secret' && k !== 'post' && k !== 'fire' && !canReach(p, S.pos)) why = 'Too far from your nests and waystations';
+  else if (d.birds && (src?.birds || 0) < d.birds) why = `Needs ${d.birds} birds at home`;
+  else if (!afford(p.res, d.cost)) why = 'Not enough resources';
+  return { d, have, why, clash, loose: (k === 'waystation' || k === 'secret') && !why && !wayLinks(p, structList(), S.pos, now()) };
+}
+function buildSheet() {
+  const p = me(), mine = structList().filter((x) => x.owner === p.id), thumbs = buildThumbs(), can = [];
   const rows = BUILDABLE.map((k) => {
-    const d = { ...STRUCTS[k], cost: buildCost(p, k) }, have = mine.filter((x) => x.kind === k).length, src = S.pos && launchNest(p, S.pos);
-    let why = '', clash = null;
-    if (lockedAt(k)) why = `🔒 Unlocks at level ${lockedAt(k)}`;
-    else if (!S.pos) why = 'Waiting for your location';
-    else if (have >= d.max) why = `You have the most allowed (${d.max})`;
-    else if (nearNest < AWAY_FROM_NEST) why = `Too close to your nest. Walk ${Math.ceil(AWAY_FROM_NEST - nearNest)} m further away`;
-    else if (k === 'banner' && !ground().canPlant(S.pos, p.team)) why = `Needs to be on your team's ground, or within ${GROUND.plantNear} m of it. Take an outpost first to claim some`;
-    else if (nearStruct < STRUCT_GAP) why = `Too close to another structure. Walk ${Math.ceil(STRUCT_GAP - nearStruct)} m away`;
-    else if (k === 'tower' && (clash = rivalTowerClash(p.team, S.pos, structList()))) why = `Too close to ${TEAMS[clash.team]?.name || 'another'} team's watchtower (${metres(distance(clash, S.pos))} away). Rival watchtowers must be at least ${RIVAL_TOWER_GAP} m apart`;
-    else if ((clash = areaClash(k, p.team, S.pos, structList()))) why = `${AREA[k].team ? 'Your team already has' : 'There\'s already'} a ${d.name.toLowerCase()} ${AREA[k].near} (${clash.ownerName ? clash.ownerName + '\'s, ' : ''}${metres(distance(clash, S.pos))} away)`;
-    else if (k !== 'table' && k !== 'waystation' && k !== 'secret' && k !== 'post' && k !== 'fire' && !canReach(p, S.pos)) why = 'Too far from your nests and waystations';
-    else if (d.birds && (src?.birds || 0) < d.birds) why = `Needs ${d.birds} birds at home`;
-    else if (!afford(p.res, d.cost)) why = 'Not enough resources';
+    const { d, have, why, clash, loose } = buildCheck(k); if (!why) can.push({ k, d });
     return `<div class="bld build-row" data-k="${k}"><span class="ico" aria-hidden="true">${thumbs[k] ? `<img src="${thumbs[k]}" alt="">` : BUILD_ICON[k]}</span><span class="txt"><b>${d.name}</b><span class="have">${Number.isFinite(d.max) ? `${have} of ${d.max} built` : `${have} built`}</span></span>
       <p class="does">${d.does}</p>
       <p class="cost">Costs ${costText(d.cost)}${d.birds ? ` + ${d.birds} birds` : ''}</p>
-      ${(k === 'waystation' || k === 'secret') && !why && !wayLinks(p, structList(), S.pos, now()) ? `<p class="why">⚠ This spot is too far out to link up with your range, so a waystation here won't extend it on its own. Build within a mile of your range's edge for it to link. It starts working once your range reaches it.</p>` : ''}
-      ${PLANS[k] && !lockedAt(k) ? `<p class="why tip">${planHint(k)} <button class="link" data-act="plan-for-${k}">${k === 'waystation' && S.settings.plan ? 'See your plan' : 'Plan the best spots'}</button></p>` : ''}
-      ${why ? `<p class="why">${esc(why)}${clash ? ` <button class="link" data-act="stgo-${esc(clash.id)}">See it</button>` : ''}</p>` : `<button data-act="build-${k}">Build here</button>`}</div>`;
+      ${loose ? `<p class="why">⚠ This spot is too far out to link up with your range, so a waystation here won't extend it on its own. Build within a mile of your range's edge for it to link. It starts working once your range reaches it.</p>` : ''}
+      ${why ? `<p class="why">${esc(why)}${clash ? ` <button class="link" data-act="stgo-${esc(clash.id)}">See it</button>` : ''}</p>` : `<button data-act="build-${k}">Build here</button>`}
+      ${PLANS[k] && !lockedAt(k) ? `<p class="why tip">${planHint(k)} <button class="link" data-act="plan-for-${k}">${k === 'waystation' && S.settings.plan ? 'See your plan' : 'Plan the best spots'}</button></p>` : ''}</div>`;
   }).join('');
   const list = mine.length ? `<ul class="olist">${mine.map((x) => `<li class="ok"><span class="ot"><button class="link" data-act="stgo-${esc(x.id)}">${esc(STRUCTS[x.kind].name)}</button><small>${x.kind === 'tree' ? STAGE_NAMES[x.stage || 1] : x.kind === 'tower' ? `Level ${x.level || 1} · ${birdsAt(x)} of ${towerCap(x)} birds` : x.kind === 'post' ? `Level ${x.level || 1} · sees ${metres(POST.view(x.level))}` : x.kind === 'banner' ? `${timeLeft(bannerLife(x, now()) * BANNER.lifeDays * DAY)} left` : x.kind === 'table' ? `${timeLeft(tableLeft(x, now()))} left` : ''}${S.pos ? ' · ' + metres(distance(x, S.pos)) + ' away' : ''}</small></span></li>`).join('')}</ul>` : '<p class="note">You haven\'t built anything yet.</p>';
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Build</h2><p>Builds go where you're standing, at least ${AWAY_FROM_NEST} m from your nests</p></div>
+  <h3>Build right here, now</h3>
+  ${can.length ? `<div class="now-tiles">${can.map(({ k, d }) => `<button data-act="now-${k}">${thumbs[k] ? `<img src="${thumbs[k]}" alt="">` : `<i>${BUILD_ICON[k]}</i>`}<b>${d.name}</b><small>${costText(d.cost)}${d.birds ? ` + ${d.birds} birds` : ''}</small></button>`).join('')}</div>` : '<p class="note">Nothing can go in this spot just now. Each one below says why.</p>'}
   ${campRow(p)}
+  <h3>Everything you can build</h3>
   ${rows}
   <div class="bld build-row"><span class="ico" aria-hidden="true">${thumbs.tree ? `<img src="${thumbs.tree}" alt="">` : BUILD_ICON.tree}</span><span class="txt"><b>${STRUCTS.tree.name}</b><span class="have">Helping ${treesHelping(p).length} of ${TREE.helpMax}</span></span>
     <p class="does">${STRUCTS.tree.does}</p>${lockedAt('tree') ? `<p class="why">🔒 Unlocks at level ${lockedAt('tree')}</p>` : '<p class="why tip">Walk into a park and glowing seed spots show where one can grow, or find free spots below.</p>'}</div>
@@ -4041,6 +4048,39 @@ function structSheet() {
   return `<div class="head" style="--c:${color}"><h2>${esc(title)}</h2><p>${st.kind === 'post' && st.owner === p.id ? 'Your lookout post' : who}</p></div>${seenNote}<div class="stats">${stats}</div>${guideRow({ type: 'struct', id: st.id, name: upFirst(placeName(st, 'struct')), lat: st.lat, lng: st.lng })}${body}${iv.snap ? `<h3>Scout it again</h3>${scoutButton(p, st, structName(st))}` : ''}`;
 }
 // A secret waystation goes in your own save. It's expensive and there's no refund, so always check first.
+// Build where you're standing. sure: you've already been asked.
+async function buildHere(k, sure) {
+  const p = me(), d = { ...STRUCTS[k], cost: buildCost(p, k) };
+  if (lockedAt(k)) return toast(`Unlocks at level ${lockedAt(k)}.`);
+  if (!S.pos || !afford(p.res, d.cost)) return;
+  const src = launchNest(p, S.pos);
+  if (d.birds && src.birds < d.birds) return;
+  if (areaClash(k, p.team, S.pos, structList())) return toast(`Too close to another ${d.name.toLowerCase()}.`);
+  if (k === 'tower' && rivalTowerClash(p.team, S.pos, structList())) return toast(`Too close to another team's watchtower. Rival watchtowers must be at least ${RIVAL_TOWER_GAP} m apart.`);
+  if (k === 'secret') return buildSecret(d.cost);
+  if (!sure && k === 'waystation' && !wayLinks(p, structList(), S.pos, now())) {
+    const ok = await askChoice({ title: 'Too far out to link', text: "A waystation here won't link to your range, so on its own it won't let your birds fly any further. Build within a mile of your range's edge for it to link. It starts working once your range reaches it. Build it anyway?", buttons: [{ label: 'Build anyway', value: true, cls: 'go' }, { label: 'Cancel', value: false }] });
+    if (!ok) return;
+  }
+  const id = uid(), rec = { id, kind: k, owner: p.id, ownerName: p.name, team: p.team, lat: S.pos.lat, lng: S.pos.lng, built: now(), refreshed: now(), level: 1, birds: {} };
+  const r = await S.store.txStruct(id, (cur) => (cur ? undefined : rec));
+  if (!r.committed) return toast('Could not build here. Try again.');
+  spend(p.res, d.cost);
+  // Towers need birds: they fly there from your nest, and it starts working once they land.
+  if (d.birds) sendFlight('station', { type: 'struct', id, name: d.name }, { lat: rec.lat, lng: rec.lng }, d.birds, src);
+  gainXp(30); bump('build'); savePlayer(true); renderHud(); renderMarkers();
+  log(d.birds ? `You built a ${d.name.toLowerCase()}. ${d.birds} birds are flying there from your nest; it starts working when they arrive.` : `You built a ${d.name.toLowerCase()}.`); guideBuilt(k); if (inTown()) overview.refresh(townData()); return refreshSheet();
+}
+// The quick way: no plan, just check you meant it and build.
+async function buildNow(k) {
+  const { d, why, loose } = buildCheck(k), name = d.name.toLowerCase();
+  if (why) return toast(`You can't build a ${name} here. ${why}.`);
+  if (k === 'secret') return buildHere(k); // asks for itself
+  const ok = await askChoice({ title: `Build a ${name} here?`, text: `It goes right where you're standing and costs ${costText(d.cost)}${d.birds ? ` and ${d.birds} birds` : ''}.${loose ? " It's too far out to link to your range, so it won't help your birds fly further until your range reaches it." : ''}`, buttons: [{ label: 'Build it', value: true, cls: 'go' }, { label: 'Not now', value: false }] });
+  if (!ok || !me()) return;
+  const again = buildCheck(k).why; if (again) return toast(`You can't build a ${name} here. ${again}.`); // you may have walked on
+  return buildHere(k, true);
+}
 async function buildSecret(cost) {
   const at = { lat: S.pos.lat, lng: S.pos.lng }, links = wayLinks(me(), structList(), at, now());
   const ok = await askChoice({ title: 'Build a secret waystation here?', text: `It costs ${costText(cost)}. It's permanent, it can't be moved, and you get nothing back if you take it down.${links ? '' : " This spot is too far out to link up with your range, so it won't do anything until your range reaches it."}`, buttons: [{ label: links ? 'Build it' : 'Build it anyway', value: true, cls: 'go' }, { label: 'Cancel', value: false }] });
@@ -4487,28 +4527,8 @@ async function onAct(e) {
     if (r.committed) { spend(p.res, c); gainXp(20); bump('build'); log(`Lookout post upgraded to level ${L + 1}: it sees ${metres(POST.view(L + 1))} around.`); savePlayer(true); renderHud(); renderMarkers(); }
     return refreshSheet();
   }
-  if (act.startsWith('build-') && STRUCTS[act.slice(6)]) {
-    const k = act.slice(6), d = { ...STRUCTS[k], cost: buildCost(p, k) };
-    if (lockedAt(k)) return toast(`Unlocks at level ${lockedAt(k)}.`);
-    if (!S.pos || !afford(p.res, d.cost)) return;
-    const src = launchNest(p, S.pos);
-    if (d.birds && src.birds < d.birds) return;
-    if (areaClash(k, p.team, S.pos, structList())) return toast(`Too close to another ${d.name.toLowerCase()}.`);
-    if (k === 'tower' && rivalTowerClash(p.team, S.pos, structList())) return toast(`Too close to another team's watchtower. Rival watchtowers must be at least ${RIVAL_TOWER_GAP} m apart.`);
-    if (k === 'secret') return buildSecret(d.cost);
-    if (k === 'waystation' && !wayLinks(p, structList(), S.pos, now())) {
-      const ok = await askChoice({ title: 'Too far out to link', text: "A waystation here won't link to your range, so on its own it won't let your birds fly any further. Build within a mile of your range's edge for it to link. It starts working once your range reaches it. Build it anyway?", buttons: [{ label: 'Build anyway', value: true, cls: 'go' }, { label: 'Cancel', value: false }] });
-      if (!ok) return;
-    }
-    const id = uid(), rec = { id, kind: k, owner: p.id, ownerName: p.name, team: p.team, lat: S.pos.lat, lng: S.pos.lng, built: now(), refreshed: now(), level: 1, birds: {} };
-    const r = await S.store.txStruct(id, (cur) => (cur ? undefined : rec));
-    if (!r.committed) return toast('Could not build here. Try again.');
-    spend(p.res, d.cost);
-    // Towers need birds: they fly there from your nest, and it starts working once they land.
-    if (d.birds) sendFlight('station', { type: 'struct', id, name: d.name }, { lat: rec.lat, lng: rec.lng }, d.birds, src);
-    gainXp(30); bump('build'); savePlayer(true); renderHud(); renderMarkers();
-    log(d.birds ? `You built a ${d.name.toLowerCase()}. ${d.birds} birds are flying there from your nest; it starts working when they arrive.` : `You built a ${d.name.toLowerCase()}.`); guideBuilt(k); return refreshSheet();
-  }
+  if (act.startsWith('build-') && STRUCTS[act.slice(6)]) return buildHere(act.slice(6));
+  if (act.startsWith('now-') && STRUCTS[act.slice(4)]) return buildNow(act.slice(4));
   if (act === 'plant' && lockedAt('tree')) return toast(`Great trees unlock at level ${lockedAt('tree')}.`);
   if (act === 'plant') {
     const d = STRUCTS.tree, sp = { lat: s.lat, lng: s.lng };
@@ -5128,6 +5148,8 @@ const overview = new Overview($('#overview'), {
     } else if (kind === 'spot') { S.planSel = id; return overview.refresh(townData()); }
     else if (kind === 'pick') return pickForPlan(id);
     else if (kind === 'plan') {
+      if (id === 'now') return openSheet('build');
+      if (id.startsWith('now-')) return buildNow(id.slice(4));
       if (id === 'menu' || id.startsWith('kind-')) { if (S.sheet) closeSheet(); S.settings.planKind = id === 'menu' ? null : PLANS[id.slice(5)]; saveSettings(); return showPlan(true); }
       if (id === 'guide') { const k = Object.keys(PLANS).find((x) => PLANS[x] === S.settings.planKind), spots = spotsFor(k), s = spots[Math.min(S.planSel || 0, spots.length - 1)]; return s && startGuide(k, s); }
       if (id === 'unguide') { setGuide(null); return overview.refresh(townData()); }
@@ -5294,7 +5316,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 193;
+const APP_VERSION = 194;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

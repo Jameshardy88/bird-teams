@@ -335,6 +335,12 @@ figure.photo { margin-top: -22px; }
 .build-row .ico { width: 48px; height: 48px; border-radius: 14px; background: #f3ead6; display: grid; place-items: center; font-size: 26px; }
 .build-row .txt b { font-size: 17px; }
 .build-row .have { font-size: 12px; font-weight: 800; color: var(--soft); }
+.now-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+.now-tiles button { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; width: 100%; height: auto; min-height: 104px; margin: 0; padding: 8px 5px; border: 2px solid var(--go); border-radius: 14px; background: #fffdf6; color: var(--ink); text-align: center; }
+.now-tiles img { width: 48px; height: 48px; object-fit: contain; }
+.now-tiles i { font-size: 28px; line-height: 48px; font-style: normal; }
+.now-tiles b { font-size: 13px; line-height: 1.15; }
+.now-tiles small { font-size: 11px; line-height: 1.25; font-weight: 800; color: #7a5232; }
 .build-row .does, .build-row .cost, .build-row .why, .build-row button { grid-column: 1 / -1; margin: 0; }
 .build-row .does { font-size: 14px; line-height: 1.4; color: var(--ink); font-weight: 600; margin-top: 6px; }
 .build-row .cost { font-size: 13px; font-weight: 800; color: #7a5232; }
