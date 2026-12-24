@@ -1,38 +1,38 @@
-import { ADMIN_IDS } from '../config.js?v=204';
+import { ADMIN_IDS } from '../config.js?v=205';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=204';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=204';
-import { makeStore, cellOf } from './store.js?v=204';
-import { placesAround, wildIn, realIn } from './places.js?v=204';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=204';
-import { photoFor } from './photos.js?v=204';
-import { GameMap } from './gamemap.js?v=204';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=204';
-import { Overview, OV_RADIUS } from './overview.js?v=204';
-import { Explored, EXPLORE_R } from './explore.js?v=204';
-import { makeViews, BEEN } from './mapviews.js?v=204';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=204';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=204';
-import { NestScene, stageOf } from './nestscene.js?v=204';
-import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=204';
-import { NEST_LOOKS } from './nesttree.js?v=204';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=204';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=204';
+} from './rules.js?v=205';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=205';
+import { makeStore, cellOf } from './store.js?v=205';
+import { placesAround, wildIn, realIn } from './places.js?v=205';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=205';
+import { photoFor } from './photos.js?v=205';
+import { GameMap } from './gamemap.js?v=205';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=205';
+import { Overview, OV_RADIUS } from './overview.js?v=205';
+import { Explored, EXPLORE_R } from './explore.js?v=205';
+import { makeViews, BEEN } from './mapviews.js?v=205';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=205';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=205';
+import { NestScene, stageOf } from './nestscene.js?v=205';
+import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=205';
+import { NEST_LOOKS } from './nesttree.js?v=205';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=205';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=205';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=204';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=204';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=204';
-import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=204';
-import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=204';
-import { makeLink } from './link.js?v=204';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=204';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=204';
+} from './structures.js?v=205';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=205';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=205';
+import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=205';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=205';
+import { makeLink } from './link.js?v=205';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=205';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=205';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -576,6 +576,7 @@ function gpsOff(text) {
 }
 $('#finding').hidden = !!lastSpot;
 $('#findAgain').onclick = () => location.reload();
+$('#takeBack').onclick = () => location.reload(); // opening the game takes over again
 function setPos(pos) {
   const prev = S.pos;
   S.pos = pos;
@@ -1167,7 +1168,7 @@ function walked(prev, pos) {
 // ---------- saving ----------
 let saveTimer = null;
 function savePlayer(now_ = false) {
-  const p = me(); if (!p || S.resetting) return;
+  const p = me(); if (!p || S.resetting || S.taken) return;
   // Save at most every 4 seconds (the game ticks every second, so waiting for a pause would never save).
   const go = () => { clearTimeout(saveTimer); saveTimer = null; const q = me(); if (q && !S.resetting) S.store.savePlayer(q, publicCard(q)).catch((e) => toast('Save failed: ' + e.message)); };
   if (now_) go(); else if (!saveTimer) saveTimer = setTimeout(go, 4000);
@@ -2446,7 +2447,7 @@ const afford = (res, cost) => dbg('unlimited') || canAfford(res, cost);
 const spend = (res, cost) => { if (!dbg('unlimited')) pay(res, cost); };
 async function tick() {
   const p = me();
-  if (!p) return;
+  if (!p || S.taken) return;
   // Mines keep paying while the game is closed: pay for all the time since we last paid.
   const t = now(), dt = Math.max(0, t - (p.paidAt || t)); p.paidAt = t;
   for (const k of RESOURCES) if (p.res[k] == null) p.res[k] = k === 'stone' ? START.stone : 0; // players from before stone and diamonds
@@ -5503,7 +5504,7 @@ map.onError = showErr;
     // the phone ran out of graphics memory: come back without shadows and a little less sharp
     S.settings.shadows = false; saveSettings();
     try { localStorage.setItem('bt-lowgfx', '1'); } catch { /* */ }
-    clearTimeout(back); back = setTimeout(() => location.reload(), 2500);
+    clearTimeout(back); back = setTimeout(() => { if (!S.taken) location.reload(); }, 2500);
   });
   let stalled = false;
   map.onStall = (msg) => {
@@ -5514,9 +5515,9 @@ map.onError = showErr;
     if (Date.now() - last < 180e3) { toast('The map got stuck (' + String(msg).slice(0, 100) + '). Try closing and reopening the game.'); return; }
     sessionStorage.setItem('bt-restarted', String(Date.now()));
     toast('The map got stuck (' + String(msg).slice(0, 100) + '). Restarting it…');
-    setTimeout(() => location.reload(), 3500);
+    setTimeout(() => { if (!S.taken) location.reload(); }, 3500);
   };
-  cv.addEventListener('webglcontextrestored', () => { clearTimeout(back); location.reload(); });
+  cv.addEventListener('webglcontextrestored', () => { clearTimeout(back); if (!S.taken) location.reload(); });
 }
 
 // ---------- start ----------
@@ -5577,8 +5578,9 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 204;
+const APP_VERSION = 205;
 async function checkForUpdate() {
+  if (S.taken) return; // opening the game again here would take over from the other device
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
     const { v } = await r.json();
@@ -5648,6 +5650,7 @@ async function main() {
   try { S.meId = localStorage.getItem('bt-me'); } catch { /* */ }
   let first = true;
   S.store.onSky(gotSky);
+  S.store.onTaken?.(() => { S.taken = true; clearTimeout(saveTimer); saveTimer = null; $('#taken').hidden = false; });
   S.store.onMail((m) => { if (m?.link) link.read(m); else if (!me()) (S.mailWaiting ||= []).push(m); else if (m?.friend) invites.read(m); else readMail(m); });
   try {
     await S.store.start(

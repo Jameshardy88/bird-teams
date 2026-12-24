@@ -1038,3 +1038,6 @@ button.tag { min-height: 38px; padding: 0 13px; font-size: 13px; }
   88% { transform: translateY(-10px); animation-timing-function: ease-in; }
   100% { transform: none; }
 }
+
+/* Playing on another device: covers everything, pop-ups included */
+.onboard.taken { z-index: 10000; }

@@ -9,7 +9,7 @@
 //   cells/link-{code}    a tablet waiting to be linked to a phone (link.js), only while its code is showing.
 //   cells/{cell}/o/{id}  outposts, and cells/{cell}/s/{id} things players built, in squares about 2 km across.
 //                        Each phone only listens to the squares around it, plus squares where it has birds or builds.
-import { FIREBASE_CONFIG } from '../config.js?v=204';
+import { FIREBASE_CONFIG } from '../config.js?v=205';
 
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 // Firebase drops empty lists and objects, so saves and map records are stored as JSON text inside a small wrapper.
@@ -112,6 +112,10 @@ function loadScript(src) {
   });
 }
 
+// Only one device plays an account at a time: each open copy of the game has its own id, and your save says which one is
+// playing (dev). Opening the game takes over, and the copy that was playing stops, so they never save over each other.
+const DEVICE = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+
 const POPUP_FAIL = new Set(['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment']);
 class FirebaseStore {
   constructor() {
@@ -121,10 +125,11 @@ class FirebaseStore {
     this.idCell = {};            // outpost or struct id -> cell
     this.area = []; this.extra = [];
     this.mailFn = () => {};
+    this.takenFn = () => {}; this.taken = false; // true once another device has taken over
   }
   async start(onPlayers, onOutposts, onStructs) {
     this.onPlayers = onPlayers; this.onOutposts = onOutposts; this.onStructs = onStructs || (() => {});
-    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=204`);
+    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=205`);
     const fb = window.firebase;
     this.app = fb.initializeApp(EMULATOR ? EMU_CONFIG : FIREBASE_CONFIG);
     this.auth = this.app.auth();
@@ -146,10 +151,12 @@ class FirebaseStore {
   async begin(user) {
     if (this.user) { this.db.ref('private/' + this.user.uid).off(); this.db.ref('inbox/' + this.user.uid).off(); }
     this.user = user;
-    const snap = await this.db.ref('private/' + user.uid).get();
+    const mine = this.db.ref('private/' + user.uid);
+    let snap = await mine.get();
+    if (snap.val()?.j) { await mine.child('dev').set(DEVICE); snap = await mine.get(); } // take over first, then read what the other device last saved
     this.me = unpack(snap.val());
     if (this.me) this.me.id = user.uid;
-    this.db.ref('private/' + user.uid).on('value', (s) => { const v = unpack(s.val()); if (v) { this.me = v; this.me.id = user.uid; this.emitPlayers(); } });
+    this.db.ref('private/' + user.uid).on('value', (s) => { if (this.isTaken(s.val())) return; const v = unpack(s.val()); if (v) { this.me = v; this.me.id = user.uid; this.emitPlayers(); } });
     this.db.ref('inbox/' + user.uid).on('child_added', (s) => {
       const m = s.val(); s.ref.remove();
       try { this.mailFn(m); } catch (e) { console.warn('mail', e); }
@@ -157,6 +164,17 @@ class FirebaseStore {
     this.emitPlayers();
   }
   setMe() {}
+  // Has another device taken over? If so, stop listening for our own things and leave them to it.
+  isTaken(save) {
+    if (this.taken) return true;
+    if (!save?.dev || save.dev === DEVICE) return false;
+    this.taken = true;
+    this.db.ref('private/' + this.uid).off(); this.db.ref('inbox/' + this.uid).off();
+    if (this.alertRef) { this.alertRef.off(); this.alertRef = null; }
+    this.takenFn();
+    return true;
+  }
+  onTaken(fn) { this.takenFn = fn; if (this.taken) fn(); }
   onMail(fn) { this.mailFn = fn; }
   // Calls for help: a short list per team of attacks on the way. Teammates who can get there in time are told.
   postAlert(team, a) { if (team && this.uid) this.db.ref('alerts/' + team).push({ ...a, from: this.uid }).catch(() => {}); }
@@ -258,9 +276,11 @@ class FirebaseStore {
     return c;
   }
   async savePlayer(p, card) {
-    if (!this.uid) return;
+    if (!this.uid || this.taken) return;
     const save = clone(p); save.id = this.uid;
-    await this.db.ref('private/' + this.uid).set(pack(save));
+    // Checked by the server as it's saved, so a device that was offline can't write over the one that took over.
+    const r = await this.db.ref('private/' + this.uid).transaction((cur) => (cur?.dev && cur.dev !== DEVICE ? undefined : { ...pack(save), dev: DEVICE }));
+    if (!r.committed) { this.isTaken(r.snapshot.val()); return; }
     if (card) {
       const sig = JSON.stringify(card);
       if (sig !== this.cardSig) { this.cardSig = sig; await this.db.ref('public/' + this.uid).set(card); }
@@ -272,19 +292,20 @@ class FirebaseStore {
   }
   // Only your own save: other players are told things through their inbox.
   async txPlayer(id, fn) {
-    if (id !== this.uid) return { committed: false };
+    if (id !== this.uid || this.taken) return { committed: false };
     const next = fn(clone(this.me) ?? null);
     if (next === undefined) return { committed: false };
     if (next === null) {
       await this.db.ref('private/' + id).remove(); await this.db.ref('public/' + id).remove();
       if (this.teamSaved) await this.db.ref(`teams/${this.teamSaved}/${id}`).remove();
       this.me = null; this.teamSaved = null; this.cardSig = null;
-    } else { await this.db.ref('private/' + id).set(pack(next)); this.me = next; }
+    } else { await this.db.ref('private/' + id).set({ ...pack(next), dev: DEVICE }); this.me = next; }
     this.emitPlayers();
     return { committed: true, value: clone(next) };
   }
   // Records sit in the square they're in. A brand new one is placed by the position it is given.
   async tx(kind, id, fn) {
+    if (this.taken) return { committed: false };
     let cell = this.idCell[id];
     if (!cell) {
       const probe = fn(null);
