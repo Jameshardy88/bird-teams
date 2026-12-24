@@ -1,37 +1,37 @@
-import { ADMIN_IDS } from '../config.js?v=198';
+import { ADMIN_IDS } from '../config.js?v=199';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=198';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=198';
-import { makeStore, cellOf } from './store.js?v=198';
-import { placesAround, wildIn, realIn } from './places.js?v=198';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=198';
-import { photoFor } from './photos.js?v=198';
-import { GameMap } from './gamemap.js?v=198';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=198';
-import { Overview, OV_RADIUS } from './overview.js?v=198';
-import { Explored, EXPLORE_R } from './explore.js?v=198';
-import { makeViews, BEEN } from './mapviews.js?v=198';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=198';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=198';
-import { NestScene, stageOf } from './nestscene.js?v=198';
-import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=198';
-import { NEST_LOOKS } from './nesttree.js?v=198';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=198';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=198';
+} from './rules.js?v=199';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=199';
+import { makeStore, cellOf } from './store.js?v=199';
+import { placesAround, wildIn, realIn } from './places.js?v=199';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=199';
+import { photoFor } from './photos.js?v=199';
+import { GameMap } from './gamemap.js?v=199';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=199';
+import { Overview, OV_RADIUS } from './overview.js?v=199';
+import { Explored, EXPLORE_R } from './explore.js?v=199';
+import { makeViews, BEEN } from './mapviews.js?v=199';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=199';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=199';
+import { NestScene, stageOf } from './nestscene.js?v=199';
+import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=199';
+import { NEST_LOOKS } from './nesttree.js?v=199';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=199';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=199';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=198';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=198';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=198';
-import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=198';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=198';
-import { makeLink } from './link.js?v=198';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=198';
+} from './structures.js?v=199';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=199';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=199';
+import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=199';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=199';
+import { makeLink } from './link.js?v=199';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=199';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -3810,7 +3810,7 @@ let buildThumbsBusy = false;
 const BUILD_ICON = { banner: '🚩', waystation: '🛖', secret: '💎', table: '🌾', tower: '🗼', post: '🔭', fire: '🔥', rookery: '🪺', scout: '🔍', tree: '🌳' };
 // Pictures of the real models: drawn once, the first time they're needed, then kept.
 function buildThumbs() {
-  const p = me(), want = [...BUILDABLE.map((k) => ({ kind: k, level: 1 })), { kind: 'tree', stage: 4 }], thumbs = structThumbsReady(want, p.team, TEAMS[p.team].color) || {};
+  const p = me(), want = [...BUILDABLE.map((k) => ({ kind: k, level: 1 })), { kind: 'tree', stage: 4 }, { kind: 'nest', level: 4 }], thumbs = structThumbsReady(want, p.team, TEAMS[p.team].color) || {};
   if (!thumbs.banner && !buildThumbsBusy) {
     buildThumbsBusy = true;
     structThumbs(want, p.team, TEAMS[p.team].color).then(() => { if (S.sheet?.kind === 'build') refreshSheet(); if (inTown() && overview.view === 'plan') overview.refresh(townData()); }).catch(() => {}).finally(() => (buildThumbsBusy = false));
@@ -3838,6 +3838,7 @@ function buildCheck(k) {
 }
 function buildSheet() {
   const p = me(), mine = structList().filter((x) => x.owner === p.id), thumbs = buildThumbs(), can = [];
+  const nestOk = !newNestWhy(p);
   const rows = BUILDABLE.map((k) => {
     const { d, have, why, clash, loose } = buildCheck(k); if (!why) can.push({ k, d });
     return `<div class="bld build-row" data-k="${k}"><span class="ico" aria-hidden="true">${thumbs[k] ? `<img src="${thumbs[k]}" alt="">` : BUILD_ICON[k]}</span><span class="txt"><b>${d.name}</b><span class="have">${Number.isFinite(d.max) ? `${have} of ${d.max} built` : `${have} built`}</span></span>
@@ -3851,9 +3852,10 @@ function buildSheet() {
   const list = mine.length ? `<ul class="olist">${mine.map((x) => `<li class="ok"><span class="ot"><button class="link" data-act="stgo-${esc(x.id)}">${esc(STRUCTS[x.kind].name)}</button><small>${x.kind === 'tree' ? STAGE_NAMES[x.stage || 1] : x.kind === 'tower' ? `Level ${x.level || 1} · ${birdsAt(x)} of ${towerCap(x)} birds` : x.kind === 'post' ? `Level ${x.level || 1} · sees ${metres(POST.view(x.level))}` : x.kind === 'banner' ? `${timeLeft(bannerLife(x, now()) * BANNER.lifeDays * DAY)} left` : x.kind === 'table' ? `${timeLeft(tableLeft(x, now()))} left` : ''}${S.pos ? ' · ' + metres(distance(x, S.pos)) + ' away' : ''}</small></span></li>`).join('')}</ul>` : '<p class="note">You haven\'t built anything yet.</p>';
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Build</h2><p>Builds go where you're standing, at least ${AWAY_FROM_NEST} m from your nests</p></div>
   <h3>Build right here, now</h3>
-  ${can.length ? `<div class="now-tiles">${can.map(({ k, d }) => `<button data-act="now-${k}">${thumbs[k] ? `<img src="${thumbs[k]}" alt="">` : `<i>${BUILD_ICON[k]}</i>`}<b>${d.name}</b><small>${costText(d.cost)}${d.birds ? ` + ${d.birds} birds` : ''}</small></button>`).join('')}</div>` : '<p class="note">Nothing can go in this spot just now. Each one below says why.</p>'}
+  ${can.length || nestOk ? `<div class="now-tiles">${nestOk ? `<button data-act="new-nest">${thumbs.nest ? `<img src="${thumbs.nest}" alt="">` : '<i>🪺</i>'}<b>Extra nest</b><small>${costText(nestCost(p, S.pos))}</small></button>` : ''}${can.map(({ k, d }) => `<button data-act="now-${k}">${thumbs[k] ? `<img src="${thumbs[k]}" alt="">` : `<i>${BUILD_ICON[k]}</i>`}<b>${d.name}</b><small>${costText(d.cost)}${d.birds ? ` + ${d.birds} birds` : ''}</small></button>`).join('')}</div>` : '<p class="note">Nothing can go in this spot just now. Each one below says why.</p>'}
   ${campRow(p)}
   <h3>Everything you can build</h3>
+  ${nestRow(p, thumbs.nest)}
   ${rows}
   <div class="bld build-row"><span class="ico" aria-hidden="true">${thumbs.tree ? `<img src="${thumbs.tree}" alt="">` : BUILD_ICON.tree}</span><span class="txt"><b>${STRUCTS.tree.name}</b><span class="have">Helping ${treesHelping(p).length} of ${TREE.helpMax}</span></span>
     <p class="does">${STRUCTS.tree.does}</p>${lockedAt('tree') ? `<p class="why">🔒 Unlocks at level ${lockedAt('tree')}</p>` : '<p class="why tip">Walk into a park and glowing seed spots show where one can grow, or find free spots below.</p>'}</div>
@@ -4239,6 +4241,18 @@ function campNestWhy(p, c) {
   if (levelOf(p.xp) < nestsUnlockLevel(n)) return `🔒 Nest number ${n} unlocks at level ${nestsUnlockLevel(n)}`;
   if (distance(c, p.nests[0]) < RANGE.extraNestMin) return 'Needs to be at least 3 miles from your first nest';
   return '';
+}
+// An extra nest where you're standing: what's stopping you, if anything.
+const nestTooClose = (p, at) => { const n = p.nests.find((x) => distance(x, at) < 200); return !n ? '' : n.camp ? 'Too close to your travel camp. You can turn the camp into a nest from its own page' : 'Too close to another of your nests. Walk at least 200 m from it'; };
+function newNestWhy(p) {
+  return !S.pos ? 'Waiting for your location' : campNestWhy(p, S.pos) || nestTooClose(p, S.pos) || (afford(p.res, nestCost(p, S.pos)) ? '' : 'Not enough resources');
+}
+function nestRow(p, thumb) {
+  const real = realNests(p), why = newNestWhy(p), far = S.pos ? distance(S.pos, p.nests[0]) : 0, near = S.pos ? real.filter((n) => distance(n, S.pos) <= NEST_CROWD_MI * MILE).length : 0;
+  return `<div class="bld build-row" data-k="nest"><span class="ico" aria-hidden="true">${thumb ? `<img src="${thumb}" alt="">` : '🪺'}</span><span class="txt"><b>Extra nest</b><span class="have">You have ${real.length} nest${real.length === 1 ? '' : 's'}</span></span>
+    <p class="does">Another home for your birds, with its own birds and buildings, so they can reach a whole new area. It must be at least 3 miles from your first nest. Each one costs more than the last, and double for each of your nests within ${NEST_CROWD_MI} miles.</p>
+    <p class="cost">Costs ${costText(nestCost(p, S.pos))} here</p>${near ? `<p class="why tip">${near === 1 ? 'One of your nests is' : `${near} of your nests are`} within ${NEST_CROWD_MI} miles, so it costs more here.</p>` : ''}
+    ${why ? `<p class="why">${esc(why)}${S.pos && far < RANGE.extraNestMin && !why.startsWith('🔒') ? `. You're ${(far / MILE).toFixed(1)} miles from it` : ''}</p>` : '<button data-act="new-nest">Build here</button>'}</div>`;
 }
 const campUpkeepText = `First day free, then ${costText(campPrice(1))} a day. It doubles each week.`;
 function campOffer(p) { return campWhy(p, S.pos) ? '' : '<button class="go alt" data-act="camp">⛺ Set up a travel camp here</button>'; }
@@ -4794,8 +4808,17 @@ async function onAct(e) {
     log('Your camp is now a proper nest, and the local birds have settled in.', true); pop({ title: 'Your camp is now a nest!', sub: 'No more upkeep, and the local birds are staying.', icon: '🪺' });
     savePlayer(true); renderMarkers(); renderHud(); closeSheet(); return;
   }
-  if (act === 'build-nest' && levelOf(p.xp) < nestsUnlockLevel(realNests(p).length + 1)) return toast(`Your next nest unlocks at level ${nestsUnlockLevel(realNests(p).length + 1)}.`);
-  if (act === 'build-nest') { const nc = nestCost(p, S.pos); if (!afford(p.res, nc)) return; spend(p.res, nc); const nn = { id: uid(), lat: S.pos.lat, lng: S.pos.lng, main: false, birds: 0, buildings: NEST_BUILDINGS(), level: 1 }; p.nests.push(nn); s.nest = nn.id; gainXp(60); bump('build'); log('New nest built.'); savePlayer(true); renderMarkers(); return refreshSheet(); }
+  if (act === 'build-nest' || act === 'new-nest') {
+    const why = newNestWhy(p); if (why) return toast(why);
+    const at = { lat: S.pos.lat, lng: S.pos.lng }, cost = nestCost(p, at);
+    if (!(await askChoice({ title: 'Build a nest here?', text: `It costs ${costText(cost)}. It starts empty: raise birds there, or move some over from your other nests. It can't be moved later.`, buttons: [{ label: 'Build it', value: true, cls: 'go' }, { label: 'Cancel', value: false }] }))) return;
+    const q = me(); if (!q || campNestWhy(q, at) || nestTooClose(q, at) || !afford(q.res, cost) || JSON.stringify(nestCost(q, at)) !== JSON.stringify(cost)) return refreshSheet(); // your save may have been refreshed while you were deciding
+    spend(q.res, cost);
+    const nn = { id: uid(), ...at, main: false, birds: 0, buildings: NEST_BUILDINGS(), level: 1 }; q.nests.push(nn);
+    gainXp(60); bump('build'); log('New nest built.'); savePlayer(true); renderHud(); renderMarkers();
+    if (act === 'new-nest') { closeSheet(); return openNest(nn.id); }
+    s.nest = nn.id; return refreshSheet();
+  }
   if (act.startsWith('main-')) { const id = act.slice(5); p.nests.forEach((n) => (n.main = n.id === id)); savePlayer(true); renderMarkers(); return refreshSheet(); }
   if (act === 'defence') return openSheet('defence');
   if (act === 'cv-tick') { s.tick = { ...(s.tick || {}), [btn.dataset.id]: !btn.dataset.on }; return refreshSheet(); }
@@ -5354,7 +5377,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 198;
+const APP_VERSION = 199;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

@@ -1,12 +1,12 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=198';
-import { EMBLEM } from './art.js?v=198';
-import { buildHouses, setHouseNight } from './houses.js?v=198';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=198';
-import { ReachRipples } from './reach.js?v=198';
-import { nestTreeModel } from './nesttree.js?v=198';
+import { buildCharacter, animateCharacter } from './character.js?v=199';
+import { EMBLEM } from './art.js?v=199';
+import { buildHouses, setHouseNight } from './houses.js?v=199';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=199';
+import { ReachRipples } from './reach.js?v=199';
+import { nestTreeModel } from './nesttree.js?v=199';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1616,7 +1616,7 @@ export async function structThumbs(list, team, color) {
     const cam = new THREE.PerspectiveCamera(30, 1, 1, 5000);
     for (const x of want) {
       try {
-        const m = structModel({ team, color, ...x });
+        const m = x.kind === 'nest' ? nestTreeModel({ team, color, ...x }) : structModel({ team, color, ...x });
         scene.add(m.group);
         const box = new THREE.Box3().setFromObject(m.group), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
         const rad = Math.max(sz.x, sz.y, sz.z) * 0.62, d = rad / Math.tan((cam.fov * Math.PI) / 360);
