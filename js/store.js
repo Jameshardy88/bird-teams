@@ -9,7 +9,7 @@
 //   cells/link-{code}    a tablet waiting to be linked to a phone (link.js), only while its code is showing.
 //   cells/{cell}/o/{id}  outposts, and cells/{cell}/s/{id} things players built, in squares about 2 km across.
 //                        Each phone only listens to the squares around it, plus squares where it has birds or builds.
-import { FIREBASE_CONFIG } from '../config.js?v=182';
+import { FIREBASE_CONFIG } from '../config.js?v=183';
 
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 // Firebase drops empty lists and objects, so saves and map records are stored as JSON text inside a small wrapper.
@@ -122,7 +122,7 @@ class FirebaseStore {
   }
   async start(onPlayers, onOutposts, onStructs) {
     this.onPlayers = onPlayers; this.onOutposts = onOutposts; this.onStructs = onStructs || (() => {});
-    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=182`);
+    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=183`);
     const fb = window.firebase;
     this.app = fb.initializeApp(EMULATOR ? EMU_CONFIG : FIREBASE_CONFIG);
     this.auth = this.app.auth();
@@ -161,7 +161,7 @@ class FirebaseStore {
   onAlerts(team, fn) {
     if (this.alertRef) this.alertRef.off();
     this.alertRef = null; if (!team) return;
-    this.alertRef = this.db.ref('alerts/' + team).limitToLast(40);
+    this.alertRef = this.db.ref('alerts/' + team).limitToLast(100);
     const ref = this.alertRef;
     // Refused until our team membership is saved (new players): try again shortly.
     ref.on('child_added', (s) => { try { fn({ ...s.val(), id: s.key }); } catch (e) { console.warn('alert', e); } }, () => setTimeout(() => { if (this.alertRef === ref) this.onAlerts(team, fn); }, 5000));

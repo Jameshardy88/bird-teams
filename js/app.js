@@ -1,34 +1,35 @@
-import { ADMIN_IDS } from '../config.js?v=182';
+import { ADMIN_IDS } from '../config.js?v=183';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=182';
-import { planWays, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=182';
-import { makeStore, cellOf } from './store.js?v=182';
-import { placesAround } from './places.js?v=182';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=182';
-import { photoFor } from './photos.js?v=182';
-import { GameMap } from './gamemap.js?v=182';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=182';
-import { Overview, OV_RADIUS } from './overview.js?v=182';
-import { Explored, EXPLORE_R } from './explore.js?v=182';
-import { makeViews, BEEN } from './mapviews.js?v=182';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=182';
-import { NestScene, stageOf } from './nestscene.js?v=182';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=182';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=182';
+} from './rules.js?v=183';
+import { planWays, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=183';
+import { makeStore, cellOf } from './store.js?v=183';
+import { placesAround } from './places.js?v=183';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=183';
+import { photoFor } from './photos.js?v=183';
+import { GameMap } from './gamemap.js?v=183';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=183';
+import { Overview, OV_RADIUS } from './overview.js?v=183';
+import { Explored, EXPLORE_R } from './explore.js?v=183';
+import { makeViews, BEEN } from './mapviews.js?v=183';
+import { packFlight, unpackFlight, sharable } from './allies.js?v=183';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=183';
+import { NestScene, stageOf } from './nestscene.js?v=183';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=183';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=183';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=182';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=182';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=182';
-import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=182';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=182';
-import { makeLink } from './link.js?v=182';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=182';
+} from './structures.js?v=183';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=183';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=183';
+import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=183';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=183';
+import { makeLink } from './link.js?v=183';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=183';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -427,16 +428,48 @@ function pigeonFlights() {
   return out;
 }
 const flightMarkers = new Map();
-// Everything you can see in the air: your own birds, pigeons coming for your places, and NPCs.
-const flightsInAir = (p) => [...(p?.flights || []), ...pigeonFlights(), ...(p ? npcs.flights() : [])];
+// Teammates' birds (see allies.js): the latest note from each, keyed by player.
+const ALLY_VIEW = 15 * MILE; // metres from you or one of your nests; further off isn't worth drawing
+function allyFlights(p) {
+  const t = now(), eyes = [...(S.pos ? [S.pos] : []), ...p.nests];
+  return Object.values(S.air || {}).flatMap((x) => x.list).filter((f) => f.depart <= t && f.arrive > t && eyes.some((e) => distance(e, f.from) < ALLY_VIEW || distance(e, f.toPos) < ALLY_VIEW));
+}
+function gotAir(a) {
+  const p = me(), off = S.store.clockOff || 0;
+  if (a.from === p.id) { // my own, saved: keep only the newest (keys go up over time)
+    if (S.airKey && S.airKey !== a.id) S.store.dropAlert(p.team, S.airKey < a.id ? S.airKey : a.id);
+    if (!S.airKey || S.airKey < a.id) S.airKey = a.id;
+    return;
+  }
+  const list = (Array.isArray(a.list) ? a.list : []).map((x) => unpackFlight(x, a.from, a.who, off)).filter(Boolean);
+  if (list.every((f) => f.arrive < now() - HOUR / 6) && (a.sent || 0) - off < now() - HOUR / 6) S.store.dropAlert(p.team, a.id); // all long over
+  if (!(S.air[a.from]?.sent > (a.sent || 0))) S.air[a.from] = { sent: a.sent || 0, list };
+  renderFlights();
+}
+// Tell the team when my flights change. Ones that simply landed need no telling: every phone knows when they're due.
+function shareAir(p, t) {
+  if (t - (S.airAt || 0) < 2000) return;
+  const list = (p.flights || []).filter((f) => sharable(f, t)), told = S.airTold || new Map(), ids = new Map(list.map((f) => [f.id, f.arrive]));
+  const fresh = list.some((f) => told.get(f.id) !== f.arrive), cut = [...told].some(([id, arr]) => !ids.has(id) && arr > t + 3000);
+  if (!fresh && !cut) { if (!list.length && S.airKey) { S.store.dropAlert(p.team, S.airKey); S.airKey = null; } if (!list.length) S.airTold = new Map(); return; }
+  S.airAt = t; S.airTold = ids;
+  const off = S.store.clockOff || 0;
+  // at is in the past, so versions of the game from before this quietly skip it.
+  S.store.postAlert(p.team, { kind: 'air', lat: 0, lng: 0, at: t - 60e3, sent: Math.round(t + off), who: p.name, list: list.map((f) => packFlight(f, { secrets: p.secrets || [], off })) });
+}
+const allyIcon = (f) => (f.purpose === 'scout' ? '🔭 ' : f.loaded ? '📦 ' : '');
+const allyLabel = (f) => `${allyIcon(f)}${esc(f.name)}${f.purpose === 'scout' ? '' : ` ${f.count}`}`;
+// Everything you can see in the air: your own birds, your teammates', pigeons coming for your places, and NPCs.
+const flightsInAir = (p) => [...(p?.flights || []), ...pigeonFlights(), ...(p ? [...allyFlights(p), ...npcs.flights()] : [])];
 // The same for the town map. Like the main map, NPC birds show whose they are, not how many.
 function townFlights(p) {
   return flightsInAir(p).map((f) => {
     const at = flightAt(f, now());
-    return { id: f.id, at: [at.lng, at.lat], own: !f.pigeon && !f.npc, scout: f.purpose === 'scout',
+    return { id: f.id, at: [at.lng, at.lat], own: !f.pigeon && !f.npc && !f.ally, scout: f.purpose === 'scout' && !f.ally, // a teammate's scout is just a label
+     
       pts: [f.from, ...(f.stops || []), f.toPos].map((q) => [q.lng, q.lat]),
       color: f.pigeon ? '#c0392b' : TEAMS[f.npc ? f.team : p.team]?.color || TEAMS[p.team].color,
-      label: f.pigeon ? `⚠ ${f.count}` : f.npc ? esc(f.name) : `${f.purpose === 'haul' || f.load ? '📦 ' : f.purpose === 'ambush' ? '🌩 ' : ''}${f.count}` };
+      label: f.pigeon ? `⚠ ${f.count}` : f.npc ? esc(f.name) : f.ally ? allyLabel(f) : `${f.purpose === 'haul' || f.load ? '📦 ' : f.purpose === 'ambush' ? '🌩 ' : ''}${f.count}` };
   });
 }
 function renderFlights() {
@@ -454,6 +487,8 @@ function renderFlights() {
         ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count pigeons">⚠ ${f.count} pigeons</span>` })
         : f.npc
           ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count" style="background:${TEAMS[f.team]?.color || color}">${esc(f.name)}</span>` })
+        : f.ally
+          ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count ally" style="background:${color}">${allyLabel(f)}</span>` })
         : f.purpose === 'scout'
           ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<button class="count scout-tag" style="background:${color}" aria-label="Fly with this scout">🔭 Scout</button>`, onClick: () => startRide(f.id) })
           : map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count" style="background:${color}">${f.purpose === 'haul' || f.load ? '📦 ' : f.purpose === 'ambush' ? '🌩 ' : ''}${f.count}</span>` });
@@ -2281,7 +2316,8 @@ async function tick() {
   // pigeons push back on outposts you own
   for (const o of Object.values(S.outposts)) if (o.owner === p.id) pigeonCheck(o, t);
   // calls for help from your team
-  if (S.alertTeam !== p.team) { S.alertTeam = p.team; S.alerts = {}; S.teamSeen = {}; S.store.onAlerts(p.team, gotAlert); }
+  if (S.alertTeam !== p.team) { S.alertTeam = p.team; S.alerts = {}; S.teamSeen = {}; S.air = {}; S.airKey = null; S.airTold = null; S.store.onAlerts(p.team, gotAlert); }
+  shareAir(p, t);
   if ((p.helping || []).length && !S.helpBusy) { S.helpBusy = true; settleHelp().finally(() => (S.helpBusy = false)); }
   renderHud(); renderFlights();
   if (Math.floor(t / 5000) !== Math.floor((t - 1000) / 5000)) renderFeathers(); // new feathers appear every so often
@@ -3301,7 +3337,9 @@ function helpOption(p, a) {
   return best;
 }
 function gotAlert(a) {
-  const p = me(); if (!p || !a || a.from === p.id) return;
+  const p = me(); if (!p || !a) return;
+  if (a.kind === 'air') { if (a.from) gotAir(a); return; }
+  if (a.from === p.id) return;
   if (a.at < now() - HOUR / 6) { S.store.dropAlert(p.team, a.id); return; } // old: tidy it away
   if (a.kind === 'seen') { // a teammate's scout saw these
     for (const x of a.seen || []) if (x?.id && (!S.teamSeen[x.id] || S.teamSeen[x.id].t < x.t)) S.teamSeen[x.id] = x;
@@ -5085,7 +5123,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 182;
+const APP_VERSION = 183;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

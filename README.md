@@ -34,6 +34,7 @@ This is an early test version to see how the rules feel.
 - **Building upgrades:** the other buildings have two lines each, with the same prices and level locks, for that nest. Roost: cheaper birds (up to half price) and extra room (up to 15 birds). Training Perch: flight training (up to 30% faster to and from the nest) and long-range attacks (up to 15 points more strength from afar, so 80% with a Gold badge). Storehouse: bigger loads (up to 100 a convoy bird) and extra storage (up to 2,000 of each). Migration Tree: quicker trips (up to 30% sooner) and lucky finds (more keepsakes, and a chance of bonus gold and feathers, never diamonds).
 - **Scouts:** train them at a nest's Lookout Tower and send them anywhere your birds can fly. Tap a flying scout (or **Fly with it**) to follow it from the air. Everywhere it flies over is shaded and opens up in the Lookout Tower view and on the town map for 2 hours, even past the tower's own range.
 - **Tablet with no GPS** (such as a Kindle Fire on a phone's hotspot): in Settings, or on the first screen, tap **Link a phone and a tablet** on both, and type the tablet's code into the phone. The tablet's player then walks wherever the phone goes. The phone needs to be signed in as a different player (a guest is fine), with Bird Teams open and its screen on. Only that tablet's player gets the location, and either device can stop it.
+- **Teammates' birds:** you see your teammates' attacks, reinforcements, convoys and scouts flying, with their name, on both maps. Ambushes stay hidden, and paths stop a little short of nests. Other teams never get this.
 - **Birds button:** raise new birds with grain, see who's flying where, and read your news.
 
 ### Test mode (in Settings, the ☰ button)
@@ -97,6 +98,7 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - `js/overview.js`: the town map, a flat map that opens on the area around you and can be dragged anywhere, with a row of one-tap views and switches for what to show.
 - `js/mapviews.js`: what each view on the town map shows (danger, targets, convoys, the waystation planner, badges, links, earnings, team and history).
 - `js/planner.js`: the planner: the best spots for waystations, watchtowers and banners, and the area round each where it still works.
+- `js/allies.js`: sharing flights with teammates.
 - `js/trails.js`: the ground your scouts have flown over, for the Lookout Tower view and the town map.
 - `js/structures.js`: things players build (banners, waystations, bird tables, watchtowers, great trees), and flight range.
 - `js/camp.js`: travel camps: upkeep, timers and prices.
