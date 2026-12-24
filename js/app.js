@@ -1,37 +1,37 @@
-import { ADMIN_IDS } from '../config.js?v=197';
+import { ADMIN_IDS } from '../config.js?v=198';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=197';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=197';
-import { makeStore, cellOf } from './store.js?v=197';
-import { placesAround, placesIn } from './places.js?v=197';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=197';
-import { photoFor } from './photos.js?v=197';
-import { GameMap } from './gamemap.js?v=197';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=197';
-import { Overview, OV_RADIUS } from './overview.js?v=197';
-import { Explored, EXPLORE_R } from './explore.js?v=197';
-import { makeViews, BEEN } from './mapviews.js?v=197';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=197';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=197';
-import { NestScene, stageOf } from './nestscene.js?v=197';
-import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=197';
-import { NEST_LOOKS } from './nesttree.js?v=197';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=197';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=197';
+} from './rules.js?v=198';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=198';
+import { makeStore, cellOf } from './store.js?v=198';
+import { placesAround, wildIn, realIn } from './places.js?v=198';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=198';
+import { photoFor } from './photos.js?v=198';
+import { GameMap } from './gamemap.js?v=198';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=198';
+import { Overview, OV_RADIUS } from './overview.js?v=198';
+import { Explored, EXPLORE_R } from './explore.js?v=198';
+import { makeViews, BEEN } from './mapviews.js?v=198';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=198';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=198';
+import { NestScene, stageOf } from './nestscene.js?v=198';
+import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=198';
+import { NEST_LOOKS } from './nesttree.js?v=198';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=198';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=198';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=197';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=197';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=197';
-import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=197';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=197';
-import { makeLink } from './link.js?v=197';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=197';
+} from './structures.js?v=198';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=198';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=198';
+import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=198';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=198';
+import { makeLink } from './link.js?v=198';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=198';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -1785,8 +1785,8 @@ function convoysTab(p) {
 // The town map also loads whatever part of the world it's showing (peek), only while it's open. Nothing seen this way
 // is remembered, so with the switch off your fog is just as it was.
 const PEEK_CELLS = 80;
-let peek = { cells: new Set(), box: null, busy: false, failed: false }, peekTimer = null, peekWait = null;
-const peekPlaces = new Map(), peekLooked = [];
+let peek = { cells: new Set(), box: null, busy: false, slow: false, left: 0 }, peekTimer = null, peekWait = null;
+const peekPlaces = new Map(), peekReal = new Map(), peekDone = new Set();
 const seeHidden = (st) => dbg('seeAll') && !(st.until && st.until <= now());
 // Loaded only for the town map: too far away to be worth a 3D model.
 const peekOnly = (x) => peek.cells.size > 0 && !!S.pos && x.lat != null && distance(x, S.pos) > 6000 && x.owner !== S.meId && !(x.birds?.[S.meId] > 0) && peek.cells.has(cellOf(x.lat, x.lng));
@@ -1801,22 +1801,36 @@ function peekMove() {
     for (const [, k] of all.sort((a, b2) => a[0] - b2[0]).slice(0, PEEK_CELLS)) cells.add(k);
     // What's on screen, up to about 8 miles by 16 round the middle.
     peek.box = { south: Math.max(b.getSouth(), c.lat - 0.12), north: Math.min(b.getNorth(), c.lat + 0.12), west: Math.max(b.getWest(), c.lng - 0.1), east: Math.min(b.getEast(), c.lng + 0.1) };
-    if (overview.map.getZoom() >= 9.5) peekTimer = setTimeout(peekLook, 900);
+    if (overview.map.getZoom() >= 9.5) { peekFill(); peekTimer = setTimeout(peekLook, 900); }
   }
   if ([...cells].join() !== [...peek.cells].join()) { peek.cells = cells; syncWatch(me()); }
   if (on) peekDraw();
 }
 const peekDraw = () => { if (!dbg('seeAll')) return; clearTimeout(peekWait); peekWait = setTimeout(() => { if (inTown() && me()) overview.refresh(townData()); }, 250); };
-// Places nobody holds aren't in the shared world's records, so look them up: everything on screen in one go, once per area.
-const peekHas = (b) => peekLooked.some((q) => q.south <= b.south && q.north >= b.north && q.west <= b.west && q.east >= b.east);
-function peekLook() {
-  const b = peek.box; if (!b || peek.busy || !inTown() || !dbg('seeAll') || peekHas(b)) return;
-  const y = (b.north - b.south) * 0.1, x = (b.east - b.west) * 0.1, box = { south: b.south - y, north: b.north + y, west: b.west - x, east: b.east + x }; // a bit extra, so small drags don't ask again
-  peek.busy = true; peek.failed = false; peekDraw();
-  placesIn(box).then((places) => { peekLooked.push(box); for (const q of places) peekPlaces.set(q.id, q); }, () => { peek.failed = true; }).finally(() => {
-    peek.busy = false; peekDraw();
-    if (!peek.failed && peek.box && !peekHas(peek.box)) peekLook(); // you've moved on while it was looking
-  });
+// Places nobody holds aren't in the shared world's records. Wild spots can be worked out straight away. Real landmarks have to be
+// looked up, which can be slow, so that's done a square (about 3 miles) at a time, from the middle of the screen outwards.
+const PEEK_TILE = { lat: 0.045, lng: 0.07 };
+function peekTiles() {
+  const b = peek.box, out = []; if (!b) return out;
+  for (let y = Math.floor(b.south / PEEK_TILE.lat); y <= Math.floor(b.north / PEEK_TILE.lat); y++) for (let x = Math.floor(b.west / PEEK_TILE.lng); x <= Math.floor(b.east / PEEK_TILE.lng); x++) out.push({ key: y + '_' + x, south: y * PEEK_TILE.lat, north: (y + 1) * PEEK_TILE.lat, west: x * PEEK_TILE.lng, east: (x + 1) * PEEK_TILE.lng });
+  const mid = { lat: (b.south + b.north) / 2, lng: (b.west + b.east) / 2 }, far = (q) => distance(mid, { lat: (q.south + q.north) / 2, lng: (q.west + q.east) / 2 });
+  return out.filter((q) => !peekDone.has(q.key)).sort((q, w) => far(q) - far(w));
+}
+function peekFill() {
+  peekPlaces.clear(); for (const q of peekReal.values()) peekPlaces.set(q.id, q);
+  if (peek.box) for (const q of wildIn(peek.box, peekReal.values())) peekPlaces.set(q.id, q);
+}
+async function peekLook() {
+  if (peek.busy) return; // it carries on with wherever you've moved to
+  peek.busy = true;
+  try {
+    for (;;) {
+      const todo = inTown() && dbg('seeAll') ? peekTiles() : []; peek.left = todo.length; peekDraw(); if (!todo.length) break;
+      for (const q of await realIn(todo[0])) peekReal.set(q.id, q);
+      peekDone.add(todo[0].key); peek.slow = false; peekFill();
+    }
+  } catch { peek.slow = true; clearTimeout(peekTimer); peekTimer = setTimeout(peekLook, 15000); } // busy: try again in a bit
+  peek.busy = false; peekDraw();
 }
 
 // ---- Fog of war and scouts ----
@@ -5222,7 +5236,7 @@ function townData() {
     me: { lat: here.lat, lng: here.lng, color: TEAMS[p.team].color },
     nests: p.nests.map((n, i) => ({ id: n.id, lat: n.lat, lng: n.lng, name: esc(nestName(n, i)), color: TEAMS[p.team].color })),
     guide: S.settings.guide?.kind === 'place' ? { lat: S.settings.guide.lat, lng: S.settings.guide.lng } : null,
-    outposts, extra, looking: !all ? '' : peek.busy ? 'finding more…' : peek.failed ? "couldn't find more, drag to retry" : '', structs, explored, noFog: all, live: liveSquare, liveSig: `${spots.map((v) => `${v.id}${v.r}${ready(v) ? 1 : 0}`).join()} ${viewCells(p).filter((c) => S.store.cellsReady([c])).length} ${here.lat.toFixed(3)} ${here.lng.toFixed(3)} ${trails.map((tr) => tr.id + Math.round(tr.d / 200) + tr.full).join()}`,
+    outposts, extra, looking: !all || !peek.left ? '' : peek.slow ? 'slow, retrying…' : `${peek.left} area${peek.left > 1 ? 's' : ''} to check…`, structs, explored, noFog: all, live: liveSquare, liveSig: `${spots.map((v) => `${v.id}${v.r}${ready(v) ? 1 : 0}`).join()} ${viewCells(p).filter((c) => S.store.cellsReady([c])).length} ${here.lat.toFixed(3)} ${here.lng.toFixed(3)} ${trails.map((tr) => tr.id + Math.round(tr.d / 200) + tr.full).join()}`,
     old: (explored?.list() || []).filter((o) => !shown.has(o.id) && !live(o)), // found before, too far off to see now
     territory: territoryShapes(), ground: groundBar(p),
     range: reachSources(p, structList(), now()),
@@ -5340,7 +5354,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 197;
+const APP_VERSION = 198;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

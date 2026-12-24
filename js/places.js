@@ -1,5 +1,5 @@
 // Outposts on the map: real places from OpenStreetMap, plus generated spots where real ones are thin.
-import { distance, hash, seeded } from './rules.js?v=197';
+import { distance, hash, seeded } from './rules.js?v=198';
 
 // The free map-data service has several public copies. If one is busy we try the next.
 const OVERPASS = [
@@ -100,7 +100,8 @@ async function fetchReal(lat, lng) {
   return kept;
 }
 // a: the area to look in, as the map-data service writes it. most: how many places to ask for.
-async function lookUp(a, most) {
+// wait: how long to give each copy of the service.
+async function lookUp(a, most, wait = 30000) {
   const q = `[out:json][timeout:25];(
     nwr["leisure"="park"]${a};
     nwr["leisure"="playground"]${a};
@@ -131,11 +132,13 @@ async function lookUp(a, most) {
   let json = null, why = '';
   for (let k = 0; k < OVERPASS.length && !json; k++) {
     const i = (lastGood + k) % OVERPASS.length;
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 30000);
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), wait);
     try {
       const res = await fetch(OVERPASS[i], { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctl.signal });
       if (!res.ok) { why = 'busy, ' + res.status; continue; }
-      json = await res.json(); lastGood = i;
+      const got = await res.json();
+      if (/error/i.test(got.remark || '')) { why = 'too slow'; continue; } // it gave up part way, so this isn't everything
+      json = got; lastGood = i;
     } catch (e) { why = e.name === 'AbortError' ? 'too slow' : 'no connection'; } finally { clearTimeout(timer); }
   }
   if (!json) throw new Error(why || 'busy');
@@ -195,10 +198,11 @@ export async function placesAround(lat, lng) {
   try { real = await fetchReal(lat, lng); } catch (e) { error = e.message || String(e); }
   return { places: [...real, ...generated(lat, lng, real)], error, stale: !!real.stale, real: real.length };
 }
-// Everywhere in a box { south, west, north, east }, in one go. Nothing is saved on the phone, as it can be thousands of places.
-export async function placesIn(b) {
-  const real = await lookUp(`(${[b.south, b.west, b.north, b.east].map((x) => x.toFixed(4)).join()})`, 8000), near = nearIn(300), wild = [];
-  for (const s of real) near.add(s);
-  for (let i = Math.floor(b.south / GRID); i <= Math.floor(b.north / GRID); i++) for (let j = Math.floor(b.west / GRID); j <= Math.floor(b.east / GRID); j++) { const w = wildSpot(i, j); if (!near.any(w)) wild.push(w); }
-  return [...real, ...wild];
+// For looking over a big area. b: a box { south, west, north, east }. Nothing is saved on the phone, as it can be thousands of places.
+// wildIn: the wild spots, straight away. real: any real places known there, as wild spots keep 300 m from those.
+export function wildIn(b, real) {
+  const near = nearIn(300), out = []; for (const s of real) near.add(s);
+  for (let i = Math.floor(b.south / GRID); i <= Math.floor(b.north / GRID); i++) for (let j = Math.floor(b.west / GRID); j <= Math.floor(b.east / GRID); j++) { const w = wildSpot(i, j); if (!near.any(w)) out.push(w); }
+  return out;
 }
+export const realIn = (b) => lookUp(`(${[b.south, b.west, b.north, b.east].map((x) => x.toFixed(4)).join()})`, 2500, 15000);
