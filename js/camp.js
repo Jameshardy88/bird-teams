@@ -1,58 +1,42 @@
-// Travel camps: a free, temporary nest for when you're out of range of your own. It's kept in your list of nests with
-// camp: true, so birds can fly from it like any other, but it has its own rules:
-//   - 25 local birds join you while it's up. When it closes they stay in their area, and only birds that are yours come home.
-//   - Birds cost double there. Upkeep is free on the first day, then a little each day, doubling every week.
-//   - It closes if you don't walk near it for a week, if upkeep is switched off, or if it can't be paid for a day.
-import { MILE, distance } from './rules.js?v=206';
-import { nestReach } from './structures.js?v=206';
+// Travel camp: one tent that's yours for good. You put it up wherever you are, and it keeps its level and birds when it
+// moves. It's kept in your list of nests with camp: true, so birds can fly from it like any other, but it has its own rules:
+//   - It can't go within range of your own nests, and it moves at most once every 2 hours.
+//   - It can't move while any of its birds are in the air, on an ambush, or helping a teammate.
+//   - Birds left at outposts stay there. They still take up the camp's places, and can only be called home once the camp is
+//     back within flying range.
+import { distance } from './rules.js?v=207';
+import { nestReach } from './structures.js?v=207';
 
 export const CAMP = {
-  locals: 25,                          // birds that join you (rules.js has the camp's total room)
-  upkeep: { wood: 50, grain: 50 }, weekDays: 7, // a day's upkeep in the first week; doubles each week
-  graceDays: 1,                        // how long an unpaid day can wait
-  visitDays: 7, visitRange: 100,       // walk within this many metres, at least this often
-  birdPrice: 2,                        // times the usual price of a bird
-  sameArea: 2 * MILE, memoryDays: 14,  // camping again this close, this soon, carries on at the old price with the locals you had left
-  homeMins: 720,                       // the longest your birds take to get home
+  starters: 25,     // birds that come with it, the first time only (rules.js has its room)
+  moveHours: 2,     // how long between moves
 };
 export const campOf = (p) => (p?.nests || []).find((n) => n.camp) || null;
 export const realNests = (p) => (p?.nests || []).filter((n) => !n.camp);
 
-// What day number `day` costs (0 is the day you set up).
-export function campPrice(day) {
-  if (day <= 0) return {};
-  const k = 2 ** Math.min(10, Math.floor(day / CAMP.weekDays));
-  return Object.fromEntries(Object.entries(CAMP.upkeep).map(([r, n]) => [r, n * k]));
-}
-export const isFree = (cost) => !Object.keys(cost).length;
+// When it can next be moved. hourMs: how long an hour is (test speeds make it shorter).
+export const campMoveAt = (c, hourMs) => (c.at || 0) + CAMP.moveHours * hourMs;
 
-// Why a camp can't go here ('' if it can).
-export function campWhy(p, pos) {
+// Why the camp can't go here ('' if it can). busy: birds of the camp's that are out and coming back.
+export function campWhy(p, pos, t, hourMs, busy) {
   if (!pos) return 'Waiting for your location';
-  if (campOf(p)) return 'You already have a camp up. Pack it up first';
-  if (realNests(p).some((n) => distance(n, pos) <= nestReach(n))) return "You're in range of one of your nests. Camps are for further away";
+  if (realNests(p).some((n) => distance(n, pos) <= nestReach(n))) return "You're in range of one of your nests. Your camp is for further away";
+  const c = campOf(p); if (!c) return '';
+  if (busy > 0) return `${busy} of your camp's birds ${busy === 1 ? 'is' : 'are'} still out and flying back. Wait for them to land first`;
+  const left = campMoveAt(c, hourMs) - t;
+  if (left > 0) { const m = Math.ceil((left / hourMs) * 60); return `Your camp has just moved. It can move again in ${m >= 60 ? `${Math.floor(m / 60)} h ` : ''}${m % 60} min`; }
   return '';
 }
-// An earlier camp near here, recent enough to carry on from.
-export const campBefore = (p, pos, t) => (p.campPast || []).find((c) => c.until > t && distance(c, pos) <= CAMP.sameArea) || null;
 
-export function makeCamp(id, pos, t, dayMs, old, buildings) {
-  const locals = old ? old.locals : CAMP.locals;
-  return { id, lat: pos.lat, lng: pos.lng, main: false, camp: true, level: 1, buildings, birds: locals, owned: 0, keep: true, at: t, visited: t,
-    days: old ? old.days : 1, paidTo: old ? t : t + dayMs };
+export function makeCamp(id, pos, t, buildings) {
+  return { id, lat: pos.lat, lng: pos.lng, main: false, camp: true, v: 2, level: 1, buildings, birds: CAMP.starters, at: t };
 }
-// What's due by time t. Returns { pay: [costs], warn, close } and moves the camp's own clock on. pay(cost) tries to pay and says if it worked.
-export function campDue(c, t, dayMs, pay) {
-  const out = { paid: 0, spent: {}, warn: false, close: null };
-  const end = c.visited + CAMP.visitDays * dayMs;
-  while (c.paidTo <= t && c.paidTo < end) {
-    if (!c.keep) { out.close = 'off'; return out; }
-    const cost = campPrice(c.days);
-    if (pay(cost)) { for (const [r, n] of Object.entries(cost)) out.spent[r] = (out.spent[r] || 0) + n; c.days++; c.paidTo += dayMs; c.owed = false; out.paid++; continue; }
-    if (t >= c.paidTo + CAMP.graceDays * dayMs) { out.close = 'owed'; return out; }
-    if (!c.owed) { c.owed = true; out.warn = true; }
-    break;
-  }
-  if (t >= end) out.close = 'visit';
-  return out;
+// Camps from before they were yours to keep: no more upkeep or timers, and the local birds stay with you.
+// Gives back anything it was bringing home from stashes when it was caught halfway through packing up.
+export function keepCamp(c) {
+  const haul = c.haul || {};
+  c.birds = (c.birds || 0) + (c.held || 0); c.level ||= 1; c.v = 2;
+  for (const k of ['owned', 'keep', 'visited', 'days', 'paidTo', 'owed', 'warned', 'closing', 'held', 'haul', 'kept']) delete c[k];
+  c.at = 0; // free to move straight away
+  return haul;
 }

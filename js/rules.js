@@ -88,9 +88,9 @@ export function normaliseNests(p) {
   return p;
 }
 // How many birds a nest can house. The main nest starts with room for 50, extra nests 15.
-export const CAMP_ROOM = 35; // a travel camp's room, wherever its birds are: see camp.js
+export const CAMP_ROOM = 35; // a travel camp's room at level 1, wherever its birds are (5 more a level): see camp.js
 export function nestCap(n) {
-  if (n.camp) return CAMP_ROOM;
+  if (n.camp) return CAMP_ROOM + 5 * ((n.level || 1) - 1);
   // scouts live at the nest too, so each one takes a place
   return (n.main ? 50 : 15) + 3 * ((n.buildings?.roost || 1) - 1) + 5 * ((n.level || 1) - 1) + upStat(n, 'room') - (n.scouts || 0);
 }
