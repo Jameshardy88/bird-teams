@@ -765,7 +765,7 @@ function oldSheet() {
   const o = explored?.get(S.sheet.id); if (!o) return '<div class="head"><h2>Gone</h2></div>';
   const p = me(), here = S.pos ? distance(S.pos, o) : null, nest = Math.min(...realNests(p).map((n) => distance(n, o))), wild = o.name === 'Wild spot';
   return `<div class="head" style="--c:#6b6455"><h2>${esc(wild ? `${RES_NAME[o.res]} spot` : o.name)}</h2><p>You found this before</p></div>
-  <div class="stats"><div><b>${RES_NAME[o.res] || 'Grain'}</b><small>mine</small></div><div><b>${here == null ? '?' : metres(here)}</b><small>from you</small></div><div><b>${metres(nest)}</b><small>from your nest</small></div></div>
+  <div class="stats"><div><b>${RES_NAME[o.res] || 'Grain'}</b><small>mine</small></div><div><b>${here == null ? '?' : metres(here)}</b><small>from you</small></div><div><b>${metres(nest)}</b><small>from your nest</small></div></div>${guideRow({ type: 'outpost', id: o.id, name: o.name, lat: o.lat, lng: o.lng })}
   <p class="note">It's too far off to see who holds it now. Go back, or fly a scout over, to find out.</p>
   <button class="go" data-act="plan-old">Plan waystations to here</button>
   ${exploreFrom(p, o).plan && !lockedAt('scouts') ? '<button class="go alt" data-act="fog-old">Send a scout over</button>' : ''}`;
@@ -1827,13 +1827,13 @@ const fogBox = () => `<div class="fog-box"><b>Not scouted yet</b><small>You'll s
 function fogOutpostCard(p, o) {
   const here = S.pos ? distance(S.pos, o) : Infinity;
   return `<div class="op-nav">${backBtn()}</div>${photoBlock(o)}<div class="head" style="--c:${TEAMS[o.team].color}"><h2>${esc(o.name)}</h2><p>Held by the ${TEAMS[o.team].name} team</p></div>
-  <div class="stats"><div><b>?</b><small>birds here</small></div><div><b>${metres(here)}</b><small>from you</small></div><div><b>${RES_NAME[o.res] || 'Grain'}</b><small>mine</small></div></div>
+  <div class="stats"><div><b>?</b><small>birds here</small></div><div><b>${metres(here)}</b><small>from you</small></div><div><b>${RES_NAME[o.res] || 'Grain'}</b><small>mine</small></div></div>${guideRow({ type: 'outpost', id: o.id, name: o.name, lat: o.lat, lng: o.lng })}
   ${afarShare(p, o) ? `${badgeBlock(p, o)}<p class="note">Get a look at it first, then you can attack from afar.</p>` : ''}${fogBox()}${scoutButton(p, o, o.name)}`;
 }
 function fogStructCard(p, st) {
   const d = STRUCTS[st.kind], here = S.pos ? distance(S.pos, st) : Infinity;
   return `<div class="head" style="--c:${TEAMS[st.team]?.color || '#333'}"><h2>${esc(d.name)}</h2><p>${TEAMS[st.team]?.name} team</p></div>
-  <div class="stats"><div><b>?</b><small>${st.kind === 'banner' ? 'time left' : 'birds here'}</small></div><div><b>${metres(here)}</b><small>from you</small></div></div>
+  <div class="stats"><div><b>?</b><small>${st.kind === 'banner' ? 'time left' : 'birds here'}</small></div><div><b>${metres(here)}</b><small>from you</small></div></div>${guideRow({ type: 'struct', id: st.id, name: upFirst(placeName(st, 'struct')), lat: st.lat, lng: st.lng })}
   <p class="note">${d.does}</p>${fogBox()}${st.kind === 'banner' ? structBirds(p, st, here) : ''}${scoutButton(p, st, structName(st))}`;
 }
 // Scouts a nest has, and how many are home ready to go.
@@ -2584,12 +2584,13 @@ function openSheet(kind, data = {}) {
   if (kind !== 'nest' && kind !== 'settings') closeNestView();
   if (kind === 'teams' && S.store.shared) S.store.teamCounts().then((c) => { S.teamCounts = c; if (S.sheet?.kind === 'teams') refreshSheet(); }).catch(() => {});
   if (kind !== 'explore') overview.setTrip(null);
+  if (kind !== 'flag') overview?.setFlag(null);
   S.sheet = { kind, ...data, count: data.count ?? null }; refreshSheet(); $('#sheet').hidden = false; document.body.classList.add('sheet-open'); setTab(TAB_FOR[kind] || 'map');
   if (inTown()) overview.select(`${kind}:${data.id}`);
 }
 // Is the town map open? Cards then slide up over it, and it stays where it was underneath.
 const inTown = () => document.body.classList.contains('in-town');
-function closeSheet() { S.sheet = null; overview?.setTrip(null); $('#sheet').hidden = true; document.body.classList.remove('sheet-open'); setTab(S.nv ? 'nest' : 'map'); if (S.nv) renderNestView(); if (inTown() && me()) { overview.select(null); overview.refresh(townData()); } }
+function closeSheet() { S.sheet = null; overview?.setTrip(null); overview?.setFlag(null); $('#sheet').hidden = true; document.body.classList.remove('sheet-open'); setTab(S.nv ? 'nest' : 'map'); if (S.nv) renderNestView(); if (inTown() && me()) { overview.select(null); overview.refresh(townData()); } }
 $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
 // Pull a page down from the top to close it.
 {
@@ -2623,7 +2624,7 @@ function refreshSheet(fromTick = false) {
   if (S.nv) renderNestView();
   const s = S.sheet; if (!s) return;
   if (fromTick && !['birds', 'defence', 'outpost', 'journal', 'struct', 'camp'].includes(s.kind)) return; // avoid redrawing forms every second
-  const html = { camp: campSheet, ambush: ambushSheet, scout: scoutSheet, outpost: outpostSheet, old: oldSheet, explore: exploreSheet, finds: findsSheet, nest: nestSheet, birds: birdsSheet, defence: defenceSheet, settings: settingsSheet, journal: journalSheet, teams: teamsSheet, build: buildSheet, struct: () => (S.sheet.back ? `<div class="op-nav">${backBtn()}</div>` : "") + structSheet(), seed: seedSheet }[s.kind]();
+  const html = { camp: campSheet, ambush: ambushSheet, scout: scoutSheet, outpost: outpostSheet, old: oldSheet, explore: () => exploreSheet() + guideRow({ lat: S.sheet.lat, lng: S.sheet.lng }), flag: flagSheet, finds: findsSheet, nest: nestSheet, birds: birdsSheet, defence: defenceSheet, settings: settingsSheet, journal: journalSheet, teams: teamsSheet, build: buildSheet, struct: () => (S.sheet.back ? `<div class="op-nav">${backBtn()}</div>` : "") + structSheet(), seed: seedSheet }[s.kind]();
   const body = $('#sheetBody');
   if (body._html === html) return;
   body._html = html; body.innerHTML = html;
@@ -3275,7 +3276,7 @@ function outpostSheet() {
   const ids = myOutposts(p).map((x) => x.o.id), pos = ids.indexOf(o.id);
   const nav = `<div class="op-nav">${backBtn()}${pos >= 0 && ids.length > 1 ? `<span class="op-step"><button data-act="op-prev" aria-label="Previous outpost">‹</button><small>${pos + 1} of ${ids.length}</small><button data-act="op-next" aria-label="Next outpost">›</button></span>` : ''}</div>`;
   return `${nav}${photoBlock(o)}<div class="head" style="--c:${color}"><h2>${esc(o.name)}</h2><p>${held}</p></div>${seenNote}
-  <div class="stats"><div><b>${o.owner ? stationedTotal(o) : o.pigeons}</b><small>${o.owner ? 'birds here' : 'pigeons (half strength)'}</small></div><div><b>${here === Infinity ? '?' : here < 1000 ? Math.round(here) + ' m' : (here / MILE).toFixed(1) + ' mi'}</b><small>from you</small></div><div><b>${mins(flight)}</b><small>flight from nest</small></div></div>
+  <div class="stats"><div><b>${o.owner ? stationedTotal(o) : o.pigeons}</b><small>${o.owner ? 'birds here' : 'pigeons (half strength)'}</small></div><div><b>${here === Infinity ? '?' : here < 1000 ? Math.round(here) + ' m' : (here / MILE).toFixed(1) + ' mi'}</b><small>from you</small></div><div><b>${mins(flight)}</b><small>flight from nest</small></div></div>${guideRow({ type: 'outpost', id: o.id, name: o.name, lat: o.lat, lng: o.lng })}
   ${badgeBlock(p, o)}
   ${o.owner ? holdersTable(o, p) : ''}
   <p class="note">${kindText}. ${o.owner ? (towersHere.length ? `Plus ${helpCount(towersHere)} from ${TEAMS[o.team].name} watchtower${towersHere.length > 1 ? 's' : ''} if attacked.` : '') : 'Birds here: ' + stationed + '.'}${outpostCover(o) ? ` Protected by ${outpostCover(o) / COVER_BONUS} defence post${outpostCover(o) / COVER_BONUS === 1 ? '' : 's'} nearby.` : ''}</p>${actions}${groundHtml(p, o)}${ups}`;
@@ -3999,7 +4000,7 @@ function structSheet() {
   else if (st.kind !== 'ambush' && st.owner === p.id && Object.keys(st.birds || {}).every((pid) => pid === p.id)) body += `<button class="ghost" data-act="st-remove">Take it down${st.kind === 'secret' ? ' (nothing back)' : ''}</button>`;
   const title = st.kind === 'post' && st.owner === p.id ? postName(st) : d.name;
   if (st.kind === 'post' && st.owner === p.id) body = `<label class="post-row">Name <input class="post-name" maxlength="24" value="${esc(st.name || '')}" placeholder="${esc(postName({ ...st, name: '' }))}" aria-label="Name this lookout post"></label>` + body;
-  return `<div class="head" style="--c:${color}"><h2>${esc(title)}</h2><p>${st.kind === 'post' && st.owner === p.id ? 'Your lookout post' : who}</p></div>${seenNote}<div class="stats">${stats}</div>${body}${iv.snap ? `<h3>Scout it again</h3>${scoutButton(p, st, structName(st))}` : ''}`;
+  return `<div class="head" style="--c:${color}"><h2>${esc(title)}</h2><p>${st.kind === 'post' && st.owner === p.id ? 'Your lookout post' : who}</p></div>${seenNote}<div class="stats">${stats}</div>${guideRow({ type: 'struct', id: st.id, name: upFirst(placeName(st, 'struct')), lat: st.lat, lng: st.lng })}${body}${iv.snap ? `<h3>Scout it again</h3>${scoutButton(p, st, structName(st))}` : ''}`;
 }
 // A secret waystation goes in your own save. It's expensive and there's no refund, so always check first.
 async function buildSecret(cost) {
@@ -4767,6 +4768,8 @@ async function onAct(e) {
     sendFlight('station', { type: 'outpost', id: o.id, name: o.name, res: o.res }, { lat: o.lat, lng: o.lng }, n); bump('topup');
     logAt(o, `${n} bird${n > 1 ? 's' : ''} on their way to ${o.name}.`, true); quick(`${n} bird${n > 1 ? 's' : ''} flying to ${o.name}`, '🐦'); return refreshSheet();
   }
+  if (act === 'guide-to') return startGuide('place', JSON.parse(btn.dataset.ref));
+  if (act === 'guide-stop') { setGuide(null); return refreshSheet(); }
   if (act === 'place') return openPlace(JSON.parse(btn.dataset.ref));
   if (act === 'journal-back') { openSheet('journal'); return; }
   if (act === 'op-all') { openSheet('birds', { tab: 'outposts' }); $('#sheet .panel').scrollTop = 0; return; }
@@ -4956,12 +4959,28 @@ function spotsFor(kind) {
 // ---------- guide me: to a planned spot, on the normal map ----------
 // S.settings.guide is { kind, lat, lng, ring, ids }: the spot as it was planned, so it doesn't move about while you walk.
 // ids: the outposts a watchtower there would protect.
+// kind 'place' is anywhere you picked yourself: an outpost or building (type and id say which) or a flag you dropped. name: what to call it.
+const placeNear = (g) => (g.type === 'outpost' ? RANGE.outpostAttack : g.type === 'struct' ? BUILD_NEAR : 30); // metres that count as being there
+const guidingTo = (x) => { const g = S.settings.guide; return !!g && g.kind === 'place' && (x.id ? g.id === x.id : !g.id && distance(g, x) < 5); };
+// For a place's card: a button to be guided there on the normal map, or to stop.
+function guideRow(x) {
+  if (guidingTo(x)) return '<button class="ghost guide-row" data-act="guide-stop">Stop guiding me</button>';
+  if (S.pos && distance(S.pos, x) <= placeNear(x)) return '';
+  return `<button class="ghost guide-row" data-act="guide-to" data-ref="${esc(JSON.stringify({ type: x.type, id: x.id, name: x.name, lat: x.lat, lng: x.lng }))}">🚩 Guide me there</button>`;
+}
+// Any spot on the town map you've held your finger on, or the flag you're being guided to.
+function flagSheet() {
+  const x = S.sheet, on = guidingTo(x);
+  return `<div class="head" style="--c:#2f8a3a"><h2>${esc(x.name || 'Your flag')}</h2><p>${S.pos ? `${metres(distance(S.pos, x))} ${dirTo(S.pos, x)} of you` : 'Waiting to find out where you are'}</p></div>
+  <p class="note">${on ? 'The gold arrow on the normal map points here.' : 'Get a gold arrow that points here while you walk. Only you can see the flag.'}</p>${guideRow({ id: x.id, name: x.name, lat: x.lat, lng: x.lng }) || '<p class="note">You\'re already here.</p>'}`;
+}
 const GUIDE_NAME = { waystation: 'Waystation spot', tower: 'Watchtower spot', banner: 'Banner spot' };
 let guidePin = null, guideCheck = 0, guideBad = 0;
 const guiding = (kind, s) => { const g = S.settings.guide; return !!g && g.kind === kind && distance(g, s) < 30; };
 function setGuide(kind, s) {
-  S.settings.guide = s ? { kind, lat: s.lat, lng: s.lng, ring: s.ring, ids: s.covers?.map((o) => o.id) } : null; saveSettings();
+  S.settings.guide = s ? { kind, lat: s.lat, lng: s.lng, ring: s.ring, ids: s.covers?.map((o) => o.id), ...(kind === 'place' ? { type: s.type, id: s.id, name: s.name } : {}) } : null; saveSettings();
   guideCheck = now(); guideBad = 0; guideTick();
+  if (inTown()) overview.refresh(townData());
 }
 function startGuide(kind, s) {
   overview.close(); if (S.sheet) closeSheet(); setGuide(kind, s); $('#centreBtn')?.click();
@@ -4980,13 +4999,15 @@ function guideTick() {
   bar.hidden = !on; $('#compass').classList.toggle('guided', on); map.setGuide(on ? g.ring : null);
   if (!on) { guidePin?.remove(); guidePin = null; return; }
   if (!guidePin) guidePin = map.marker([g.lat, g.lng], { html: `<span class="guide-pin">${viewIcon('plan', 22)}</span>`, className: 'mk-guide' }); else guidePin.setLatLng([g.lat, g.lng]);
-  const d = distance(S.pos, g), here = inWindow(g, S.pos), way = bearingTo(S.pos, g);
+  const d = distance(S.pos, g), place = g.kind === 'place', here = place ? d <= placeNear(g) : inWindow(g, S.pos), way = bearingTo(S.pos, g);
+  if (here && place && !g.type) { const n = g.name; setGuide(null); if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(200); return toast(n ? `You've arrived at ${n}.` : "You've reached your flag."); }
   bar.classList.toggle('here', here);
-  bar.querySelector('b').textContent = here ? "You're here!" : GUIDE_NAME[g.kind];
-  bar.querySelector('small').textContent = here ? 'Build in the green area' : `${metres(d)} ${dirTo(S.pos, g)}`;
-  bar.querySelector('.go').hidden = !here; $('#guideArrow').style.display = here ? 'none' : '';
+  bar.querySelector('b').textContent = here ? "You're here!" : place ? g.name || 'Your flag' : GUIDE_NAME[g.kind];
+  bar.querySelector('small').textContent = here ? (place ? g.name : 'Build in the green area') : `${metres(d)} ${dirTo(S.pos, g)}`;
+  bar.querySelector('.go').hidden = !here; bar.querySelector('.go').textContent = place ? 'Open' : 'Build'; $('#guideArrow').style.display = here ? 'none' : '';
   $('#guideNeedle').setAttribute('transform', `rotate(${way.toFixed(1)} 17 17)`); guideTurn();
-  if (here && !g.told) { g.told = true; saveSettings(); if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(200); toast("You're in the green area. Tap Build when you've found a good place."); }
+  if (here && !g.told) { g.told = true; saveSettings(); if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(200); toast(place ? `You've arrived at ${g.name}.` : "You're in the green area. Tap Build when you've found a good place."); }
+  if (place) return; // it's wherever you said, whatever gets built there
   // Every few seconds, make sure nobody has built something that spoils it. Two bad looks in a row, once everything has loaded.
   if (now() - guideCheck < 5000 || !S.placesCentre || (S.store.cellsReady && !S.store.cellsReady([...planCells(me()), cellOf(g.lat, g.lng)].filter((c) => S.store.cells?.has(c))))) return;
   guideCheck = now(); guideBad = guideStillGood(g) ? 0 : guideBad + 1; if (guideBad < 2) return;
@@ -4999,6 +5020,7 @@ map.map.on('rotate', guideTurn);
 $('#guide').addEventListener('click', (e) => {
   const b = e.target.closest('[data-guide]'), g = S.settings.guide; if (!b || !g) return;
   if (b.dataset.guide === 'stop') return setGuide(null);
+  if (g.kind === 'place') { setGuide(null); return g.type === 'struct' ? openSheet('struct', { id: g.id }) : openPlace({ k: 'o', id: g.id, n: g.name, lat: g.lat, lng: g.lng }); }
   openSheet('build'); document.querySelector(`.build-row[data-k="${g.kind}"]`)?.scrollIntoView({ block: 'start' });
 });
 // You've built something: if it's what you were being guided to, that's done. Offer the next one.
@@ -5059,6 +5081,7 @@ const overview = new Overview($('#overview'), {
     else if (kind === 'nest' && overview.view === 'plan' && S.settings.planKind === 'way' && realNests(me()).length > 1 && realNests(me()).some((n) => n.id === id)) { const n = realNests(me()).find((x) => x.id === id); return planTo({ lat: n.lat, lng: n.lng, name: nestName(n, me().nests.indexOf(n)), nest: n.id }); }
     else if (kind === 'nest') { closeSheet(); openNest(id); if (S.nv) S.nv.town = true; }
     else if (kind === 'scout') startRide(id);
+    else if (kind === 'guide') { const g = S.settings.guide; if (g?.type === 'outpost' && outpostView(g.id)) openOutpost(g.id); else if (g?.type === 'struct' && structOf(g.id)) openSheet('struct', { id: g.id }); else if (g) openSheet('flag', { id: g.id, name: g.name, lat: g.lat, lng: g.lng }); }
     else if (kind === 'goal') {
       if (S.sheet) closeSheet();
       return planTo(id);
@@ -5073,6 +5096,12 @@ const overview = new Overview($('#overview'), {
       return setPlan(id === 'clear' ? null : { ...S.settings.plan, fast: id === 'fast' });
     }
     $('#sheet .panel').scrollTop = 0;
+  },
+  // Held a finger on the map: a flag there. slip: how many metres a finger covers, for holding one on a nest.
+  onHold: (at, slip) => {
+    const p = me(), n = p.nests.find((x) => distance(x, at) <= slip), to = n ? { lat: n.lat, lng: n.lng, name: nestName(n, p.nests.indexOf(n)) } : at;
+    if (S.sheet) closeSheet();
+    openSheet('flag', to); overview.setFlag(to); navigator.vibrate?.(30);
   },
   onEmpty: (at) => {
     const kind = S.sheet?.kind, fog = at && overview.view === 'all' && explored && !explored.has(at);
@@ -5102,6 +5131,7 @@ function townData() {
   return {
     me: { lat: here.lat, lng: here.lng, color: TEAMS[p.team].color },
     nests: p.nests.map((n, i) => ({ id: n.id, lat: n.lat, lng: n.lng, name: esc(nestName(n, i)), color: TEAMS[p.team].color })),
+    guide: S.settings.guide?.kind === 'place' ? { lat: S.settings.guide.lat, lng: S.settings.guide.lng } : null,
     outposts, structs, explored, live: liveSquare, liveSig: `${spots.map((v) => `${v.id}${v.r}${ready(v) ? 1 : 0}`).join()} ${viewCells(p).filter((c) => S.store.cellsReady([c])).length} ${here.lat.toFixed(3)} ${here.lng.toFixed(3)} ${trails.map((tr) => tr.id + Math.round(tr.d / 200) + tr.full).join()}`,
     old: (explored?.list() || []).filter((o) => !shown.has(o.id) && !live(o)), // found before, too far off to see now
     territory: territoryShapes(), ground: groundBar(p),

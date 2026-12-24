@@ -49,8 +49,8 @@ function viewPin(q) {
 }
 
 export class Overview {
-  constructor(el, { onPick, onEmpty, filters, onFilters, view, onView, getView, onButton }) {
-    this.el = el; this.view = VIEWS.some((v) => v.id === view) ? view : 'all'; this.onView = onView; this.getView = getView; this.onPick = onPick; this.onEmpty = onEmpty; this.onFilters = onFilters;
+  constructor(el, { onPick, onEmpty, onHold, filters, onFilters, view, onView, getView, onButton }) {
+    this.el = el; this.view = VIEWS.some((v) => v.id === view) ? view : 'all'; this.onView = onView; this.getView = getView; this.onPick = onPick; this.onEmpty = onEmpty; this.onHold = onHold; this.onFilters = onFilters;
     this.on = { ...Object.fromEntries(OV_FILTERS.flatMap((g) => g.items.map(([k]) => [k, true]))), ...(filters || {}) };
     this.markers = [];
     el.querySelector('.ov-chips').addEventListener('click', (e) => {
@@ -121,7 +121,7 @@ export class Overview {
     const centre = [data.me.lng, data.me.lat];
     if (!this.map) {
       this.map = new maplibregl.Map({ container: this.el.querySelector('.ov-map'), style: STYLE, center: centre, zoom: 13.6, minZoom: 7, maxZoom: 17, pitchWithRotate: false, dragRotate: false, attributionControl: { compact: true } });
-      this.map.touchZoomRotate.disableRotation();
+      this.map.touchZoomRotate.disableRotation(); this.holds();
       this.map.on('click', (e) => { const old = this.oldAt(e.point); if (old) this.onPick('old', old.properties.id); else if (this.now?.tap && !document.body.classList.contains('sheet-open')) this.onPick('goal', { lat: e.lngLat.lat, lng: e.lngLat.lng }); else this.onEmpty?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }); });
       // The map credits start folded away as a small "i": tap it to read them.
       this.map.once('load', () => this.map.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
@@ -159,6 +159,23 @@ export class Overview {
     this.map.resize(); // the rows round the map have just been drawn, so its size has changed
     this.fit();
   }
+  // Hold a finger still on the map (or right click) to pick that exact spot. The tap that ends the hold is swallowed.
+  holds() {
+    const box = this.map.getContainer(); let timer = null, from = null, held = 0;
+    const stop = () => { clearTimeout(timer); timer = null; };
+    const pick = (e) => {
+      stop(); if (Date.now() - held < 800) return; held = Date.now();
+      const b = box.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, at = this.map.unproject([x, y]), side = this.map.unproject([x + 22, y]);
+      this.onHold?.({ lat: at.lat, lng: at.lng }, at.distanceTo(side));
+    };
+    box.addEventListener('pointerdown', (e) => { stop(); held = 0; if (!e.isPrimary || e.button || e.target.closest('button, a, .maplibregl-ctrl')) return; from = e; timer = setTimeout(() => pick(from), 550); });
+    box.addEventListener('pointermove', (e) => { if (timer && (!e.isPrimary || Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) > 9)) stop(); });
+    for (const k of ['pointerup', 'pointercancel', 'pointerleave', 'wheel']) box.addEventListener(k, stop, { passive: true });
+    box.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!e.target.closest('button, a')) pick(e); });
+    box.addEventListener('click', (e) => { if (held) { held = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+  }
+  // Show (or with null, clear) the flag you're about to drop.
+  setFlag(at) { if (!at && !this.flag) return; this.flag = at; if (this.data && !this.el.hidden) this.draw(); }
   // The remembered place under a tap, if any. Fingers are wide, so look a little way round it.
   oldAt(pt) {
     if (!this.loaded) return null;
@@ -188,7 +205,7 @@ export class Overview {
   }
   // Show (or with null, clear) a scout trip being planned: { from, to, r }.
   setTrip(trip) { if (!trip && !this.trip) return; this.trip = trip; if (this.data && !this.el.hidden) this.draw(); }
-  close() { this.trip = null; this.setMore(false); this.el.hidden = true; document.body.classList.remove('in-town'); }
+  close() { this.trip = null; this.flag = null; this.setMore(false); this.el.hidden = true; document.body.classList.remove('in-town'); }
   // Bring the map back just as you left it: same spot, same zoom.
   show() { this.el.hidden = false; document.body.classList.add('in-town'); }
   // Redraw with the latest news, without moving the map.
@@ -291,6 +308,9 @@ export class Overview {
     if (!v && this.trip) add(this.trip.to.lat, this.trip.to.lng, '<span class="ov-goal"></span>', 'ov-you');
     for (const n of d.nests) add(n.lat, n.lng, v ? `<span class="ov-home" style="background:${n.color}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON.nest}</svg></span>` : `<span class="ov-nest" style="background:${n.color}">${n.name}</span>`, 'ov-n', () => this.onPick('nest', n.id), null, n.name);
     add(d.me.lat, d.me.lng, `<span class="ov-me" style="background:${d.me.color}"></span>`, 'ov-you');
+    const pin = `<span class="guide-pin">${viewIcon('plan', 22)}</span>`;
+    if (d.guide) add(d.guide.lat, d.guide.lng, pin, 'ov-flag', () => this.onPick('guide'), null, "Where you're being guided to");
+    if (this.flag) add(this.flag.lat, this.flag.lng, pin, 'ov-flag');
     this.el.querySelector('.ov-top b').textContent = v ? info.name : 'Town map';
     this.el.querySelector('.ov-count').textContent = v ? info.ask : `${shown} in view now${d.old.length ? `, ${d.old.length} found before` : ''}`;
     this.select(this.sel);
