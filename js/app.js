@@ -1,34 +1,34 @@
-import { ADMIN_IDS } from '../config.js?v=181';
+import { ADMIN_IDS } from '../config.js?v=182';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=181';
-import { planWays, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=181';
-import { makeStore, cellOf } from './store.js?v=181';
-import { placesAround } from './places.js?v=181';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=181';
-import { photoFor } from './photos.js?v=181';
-import { GameMap } from './gamemap.js?v=181';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=181';
-import { Overview, OV_RADIUS } from './overview.js?v=181';
-import { Explored, EXPLORE_R } from './explore.js?v=181';
-import { makeViews, BEEN } from './mapviews.js?v=181';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=181';
-import { NestScene, stageOf } from './nestscene.js?v=181';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=181';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=181';
+} from './rules.js?v=182';
+import { planWays, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=182';
+import { makeStore, cellOf } from './store.js?v=182';
+import { placesAround } from './places.js?v=182';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=182';
+import { photoFor } from './photos.js?v=182';
+import { GameMap } from './gamemap.js?v=182';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=182';
+import { Overview, OV_RADIUS } from './overview.js?v=182';
+import { Explored, EXPLORE_R } from './explore.js?v=182';
+import { makeViews, BEEN } from './mapviews.js?v=182';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=182';
+import { NestScene, stageOf } from './nestscene.js?v=182';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=182';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=182';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=181';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=181';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=181';
-import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=181';
-import { isNpc, landHelp, makeNpcs } from './npc.js?v=181';
-import { makeLink } from './link.js?v=181';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=181';
+} from './structures.js?v=182';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=182';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=182';
+import { CAMP, campOf, realNests, campPrice, isFree, campWhy, campBefore, makeCamp, campDue } from './camp.js?v=182';
+import { isNpc, landHelp, makeNpcs } from './npc.js?v=182';
+import { makeLink } from './link.js?v=182';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=182';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared);
 
 const $ = (s) => document.querySelector(s);
@@ -5085,7 +5085,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 181;
+const APP_VERSION = 182;
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
