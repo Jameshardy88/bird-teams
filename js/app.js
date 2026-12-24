@@ -1565,7 +1565,12 @@ function stashAt(e, t = now()) {
 }
 const stashFinds = (hrs) => Object.fromEntries(Object.entries(STASH.finds).map(([k, every]) => [k, Math.floor(hrs / every)]));
 const findsText = (f) => Object.entries(f).filter(([, v]) => v > 0).map(([k, v]) => `${v} ${k === 'feathers' ? (v === 1 ? 'feather' : 'feathers') : k === 'diamonds' ? (v === 1 ? 'diamond' : 'diamonds') : k}`).join(', ');
-const loadR = (L) => Object.fromEntries(Object.entries({ [L.res]: L.amt, ...(L.finds || {}) }).filter(([, v]) => v > 0));
+// A load or a win as one list: what the mine makes, plus the finds. A diamond mine can have diamonds as both, so they're added up.
+const loadR = (L) => {
+  const out = { [L.res]: L.amt || 0 };
+  for (const [k, v] of Object.entries(L.finds || {})) out[k] = (out[k] || 0) + v;
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v > 0));
+};
 const myStash = (p, o) => { const e = o?.stash?.[p.id]; return e && o.owner && o.team === p.team && e.team === o.team ? e : null; };
 // What taking an outpost wins: up to 2 days' worth of each stash there (and its finds).
 function lootOf(o) {
@@ -1694,7 +1699,7 @@ function cargoTake(cargo, k) {
   if (k <= 0 || cargo.loaded <= 0) return out;
   const share = Math.min(1, k / cargo.loaded);
   out[L.res] = Math.round(L.amt * share); L.amt -= out[L.res];
-  for (const [x, v] of Object.entries(L.finds || {})) { out[x] = Math.floor(v * share); L.finds[x] -= out[x]; }
+  for (const [x, v] of Object.entries(L.finds || {})) { const n = Math.floor(v * share); out[x] = (out[x] || 0) + n; L.finds[x] -= n; }
   cargo.loaded -= Math.min(k, cargo.loaded);
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v > 0));
 }
@@ -2198,7 +2203,7 @@ async function landFlight(f) {
   else if (outcome.type === 'won') {
     p.res.gold += outcome.gold; gainXp(50); bump('take');
     const loot = outcome.loot?.amt >= 1 || outcome.loot && Object.values(outcome.loot.finds).some((v) => v > 0) ? outcome.loot : null;
-    const lootR = loot ? Object.fromEntries(Object.entries({ [place.res]: loot.amt, ...loot.finds }).filter(([, v]) => v > 0)) : {};
+    const lootR = loot ? loadR({ res: place.res, amt: loot.amt, finds: loot.finds }) : {};
     for (const [k, v] of Object.entries(lootR)) { if (k === 'feathers') p.feathers = (p.feathers || 0) + v; else p.res[k] = (p.res[k] || 0) + v; }
     if (loot) logAt(place, `You took their stash at ${place.name} too: ${costText(lootR)}.`);
     logAt(place, `You took ${place.name}! ${outcome.keep} bird${outcome.keep === 1 ? '' : 's'} hold it. +${outcome.gold} gold. Its ${RES_NAME[place.res] || 'grain'} mine is now yours.`, true);
