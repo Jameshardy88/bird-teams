@@ -403,7 +403,15 @@ figure.photo { margin-top: -22px; }
 .ov-dirs button { min-width: 0; min-height: 40px; padding: 0; border: 2px solid #d8c7a5; border-radius: 12px; background: #fff; color: #4a2f1b; font: 800 13px Nunito, sans-serif; }
 .ov-dirs button.on, .ov-acts button.on { border-color: #2f8a3a; background: #e8f3d8; }
 .ov-acts button.go-act { border-color: var(--go); background: var(--go); color: #fff; }
-.ov-menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.ov-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin-top: 8px; padding: 7px 12px; border: 2px solid #d8c7a5; border-radius: 14px; background: #fff; color: #4a2f1b; text-align: left; font: 800 14px Nunito, sans-serif; }
+.ov-toggle b, .ov-toggle small { display: block; }
+.ov-toggle small { font: 700 12px/1.25 Nunito, sans-serif; color: #6b5636; }
+.ov-toggle i { flex: none; position: relative; width: 48px; height: 28px; border-radius: 14px; background: #b9ad98; transition: background .15s; }
+.ov-toggle i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.ov-toggle.on { border-color: #2f8a3a; background: #e8f3d8; }
+.ov-toggle.on i { background: #2f8a3a; }
+.ov-toggle.on i::after { transform: translateX(20px); }
+.ov-menu { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
 .ov-menu button { min-width: 0; padding: 8px 4px 9px; border: 2px solid var(--amber); border-radius: 16px; background: #fff; color: #4a2f1b; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .ov-menu img { width: 64px; height: 64px; object-fit: contain; border-radius: 12px; }
 .ov-menu b { font: 14px 'Lilita One', Nunito, sans-serif; letter-spacing: .2px; }
