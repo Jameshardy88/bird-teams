@@ -1,38 +1,38 @@
-import { ADMIN_IDS } from '../config.js?v=208';
+import { ADMIN_IDS } from '../config.js?v=209';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=208';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=208';
-import { makeStore, cellOf } from './store.js?v=208';
-import { placesAround, wildIn, realIn } from './places.js?v=208';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=208';
-import { photoFor } from './photos.js?v=208';
-import { GameMap } from './gamemap.js?v=208';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=208';
-import { Overview, OV_RADIUS } from './overview.js?v=208';
-import { Explored, EXPLORE_R } from './explore.js?v=208';
-import { makeViews, BEEN } from './mapviews.js?v=208';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=208';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=208';
-import { NestScene, stageOf } from './nestscene.js?v=208';
-import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=208';
-import { NEST_LOOKS } from './nesttree.js?v=208';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=208';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=208';
+} from './rules.js?v=209';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=209';
+import { makeStore, cellOf } from './store.js?v=209';
+import { placesAround, wildIn, realIn } from './places.js?v=209';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=209';
+import { photoFor } from './photos.js?v=209';
+import { GameMap } from './gamemap.js?v=209';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=209';
+import { Overview, OV_RADIUS } from './overview.js?v=209';
+import { Explored, EXPLORE_R } from './explore.js?v=209';
+import { makeViews, BEEN } from './mapviews.js?v=209';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=209';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=209';
+import { NestScene, stageOf } from './nestscene.js?v=209';
+import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=209';
+import { NEST_LOOKS } from './nesttree.js?v=209';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=209';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=209';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=208';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=208';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=208';
-import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=208';
-import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=208';
-import { makeLink } from './link.js?v=208';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=208';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=208';
+} from './structures.js?v=209';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=209';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=209';
+import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=209';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=209';
+import { makeLink } from './link.js?v=209';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=209';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=209';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c));
 // Could this player do a daily challenge yet? New players only get ones they can.
 const canChallenge = (p, c) => !(c.needs && lockedAt(c.needs, p)) && levelOf(p.xp) >= (c.level || 1) && !(c.days && p.created && now() - p.created < c.days * DAY);
@@ -5624,7 +5624,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 208;
+const APP_VERSION = 209;
 async function checkForUpdate() {
   if (S.taken) return; // opening the game again here would take over from the other device
   try {
