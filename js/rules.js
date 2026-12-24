@@ -104,6 +104,15 @@ export const STASH = { share: 1 / 3, fullHours: 168, lootHours: 48, carry: 50, f
 // They fight 50% harder (surprise), cost 2 grain per bird per hour, and wait 1, 3 or 6 hours.
 export const AMBUSH = { range: 150, hours: [1, 3, 6], grain: 2, surprise: 1.5, rivalGap: 500, teamGap: 300, lookShare: 0.5, revealHours: 1, gold: 1, max: (L) => (L >= 5 ? 2 : 1) };
 export const SCOUTS = { speedX: 3, pathR: 100, circleR: 250, laps: 3, keepHours: 2, near: 200, catch: 1 / 3, trip: { grain: 5 }, train: { grain: 40, gold: 5 }, max: (L) => (L >= 10 ? 3 : L >= 5 ? 2 : 1) };
+// Explore trips: a scout flies straight out over ground you've never seen, further than other birds can go, and clears the fog.
+// How far depends on range upgrades bought at the nest's Lookout Tower: each tower level from 2 opens the next one.
+export const EXPLORE = {
+  miles: [5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 10], // with none, one, two... upgrades bought
+  names: ['Trail maps', 'Light packs', 'Spyglasses', 'Tail winds', 'Star charts', 'Night flying', 'Weather sense', 'High flyers', 'World travellers'],
+  cost: (r) => ({ wood: 60 * r, grain: 80 * r, gold: 5 * r, diamonds: Math.max(0, r - 6) }), // the r-th upgrade, from 1
+  trip: (m) => ({ grain: 5 * Math.max(2, Math.ceil(m / 1609.344)) }), // 5 grain a mile
+  pathR: 805, spotR: 1609, // metres of fog cleared either side of the way there, and round the spot
+};
 // Your total bird cap: all your nests added up.
 export function birdCap(p) { return (p.nests || []).reduce((a, n) => a + nestCap(n), 0); }
 // How hard birds from a nest fight (its Training Perch).

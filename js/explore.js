@@ -2,7 +2,7 @@
 // Kept on this phone only, and never sent anywhere, because it's a record of where someone has been.
 // Squares are web map tiles at zoom 16 (about 375 m across in the UK), saved as runs along each row, so a whole county is a few kB.
 // A place is saved as [lat, lng, resource, name], about 50 bytes. Only what it is, never who holds it: that goes out of date.
-import { distance } from './rules.js?v=177';
+import { distance } from './rules.js?v=178';
 
 export const EXPLORE_R = 2500; // metres you uncover around you: the same as how far places are found from where you stand
 const N = 65536, RES = ['wood', 'grain', 'stone', 'diamonds', 'gold'], WILD = 'Wild spot';
@@ -14,11 +14,12 @@ const FOG = [196, 208, 214], UNSEEN = 0.8, OLD = 0.3; // how thick: never explor
 
 export class Explored {
   constructor(id) {
-    this.key = 'bt-explored-' + id; this.rows = new Map(); this.places = new Map(); this.rev = 0;
+    this.key = 'bt-explored-' + id; this.rows = new Map(); this.places = new Map(); this.finds = {}; this.rev = 0; // finds: { trail id: [places first found on that trip] }
     try {
       const d = JSON.parse(localStorage.getItem(this.key));
       for (const [y, runs] of Object.entries(d?.rows || {})) { const s = new Set(); for (let i = 0; i < runs.length; i += 2) for (let x = runs[i]; x <= runs[i + 1]; x++) s.add(x); this.rows.set(+y, s); }
       for (const [k, v] of Object.entries(d?.places || {})) this.places.set(k, v);
+      this.finds = d?.finds || {};
     } catch { /* start afresh */ }
   }
   has(q) { return !!this.rows.get(Math.floor(yOf(q.lat)))?.has(Math.floor(xOf(q.lng))); }
@@ -35,15 +36,18 @@ export class Explored {
     if (n) this.changed();
     return n;
   }
+  // Returns the ones that are new to you.
   add(list) {
-    let n = 0;
+    let n = 0; const fresh = [];
     for (const p of list) {
       if (p?.lat == null) continue;
       const v = [+p.lat.toFixed(5), +p.lng.toFixed(5), Math.max(0, RES.indexOf(p.res)), ...(p.name && p.name !== WILD ? [p.name] : [])], old = this.places.get(p.id);
       if (old && old.length === v.length && old.every((q, i) => q === v[i])) continue;
+      if (!old) fresh.push(p.id);
       this.places.set(p.id, v); n++;
     }
     if (n) this.changed();
+    return fresh;
   }
   // Real places replace the wild spots that stood in for them.
   dropWild(at, r, keep) {
@@ -53,12 +57,14 @@ export class Explored {
   }
   get(id) { const v = this.places.get(id); return v ? { id, lat: v[0], lng: v[1], res: RES[v[2]], name: v[3] || WILD } : null; }
   list() { return [...this.places.keys()].map((id) => this.get(id)); }
+  found(trip, ids) { if (!ids.length) return; this.finds[trip] = [...(this.finds[trip] || []), ...ids]; for (const k of Object.keys(this.finds).slice(0, -12)) delete this.finds[k]; this.changed(); }
+  foundOn(trip) { return (this.finds[trip] || []).map((id) => this.get(id)).filter(Boolean); }
   changed() { this.rev++; if (!this.timer) this.timer = setTimeout(() => this.save(), 4000); }
   save() {
     clearTimeout(this.timer); this.timer = null; if (this.gone) return;
     const rows = {};
     for (const [y, s] of this.rows) { const xs = [...s].sort((a, b) => a - b), runs = []; for (const x of xs) if (runs.length && runs[runs.length - 1] === x - 1) runs[runs.length - 1] = x; else runs.push(x, x); rows[y] = runs; }
-    const text = JSON.stringify({ rows, places: Object.fromEntries(this.places) });
+    const text = JSON.stringify({ rows, places: Object.fromEntries(this.places), finds: this.finds });
     for (let go = 0; go < 6; go++) {
       try { localStorage.setItem(this.key, text); return; } catch { /* full: clear the oldest saved map search, which can be looked up again */
         const at = (k) => { try { return JSON.parse(localStorage.getItem(k)).at || 0; } catch { return 0; } };

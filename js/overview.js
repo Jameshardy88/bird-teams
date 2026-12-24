@@ -3,9 +3,9 @@
 // (mapviews.js). "Map" is the plain map, with switches behind the Show button to show
 // or hide outposts by resource and holder, the things players have built, territory, how far your birds reach,
 // and birds in the air with the paths they're flying.
-import { resIcon, viewIcon, TAB_ICON } from './art.js?v=177';
-import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=177';
-import { trailLayers, trailFeatures } from './trails.js?v=177';
+import { resIcon, viewIcon, TAB_ICON } from './art.js?v=178';
+import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=178';
+import { trailLayers, trailFeatures } from './trails.js?v=178';
 
 export const OV_RADIUS = 2000; // metres around you
 
@@ -122,7 +122,7 @@ export class Overview {
     if (!this.map) {
       this.map = new maplibregl.Map({ container: this.el.querySelector('.ov-map'), style: STYLE, center: centre, zoom: 13.6, minZoom: 7, maxZoom: 17, pitchWithRotate: false, dragRotate: false, attributionControl: { compact: true } });
       this.map.touchZoomRotate.disableRotation();
-      this.map.on('click', (e) => { const old = this.oldAt(e.point); if (old) this.onPick('old', old.properties.id); else if (this.now?.tap && !document.body.classList.contains('sheet-open')) this.onPick('goal', { lat: e.lngLat.lat, lng: e.lngLat.lng }); else this.onEmpty?.(); });
+      this.map.on('click', (e) => { const old = this.oldAt(e.point); if (old) this.onPick('old', old.properties.id); else if (this.now?.tap && !document.body.classList.contains('sheet-open')) this.onPick('goal', { lat: e.lngLat.lat, lng: e.lngLat.lng }); else this.onEmpty?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }); });
       // The map credits start folded away as a small "i": tap it to read them.
       this.map.once('load', () => this.map.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
       this.map.on('move', () => { this.drawFog(); this.homeBtn(); this.el.classList.toggle('far-out', this.map.getZoom() < 12); });
@@ -141,12 +141,10 @@ export class Overview {
         for (const l of trailLayers('trails')) this.map.addLayer(l);
         this.map.addSource('paths', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         this.map.addLayer({ id: 'paths', type: 'line', source: 'paths', layout: { 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-dasharray': [0.1, 2], 'line-opacity': 0.9 } });
-        // Places you've found but can't see now: faded pins. Zoomed out, each keeps its picture where there's room, and is a coloured dot where there isn't. Diamond mines always keep theirs.
-        const gem = ['==', ['get', 'res'], 'diamonds'], pinned = (id, minzoom, filter, all = true) => this.map.addLayer({ id, type: 'symbol', source: 'old', minzoom, filter, layout: { 'icon-image': ['concat', 'old-', ['get', 'res']], 'icon-allow-overlap': all, 'icon-padding': 1, 'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 0.62, 13, 0.9] } });
+        // Places you've found but can't see now: coloured dots when zoomed out, faded pins when zoomed in. The same for every kind.
         this.map.addSource('old', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-        this.map.addLayer({ id: 'old-dots', type: 'circle', source: 'old', maxzoom: 12, filter: ['!', gem], paint: { 'circle-color': ['match', ['get', 'res'], 'wood', '#8a5a2b', 'grain', '#c98a10', 'stone', '#7b8794', '#b08900'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 1, 12, 4], 'circle-opacity': 0.75 } });
-        pinned('old-some', 8, ['!', gem], false); this.map.setLayerZoomRange('old-some', 8, 12);
-        pinned('old-pins', 12, ['!', gem]); pinned('old-gems', 8, gem);
+        this.map.addLayer({ id: 'old-dots', type: 'circle', source: 'old', maxzoom: 12, paint: { 'circle-color': ['match', ['get', 'res'], 'wood', '#8a5a2b', 'grain', '#c98a10', 'stone', '#7b8794', 'diamonds', '#1fa3dc', '#b08900'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 1, 12, 4], 'circle-opacity': 0.75 } });
+        this.map.addLayer({ id: 'old-pins', type: 'symbol', source: 'old', minzoom: 12, layout: { 'icon-image': ['concat', 'old-', ['get', 'res']], 'icon-allow-overlap': true, 'icon-size': 0.9 } });
         for (const k of ['wood', 'grain', 'stone', 'gold', 'diamonds']) {
           const im = new Image(54, 54); im.onload = () => { if (!this.map.hasImage('old-' + k)) this.map.addImage('old-' + k, im, { pixelRatio: 2 }); };
           im.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="54" height="54" viewBox="0 0 27 27"><circle cx="13.5" cy="13.5" r="12" fill="#f3efe4" stroke="#8b8577" stroke-width="2" stroke-dasharray="3.4 2"/><g opacity=".85">${resIcon(k, 17).replace('<svg ', '<svg x="5" y="5" ')}</g></svg>`);
@@ -164,7 +162,7 @@ export class Overview {
   // The remembered place under a tap, if any. Fingers are wide, so look a little way round it.
   oldAt(pt) {
     if (!this.loaded) return null;
-    const hits = this.map.queryRenderedFeatures([[pt.x - 12, pt.y - 12], [pt.x + 12, pt.y + 12]], { layers: ['old-some', 'old-pins', 'old-gems'] }), d = (f) => { const q = this.map.project(f.geometry.coordinates); return Math.hypot(q.x - pt.x, q.y - pt.y); };
+    const hits = this.map.queryRenderedFeatures([[pt.x - 12, pt.y - 12], [pt.x + 12, pt.y + 12]], { layers: ['old-dots', 'old-pins'] }), d = (f) => { const q = this.map.project(f.geometry.coordinates); return Math.hypot(q.x - pt.x, q.y - pt.y); };
     return hits.sort((a, b) => d(a) - d(b))[0] || null;
   }
   // The fog is painted a bit wider than the screen, and again when you drag past the edge of it or something changes.
@@ -188,7 +186,9 @@ export class Overview {
     }
     this.home.hidden = !off;
   }
-  close() { this.setMore(false); this.el.hidden = true; document.body.classList.remove('in-town'); }
+  // Show (or with null, clear) a scout trip being planned: { from, to, r }.
+  setTrip(trip) { if (!trip && !this.trip) return; this.trip = trip; if (this.data && !this.el.hidden) this.draw(); }
+  close() { this.trip = null; this.setMore(false); this.el.hidden = true; document.body.classList.remove('in-town'); }
   // Bring the map back just as you left it: same spot, same zoom.
   show() { this.el.hidden = false; document.body.classList.add('in-town'); }
   // Redraw with the latest news, without moving the map.
@@ -247,9 +247,11 @@ export class Overview {
       const feats = [];
       if (v ? v.range : on.range) for (const c of d.range) feats.push({ type: 'Feature', properties: { color: '#2563eb', op: v?.areas || v?.tap ? 0.13 : 0.05 }, geometry: { type: 'Polygon', coordinates: [circle(c.lat, c.lng, c.r)] } });
       if (v ? v.ground : on.territory) for (const c of d.territory) feats.push({ type: 'Feature', properties: { color: c.color, op: 0.28 * c.k }, geometry: { type: 'Polygon', coordinates: c.rings } });
+      const trip = v ? null : this.trip; // a scout trip being planned: how far it can go, and the way there
+      if (trip) feats.push({ type: 'Feature', properties: { color: '#d98a00', op: 0.1 }, geometry: { type: 'Polygon', coordinates: [circle(trip.from.lat, trip.from.lng, trip.r, 96)] } });
       for (const a of v?.areas || []) feats.push({ type: 'Feature', properties: { color: a.color, op: 0.33 }, geometry: { type: 'Polygon', coordinates: [a.ring] } });
       this.map.getSource('areas').setData({ type: 'FeatureCollection', features: feats });
-      this.map.getSource('links').setData({ type: 'FeatureCollection', features: (v?.lines || []).map((l) => ({ type: 'Feature', properties: { color: l.color, dash: !!l.dash }, geometry: { type: 'LineString', coordinates: l.pts } })) });
+      this.map.getSource('links').setData({ type: 'FeatureCollection', features: (v?.lines || (trip ? [{ color: '#7a4a22', dash: true, pts: [trip.from, trip.to].map((q) => [q.lng, q.lat]) }] : [])).map((l) => ({ type: 'Feature', properties: { color: l.color, dash: !!l.dash }, geometry: { type: 'LineString', coordinates: l.pts } })) });
     }
     // places you've found before
     if (this.loaded) {
@@ -286,6 +288,7 @@ export class Overview {
       shown++;
       add(s.lat, s.lng, `<span class="ov-st" style="border-color:${s.color}">${STRUCT_ICON[s.kind]}</span>${s.badge ? `<b style="background:${s.color}">${s.badge}</b>` : ''}`, 'ov-s', () => this.onPick('struct', s.id), 'struct:' + s.id);
     }
+    if (!v && this.trip) add(this.trip.to.lat, this.trip.to.lng, '<span class="ov-goal"></span>', 'ov-you');
     for (const n of d.nests) add(n.lat, n.lng, v ? `<span class="ov-home" style="background:${n.color}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON.nest}</svg></span>` : `<span class="ov-nest" style="background:${n.color}">${n.name}</span>`, 'ov-n', () => this.onPick('nest', n.id), null, n.name);
     add(d.me.lat, d.me.lng, `<span class="ov-me" style="background:${d.me.color}"></span>`, 'ov-you');
     this.el.querySelector('.ov-top b').textContent = v ? info.name : 'Town map';
