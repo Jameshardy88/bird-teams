@@ -42,22 +42,6 @@ export function bannerPin({ team, color, res, count, kind }) {
   </svg><span class="count" style="background:${cloth}">${count}</span>`;
 }
 
-// A little castle flying the team flag: nests.
-export function castleSvg({ team, color, main }) {
-  return `<svg width="74" height="78" viewBox="0 0 74 78" aria-hidden="true">
-  <ellipse cx="37" cy="72" rx="32" ry="6" fill="rgba(0,0,0,.22)"/>
-  <rect x="8" y="40" width="58" height="30" fill="#c9c2b8"/><path d="M8 40 h6 v-5 h6 v5 h6 v-5 h6 v5 h6 v-5 h6 v5 h6 v-5 h6 v5 h4" fill="#c9c2b8"/>
-  <rect x="23" y="20" width="28" height="50" fill="#e2ddd5"/><path d="M23 20 h5 v-5 h5 v5 h5 v-5 h5 v5 h5 v-5 h3 v5" fill="#e2ddd5"/>
-  <path d="M30 70 L30 58 Q37 50 44 58 L44 70 Z" fill="#7a4a22"/>
-  <rect x="34" y="30" width="6" height="9" rx="3" fill="#475569"/>
-  <path d="M4 42 L14 28 L24 42 Z M50 42 L60 28 L70 42 Z" fill="${color}"/>
-  <rect x="8" y="42" width="12" height="28" fill="#d6d0c6"/><rect x="54" y="42" width="12" height="28" fill="#d6d0c6"/>
-  <path d="M37 15 L37 0" stroke="#475569" stroke-width="2"/><path d="M37 1 L58 4 L54 9 L58 14 L37 12 Z" fill="${color}" stroke="#fff" stroke-width="1"/>
-  <g transform="translate(40 2) scale(0.24)">${EMBLEM[team] || ''}</g>
-  ${main ? '<circle cx="62" cy="60" r="7" fill="#f5c400" stroke="#fff" stroke-width="2"/><path d="M62 56 L63.2 58.6 L66 59 L64 61 L64.5 63.8 L62 62.5 L59.5 63.8 L60 61 L58 59 L60.8 58.6 Z" fill="#fff"/>' : ''}
-  </svg>`;
-}
-
 // You, seen from behind, in your team's hoodie. Legs swing while walking.
 export function personSvg(color) {
   return `<svg class="person" width="46" height="70" viewBox="0 0 46 70" aria-hidden="true">
@@ -94,7 +78,7 @@ export function birdSvg(color, size = 30) {
 // Tab bar icons (24 x 24, gold).
 export const TAB_ICON = {
   map: '<path d="M12 22 Q5 14 5 9.5 A7 7 0 0 1 19 9.5 Q19 14 12 22 Z" fill="#f5c400"/><circle cx="12" cy="9.5" r="3" fill="#4a2f1b"/>',
-  nest: '<path d="M3 21 L3 10 L6 10 L6 7 L9 7 L9 10 L15 10 L15 7 L18 7 L18 10 L21 10 L21 21 Z" fill="#f5c400"/><path d="M10 21 L10 16 Q12 13.5 14 16 L14 21 Z" fill="#92400e"/>',
+  nest: '<path d="M1 20.6 Q12 17.6 23 19.4" stroke="#c77d12" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M19 19 Q19.4 14.6 23.4 14.4 Q23.4 18.6 19 19 Z M4 20.4 Q4.6 23.8 8.6 23.4 Q8 20 4 20.4 Z" fill="#8fbf5a"/><ellipse cx="8.2" cy="7.4" rx="2.8" ry="4" fill="#ffe9a3"/><ellipse cx="15.8" cy="7.4" rx="2.8" ry="4" fill="#ffe9a3"/><ellipse cx="12" cy="6.4" rx="3" ry="4.4" fill="#fff6d6"/><path d="M2.4 10 H21.6 Q21 18.8 12 18.8 Q3 18.8 2.4 10 Z" fill="#f5c400"/><path d="M0.8 8.6 L7 11 M23.2 8.4 L16.5 11.2 M1 12.6 L5 12.2 M23 12.8 L19 12.2" stroke="#f5c400" stroke-width="1.7" stroke-linecap="round"/><path d="M5 12.4 L11.5 14.6 M9 12 L16 13.6 M18.8 12.6 L12.5 16.2 M6.6 15.2 L10 16.6" stroke="#92400e" stroke-width="1.2" stroke-linecap="round"/>',
   birds: '<ellipse cx="11" cy="14" rx="7" ry="6" fill="#f5c400"/><circle cx="16" cy="8.5" r="4.5" fill="#f5c400"/><path d="M20 8 L23 9 L20 10.5 Z" fill="#f97316"/><circle cx="17" cy="7.5" r="1" fill="#4a2f1b"/>',
   defence: '<path d="M12 2 L20.5 5 V11 C20.5 16.5 17 20.4 12 22.5 C7 20.4 3.5 16.5 3.5 11 V5 Z" fill="#f5c400"/><path d="M12 5 L17.8 7 V11 C17.8 14.8 15.5 17.7 12 19.4 Z" fill="#92400e"/>',
   journal: '<path d="M2 5 Q7 3 12 6 Q17 3 22 5 L22 20 Q17 18 12 20.5 Q7 18 2 20 Z" fill="#f5c400"/><path d="M12 6 L12 20.5" stroke="#92400e" stroke-width="1.5"/>',
