@@ -4261,7 +4261,7 @@ async function buildSecret(cost) {
   log('You built a secret waystation. Only you can see it.'); guideBuilt('secret'); if (inTown()) overview.refresh(townData()); return refreshSheet();
 }
 // ---------- travel camp (rules in camp.js) ----------
-const birdCost = (n) => (n.camp ? Object.fromEntries(Object.entries(COST.bird).map(([k, v]) => [k, v * CAMP.birdPrice])) : upStat(n, 'cheap'));
+const birdCost = (n) => upStat(n, 'cheap');
 // How many of your birds at a place are the camp's.
 function campShare(p, place, have) {
   if (!(have > 0) || !campOf(p)) return 0;
@@ -4405,7 +4405,7 @@ function campSheet() {
         <li><b>🚩 Birds left behind</b><span>Birds you leave at outposts stay there and still take up places at your camp. Bring it back within flying range to call them home.</span></li>
       </ul>
       ${why ? `<p class="note">${esc(why)}.</p>` : '<button class="go" data-act="camp-up">Set up camp here · free</button>'}`;
-  const price = birdCost(c), fp = FEATHER.perBird * CAMP.birdPrice, room = roomAt(p, c), away = S.pos ? distance(S.pos, c) : null;
+  const price = birdCost(c), fp = FEATHER.perBird, room = roomAt(p, c), away = S.pos ? distance(S.pos, c) : null;
   const left = campLeaves(p, c), reach = (l) => (nestReach({ level: l }) / MILE).toFixed(2).replace(/0$/, '');
   const need = levelForNest(c.level + 1), cost = nestUpgradeCost(c.level), low = levelOf(p.xp) < need, going = why || !S.pos ? [] : campLeaves(p, S.pos);
   return `${head(`Level ${c.level} of ${MAX_LEVEL}${away == null ? '' : ` · ${metres(away)} from you`}`)}
@@ -4416,7 +4416,7 @@ function campSheet() {
     <h3>Upgrade</h3>${c.level >= MAX_LEVEL ? '<button class="go" disabled>Top level reached</button>'
     : `<p class="note">Level ${c.level + 1} adds room for ${nestCap({ ...c, level: c.level + 1 }) - nestCap(c)} more birds, and they can fly ${reach(c.level + 1)} miles from camp (now ${reach(c.level)}).</p>
     <button class="go alt" data-act="camp-level" ${low || !afford(p.res, cost) ? 'disabled' : ''}>${low ? `🔒 Unlocks at player level ${need}` : `Upgrade to level ${c.level + 1} · ${costText(cost)}`}</button>`}
-    <h3>More birds</h3><p class="note">Birds cost double at a camp.${room ? '' : ' Your camp is full.'}</p>
+    <h3>More birds</h3>${room ? '' : '<p class="note">Your camp is full.</p>'}
     <button class="go" data-act="raise" data-nest="${c.id}" ${room && afford(p.res, price) ? '' : 'disabled'}>Raise a bird · ${costText(price)}</button>
     <button class="go feather" data-act="feather-bird" data-nest="${c.id}" ${room && (p.feathers || 0) >= fp ? '' : 'disabled'}>Recruit a bird · ${fp} feathers (you have ${p.feathers || 0})</button>`;
 }
@@ -4981,7 +4981,7 @@ async function onAct(e) {
   if (act === 'feather-bird') {
     const pick = p.nests.find((x) => x.id === btn.dataset.nest);
     const room = pick && roomAt(p, pick) ? pick : realNests(p).filter((n) => roomAt(p, n)).sort((a, b) => (S.pos ? distance(a, S.pos) - distance(b, S.pos) : 0))[0];
-    const price = room ? FEATHER.perBird * (room.camp ? CAMP.birdPrice : 1) : 0;
+    const price = room ? FEATHER.perBird : 0;
     if (!room || (p.feathers || 0) < price) return;
     p.feathers -= price; room.birds++; gainXp(5);
     log(`You recruited a new bird for ${price} feathers. It has joined ${nestName(room, p.nests.indexOf(room))}.`); savePlayer(true); renderHud(); return refreshSheet();

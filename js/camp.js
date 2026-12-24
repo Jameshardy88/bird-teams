@@ -10,7 +10,6 @@ import { nestReach } from './structures.js?v=207';
 export const CAMP = {
   starters: 25,     // birds that come with it, the first time only (rules.js has its room)
   moveHours: 2,     // how long between moves
-  birdPrice: 2,     // times the usual price of a bird
 };
 export const campOf = (p) => (p?.nests || []).find((n) => n.camp) || null;
 export const realNests = (p) => (p?.nests || []).filter((n) => !n.camp);
