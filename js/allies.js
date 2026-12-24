@@ -4,7 +4,7 @@
 // Left out: ambushes (a surprise), signal fire strikes before they set off, and where secret waystations are. A path never
 // quite reaches a nest: it starts and stops a few hundred metres short, so the note doesn't give away the exact spot. The times stay
 // the same, so birds show up the moment they set off.
-import { distance, hash } from './rules.js?v=189';
+import { distance, hash } from './rules.js?v=190';
 
 const r5 = (x) => Math.round(x * 1e5) / 1e5, HOME = new Set(['return', 'migrate', 'scout']); // flights that end at a nest
 const between = (a, b, k) => ({ lat: a.lat + (b.lat - a.lat) * k, lng: a.lng + (b.lng - a.lng) * k });

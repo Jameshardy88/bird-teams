@@ -180,6 +180,18 @@ figure.photo { margin-top: -22px; }
 .olist .on { display: flex; flex-direction: column; align-items: center; min-width: 46px; }
 .olist .on b { font: 22px 'Lilita One', Nunito, sans-serif; line-height: 1; }
 .olist .on small { font-size: 11px; white-space: nowrap; }
+.olist .ol-row { flex-wrap: wrap; }
+.ol-row .ot { flex-basis: calc(100% - 40px); }
+.ol-ctl { flex: 1 0 100%; display: flex; align-items: center; gap: 8px; }
+.ol-ctl > b { font: 24px 'Lilita One', Nunito, sans-serif; min-width: 30px; text-align: center; }
+.ol-ctl > b.chg { color: var(--blue); }
+.ol-ctl > small { flex: 1; min-width: 0; line-height: 1.3; }
+.ol-ctl .ol-b { flex: none; width: 44px; height: 44px; border-radius: 50%; border: none; background: #eadcc0; color: var(--ink); font-size: 24px; font-weight: 900; line-height: 1; padding: 0; touch-action: manipulation; }
+.ol-ctl .ol-b:disabled { opacity: .4; }
+.ol-ctl .mini { min-height: 44px; }
+.ol-ctl .go-send { background: var(--go); }
+.ol-ctl .go-send small { color: inherit; display: block; font-size: 11px; opacity: .9; }
+.ol-row > .note { flex-basis: 100%; margin: 0; }
 .mini { border: none; border-radius: 12px; padding: 8px 10px; background: var(--blue); color: #fff; font: 900 13px Nunito, sans-serif; white-space: nowrap; min-height: 40px; }
 .mini.hot { background: #c0392b; }
 .warn-h { color: #a12b1f; }
