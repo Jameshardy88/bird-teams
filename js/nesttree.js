@@ -5,7 +5,7 @@ import { GEOM as g, mat, part, win, shadow, hung, star, birdModel } from './mode
 
 // What each level adds to the tree, for the nest card.
 export const NEST_LOOKS = ['', 'a young tree with a small nest', 'a bigger nest and a rope ladder', 'a wooden deck round the trunk', 'the first tree house',
-  'lanterns and bird boxes', 'a staircase winding up the trunk', 'a second tree house and a rope bridge', 'a stone ring, a gate and a second banner', 'a lookout house high in the branches', 'golden leaves and golden eggs'];
+  'lanterns and bird boxes', 'a staircase winding up the trunk', 'a second tree house and a rope bridge', 'a stone ring, a gate and a second banner', 'a lookout house high in the branches', 'a golden crown, golden fruit and golden eggs'];
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const rnd = (i, k = 0) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }; // the same every time
@@ -86,7 +86,7 @@ function house(o, c, y, r, face, color, gold) {
   part(g.cyl, mat('#e9d3a6'), [r, H, r], [0, H / 2, 0], h);
   for (const q of [0.04, 0.96]) part(g.cyl, mat('#8a5a2b'), [r * 1.05, 0.9, r * 1.05], [0, H * q, 0], h);
   part(g.cone, mat(color), [r * 1.5, r * 1.5, r * 1.5], [0, H + r * 0.72, 0], h);
-  part(g.cyl, mat('#fff3d6'), [r * 1.5, 0.7, r * 1.5], [0, H + 0.2, 0], h);
+  part(g.cyl, gold ? GOLD() : mat('#fff3d6'), [r * 1.5, gold ? 1.1 : 0.7, r * 1.5], [0, H + 0.2, 0], h);
   part(g.ball, mat(gold ? '#ffc61a' : '#e0a43a'), [r * 0.16, r * 0.2, r * 0.16], [0, H + r * 1.55, 0], h);
   part(g.box, mat('#6b4423'), [r * 0.62, H * 0.62, 1], [0, H * 0.33, r * 0.95], h);
   for (const a of [0.95, -0.95, 2.3, -2.3]) { const w = part(g.box, win('#5a4028'), [r * 0.42, r * 0.5, 0.8], [Math.sin(a) * r * 0.97, H * 0.58, Math.cos(a) * r * 0.97], h); w.rotation.y = a; }
@@ -95,6 +95,8 @@ function lamp(o, x, y, z, k = 1) {
   rod(V(x, y + 1.5 * k, z), V(x, y + 5 * k, z), 0.2, mat('#3b4048'), o);
   part(g.box, win('#ffd98a'), [2 * k, 2.6 * k, 2 * k], [x, y, z], o); part(g.cone, mat('#3b4048'), [2 * k, 1.6 * k, 2 * k], [x, y + 2 * k, z], o);
 }
+
+const GOLD = () => mat('#ffc61a', { emissive: '#a86a00', emissiveIntensity: 0.45 });
 
 export function nestTreeModel({ team, color, main, level = 1 }) {
   const L = Math.max(1, Math.min(10, level)), t = (L - 1) / 9, o = new THREE.Group(), s = new THREE.Group(); o.add(s);
@@ -111,13 +113,15 @@ export function nestTreeModel({ team, color, main, level = 1 }) {
   for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.2; limb([V(0, fork, 0), V(Math.cos(a) * NR * 0.6, fork + (H - fork) * 0.45, Math.sin(a) * NR * 0.6), V(Math.cos(a) * NR * 1.02, H + NR * 0.35, Math.sin(a) * NR * 1.02)], R * 0.45, R * 0.13, i % 2 ? barkD : bark, s, 5); }
   stickNest(s, V(0, H, 0), NR, L);
   // leafy boughs, thickest round the back so the nest and houses stay easy to see
-  const leaf = gold ? [mat('#e8b93a'), mat('#f2cf5c'), mat('#8fbf5a'), mat('#d99a2b')] : [mat('#6da352'), mat('#86b863'), mat('#5a8f47'), mat('#9cc873')];
+  const leaf = [mat('#6da352'), mat('#86b863'), mat('#5a8f47'), mat('#9cc873')];
   const boughs = 5 + Math.round(5 * t);
   for (let i = 0; i < boughs; i++) {
     const a = -Math.PI / 2 + (i / (boughs - 1) - 0.5) * (Math.PI * 1.22), front = Math.max(0, Math.sin(a)), rr = NR * 1.45 + rnd(i) * 4 + 3 * t, y = H * (0.86 + 0.16 * rnd(i, 1)) + front * 4;
     const end = V(Math.cos(a) * rr, y, Math.sin(a) * rr), q = (6.5 + 6 * t) * (0.85 + rnd(i, 2) * 0.35);
     limb([V(0, fork * 0.92, 0), V(end.x * 0.5, y * 0.78, end.z * 0.5), end], R * 0.4, R * 0.12, bark, s, 5);
     for (const [dx, dy, dz, f] of [[0, 1, 0, 1], [0.75, 0.3, 0.35, 0.72], [-0.7, 0.2, 0.45, 0.68], [0.1, 0.1, -0.8, 0.7]]) part(g.ball, leaf[(i + Math.round(f * 10)) % 4], [q * f, q * f * 0.8, q * f], [end.x + dx * q, end.y + dy * q * 0.5, end.z + dz * q], s);
+    // level 10: golden fruit all over the leaves
+    if (gold) for (let j = 0; j < 9; j++) { const b = j * 2.4 + i, v = 0.75 - j * 0.16, w = Math.sqrt(1 - v * v); part(g.rock, GOLD(), [1.8, 2, 1.8], [end.x + Math.cos(b) * w * q * 1.02, end.y + q * 0.5 + v * q * 0.82, end.z + Math.sin(b) * w * q * 1.02], s); }
   }
   // the team's banner, on a bough out to the front right
   const by = H * (L >= 7 ? 0.44 : 0.6), bw = 11 + 4 * t, bh = 15 + 6 * t, bx = R + bw * 0.8 + 3, bz = R * 0.9 + 6 + 12 * t;
@@ -184,8 +188,17 @@ export function nestTreeModel({ team, color, main, level = 1 }) {
     deck(s, c, hr + 3, y, { strut: 0 }); house(s, c, y + 0.6, hr * 0.85, 0.25, color, gold);
     top = y + hr * 2.6;
   }
-  // level 10: golden drops round the rim
-  if (gold) for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; part(g.octa, mat('#ffc61a', { emissive: '#a86a00', emissiveIntensity: 0.45 }), [1.3, 2.6, 1.3], [Math.cos(a) * NR * 1.08, H + NR * 0.35 + 5, Math.sin(a) * NR * 1.08], s); }
+  // level 10: a golden crown round the nest, with a jewel in the team's colour on every other point
+  if (gold) {
+    const cr = NR * 1.16, cy = H + NR * 0.3, n = 14;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, tall = i % 2 === 0, h = tall ? 13 : 8, x = Math.cos(a) * cr, z = Math.sin(a) * cr;
+      const band = part(g.box, GOLD(), [2 * cr * Math.tan(Math.PI / n) + 0.4, 5, 1.6], [x, cy, z], s); band.rotation.y = Math.PI / 2 - a;
+      const pt = part(g.cone, GOLD(), [3.4, h, 1.2], [x, cy + 2 + h / 2, z], s); pt.rotation.y = Math.PI / 2 - a;
+      part(g.rock, GOLD(), [1.4, 1.4, 1.4], [x, cy + 2.6 + h, z], s);
+      if (tall) part(g.octa, mat(color, { emissive: color, emissiveIntensity: 0.25 }), [1.7, 2.1, 1.7], [Math.cos(a) * (cr + 1), cy, Math.sin(a) * (cr + 1)], s);
+    }
+  }
   // the parent bird sits on the rim of the nest
   const b = birdModel(team, color); b.group.scale.setScalar(0.42 + 0.22 * t); b.group.position.set(NR * 0.72, H + NR * 0.62 + 4 + 2 * t, NR * 0.45); b.group.rotation.y = 0.5;
   for (const w of b.wings) { w.scale.set(0.3, 1, 0.8); w.rotation.z = w.userData.side * 0.6; }
