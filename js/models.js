@@ -8,6 +8,7 @@ import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEd
 import { TEAMS } from './rules.js?v=210';
 import { ReachRipples } from './reach.js?v=210';
 import { nestTreeModel } from './nesttree.js?v=210';
+import { campMapModel } from './campscene.js?v=210';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -665,51 +666,6 @@ function bannerModelBase(opts) {
   return { group: o, spin: t, sway: f };
 }
 
-// A travel camp: a tent in the team's colour, a little fire, a log to sit on and the team's banner.
-// kit: its buildings' levels. Each one shows once it's built, and grows at levels 4 and 8.
-function campModel({ team, color, kit = {} }) {
-  const o = new THREE.Group(), wood = mat('#6b4423'), cloth = mat(color), cream = mat('#f6ead2');
-  shadow(o, 30);
-  part(g.cyl, mat('#b9b483'), [30, 1.2, 30], [0, 0.6, 0], o);
-  part(prism, cloth, [30, 26, 34], [-4, 1, -6], o);
-  part(prism, cream, [31.5, 4, 35], [-4, 24, -6], o).scale.set(5.5, 3.6, 35.5);
-  part(prism, mat('#4a3424'), [13, 17, 0.8], [-4, 1, 11.2], o);
-  part(prism, cream, [15, 19.5, 0.5], [-4, 1, 11.1], o);
-  for (const z of [-24, 12]) part(g.cyl, wood, [0.7, 29, 0.7], [-4, 14.5, z], o);
-  for (const [x, z] of [[-22, 14], [14, 14], [-22, -26], [14, -26]]) part(g.cyl, wood, [0.6, 4, 0.6], [x, 2, z], o);
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; part(g.rock, mat('#a8a298'), [1.8, 1.4, 1.8], [15 + Math.cos(a) * 4.5, 1.6, 20 + Math.sin(a) * 4.5], o); }
-  for (const r of [0.5, -0.6]) { const l = part(g.cyl, wood, [0.9, 8, 0.9], [15, 2, 20], o); l.rotation.set(0, r, Math.PI / 2); }
-  part(g.cone, mat('#ff9a2e', { emissive: '#ff7a00', emissiveIntensity: 0.9 }), [2.6, 7, 2.6].map((v) => v * (1 + 0.09 * (kit.fire || 0))), [15, 5 + 0.3 * (kit.fire || 0), 20], o);
-  const size = (l) => (l >= 8 ? 3 : l >= 4 ? 2 : l ? 1 : 0), metal = mat('#8b8f96');
-  if (kit.fire) { // a cooking pot over the flames
-    for (const x of [8, 22]) part(g.cyl, wood, [0.6, 17, 0.6], [x, 8.5, 20], o);
-    part(g.cyl, wood, [0.6, 15, 0.6], [15, 16.5, 20], o).rotation.z = Math.PI / 2;
-    part(g.ball, mat('#3d4046'), [3.2, 2.6, 3.2], [15, 13.5, 20], o);
-  }
-  for (let i = 0; i < size(kit.bunks); i++) { // little tents along the side
-    part(prism, i % 2 ? cream : cloth, [12, 10, 13], [-27, 1, -18 + i * 15], o);
-    part(prism, mat('#4a3424'), [5, 6, 0.5], [-27, 1, -11.3 + i * 15], o);
-  }
-  for (let i = 0; i < size(kit.pack); i++) { // backpacks with a rolled-up mat on top
-    const x = 11 + i * 7.5; part(g.box, mat(['#4f7a4a', '#b5653a', '#4a6d8c'][i]), [6, 9, 4.5], [x, 5.5, -20], o);
-    part(g.cyl, cream, [1.6, 7, 1.6], [x, 11.4, -20], o).rotation.z = Math.PI / 2;
-  }
-  if (kit.glass) { // a telescope on three legs
-    for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2, l = part(g.cyl, wood, [0.5, 14, 0.5], [27 + Math.cos(a) * 2.4, 7.5, 10 + Math.sin(a) * 2.4], o); l.rotation.set(-Math.sin(a) * 0.34, 0, Math.cos(a) * 0.34); }
-    const t = part(g.cyl, mat('#c9973a'), [1.6, 8 + 2 * size(kit.glass), 1.6], [27, 16, 10], o); t.rotation.set(1.1, 0, 0);
-  }
-  if (kit.whistle) { // a brass horn on a post
-    part(g.cyl, wood, [0.9, 16, 0.9], [-16, 8, 33], o);
-    const h = part(g.cone, mat('#e0b040'), [3.4, 9, 3.4], [-16, 17, 34], o); h.rotation.x = -1.9;
-    part(g.ball, metal, [1.1, 1.1, 1.1], [-16, 18.6, 29.6], o);
-  }
-  part(g.cyl, wood, [2.4, 13, 2.4], [-14, 3, 22], o).rotation.z = Math.PI / 2;
-  part(g.cyl, wood, [1, 48, 1], [22, 24, -4], o);
-  part(g.box, wood, [17, 1.6, 1.6], [22, 46, -4], o);
-  const fl = hung(o, team, color, 14, 20, 22, 46, 1.6); fl.position.z -= 4;
-  for (const m of o.children) if (m.userData.loop) m.position.z -= 4;
-  return { group: o, spin: null, sway: null };
-}
 // You: a rounded, cartoon-style walker (cap, hoodie in team colour, jeans, trainers, backpack).
 const smooth = new Map();
 function soft(color) {
@@ -1486,7 +1442,7 @@ export class World3D {
   }
   add(kind, opts, [lat, lng]) {
     const self = this;
-    const model = kind === 'person' ? personModel(opts.color, opts.look) : kind === 'camp' ? campModel(opts) : kind === 'nest' ? nestTreeModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
+    const model = kind === 'person' ? personModel(opts.color, opts.look) : kind === 'camp' ? campMapModel(opts) : kind === 'nest' ? nestTreeModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
     if (opts.alarm) alarmMark(model);
     const root = new THREE.Group(); root.add(model.group); this.scene.add(root);
     root.traverse((o) => { if (o.isMesh && o.material !== shadowMat && o.material !== FOOT_MIST) o.castShadow = true; });

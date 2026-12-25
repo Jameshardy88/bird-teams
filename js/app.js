@@ -165,9 +165,9 @@ function renderMarkers() {
     for (const n of p.nests || []) {
       const key = 'n' + p.id + n.id;
       seen.add(key);
-      clear.push({ lat: n.lat, lng: n.lng, r: n.camp ? 11 : CLEAR_R.nest + (n.level || 1) });
+      clear.push({ lat: n.lat, lng: n.lng, r: n.camp ? 17 : CLEAR_R.nest + (n.level || 1) });
       const color = TEAMS[p.team]?.color || '#333';
-      placeModel(key, n.camp ? 'camp' : 'nest', { team: p.team, color, ...(n.camp ? { kit: n.kit || {} } : { level: n.level || 1 }), size: n.camp ? 1.25 + 0.05 * ((n.level || 1) - 1) : 1.4 }, [n.lat, n.lng]);
+      placeModel(key, n.camp ? 'camp' : 'nest', { team: p.team, color, ...(n.camp ? { kit: n.kit || {} } : {}), level: n.level || 1, size: n.camp ? 1.15 + 0.012 * ((n.level || 1) - 1) : 1.4 }, [n.lat, n.lng]);
       const html = '<span class="hit wide"></span>'; // no label: tap it to see its name
       let m = markers.get(key);
       if (!m) { m = map.marker([n.lat, n.lng], { className: 'pin nest', onClick: () => openNest(n.id) }); markers.set(key, m); }

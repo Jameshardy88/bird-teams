@@ -29,7 +29,7 @@ function rod(a, b, r, m, o) {
   mesh.quaternion.setFromUnitVectors(UP, d.normalize()); return mesh;
 }
 // Join everything still that shares a material into one shape, so a tree with hundreds of sticks draws as fast as a few blocks.
-function bake(o, keep) {
+export function bake(o, keep) {
   o.updateMatrixWorld(true);
   const by = new Map(), gone = [];
   o.traverse((m) => { if (m.isMesh && !keep.has(m)) { if (!by.has(m.material)) by.set(m.material, []); by.get(m.material).push(m); gone.push(m); } });

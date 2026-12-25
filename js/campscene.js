@@ -1,7 +1,8 @@
 // The travel camp's 3D page: the big tent in the middle and its own buildings around it, drawn by the same scene as
 // a nest (nestscene.js). The tent gains something new at every level; buildings change look as they level up.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part, prism, hung } from './models.js?v=210';
+import { GEOM as g, mat, part, prism, hung, win, shadow } from './models.js?v=210';
+import { bake } from './nesttree.js?v=210';
 
 // What each level adds to the tent, for its card.
 export const CAMP_LOOKS = ['', 'a tent of your own', 'a woven rug at the door', 'a porch to sit under', 'a side tent', 'lanterns by the door',
@@ -39,7 +40,7 @@ function flags(o, colors, a, b, n = 7) {
 
 // The tent in the middle.
 export function campTent({ team, color, level, lantern }) {
-  const o = new THREE.Group(), cloth = mat(color), cream = mat(CREAM), pole = level >= 10 ? mat(GOLD) : dark(), spots = [];
+  const o = new THREE.Group(), cloth = mat(color), cream = mat(CREAM), pole = level >= 10 ? mat(GOLD) : dark(), spots = [], banners = [];
   const W = 42 + level, H = 38 + level, L = 46, F = L / 2 - 4;
   part(g.cyl, mat('#cdb684'), [44, 1, 44], [0, 0.4, 0], o);
   tent(o, cloth, cream, [W, H, L], 0, -4);
@@ -67,7 +68,7 @@ export function campTent({ team, color, level, lantern }) {
   const bx = [-37, 37];
   for (const x of level >= 8 ? bx : bx.slice(1)) {
     part(g.cyl, pole, [1.3, 54, 1.3], [x, 27, 14], o); part(g.box, pole, [18, 1.8, 1.8], [x, 52, 14], o);
-    const b = new THREE.Group(); b.position.set(0, 0, 14); o.add(b); hung(b, team, color, 14, 20, x, 52, 1.8);
+    const b = new THREE.Group(); b.position.set(0, 0, 14); o.add(b); banners.push(b); hung(b, team, color, 14, 20, x, 52, 1.8);
   }
   if (level >= 7) for (const x of bx) flags(o, [color, CREAM, GOLD], [0, H + 4, F + 1.5], [x, level >= 8 || x > 0 ? 50 : 16, 14]);
   if (level >= 9) { // a round tent rising behind
@@ -80,7 +81,7 @@ export function campTent({ team, color, level, lantern }) {
     part(g.cone, gold, [0.9, 2.4, 0.9], [0, y + 3.6, F + 8], o).rotation.x = Math.PI / 2;
     for (const s of [-1, 1]) part(g.ball, gold, [6, 0.8, 3], [s * 6, y + 2, F], o).rotation.z = s * 0.5;
   }
-  return { o, spots, top: Math.max(60, level >= 9 ? 64 : 0) };
+  return { o, spots, banners, top: Math.max(60, level >= 9 ? 64 : 0) };
 }
 
 // A plot waiting for its building: string between four pegs, and a sign.
@@ -179,6 +180,22 @@ const BUILD = {
   },
 };
 export const campBuilding = (k, stage, color, lantern) => (stage < 0 ? plot() : BUILD[k](stage, color, lantern));
+
+// The camp on the main map: the same tent at the same level, with small versions of the buildings you've built round it.
+const MAP_SPOTS = { bunks: -52, fire: 52, pack: 118, glass: -122, whistle: 180 };
+export function campMapModel({ team, color, level = 1, kit = {} }) {
+  const o = new THREE.Group(), s = new THREE.Group(), lantern = win('#ffd36b'), keep = new Set(); o.add(s);
+  shadow(o, Object.values(kit).some(Boolean) ? 45 : 34); // the floodlights stand just outside this, clear of the buildings
+  const t = campTent({ team, color, level, lantern }); t.o.scale.setScalar(0.72); s.add(t.o);
+  for (const b of t.banners) b.traverse((m) => { if (m.isMesh) keep.add(m); }); // these ripple in the wind
+  for (const [k, deg] of Object.entries(MAP_SPOTS)) {
+    if (!kit[k]) continue;
+    const a = (deg * Math.PI) / 180, b = campBuilding(k, kitStage(k, kit[k]), color, lantern).o;
+    b.scale.setScalar(0.46); b.position.set(Math.sin(a) * 43, 0, Math.cos(a) * 43); b.rotation.y = a + Math.PI; s.add(b);
+  }
+  bake(s, keep);
+  return { group: o, spin: null, sway: null };
+}
 
 // Round the clearing: pegs and rope instead of a wall, with flags, then lanterns, then golden tops.
 export function campRope(o, R, stage, color, lantern) {
