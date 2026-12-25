@@ -1,44 +1,44 @@
-import { ADMIN_IDS } from '../config.js?v=228';
+import { ADMIN_IDS } from '../config.js?v=229';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, dist, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=228';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=228';
-import { makeStore, cellOf } from './store.js?v=228';
-import { placesAround, wildIn, realIn } from './places.js?v=228';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=228';
-import { photoFor } from './photos.js?v=228';
-import { GameMap } from './gamemap.js?v=228';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=228';
-import { Overview, OV_RADIUS } from './overview.js?v=228';
-import { Explored, EXPLORE_R } from './explore.js?v=228';
-import { makeViews, BEEN } from './mapviews.js?v=228';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=228';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=228';
-import { NestScene, stageOf } from './nestscene.js?v=228';
-import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=228';
-import { NEST_LOOKS } from './nesttree.js?v=228';
-import { CAMP_LOOKS } from './campscene.js?v=228';
-import { drawEmoji } from './icons.js?v=228';
-import { sound, startSounds } from './sound.js?v=228';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=228';
-import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=228';
-import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=228';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=228';
+} from './rules.js?v=229';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=229';
+import { makeStore, cellOf } from './store.js?v=229';
+import { placesAround, wildIn, realIn } from './places.js?v=229';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=229';
+import { photoFor } from './photos.js?v=229';
+import { GameMap } from './gamemap.js?v=229';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=229';
+import { Overview, OV_RADIUS } from './overview.js?v=229';
+import { Explored, EXPLORE_R } from './explore.js?v=229';
+import { makeViews, BEEN } from './mapviews.js?v=229';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=229';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=229';
+import { NestScene, stageOf } from './nestscene.js?v=229';
+import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=229';
+import { NEST_LOOKS } from './nesttree.js?v=229';
+import { CAMP_LOOKS } from './campscene.js?v=229';
+import { drawEmoji } from './icons.js?v=229';
+import { sound, startSounds } from './sound.js?v=229';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=229';
+import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=229';
+import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=229';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=229';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=228';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=228';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=228';
-import { askText } from './ask.js?v=228';
-import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=228';
-import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=228';
-import { makeLink } from './link.js?v=228';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=228';
-import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, PersonView, LOOKS } from './models.js?v=228';
+} from './structures.js?v=229';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=229';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=229';
+import { askText } from './ask.js?v=229';
+import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=229';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=229';
+import { makeLink } from './link.js?v=229';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=229';
+import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, PersonView, LOOKS } from './models.js?v=229';
 // Before daily challenges open, the day's record is an empty one (off), so nothing counts towards them or shows.
 function dailyFor(p) {
   if (!lockedAt('daily', p)) { if (p.daily?.off) p.daily = null; return dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c)); }
@@ -1049,7 +1049,9 @@ function giveReward(r, title, sub, icon) {
 //   pop({ title, sub, r: rewards, icon, warn: red style, tap: () => open something })
 //   A level-up takes its turn here too, straight after whatever is showing, so the two never overlap (see queueLevelUp).
 //   quick(text, icon): a small tick that's gone in about a second, for "got it" moments
-const popQueue = [];
+//   After each one goes there's a short break before the next, so you can tap what's underneath.
+const popQueue = [], POP_GAP = 1500;
+let popBusy = false; // one is showing, or it's the break after it
 // Swipe a message up to send it away. It follows your finger, and drops back if you didn't mean it.
 function swipeUp(el, away) {
   let y0 = null, t0 = 0, dy = 0, swiped = false;
@@ -1071,13 +1073,14 @@ function swipeUp(el, away) {
 }
 function rewardPop(title, sub, r, icon = '⭐', tap = null) { pop({ title, sub, r, icon, tap }); }
 function pop(x) {
-  popQueue.push(x);
-  if (popQueue.length === 1) nextPop();
+  popQueue.push(x); nextPop();
 }
+const popGone = () => { popQueue.shift(); setTimeout(() => { popBusy = false; nextPop(); }, POP_GAP); };
 function nextPop() {
-  const x = popQueue[0]; if (!x) return;
-  if (x.feature) return showFeature(x.feature, () => { popQueue.shift(); nextPop(); });
-  if (x.levelUp) { const { L, got, fresh } = x.levelUp; x.shown = true; return showLevelUp(L, got, fresh, () => { popQueue.shift(); nextPop(); }); }
+  const x = popQueue[0]; if (!x || popBusy) return;
+  popBusy = true;
+  if (x.feature) return showFeature(x.feature, popGone);
+  if (x.levelUp) { const { L, got, fresh } = x.levelUp; x.shown = true; return showLevelUp(L, got, fresh, popGone); }
   const el = document.createElement('div');
   el.className = 'rpop' + (x.warn ? ' warn' : '') + (x.tap ? ' taps' : ''); el.setAttribute('role', x.warn ? 'alert' : 'status');
   const rew = Object.entries(x.r || {}).filter(([, v]) => v > 0);
@@ -1086,7 +1089,7 @@ function nextPop() {
   document.body.appendChild(el); sound(x.warn ? 'warn' : 'reward');
   try { navigator.vibrate?.(x.warn ? [200, 100, 200] : 40); } catch { /* */ }
   let gone = false;
-  const done = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => { el.remove(); popQueue.shift(); nextPop(); }, 300); };
+  const done = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => { el.remove(); popGone(); }, 300); };
   swipeUp(el, done);
   el.addEventListener('click', () => { done(); try { x.tap?.(); } catch { /* it may have gone */ } });
   setTimeout(done, x.warn ? 6500 : 4500);
@@ -2836,7 +2839,7 @@ function queueLevelUp(L, got, fresh) {
     const wait = popQueue.find((x) => x.levelUp && !x.shown)?.levelUp;
     if (wait) { wait.L = L; wait.fresh.push(...fresh); for (const [k, v] of Object.entries(got)) wait.got[k] = (wait.got[k] || 0) + v; return; }
     popQueue.splice(1, 0, { levelUp: { L, got: { ...got }, fresh: [...fresh] } });
-    if (popQueue.length === 1) nextPop();
+    nextPop();
   }, 0);
 }
 // The level-up screen: what you got and what's new. after(): called once it's gone.
@@ -6002,7 +6005,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 228;
+const APP_VERSION = 229;
 async function checkForUpdate() {
   if (S.taken) return; // opening the game again here would take over from the other device
   try {
