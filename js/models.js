@@ -1,18 +1,18 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { towerPatrol, ambushPatrol } from './patrols.js?v=255';
-import { buildCharacter, animateCharacter } from './character.js?v=255';
-import { teamCloth } from './art.js?v=255';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=255';
-import { birdModel, canLand, settle } from './birdshapes.js?v=255';
+import { towerPatrol, ambushPatrol } from './patrols.js?v=256';
+import { buildCharacter, animateCharacter } from './character.js?v=256';
+import { teamCloth } from './art.js?v=256';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=256';
+import { birdModel, canLand, settle } from './birdshapes.js?v=256';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=255';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=255';
-import { TEAMS } from './rules.js?v=255';
-import { ReachRipples } from './reach.js?v=255';
-import { nestTreeModel } from './nesttree.js?v=255';
-import { campMapModel } from './campscene.js?v=255';
+import { buildHouses, setHouseNight } from './houses.js?v=256';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=256';
+import { TEAMS } from './rules.js?v=256';
+import { ReachRipples } from './reach.js?v=256';
+import { nestTreeModel } from './nesttree.js?v=256';
+import { campMapModel } from './campscene.js?v=256';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1559,6 +1559,12 @@ export async function drawFace(color, look) {
   finally { r?.dispose(); r?.forceContextLoss?.(); }
 }
 
+// An outpost upgrade on its own, for its picture.
+function upgradeModel({ up, color, res }) {
+  const group = new THREE.Group();
+  if (up === 'scarecrow') scarecrow(group); else if (up === 'tower') defenceTower(group, color); else { gatherersHut(group, res); group.rotation.y = 1.1; } // turned so its crates show
+  return { group };
+}
 // Small pictures of structures for menus, drawn once from the real 3D models and kept.
 const thumbCache = new Map();
 // Pictures already drawn (or null if some still need drawing).
@@ -1577,11 +1583,11 @@ export async function structThumbs(list, team, color) {
     const cam = new THREE.PerspectiveCamera(30, 1, 1, 5000);
     for (const x of want) {
       try {
-        const m = x.kind === 'nest' ? nestTreeModel({ team, color, ...x }) : x.kind === 'camp' ? campMapModel({ team, color, ...x }) : structModel({ team, color, ...x });
+        const m = x.up ? upgradeModel({ color, ...x }) : x.kind === 'nest' ? nestTreeModel({ team, color, ...x }) : x.kind === 'camp' ? campMapModel({ team, color, ...x }) : structModel({ team, color, ...x });
         const done = joinUp(m.group, 'thumb' + JSON.stringify({ team, color, ...x }), (q) => q.material === shadowMat || (q.material.map && !q.material.userData.join) || q.material.transparent);
         scene.add(m.group);
         const box = new THREE.Box3().setFromObject(m.group), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
-        const rad = Math.max(sz.x, sz.y, sz.z) * 0.62, d = rad / Math.tan((cam.fov * Math.PI) / 360);
+        const rad = Math.max(sz.x, sz.y, sz.z) * (x.up ? 0.53 : 0.62), d = rad / Math.tan((cam.fov * Math.PI) / 360);
         cam.position.set(c.x + d * 0.55, c.y + d * 0.45, c.z + d * 0.7); cam.lookAt(c);
         r.render(scene, cam);
         thumbCache.set(x.kind + team + color, r.domElement.toDataURL('image/png'));

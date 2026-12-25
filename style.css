@@ -1133,3 +1133,7 @@ body[data-step="nest"] .go[data-act="up-nest"]:not(:disabled), body[data-step="r
 .flock-tag::before { content: ''; position: absolute; left: 50%; top: -12px; width: 60px; height: 84px; transform: translateX(-50%); }
 .ov-bird.mine { cursor: pointer; pointer-events: auto; font-family: Nunito, sans-serif; }
 .ov-bird.mine::before { content: ''; position: absolute; inset: -11px -6px; }
+/* outpost upgrades: a picture of each, with a green tick once it's built */
+.up-pic { position: relative; flex: none; width: 60px; height: 60px; border-radius: 14px; background: radial-gradient(circle at 50% 60%, #f7efdd, #eadcbc); }
+.up-pic img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.up-pic.built::after { content: '✓'; position: absolute; right: -5px; bottom: -5px; width: 22px; height: 22px; border-radius: 50%; background: #3f8f2a; border: 2px solid #fffaf0; color: #fff; font: 900 13px/22px Nunito, sans-serif; text-align: center; }
