@@ -1,18 +1,19 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { towerPatrol, ambushPatrol } from './patrols.js?v=263';
-import { buildCharacter, animateCharacter } from './character.js?v=263';
-import { teamCloth } from './art.js?v=263';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=263';
-import { birdModel, canLand, settle } from './birdshapes.js?v=263';
+import { towerPatrol, ambushPatrol } from './patrols.js?v=264';
+import { buildCharacter, animateCharacter } from './character.js?v=264';
+import { teamCloth } from './art.js?v=264';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=264';
+import { statueFigure, scarecrowFigure } from './figures.js?v=264';
+import { birdModel, canLand, settle } from './birdshapes.js?v=264';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=263';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=263';
-import { TEAMS } from './rules.js?v=263';
-import { ReachRipples } from './reach.js?v=263';
-import { nestTreeModel } from './nesttree.js?v=263';
-import { campMapModel } from './campscene.js?v=263';
+import { buildHouses, setHouseNight } from './houses.js?v=264';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=264';
+import { TEAMS } from './rules.js?v=264';
+import { ReachRipples } from './reach.js?v=264';
+import { nestTreeModel } from './nesttree.js?v=264';
+import { campMapModel } from './campscene.js?v=264';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -528,15 +529,12 @@ function landmarkModel({ look, team, color, res, kind, strength }) {
     tokenY = look === 'park' ? 62 : 52;
   } else {
     shadow(o, 30);
-    part(g.box, dark, [30, 6, 30], [0, 3, 0], o);
-    part(g.box, stone, [22, 10, 22], [0, 11, 0], o);
+    // two steps, a block and a ledge
+    part(g.box, dark, [30, 3, 30], [0, 1.5, 0], o); part(g.box, stone, [24, 3, 24], [0, 4.5, 0], o);
+    part(g.box, stone, [17, 8, 17], [0, 10, 0], o); part(g.box, dark, [20, 2, 20], [0, 15, 0], o);
+    part(g.box, mat('#8a6d3a'), [9, 4.6, 0.6], [0, 10.2, 8.6], o); part(g.box, mat('#d9b566'), [7.6, 3.4, 0.4], [0, 10.2, 8.9], o); // its plaque
     if (look === 'statue') {
-      const bronze = mat('#6f9c8a');
-      part(g.box, bronze, [5, 15, 5], [-3, 23.5, 0], o); part(g.box, bronze, [5, 15, 5], [3, 23.5, 0], o);
-      part(g.box, bronze, [13, 15, 7], [0, 37, 0], o);
-      part(g.ball, bronze, [5, 5, 5], [0, 50, 0], o);
-      const arm = part(g.box, bronze, [4, 15, 4], [9, 46, 0], o); arm.rotation.z = -0.5;
-      part(g.box, bronze, [4, 13, 4], [-8.5, 36, 0], o);
+      statueFigure(o, 16);
       tokenY = 84;
     } else {
       part(g4.obelisk, stone, [7, 52, 7], [0, 42, 0], o);
@@ -574,18 +572,8 @@ function flockModel({ team, color, count }) {
 
 // Outpost upgrades shown beside the outpost.
 function scarecrow(parent) {
-  const o = new THREE.Group(); o.position.set(-32, 0, 22); o.rotation.y = 0.5; parent.add(o);
-  const wood = mat('#7a4f2b'), straw = mat('#e8c25a'), shirt = mat('#c0392b'), patch = mat('#3b6fb0'), hat = mat('#6b4a2c');
-  part(g.cyl6, wood, [1, 34, 1], [0, 17, 0], o);
-  part(g.box, wood, [22, 1.2, 1.2], [0, 25, 0], o);
-  part(g.box, shirt, [10, 11, 5], [0, 22, 0], o);
-  part(g.box, patch, [3, 3, 0.4], [2.2, 20, 2.6], o);
-  for (const x of [-1, 1]) { part(g.box, shirt, [6, 3.4, 3.4], [x * 7.5, 25, 0], o); part(g.cone, straw, [1.6, 4, 1.6], [x * 11.8, 25, 0], o).rotation.z = x * Math.PI / 2; }
-  part(g.cone, straw, [4.5, 5, 3], [0, 15.5, 0], o).rotation.x = Math.PI;
-  part(g.ball, mat('#f1dca0'), [4.2, 4.6, 4.2], [0, 32, 0], o);
-  for (const x of [-1.5, 1.5]) part(g.box, mat('#2b2f36'), [0.9, 0.9, 0.4], [x, 33, 4], o);
-  part(g.cyl, hat, [6.5, 0.6, 6.5], [0, 35.6, 0], o);
-  part(g.cyl, hat, [3.6, 4.5, 3.6], [0, 38, 0], o);
+  const o = new THREE.Group(); o.position.set(-38, 0, 3); o.rotation.y = 0.35; parent.add(o); // clear of the pile in front and the tower behind
+  shadow(o, 9); scarecrowFigure(o);
   return o;
 }
 
