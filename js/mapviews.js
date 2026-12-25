@@ -7,24 +7,24 @@
 //   toggle { label, sub, on, do } a switch under the note   reach  how far to show birds reaching, if not as far as they really can
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=256';
-import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=256';
-import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=256';
-import { birdsAt, wayOut, secretCost } from './structures.js?v=256';
-import { inWindow } from './planner.js?v=256';
+import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=257';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=257';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=257';
+import { birdsAt, wayOut, secretCost } from './structures.js?v=257';
+import { inWindow } from './planner.js?v=257';
 
-// The first four have their own button; the rest are under More. hide: not in the menus, as it opens from the Defence page.
-export const MAIN_VIEWS = 4;
+// The first five have their own button; the rest are under More. hide: not in the menus, as it opens from the Defence page.
+export const MAIN_VIEWS = 5;
 export const VIEWS = [
   { id: 'all', name: 'Map' },
   { id: 'targets', name: 'Targets', ask: 'What can I win?' },
+  { id: 'team', name: 'Team', ask: 'Who could use my birds?' },
   { id: 'convoys', name: 'Convoys', ask: "What's ready to collect?" },
   { id: 'plan', name: 'Planner', ask: 'Where should I build?' },
   { id: 'badges', name: 'Badges', ask: 'Where am I strong?' },
   { id: 'tags', name: 'Tags', ask: 'Where are my tagged places?' },
   { id: 'links', name: 'Links', ask: 'What joins up?' },
   { id: 'earnings', name: 'Earnings', ask: 'What pays me most?' },
-  { id: 'team', name: 'Team', ask: 'Who could use my birds?' },
   { id: 'history', name: 'History', ask: 'Where have I been?' },
   { id: 'danger', name: 'Danger', ask: 'What do I need to save?', hide: true },
 ];
