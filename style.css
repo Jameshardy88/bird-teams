@@ -642,7 +642,7 @@ body.in-nest .compass { display: none; }
 .look-bar small { font-size: 12px; font-weight: 700; color: #6b6255; line-height: 1.25; }
 .look-bar .go { width: auto; margin: 0; padding: 10px 14px; white-space: nowrap; }
 body.in-look #compass { display: none; }
-body.in-ride .scout-tag { display: none !important; }
+body.in-ride .scout-tag, body.in-ride .flock-tag { display: none !important; }
 body.in-look #buildBtn, body.in-look #centreBtn, body.in-look #ovBtn { display: none; }
 .look-bar[hidden] { display: none; }
 .nv-sub { margin: 10px 0 6px; font-size: 13px; opacity: .8; }
@@ -1141,3 +1141,9 @@ body[data-step="nest"] .go[data-act="up-nest"]:not(:disabled), body[data-step="r
 .howto .ico { flex: none; width: 48px; text-align: center; }
 .howto .ico img { width: 48px; height: 48px; object-fit: contain; display: block; }
 .howto button { margin-top: 8px; padding: 8px 14px; min-height: 40px; }
+
+/* Your own birds in the air: tap the birds or their number to fly with them. The tap area reaches past the number. */
+.pin.flying .flock-tag { pointer-events: auto; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; padding: 0 7px; }
+.flock-tag::before { content: ''; position: absolute; left: 50%; top: -12px; width: 60px; height: 84px; transform: translateX(-50%); }
+.ov-bird.mine { cursor: pointer; pointer-events: auto; font-family: Nunito, sans-serif; }
+.ov-bird.mine::before { content: ''; position: absolute; inset: -11px -6px; }

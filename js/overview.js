@@ -3,9 +3,9 @@
 // (mapviews.js). "Map" is the plain map, with switches behind the Show button to show
 // or hide outposts by resource and holder, the things players have built, territory, how far your birds reach,
 // and birds in the air with the paths they're flying.
-import { resIcon, viewIcon, TAB_ICON } from './art.js?v=241';
-import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=241';
-import { trailLayers, trailFeatures } from './trails.js?v=241';
+import { resIcon, viewIcon, TAB_ICON } from './art.js?v=242';
+import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=242';
+import { trailLayers, trailFeatures } from './trails.js?v=242';
 
 export const OV_RADIUS = 2000; // metres around you
 
@@ -241,7 +241,8 @@ export class Overview {
     for (const f of show) {
       let m = had.get(f.id);
       if (!m) {
-        const el = document.createElement('div'); el.className = 'ov-mk ov-bird'; el.style.background = f.color; el.innerHTML = BIRD + f.label;
+        const el = document.createElement(f.own ? 'button' : 'div'); el.className = 'ov-mk ov-bird' + (f.own ? ' mine' : ''); el.style.background = f.color; el.innerHTML = BIRD + f.label;
+        if (f.own) { el.setAttribute('aria-label', 'Fly with these birds'); el.addEventListener('click', (e) => { e.stopPropagation(); this.onPick('scout', f.id); }); }
         m = new maplibregl.Marker({ element: el }).setLngLat(f.at).addTo(this.map); had.set(f.id, m);
       }
       m.setLngLat(f.at);

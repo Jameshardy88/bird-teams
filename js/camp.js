@@ -5,8 +5,8 @@
 //   - Birds left at outposts stay there. They still take up the camp's places, and can only be called home once the camp is
 //     back within flying range, or its homing whistle reaches them.
 // Its own buildings (bunk tents, campfire and so on) are in CAMP_KIT in rules.js.
-import { distance } from './rules.js?v=241';
-import { nestReach } from './structures.js?v=241';
+import { distance } from './rules.js?v=242';
+import { nestReach } from './structures.js?v=242';
 
 export const CAMP = {
   starters: 25,     // birds that come with it, the first time only (rules.js has its room)

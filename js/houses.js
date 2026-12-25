@@ -1,8 +1,8 @@
 // Map buildings drawn in the game's own style: plaster or brick walls with windows, and sloping roofs.
 // Input: outlines in local metres ([x, z] points, outer ring only) with a wall height and a seed.
 import * as THREE from '../vendor/three.module.min.js';
-import { hazy } from './haze.js?v=241';
-import { tileMap } from './scenery.js?v=241';
+import { hazy } from './haze.js?v=242';
+import { tileMap } from './scenery.js?v=242';
 
 // Cream and plaster walls, the odd brick one; mostly soft terracotta roofs with a few slate and mossy ones.
 const WALLS = ['#fdf0da', '#f7e3c4', '#fbeed9', '#f3dcb8', '#e0a884', '#f4e2d0', '#ece4d2'].map((c) => new THREE.Color(c));
@@ -159,7 +159,8 @@ export function buildHouses(list) {
     const r = clean(b.ring);
     if (r.length < 3) continue;
     const A = area(r); if (Math.abs(A) < 4) continue;
-    const sign = A > 0 ? 1 : -1, H = b.h;
+    if (A > 0) r.reverse(); // every outline goes the same way round, so walls and roofs all face outwards (shadows need this)
+    const sign = -1, H = b.h;
     const wall = WALLS[b.seed % WALLS.length], roof = ROOFS[(b.seed >> 3) % ROOFS.length];
     const big = Math.abs(A) > 600;
     // a front door and ground-floor windows below, shuttered windows or half-timbering above
@@ -190,7 +191,7 @@ export function buildHouses(list) {
     if (q && rise > 1 && (b.seed % 5) !== 0) {
       const cx = q.reduce((t, p) => t + p[0], 0) / q.length, cz = q.reduce((t, p) => t + p[1], 0) / q.length;
       const px = cx + (q[0][0] - cx) * 0.55, pz = cz + (q[0][1] - cz) * 0.55, w = 0.45, y0 = H + rise * 0.3, y1 = top + 1.1;
-      const c = [[px - w, pz - w], [px + w, pz - w], [px + w, pz + w], [px - w, pz + w]];
+      const c = [[px - w, pz + w], [px + w, pz + w], [px + w, pz - w], [px - w, pz - w]];
       for (let i = 0; i < 4; i++) {
         const [x1, z1] = c[i], [x2, z2] = c[(i + 1) % 4];
         tri(rp, rc, [x1, y0, z1], [x2, y0, z2], [x2, y1, z2], BRICK); tri(rp, rc, [x1, y0, z1], [x2, y1, z2], [x1, y1, z1], BRICK);
@@ -201,7 +202,8 @@ export function buildHouses(list) {
     if (Math.abs(area(flat)) > 0.5) {
       const shade = q ? roof.clone().multiplyScalar(0.92) : FLAT[b.seed % FLAT.length]; // big flat roofs are pale stone or lead, not tiles
       for (const [a, bb, c] of THREE.ShapeUtils.triangulateShape(flat.map(([x, z]) => new THREE.Vector2(x, z)), [])) {
-        tri(rp, rc, [flat[a][0], fy, flat[a][1]], [flat[bb][0], fy, flat[bb][1]], [flat[c][0], fy, flat[c][1]], shade);
+        const up = area([flat[a], flat[bb], flat[c]]) < 0, [m2, m3] = up ? [bb, c] : [c, bb];
+        tri(rp, rc, [flat[a][0], fy, flat[a][1]], [flat[m2][0], fy, flat[m2][1]], [flat[m3][0], fy, flat[m3][1]], shade);
       }
     }
     const out = inset(r, -2.4, sign);

@@ -1,17 +1,17 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=241';
-import { teamCloth } from './art.js?v=241';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=241';
-import { birdModel, canLand, settle } from './birdshapes.js?v=241';
+import { buildCharacter, animateCharacter } from './character.js?v=242';
+import { teamCloth } from './art.js?v=242';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=242';
+import { birdModel, canLand, settle } from './birdshapes.js?v=242';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=241';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=241';
-import { TEAMS } from './rules.js?v=241';
-import { ReachRipples } from './reach.js?v=241';
-import { nestTreeModel } from './nesttree.js?v=241';
-import { campMapModel } from './campscene.js?v=241';
+import { buildHouses, setHouseNight } from './houses.js?v=242';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=242';
+import { TEAMS } from './rules.js?v=242';
+import { ReachRipples } from './reach.js?v=242';
+import { nestTreeModel } from './nesttree.js?v=242';
+import { campMapModel } from './campscene.js?v=242';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1226,6 +1226,7 @@ export class World3D {
     if (key === this.shadowKey) return;
     this.shadowKey = key;
     const cam = this.sun.shadow.camera;
+    this.sun.shadow.normalBias = 0.3 + R / 300; // the wider the view, the coarser the shadows: without this, roofs get stripes
     cam.left = -R; cam.right = R; cam.top = R; cam.bottom = -R; cam.near = 1; cam.far = R * 4 + 200; cam.updateProjectionMatrix();
     this.sun.target.position.set(cx, 0, cz);
     this.sun.position.set(cx + this.shadowDir.x * (R + 150), this.shadowDir.y * (R + 150), cz + this.shadowDir.z * (R + 150));
