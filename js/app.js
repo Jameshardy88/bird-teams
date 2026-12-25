@@ -3012,16 +3012,8 @@ function photoBlock(o) {
     const credit = `${ph.nearby ? 'Photo taken nearby' : 'Photo'}: ${esc(ph.author)}, ${esc(ph.licence)}`;
     return `<figure class="photo"><img src="${esc(ph.url)}" alt="Photo of ${esc(o.name)}" loading="lazy" referrerpolicy="no-referrer"><button class="ph-info" data-act="ph-info" aria-label="Photo credit">i</button><figcaption>${ph.link ? `<a href="${esc(ph.link)}" target="_blank" rel="noopener">${credit}</a>` : credit}</figcaption></figure>`;
   }
-  const color = o.team ? TEAMS[o.team]?.color || PIGEON_COLOR : PIGEON_COLOR;
-  const art = o.res === 'stone'
-    ? '<path d="M100 150 L112 90 L160 62 L210 85 L225 148 Z" fill="#cbd5e1"/><path d="M112 90 L160 112 L210 85 M160 112 L165 150" stroke="#94a3b8" stroke-width="5" fill="none"/>'
-    : o.res === 'diamonds'
-    ? '<path d="M120 80 L140 50 L180 50 L200 80 L160 145 Z" fill="#bdefff"/><path d="M120 80 L200 80 M140 50 L152 80 L160 50 L168 80 L180 50 M152 80 L160 145 L168 80" stroke="#2b8fbf" stroke-width="3" fill="none"/>'
-    : o.res === 'wood'
-    ? '<path d="M160 150 L160 105" stroke="#7a4a22" stroke-width="14" stroke-linecap="round"/><circle cx="140" cy="80" r="32" fill="#4caf50"/><circle cx="182" cy="78" r="34" fill="#43a047"/><circle cx="160" cy="55" r="30" fill="#66bb6a"/>'
-    : '<g stroke="#e3b23c" stroke-width="6" stroke-linecap="round" fill="none"><path d="M160 150 L160 50"/><path d="M160 70 L142 58 M160 70 L178 58 M160 92 L142 80 M160 92 L178 80 M160 114 L142 102 M160 114 L178 102"/></g>';
   const why = ph === 'failed' ? `<span class="why">The photo library didn't answer. Close and reopen to try again.<small>Reason: ${esc(photoWhy[o.id] || 'unknown')}</small></span>` : '';
-  return `<div class="photo drawn" style="--c:${color}"><svg viewBox="0 0 320 160" aria-hidden="true"><ellipse cx="160" cy="160" rx="200" ry="40" fill="#8fd88a"/>${art}</svg>${why}</div>`;
+  return `<div class="photo drawn"><img src="assets/wild/${['stone', 'diamonds', 'wood'].includes(o.res) ? o.res : 'grain'}.webp" alt="" width="960" height="500" decoding="sync">${why}</div>`; // no photo: a picture of what's mined there
 }
 // ---------- the nest as a 3D place ----------
 // ---------- the Lookout Tower's bird's eye view ----------
