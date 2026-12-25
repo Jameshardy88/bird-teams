@@ -1062,3 +1062,5 @@ button.tag { min-height: 38px; padding: 0 13px; font-size: 13px; }
 .panel[data-res]:not([data-res=""]) .op-step small { color: var(--soft); }
 .holders .tag { color: var(--ink); border: 0; }
 .res-head:first-child { margin-right: 46px; } /* room for the close button */
+/* what each side lost in a fight */
+.journal .losses { align-self: flex-start; margin: 5px 0 3px; padding: 3px 10px; border-radius: 999px; background: #f3e8d2; color: var(--ink); font-size: 13px; }

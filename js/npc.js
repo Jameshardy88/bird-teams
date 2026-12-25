@@ -6,9 +6,9 @@
 //     before making it, so two phones never make the same move twice.
 //   - Their attacks are noted on the target like anyone else's (its `inbound` list), and any phone can settle one that has landed.
 // They play by the same rules as people: same fights, same limits, same rewards for beating them.
-import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=211';
-import { cellOf } from './store.js?v=211';
-import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, growTree, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=211';
+import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=212';
+import { cellOf } from './store.js?v=212';
+import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, growTree, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=212';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
 export const NPC = {
@@ -137,9 +137,9 @@ export function landRaid(cur, fid, env) {
     const back = x.count - lose(x.count, r.winnerLossShare);
     return { next: null, out: { type: 'down', r, back, lost: x.count - back, goneHome: defenders.map(([id, n]) => ({ id, had: n, back: n - lose(n, r.loserLossShare) })) } };
   }
-  const lost = lose(x.count, r.loserLossShare);
+  const lost = lose(x.count, r.loserLossShare), hurt = Object.fromEntries(defenders.map(([id, n]) => [id, lose(n, r.winnerLossShare)]));
   for (const [id, n] of defenders) { st.birds[id] = n - lose(n, r.winnerLossShare); if (st.birds[id] <= 0) delete st.birds[id]; }
-  return { next: st, out: { type: 'stood', r, back: x.count - lost, lost } };
+  return { next: st, out: { type: 'stood', r, back: x.count - lost, lost, hurt } };
 }
 // Their mines build up a stash like anyone's, so taking one is worth just as much.
 const npcStash = (x, o, t) => ({ [x.by]: { team: x.team, base: 0, hrs: 0, at: t, rate: outpostRate(MILE, { res: o.res }) * STASH.share } });
@@ -212,11 +212,11 @@ export function makeNpcs(g) {
     for (const h of out.goneHome || []) {
       if (isNpc(h.id)) continue;
       const lost = h.had - h.back;
-      if (h.id === S.meId) { g.tell(out.type, { o, back: h.back, lost, who: label(n), reserves: out.reserves, raidCount: x.count }); continue; }
+      if (h.id === S.meId) { g.tell(out.type, { o, back: h.back, lost, who: label(n), reserves: out.reserves, raidCount: x.count, kill: out.lost }); continue; }
       const fate = h.back > 0 ? `${h.back} of your birds flew home` : 'your birds there were beaten';
-      g.notify(h.id, { birds: h.back, lat: o.lat, lng: o.lng, pop: 'warn', icon: '🚩', oid: o.id, def: { res: out.type === 'won' ? 'lost' : 'wave', name, who: label(n), npc: true, count: x.count, lost, back: h.back }, title: out.type === 'won' ? `You lost ${name}` : `A wave was beaten at ${name}`, text: `${label(n)} ${out.type === 'won' ? `took ${name}` : `beat a wave of defenders at ${name}`}, and ${fate}.` });
+      g.notify(h.id, { birds: h.back, lat: o.lat, lng: o.lng, pop: 'warn', icon: '🚩', oid: o.id, def: { res: out.type === 'won' ? 'lost' : 'wave', name, who: label(n), npc: true, count: x.count, lost, back: h.back, kill: out.lost }, title: out.type === 'won' ? `You lost ${name}` : `A wave was beaten at ${name}`, text: `${label(n)} ${out.type === 'won' ? `took ${name}` : `beat a wave of defenders at ${name}`}, and ${fate}.` });
     }
-    if (out.type === 'held' && o.birds?.[S.meId] > 0) g.tell('held', { o, who: label(n), count: x.count, lost: out.hurt?.[S.meId] || 0 });
+    if (out.type === 'held' && o.birds?.[S.meId] > 0) g.tell('held', { o, who: label(n), count: x.count, lost: out.hurt?.[S.meId] || 0, kill: out.lost });
     return { cell: npcArea(x.by), news, lost: out.lost || 0, id: x.by, value: r.value };
   }
 
@@ -233,12 +233,12 @@ export function makeNpcs(g) {
       for (const id of new Set([st.owner, ...Object.keys(back)])) {
         if (isNpc(id)) continue;
         const b = back[id]?.back || 0, lost = (back[id]?.had || 0) - b;
-        if (id === S.meId) g.tell('down', { o: { ...st, name }, back: b, lost, who: label(n), raidCount: x.count });
-        else g.notify(id, { birds: b, src: st.id, lat: st.lat, lng: st.lng, pop: 'warn', icon: '💥', def: { res: 'lost', name: `Your ${what}`, who: label(n), npc: true, count: x.count, lost, back: b }, title: `Your ${what} was knocked down`, text: `${label(n)} knocked down your ${what}${nearestTo(st)}.${b > 0 ? ` ${b} of your birds flew home.` : ''}` });
+        if (id === S.meId) g.tell('down', { o: { ...st, name }, back: b, lost, who: label(n), raidCount: x.count, kill: out.lost });
+        else g.notify(id, { birds: b, src: st.id, lat: st.lat, lng: st.lng, pop: 'warn', icon: '💥', def: { res: 'lost', name: `Your ${what}`, who: label(n), npc: true, count: x.count, lost, back: b, kill: out.lost }, title: `Your ${what} was knocked down`, text: `${label(n)} knocked down your ${what}${nearestTo(st)}.${b > 0 ? ` ${b} of your birds flew home.` : ''}` });
       }
     } else if (out.type === 'stood') {
       news.push({ at: x.at, team: st.team, text: `The ${TEAMS[st.team].name}s' ${what}${nearestTo(st)} stood firm against ${teamed(n)}.` });
-      if (st.owner === S.meId) g.tell('stood', { o: { ...st, name }, who: label(n), count: x.count });
+      if (st.owner === S.meId) g.tell('stood', { o: { ...st, name }, who: label(n), count: x.count, lost: out.hurt[S.meId] || 0, kill: out.lost });
     }
     return { cell: npcArea(x.by), news, lost: out.lost || 0, id: x.by, value: r.value };
   }
