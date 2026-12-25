@@ -1,6 +1,6 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=217';
-import { trailLayers, trailFeatures } from './trails.js?v=217';
+import { World3D, REF_ZOOM } from './models.js?v=218';
+import { trailLayers, trailFeatures } from './trails.js?v=218';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A bright, cheery pastel palette: fresh green grass, sunny paths, buttery fields and clear turquoise water.

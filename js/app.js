@@ -1,40 +1,41 @@
-import { ADMIN_IDS } from '../config.js?v=217';
+import { ADMIN_IDS } from '../config.js?v=218';
 import {
-  SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
+  SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, dist, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=217';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=217';
-import { makeStore, cellOf } from './store.js?v=217';
-import { placesAround, wildIn, realIn } from './places.js?v=217';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=217';
-import { photoFor } from './photos.js?v=217';
-import { GameMap } from './gamemap.js?v=217';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=217';
-import { Overview, OV_RADIUS } from './overview.js?v=217';
-import { Explored, EXPLORE_R } from './explore.js?v=217';
-import { makeViews, BEEN } from './mapviews.js?v=217';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=217';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=217';
-import { NestScene, stageOf } from './nestscene.js?v=217';
-import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=217';
-import { NEST_LOOKS } from './nesttree.js?v=217';
-import { CAMP_LOOKS } from './campscene.js?v=217';
-import { drawEmoji } from './icons.js?v=217';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=217';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=217';
+} from './rules.js?v=218';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=218';
+import { makeStore, cellOf } from './store.js?v=218';
+import { placesAround, wildIn, realIn } from './places.js?v=218';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=218';
+import { photoFor } from './photos.js?v=218';
+import { GameMap } from './gamemap.js?v=218';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=218';
+import { Overview, OV_RADIUS } from './overview.js?v=218';
+import { Explored, EXPLORE_R } from './explore.js?v=218';
+import { makeViews, BEEN } from './mapviews.js?v=218';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=218';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=218';
+import { NestScene, stageOf } from './nestscene.js?v=218';
+import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=218';
+import { NEST_LOOKS } from './nesttree.js?v=218';
+import { CAMP_LOOKS } from './campscene.js?v=218';
+import { drawEmoji } from './icons.js?v=218';
+import { sound, startSounds } from './sound.js?v=218';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=218';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=218';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=217';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=217';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=217';
-import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=217';
-import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=217';
-import { makeLink } from './link.js?v=217';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=217';
-import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, PersonView, LOOKS } from './models.js?v=217';
+} from './structures.js?v=218';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=218';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=218';
+import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=218';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=218';
+import { makeLink } from './link.js?v=218';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=218';
+import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, PersonView, LOOKS } from './models.js?v=218';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c));
 // Could this player do a daily challenge yet? New players only get ones they can.
 const canChallenge = (p, c) => !(c.needs && lockedAt(c.needs, p)) && levelOf(p.xp) >= (c.level || 1) && !(c.days && p.created && now() - p.created < c.days * DAY);
@@ -255,7 +256,7 @@ function fireTargets(p, st) {
 }
 function fireSetupHtml(p, st) {
   const s = S.sheet, list = fireTargets(p, st);
-  if (!list.length) return '<p class="note">No enemy outposts or buildings within a mile of this fire yet. It burns out after a day if it isn\'t used.</p>';
+  if (!list.length) return `<p class="note">No enemy outposts or buildings within ${dist(MILE)} of this fire yet. It burns out after a day if it isn't used.</p>`;
   if (!list.some((x) => x.key === s.fireTgt)) s.fireTgt = list[0].key;
   s.fireMins ||= FIRE.times[1];
   return `<h3>1. Pick the target</h3><div class="fchips">${list.map((x) => `<button class="fchip ${x.key === s.fireTgt ? 'on' : ''}" data-act="fire-tgt-${x.key}">${esc(x.name)} · ${metres(x.d)}</button>`).join('')}</div>
@@ -361,7 +362,7 @@ function groundBar(p) {
 }
 // Where your birds can fly: 2 miles from a nest, a mile from your waystations (they chain) and your team's great trees.
 const canReach = (p, pos) => inReach(reachSources(p, structList(), now()), pos);
-const tooFarNote = 'Too far for your birds. They can fly 1.5 to 2 miles from a nest (more at higher nest levels), or a mile from one of your waystations or your team\'s great trees (1.5 miles from level 4 trees).';
+const tooFarNote = `Too far for your birds. They can fly ${dist(1.5 * MILE)} to ${dist(2 * MILE)} from a nest (more at higher nest levels), or ${dist(MILE)} from one of your waystations or your team's great trees (${dist(1.5 * MILE)} from level 4 trees).`;
 // Your team's great trees whose reach covers a spot.
 const teamTreesAt = (team, pos) => structList().filter((t) => t.kind === 'tree' && t.team === team && distance(t, pos) <= TREE.radius(t.stage || 1));
 const bestTree = (team, pos) => teamTreesAt(team, pos).reduce((a, t) => Math.max(a, t.stage || 1), 0);
@@ -714,7 +715,6 @@ function findsSheet() {
 }
 // ---------- explore trips: send a scout over the fog ----------
 const exploreRange = (n) => upStat(n, 'range') * MILE;
-const milesText = (m) => { const v = +(m / MILE).toFixed(2); return `${v} mile${v === 1 ? '' : 's'}`; };
 function exploreFrom(p, at, want) {
   const all = p.nests.slice().sort((a, b) => distance(a, at) - distance(b, at)), have = all.filter((n) => (n.scouts || 0) > 0);
   if (!have.length) return { why: 'You need a scout first', tower: all.find((n) => !n.camp) };
@@ -733,8 +733,8 @@ function exploreSheet() {
   const p = me(), s = S.sheet, at = { lat: s.lat, lng: s.lng }, lk = lockedAt('scouts'), opt = exploreFrom(p, at, s.nest), n = opt.n || opt.tower;
   const head = `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Explore here</h2><p>${metres(distance(n, at))} from ${esc(nestName(n, p.nests.indexOf(n)))}</p></div>`;
   if (lk) return `${head}<p class="note">🔒 Scouts unlock at player level ${lk}.</p>`;
-  const wide = EXPLORE.wide(upStat(n, 'sight')), about = `<p class="note">A scout flies straight there and back, clearing the fog for ${milesText(EXPLORE.pathR * wide)} either side and ${milesText(EXPLORE.spotR * wide)} round the spot. You'll see what places are there, but not who holds them unless it flies right over. Enemy watchtowers may catch it.</p>`;
-  if (!opt.plan) return `${head}${about}${opt.far ? `<p class="note">The amber circle shows how far they can go: ${upStat(n, 'range')} miles.${!n.camp && upRank(n, 'range') < NEST_UPS.range.names.length ? ' Buy range upgrades at the Lookout Tower to go further.' : ''}</p>` : ''}<button class="go" disabled>${opt.why}</button>${opt.tower ? `<button class="go alt" data-act="fog-tower-${opt.tower.id}">${opt.tower.camp ? 'Go to your camp' : 'Go to the Lookout Tower'}</button>` : ''}`;
+  const wide = EXPLORE.wide(upStat(n, 'sight')), about = doesHtml({ brief: 'Send a scout to clear the fog and find new places.', does: `A scout flies straight there and back, clearing the fog for ${dist(EXPLORE.pathR * wide)} either side and ${dist(EXPLORE.spotR * wide)} round the spot. You'll see what places are there, but not who holds them unless it flies right over. Enemy watchtowers may catch it.` });
+  if (!opt.plan) return `${head}${about}${opt.far ? `<p class="note">The amber circle shows how far they can go: ${dist(exploreRange(n))}.${!n.camp && upRank(n, 'range') < NEST_UPS.range.names.length ? ' Buy range upgrades at the Lookout Tower to go further.' : ''}</p>` : ''}<button class="go" disabled>${opt.why}</button>${opt.tower ? `<button class="go alt" data-act="fog-tower-${opt.tower.id}">${opt.tower.camp ? 'Go to your camp' : 'Go to the Lookout Tower'}</button>` : ''}`;
   const pl = opt.plan, m = (ms) => mins((ms * speed()) / 60e3), cost = EXPLORE.trip(distance(n, at));
   const chips = opt.ok.length > 1 ? `<div class="fchips">${opt.ok.map((x) => `<button class="fchip ${x === n ? 'on' : ''}" data-act="scout-nest-${x.id}">${esc(nestName(x, p.nests.indexOf(x)))}</button>`).join('')}</div>` : '';
   return `${head}${about}${chips}<div class="stats"><div><b>${m(pl.cFrom - pl.depart)}</b><small>to get there</small></div><div><b>${m(pl.arrive - pl.depart)}</b><small>whole trip</small></div><div><b>${scoutsFree(p, n)}</b><small>scouts ready</small></div></div>
@@ -744,7 +744,7 @@ function exploreSheet() {
 const upPct = (v) => `${Math.round(v * 100)}%`, birdOff = (v) => 1 - (v.grain + v.wood) / (COST.bird.grain + COST.bird.wood);
 // name, now: a short value for the tile, says: what it does, for the log and screen readers.
 const UP_TEXT = {
-  range: { name: 'Explore range', now: (v) => `${v} miles`, says: (v) => `scouts explore up to ${v} miles out` },
+  range: { name: 'Explore range', now: (v) => dist(v * MILE), says: (v) => `scouts explore up to ${dist(v * MILE)} out` },
   speed: { name: 'Speed', now: (v) => `${v} times`, says: (v) => `scouts fly ${v} times as fast as other birds` },
   sight: { name: 'Sight', now: (v) => `${Math.round(SCOUTS.pathR * v)} m`, says: (v) => `scouts see ${Math.round(SCOUTS.pathR * v)} m either side` },
   cheap: { name: 'Cheaper birds', now: (v) => (birdOff(v) ? `${upPct(birdOff(v))} off` : 'Full price'), says: (v) => `a new bird costs ${costText(v)}` },
@@ -1024,7 +1024,7 @@ function sweepDrops() {
   const sum = takeDrops(old.map((x) => x.id)); if (sum) pop({ title: 'Loot gathered up', sub: 'What was left round the great tree.', r: sum, icon: '🌳' });
 }
 // What each stage adds.
-const TREE_NEW = ['', '', 'It drops more when you tend it.', `Your team can now see everything within ${TREE.lookout(3)} m of it.`, `Your birds can now fly 1.5 miles from it, and your team can see ${TREE.lookout(4)} m round it.`, `It's a landmark that every team can see. Visit it on ${TREE.landmark.days} days in a week for ${TREE.landmark.gold} gold and ${TREE.landmark.diamonds} diamonds.`];
+const TREE_NEW = ['', '', 'It drops more when you tend it.', `Your team can now see everything within ${TREE.lookout(3)} m of it.`, `Your birds can now fly ${dist(1.5 * MILE)} from it, and your team can see ${TREE.lookout(4)} m round it.`, `It's a landmark that every team can see. Visit it on ${TREE.landmark.days} days in a week for ${TREE.landmark.gold} gold and ${TREE.landmark.diamonds} diamonds.`];
 
 // ---------- daily challenges and streak ----------
 // Rewards go straight in, even past your storehouse limit, and show a pop-up so you see what you got.
@@ -1073,7 +1073,7 @@ function nextPop() {
   const rew = Object.entries(x.r || {}).filter(([, v]) => v > 0);
   el.innerHTML = `<span class="rpop-ic">${x.icon || (x.warn ? '⚠️' : '⭐')}</span><div class="rpop-body"><b>${esc(x.title)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}
     ${rew.length ? `<div class="rpop-rew">${rew.map(([k, v]) => `<span>${k === 'feathers' ? featherIcon(18) : k === 'xp' ? '<em>XP</em>' : resIcon(k, 18)}<i>+${fmt(Math.round(v))}</i></span>`).join('')}</div>` : ''}</div>${x.tap ? '<span class="rpop-go">›</span>' : ''}`;
-  document.body.appendChild(el);
+  document.body.appendChild(el); sound(x.warn ? 'warn' : 'reward');
   try { navigator.vibrate?.(x.warn ? [200, 100, 200] : 40); } catch { /* */ }
   let gone = false;
   const done = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => { el.remove(); popQueue.shift(); nextPop(); }, 300); };
@@ -1087,7 +1087,7 @@ function quick(text, icon = '✓') {
   const el = quickEl = document.createElement('div');
   el.className = 'qpop'; el.setAttribute('role', 'status');
   el.innerHTML = `<span>${icon}</span>${esc(text)}`;
-  document.body.appendChild(el);
+  document.body.appendChild(el); sound('tick');
   quickT = setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 250); }, 1100);
 }
 // what tapping a pop-up opens
@@ -1591,7 +1591,7 @@ function startAmbushPick(nestId) {
 function ambushSheet() {
   const p = me(), s = S.sheet, at = { lat: s.lat, lng: s.lng }, name = scoutSpot(at), n = p.nests.find((x) => x.id === s.nest) || p.nests[0];
   const head = `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>🌩 Ambush ${esc(name)}</h2><p>From ${esc(nestName(n, p.nests.indexOf(n)))}</p></div>`;
-  const about = `<p class="note">Your birds fly there and circle high in the clouds. Any enemy convoy, attack or flight that passes within ${AMBUSH.range} m gets a surprise attack, ${Math.round((AMBUSH.surprise - 1) * 100)}% stronger. Beat it and you stop it, take anything it carries, and earn gold. Empty convoys heading out are let past, so you can catch them loaded on the way home. They stay until time's up or they lose a fight. Other teams can't see them unless their scouts or lookouts spot them. Pigeons are left alone.</p>`;
+  const about = doesHtml({ brief: 'Hide birds here to pounce on enemy birds that fly past.', does: `Your birds fly there and circle high in the clouds. Any enemy convoy, attack or flight that passes within ${AMBUSH.range} m gets a surprise attack, ${Math.round((AMBUSH.surprise - 1) * 100)}% stronger. Beat it and you stop it, take anything it carries, and earn gold. Empty convoys heading out are let past, so you can catch them loaded on the way home. They stay until time's up or they lose a fight. Other teams can't see them unless their scouts or lookouts spot them. Pigeons are left alone.` });
   const lk = lockedAt('ambush');
   if (lk) return `${head}<p class="note">🔒 Ambushes unlock at player level ${lk}.</p>`;
   const sl = ambushSlots(p, n), team = structList().find((st) => st.kind === 'ambush' && st.team === p.team && distance(st, at) < AMBUSH.teamGap);
@@ -1900,7 +1900,7 @@ function convoysTab(p) {
     return `<li class="${h.res === 'home' && !lost ? 'ok' : h.res === 'home' || h.res === 'empty' ? 'low' : 'bad'}"><span class="ot"><b>${esc(h.name)}: ${word}</b>${got ? `<small>Brought home ${got}</small>` : ''}${lost ? `<small>Lost ${lost}</small>` : ''}<small>${h.birds ? `${h.birds} bird${h.birds === 1 ? '' : 's'} caught · ` : ''}${ago(h.at)}</small></span></li>`;
   }).join('');
   const total = Object.entries(tot).filter(([, v]) => v > 0);
-  return `<h3>Waiting in your stashes</h3>${total.length ? `<p class="cv-tot">${costText(Object.fromEntries(total))}</p>` : ''}<p class="note">${list.length ? `${homeBirds(p)} birds at home. Each one carries up to ${(() => { const c = realNests(p).map((n) => upStat(n, 'loads')), lo = Math.min(...c), hi = Math.max(...c); return lo === hi ? lo : `${lo} to ${hi}, depending on its nest`; })()}.` : 'No stashes yet. Your mines put a little extra aside, and convoys bring it home.'}</p>${all}
+  return `${list.length ? '<button class="ghost" data-act="map-convoys">🗺️ See them on the map</button>' : ''}<h3>Waiting in your stashes</h3>${total.length ? `<p class="cv-tot">${costText(Object.fromEntries(total))}</p>` : ''}<p class="note">${list.length ? `${homeBirds(p)} birds at home. Each one carries up to ${(() => { const c = realNests(p).map((n) => upStat(n, 'loads')), lo = Math.min(...c), hi = Math.max(...c); return lo === hi ? lo : `${lo} to ${hi}, depending on its nest`; })()}.` : 'No stashes yet. Your mines put a little extra aside, and convoys bring it home.'}</p>${all}
   ${cards ? `<ul class="raids">${cards}</ul>` : ''}<h3>In the air</h3>${air ? `<ul class="olist">${air}</ul>` : '<p class="note">No convoys flying.</p>'}
   <h3>Recent convoys</h3>${recent ? `<ul class="olist">${recent}</ul>` : '<p class="note">None yet. How each convoy went will show here.</p>'}`;
 }
@@ -2092,7 +2092,7 @@ function sendScout(n, at, name, far = false) {
   const p = me();
   if (lockedAt('scouts')) return;
   if (!n || scoutsFree(p, n) < 1) return toast("That nest's scouts are all out.");
-  if (far && distance(n, at) > exploreRange(n)) return toast(`That's further than this nest's scouts can go (${upStat(n, 'range')} miles).`);
+  if (far && distance(n, at) > exploreRange(n)) return toast(`That's further than this nest's scouts can go (${dist(exploreRange(n))}).`);
   if (!far && !canFlyFrom(p, n, at)) return toast('No route from that nest. Scouts follow the same routes as other birds.');
   const cost = far ? EXPLORE.trip(distance(n, at)) : SCOUTS.trip;
   if (!afford(p.res, cost)) return toast(`This scout trip needs ${costText(cost)}.`);
@@ -2225,7 +2225,7 @@ function scoutSheet() {
   const p = me(), s = S.sheet, at = { lat: s.lat, lng: s.lng }, name = s.name || scoutSpot(at);
   const opt = scoutFrom(p, at, s.nest);
   const head = `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>🔭 Scout ${esc(name)}</h2><p>${metres(S.pos ? distance(S.pos, at) : Infinity)} from you</p></div>`;
-  const eyes = { sight: upStat(opt.n, 'sight') }, about = `<p class="note">Your scout flies there ${upStat(opt.n, 'speed')} times as fast as other birds, circles ${SCOUTS.laps} times to see everything within ${Math.round(spotR(eyes))} m, then flies home. On the way it sees ${Math.round(pathR(eyes))} m either side. You see it all straight away, your team does too, and it stays known for ${SCOUTS.keepHours} hours. Its path also opens up in your Lookout Tower view and on the town map. Enemy watchtowers it passes may catch it.</p>`;
+  const eyes = { sight: upStat(opt.n, 'sight') }, about = doesHtml({ brief: `See everything within ${Math.round(spotR(eyes))} m of this spot, straight away.`, does: `Your scout flies there ${upStat(opt.n, 'speed')} times as fast as other birds, circles ${SCOUTS.laps} times to see everything within ${Math.round(spotR(eyes))} m, then flies home. On the way it sees ${Math.round(pathR(eyes))} m either side. You see it all straight away, your team does too, and it stays known for ${SCOUTS.keepHours} hours. Its path also opens up in your Lookout Tower view and on the town map. Enemy watchtowers it passes may catch it.` });
   if (lockedAt('scouts')) return `${head}<p class="note">🔒 Scouts unlock at player level ${lockedAt('scouts')}.</p>`;
   if (!opt.n) return `${head}${about}<button class="go" disabled>${opt.why}</button>${exploreFrom(p, at).plan ? '<button class="go alt" data-act="fog-here">Send one to explore instead<small>Explore trips go further, without a route</small></button>' : ''}`;
   const pl = opt.plan, chips = opt.ok.length > 1 ? `<div class="fchips">${opt.ok.map((x) => `<button class="fchip ${x === opt.n ? 'on' : ''}" data-act="scout-nest-${x.id}">${esc(nestName(x, p.nests.indexOf(x)))}</button>`).join('')}</div>` : '';
@@ -2742,7 +2742,7 @@ function showLevelUp(L, got, fresh, after) {
   let gone = false;
   const done = () => { if (gone) return; gone = true; box.classList.add('out'); setTimeout(() => { box.remove(); after?.(); }, 250); };
   box.addEventListener('click', (e) => { if (e.target.closest('[data-ok]') || e.target === box) done(); });
-  document.body.appendChild(box);
+  document.body.appendChild(box); sound('level');
   box.querySelector('[data-ok]').focus();
 }
 // How far down the top bar reaches (its rows wrap on narrow screens), so what sits below it can keep clear
@@ -2852,7 +2852,10 @@ function refreshSheet(fromTick = false) {
   const body = $('#sheetBody'), spot = s.kind === 'outpost' ? outpostView(s.id) : s.kind === 'old' ? explored?.get(s.id) : null;
   body.parentElement.dataset.res = spot ? resOf(spot) : '';
   if (body._html === html) return;
-  body._html = html; body.innerHTML = html;
+  // Anything you'd opened with More stays open when the page updates itself.
+  const page = `${s.kind}:${s.id || ''}:${s.tab || ''}`, open = body._page === page ? [...body.querySelectorAll('details')].map((d) => d.open) : [];
+  body._html = html; body._page = page; body.innerHTML = html;
+  if (open.some(Boolean)) body.querySelectorAll('details').forEach((d, i) => { d.open = !!open[i]; });
 }
 const photos = {}; // id -> undefined (not asked), 'loading', null (none) or a photo
 const photoWhy = {};
@@ -3043,7 +3046,7 @@ function profileStats(p) {
   const won = (st.take || 0) + (st.raid || 0) + (st.defend || 0), lost = (st.lost || 0) + (st.outpostsLost || 0);
   const tile = (icon, n, label) => `<div class="pt"><span>${icon}</span><b>${n}</b><small>${label}</small></div>`;
   return `<div class="pgrid">
-    ${tile('🥾', km < 10 ? km.toFixed(1) + ' km' : Math.round(km) + ' km', `walked · ${(km / 1.609).toFixed(1)} miles`)}
+    ${tile('🥾', km < 10 ? km.toFixed(1) + ' km' : Math.round(km) + ' km', 'walked')}
     ${tile('📍', fmt(st.visit || 0), 'outposts visited')}
     ${tile('🚩', fmt(st.take || 0), 'outposts taken')}
     ${tile('⚔️', `${fmt(won)}–${fmt(lost)}`, 'battles won–lost')}
@@ -3062,7 +3065,7 @@ function profileStats(p) {
 }
 function profileProgress(p) {
   const L = levelOf(p.xp), lo = 50 * (L - 1) ** 2, hi = 50 * L ** 2, pct = Math.round(((p.xp || 0) - lo) / (hi - lo) * 100);
-  const badges = Object.values(p.badges || {}).map((b) => ({ ...b, t: badgeTier(b.pts) })).filter((b) => b.t.i >= 0).sort((a, b) => b.pts - a.pts);
+  const badges = Object.entries(p.badges || {}).map(([id, b]) => ({ id, ...b, t: badgeTier(b.pts) })).filter((b) => b.t.i >= 0).sort((a, b) => b.pts - a.pts);
   const tierCount = BADGE_TIERS.map((t, i) => badges.filter((b) => b.t.i === i).length);
   const own = p.keepsakes || {}, keepHave = ROUTES.reduce((a, r) => a + r.keepsakes.filter(([id]) => own[id]).length, 0), keepTotal = ROUTES.reduce((a, r) => a + r.keepsakes.length, 0);
   const held = Object.values(S.outposts).filter((o) => o.owner === p.id).length;
@@ -3072,9 +3075,8 @@ function profileProgress(p) {
     <div class="pr"><b>Player level ${L}</b><small>${fmt(p.xp || 0)} XP · ${fmt(hi - (p.xp || 0))} to level ${L + 1}</small>${bar(pct / 100)}</div>
     <div class="pr"><b>Nests</b><small>${realNests(p).length} nest${realNests(p).length === 1 ? '' : 's'} · highest level ${Math.max(...p.nests.map((n) => n.level))} of ${MAX_LEVEL} · ${birdsTotal(p)} of ${birdCap(p)} birds</small></div>
     <div class="pr"><b>Outposts</b><small>${held} held right now</small></div>
-    <div class="pr"><b>Daily streak</b><small>${p.streak?.count || 0} day${p.streak?.count === 1 ? '' : 's'}</small></div>
     <div class="pr"><b>Outpost badges</b><small>${BADGE_TIERS.map((t, i) => `${badgeSvg(i, 18)} ${tierCount[i]} ${t.name}`).join(' · ')}</small>
-      ${badges.length ? `<div class="pbadges">${badges.slice(0, 8).map((b) => `<span>${badgeSvg(b.t.i, 22)}<i>${esc(b.name || 'Outpost')}</i></span>`).join('')}</div>` : ''}</div>
+      ${badges.length ? `<ul class="badges">${badges.slice(0, S.prof?.allBadges ? 200 : 8).map((b) => `<li>${badgeSvg(b.t.i, 30)}<span>${b.lat != null || outpostView(b.id) ? placeLink({ k: 'o', id: b.id, n: b.name, lat: b.lat, lng: b.lng, res: b.res }, b.name || 'Outpost') : `<b>${esc(b.name || 'Outpost')}</b>`}<small>${b.t.tier.name}${b.t.next ? ` · ${Math.floor(b.pts)} of ${b.t.next.at} to ${b.t.next.name}` : ' · top badge'}</small></span></li>`).join('')}</ul>${badges.length > 8 && !S.prof?.allBadges ? `<button class="ghost" data-act="prof-badges">Show all ${badges.length}</button>` : ''}` : '<small>Spend time at outposts to earn badges. Your first one comes at 100 points.</small>'}</div>
     <div class="pr"><b>Keepsakes</b><small>${keepHave} of ${keepTotal} found · ${regions} of ${ROUTES.length} regions open</small>${bar(keepHave / keepTotal)}
       <div class="ks-rows">${ROUTES.map((r) => `<div class="ks-row" style="--c:${r.color}"><b>${esc(r.name)}</b><span>${r.keepsakes.map(([id, name, icon]) => (own[id] ? `<i title="${esc(name)}">${icon}</i>` : '<i class="gap">?</i>')).join('')}</span></div>`).join('')}</div></div>
   </div>`;
@@ -3105,6 +3107,8 @@ $('#profile').addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act, p = me();
   if (act.startsWith('inv-')) return invites.act(act.slice(4));
+  if (act === 'place') { const ref = JSON.parse(b.dataset.ref); closeProfile(); return openPlace(ref, null); }
+  if (act === 'prof-badges') { S.prof.allBadges = true; return renderProfile(); }
   if (act.startsWith('prof-')) { S.prof.tab = act.slice(5); return renderProfile(); }
   if (act.startsWith('look-')) {
     const [, k, i] = act.split('-'); p.look = { ...(p.look || {}), [k]: LOOKS[k][+i] };
@@ -3360,7 +3364,7 @@ function renderNestView() {
       ${many ? '<button class="nv-arrow" data-act="nvgo-next" aria-label="Next nest">›</button>' : ''}
       <button class="nv-more" data-act="manage" aria-label="Manage this ${n.camp ? 'camp' : 'nest'}">⋯</button>
     </div>
-    ${S.nv.list && many ? `<div class="nv-list">${p.nests.map((x, j) => `<button class="${x === n ? 'on' : ''}" data-act="nvgo-${x.id}"><b>${esc(nestName(x, j))}${x.main ? ' ★' : ''}</b><span>Lv ${x.level} · ${x.birds} of ${nestCap(x)} at home${S.pos ? ' · ' + (distance(x, S.pos) < 1000 ? metres(distance(x, S.pos)) : (distance(x, S.pos) / MILE).toFixed(1) + ' mi') + ' away' : ''}</span></button>`).join('')}</div>` : ''}`;
+    ${S.nv.list && many ? `<div class="nv-list">${p.nests.map((x, j) => `<button class="${x === n ? 'on' : ''}" data-act="nvgo-${x.id}"><b>${esc(nestName(x, j))}${x.main ? ' ★' : ''}</b><span>Lv ${x.level} · ${x.birds} of ${nestCap(x)} at home${S.pos ? ' · ' + metres(distance(x, S.pos)) + ' away' : ''}</span></button>`).join('')}</div>` : ''}`;
   const tp = $('#nestView .nv-top'); if (tp._html !== top) { tp.innerHTML = top; tp._html = top; }
   // Bottom: nothing until you tap something, then a small card with just the main action.
   let card = '';
@@ -3378,8 +3382,8 @@ function renderNestView() {
     const canRaise = roomAt(p, n) && afford(p.res, birdCost(n));
     card = `${head(esc(nestName(n, i)), `Level ${n.level} of ${MAX_LEVEL}`)}
       ${tallyHtml(p, n)}
-      <p class="note">${nextLook(n.level)} Birds fly ${(nestReach(n) / MILE).toFixed(2).replace(/0$/, '')} miles from this nest${n.level < MAX_LEVEL ? ` (${(nestReach({ level: n.level + 1 }) / MILE).toFixed(2).replace(/0$/, '')} at level ${n.level + 1})` : ''}. Each level adds room for 5 more birds, a little more range, and lets buildings go a level higher.</p>
-      <div class="nv-acts">${nestButton(p, n, true)}<button class="go alt" data-act="raise" data-nest="${n.id}" ${canRaise ? '' : 'disabled'}>Raise a bird<small>${costText(birdCost(n))}</small></button><button class="go feather" data-act="feather-bird" data-nest="${n.id}" ${(p.feathers || 0) >= FEATHER.perBird && roomAt(p, n) ? '' : 'disabled'}>Recruit with feathers<small>${FEATHER.perBird} of your ${p.feathers || 0} ${featherIcon(14)}</small></button></div>`;
+      <p class="note">${nextLook(n.level)} Birds fly ${flyRange(n.level)} from this nest${n.level < MAX_LEVEL ? ` (${flyRange(n.level + 1)} at level ${n.level + 1})` : ''}. Each level adds room for 5 more birds, a little more range, and lets buildings go a level higher.</p>
+      <div class="nv-acts">${nestButton(p, n, true)}<button class="go alt" data-act="raise" data-nest="${n.id}" ${canRaise ? '' : 'disabled'}>Raise a bird<small>${costText(birdCost(n))} · hold for more</small></button><button class="go feather" data-act="feather-bird" data-nest="${n.id}" ${(p.feathers || 0) >= FEATHER.perBird && roomAt(p, n) ? '' : 'disabled'}>Recruit with feathers<small>${FEATHER.perBird} of your ${p.feathers || 0} ${featherIcon(14)}</small></button></div>`;
   } else {
     const b = BUILDINGS[sel], lvl = n.buildings[sel], c = upgradeCost(lvl), top = lvl >= MAX_LEVEL, capped = lvl >= n.level;
     const extra = sel === 'storehouse' ? ` Holds ${fmt(storageCap(p))} of each.` : sel === 'lookout' ? ` Attacks show ${20 + lookoutMinutes(p)} min ahead.` : '';
@@ -3409,7 +3413,7 @@ function flyFrom(p, toPos) {
   }).join('');
   const blocked = !canFlyFrom(p, from, toPos);
   const html = (p.nests.length > 1 ? `<label class="fly-from"><span>Fly from</span><select id="flyFrom">${opts}</select></label>` : '')
-    + (blocked ? '<p class="note">None of your nests with birds at home has a route here. Birds can only fly 1.5 to 2 miles from the nest they leave (more at higher nest levels), or onwards along a chain of waystations from it.</p>' : '');
+    + (blocked ? `<p class="note">None of your nests with birds at home has a route here. Birds can only fly ${dist(1.5 * MILE)} to ${dist(2 * MILE)} from the nest they leave (more at higher nest levels), or onwards along a chain of waystations from it.</p>` : '');
   return { from, html, flight: flightMinutes(p, from, toPos) / speed(), blocked };
 }
 function countPicker(max) {
@@ -3523,7 +3527,7 @@ function outpostSheet() {
   const ids = myOutposts(p).map((x) => x.o.id), pos = ids.indexOf(o.id);
   const nav = `<div class="op-nav">${backBtn()}${pos >= 0 && ids.length > 1 ? `<span class="op-step"><button data-act="op-prev" aria-label="Previous outpost">‹</button><small>${pos + 1} of ${ids.length}</small><button data-act="op-next" aria-label="Next outpost">›</button></span>` : ''}</div>`;
   return `${nav}${photoBlock(o)}${resHead(o, color, esc(o.name), held)}${seenNote}
-  <div class="stats four"><div><b>${o.owner ? stationedTotal(o) : o.pigeons}</b><small>${o.owner ? 'birds here' : 'pigeons (half strength)'}</small></div><div><b>${here === Infinity ? '?' : here < 1000 ? Math.round(here) + ' m' : (here / MILE).toFixed(1) + ' mi'}</b><small>from you</small></div><div><b>${mins(flight)}</b><small>flight from nest</small></div>${rateStat(p, o, fly.from)}</div>${guideRow({ type: 'outpost', id: o.id, name: o.name, lat: o.lat, lng: o.lng })}
+  <div class="stats four"><div><b>${o.owner ? stationedTotal(o) : o.pigeons}</b><small>${o.owner ? 'birds here' : 'pigeons (half strength)'}</small></div><div><b>${metres(here)}</b><small>from you</small></div><div><b>${mins(flight)}</b><small>flight from nest</small></div>${rateStat(p, o, fly.from)}</div>${guideRow({ type: 'outpost', id: o.id, name: o.name, lat: o.lat, lng: o.lng })}
   ${badgeBlock(p, o)}
   ${tagRow(p, o)}
   ${o.owner ? holdersTable(o, p) : ''}
@@ -3559,15 +3563,9 @@ function nestButton(p, n, short) {
   if (have < need) return `<button class="go" disabled>Nest level ${n.level + 1} unlocks at player level ${need}</button><p class="note">You're level ${have}. Earn XP by taking outposts, raiding and upgrading.</p>`;
   return `<button class="go" data-act="up-nest" ${afford(p.res, cost) ? '' : 'disabled'}>Upgrade this nest to level ${n.level + 1} · ${costText(cost)}</button>`;
 }
+// What the 3D page has no room for: the nest's name, which one is your main nest, and moving birds between nests.
 function nestSheet() {
-  const p = me(), s = S.sheet, n = selNest(p), i = p.nests.indexOf(n);
-  const rows = Object.entries(BUILDINGS).map(([k, b]) => {
-    const lvl = n.buildings[k]; const c = upgradeCost(lvl);
-    const top = lvl >= MAX_LEVEL, capped = lvl >= n.level, lk = lockedAt(k);
-    if (lk) return `<div class="bld locked"><span class="lv">🔒</span><span class="txt"><b>${b.name}</b><small>${b.does}</small></span><button disabled>Level ${lk}<small>unlocks</small></button></div>`;
-    return `<div class="bld"><span class="lv">${lvl}</span><span class="txt"><b>${b.name}</b><small>${b.does}${k === 'storehouse' ? ` Now ${fmt(storageCap(p))} each.` : ''}</small></span><button data-act="up-${k}" ${top || capped || !afford(p.res, c) ? 'disabled' : ''}>${top ? 'Top' : capped ? 'Nest lvl' : 'Upgrade'}<small>${top ? 'level' : capped ? 'needed' : costText(c)}</small></button></div>`;
-  }).join('');
-  const real = realNests(p), picker = real.length > 1 ? `<div class="nest-tabs">${real.map((x) => `<button class="${x === n ? 'on' : ''}" data-act="pick-nest-${x.id}">${esc(nestName(x, p.nests.indexOf(x)))}${x.main ? ' ★' : ''}<small>${x.birds} birds</small></button>`).join('')}</div>` : '';
+  const p = me(), s = S.sheet, n = selNest(p), i = p.nests.indexOf(n), real = realNests(p);
   // moving birds to another of your nests
   let move = '';
   if (real.length > 1) {
@@ -3577,22 +3575,14 @@ function nestSheet() {
     const max = Math.min(n.birds, room);
     move = `<h3>Move birds to another nest</h3>
       <label class="fly-from"><span>Move to</span><select id="moveTo">${others.map((x) => `<option value="${x.id}" ${x === to ? 'selected' : ''}>${esc(nestName(x, p.nests.indexOf(x)))} · ${nestLinked(p, n, x) ? `room for ${Math.max(0, nestCap(x) - x.birds - incomingTo(p, x))} · ${mins(flightMinutes(p, n, x) / speed())}` : 'not connected'}</option>`).join('')}</select></label>
-      ${!nestLinked(p, n, to) ? `<p class="note">Your birds can't fly there yet: these nests aren't connected. Each nest covers 1.5 to 2 miles, depending on its level. Link them with a chain of waystations (each covers a mile), then birds can move along it, however far.</p>`
+      ${!nestLinked(p, n, to) ? `<p class="note">Your birds can't fly there yet: these nests aren't connected. Each nest covers ${dist(1.5 * MILE)} to ${dist(2 * MILE)}, depending on its level. Link them with a chain of waystations (each covers ${dist(MILE)}), then birds can move along it, however far.</p>`
         : max > 0 ? `${countPicker(max)}<button class="go" data-act="migrate">Move ${s.count} bird${s.count === 1 ? '' : 's'} · ${mins(flightMinutes(p, n, to) / speed())} flight</button>` : `<p class="note">${n.birds < 1 ? 'No birds at home here to move.' : 'No room in that nest.'}</p>`}
       <p class="note">Only birds at home can move. Birds at outposts come home first.</p>`;
   }
-  const d = S.pos ? distance(S.pos, p.nests[0]) : 0;
-  const canBuild = S.pos && d >= RANGE.extraNestMin && p.nests.every((x) => distance(x, S.pos) >= 200);
-  return `${picker}<div class="head" style="--c:${TEAMS[p.team].color}"><h2>${esc(nestName(n, i))}</h2><p>${n.main ? 'Main nest' : 'Extra nest'} · level ${n.level} · ${n.birds} of ${nestCap(n)} birds at home</p></div>
-  <div class="nest-row"><input class="nest-name" data-nest="${n.id}" maxlength="24" value="${esc(nestName(n, i))}" aria-label="Name this nest">${p.nests.length > 1 ? (n.main ? '<span class="chip-main">Main</span>' : `<button class="mini" data-act="main-${n.id}">Make main</button>`) : ''}</div>
+  return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Manage ${esc(nestName(n, i))}</h2><p>${n.main ? 'Main nest' : 'Extra nest'} · ${n.birds} of ${nestCap(n)} birds at home</p></div>
+  <h3>Name</h3><div class="nest-row"><input class="nest-name" data-nest="${n.id}" maxlength="24" value="${esc(nestName(n, i))}" aria-label="Name this nest">${real.length > 1 ? (n.main ? '<span class="chip-main">Main</span>' : `<button class="mini" data-act="main-${n.id}">Make main</button>`) : ''}</div>
   <p class="note">Each nest has its own birds and buildings. Raids on it only steal resources, and only its own birds defend it.</p>
-  <button class="go" data-act="raise" data-nest="${n.id}" ${roomAt(p, n) && afford(p.res, birdCost(n)) ? '' : 'disabled'}>Raise a bird here · ${costText(birdCost(n))}</button>
-  <button class="go feather" data-act="feather-bird" data-nest="${n.id}" ${(p.feathers || 0) >= FEATHER.perBird && roomAt(p, n) ? '' : 'disabled'}>Recruit a bird here · ${FEATHER.perBird} feathers (you have ${p.feathers || 0})</button>
-  ${nestButton(p, n)}
-  <h3>Buildings</h3>${rows}
-  ${move}
-  <h3>Extra nests</h3><p class="note">You have ${real.length}. New ones must be at least 3 miles from your first nest (you're ${(d / MILE).toFixed(1)} mi away). Here it would cost ${costText(nestCost(p, S.pos))}. Each extra nest costs more than the last, and double again for each of your nests within ${NEST_CROWD_MI} miles.</p>
-  ${levelOf(p.xp) < nestsUnlockLevel(realNests(p).length + 1) ? `<button class="go" disabled>🔒 Nest number ${real.length + 1} unlocks at level ${nestsUnlockLevel(realNests(p).length + 1)}</button>` : `<button class="go" data-act="build-nest" ${canBuild && afford(p.res, nestCost(p, S.pos)) ? '' : 'disabled'}>Build a nest here</button>`}`;
+  ${move}`;
 }
 
 // ---------- calls for help ----------
@@ -3640,8 +3630,8 @@ function gotAlert(a) {
     return;
   }
   if (a.kind === 'muster') {
-    log(`⚠ ${a.who} birds are gathering at a hidden rookery somewhere near ${a.name}, ready to attack within about a mile. A scouting tower nearby can help you find it before they set off.`, true);
-    pop({ warn: true, title: `${a.who} birds are gathering`, sub: `At a hidden rookery near ${a.name}, ready to attack within about a mile.`, icon: '🐦‍⬛', tap: tapDefence });
+    log(`⚠ ${a.who} birds are gathering at a hidden rookery somewhere near ${a.name}, ready to attack within about ${dist(MILE)}. A scouting tower nearby can help you find it before they set off.`, true);
+    pop({ warn: true, title: `${a.who} birds are gathering`, sub: `At a hidden rookery near ${a.name}, ready to attack within about ${dist(MILE)}.`, icon: '🐦‍⬛', tap: tapDefence });
     if (['birds', 'defence'].includes(S.sheet?.kind)) refreshSheet(true);
     return;
   }
@@ -3659,7 +3649,7 @@ function helpWantedHtml(p) {
   const fires = all.filter((a) => a.kind === 'fire' && S.structs[a.fid] && !lockedAt('fire'));
   const strike = fires.length ? `<h3 class="warn-h">Team strikes</h3><ul class="olist">${fires.map((a) => `<li><span class="ot"><b>🔥 ${esc(a.name)}</b><small>${esc(a.who)}'s signal fire: everyone lands together at ${clock(a.at)} (in ${timeLeft(a.at - now())}).</small></span><button class="mini hot" data-act="stgo-${esc(a.fid)}">Join</button></li>`).join('')}</ul>` : '';
   const list = all.filter((a) => a.kind !== 'muster' && a.kind !== 'fire' && !gone(a)).sort((x, y) => x.at - y.at);
-  const warn = musters.length ? `<h3 class="warn-h">Attacks being prepared</h3><ul class="olist">${musters.map((a) => `<li class="low"><span class="ot"><b>Near ${esc(a.name)}</b><small>${esc(a.who)} birds gathering at a hidden rookery. Expect an attack within about a mile in roughly ${timeLeft(a.at - now())}.</small></span></li>`).join('')}</ul>` : '';
+  const warn = musters.length ? `<h3 class="warn-h">Attacks being prepared</h3><ul class="olist">${musters.map((a) => `<li class="low"><span class="ot"><b>Near ${esc(a.name)}</b><small>${esc(a.who)} birds gathering at a hidden rookery. Expect an attack within about ${dist(MILE)} in roughly ${timeLeft(a.at - now())}.</small></span></li>`).join('')}</ul>` : '';
   if (!list.length) return strike + warn;
   const rows = list.map((a) => {
     const opt = helpOption(p, a), what = a.who === 'Pigeons' ? `${a.count} pigeons` : `${a.count} of ${esc(a.who)}'s birds`;
@@ -3895,6 +3885,7 @@ function defenceSheet() {
       <div class="raid-acts">${send?.nest ? `<button class="mini hot" data-act="def-send" ${ids} data-at="${a.at}" data-n="${send.n}" data-nest="${esc(send.nest.id)}">Send ${send.n}</button>` : ''}${out}<button class="mini plain" data-act="def-map" ${ids}>See on map</button></div></li>`;
   }).join('');
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Defence</h2><p>${rated.length ? `${rated.length} attack${rated.length === 1 ? '' : 's'} incoming` : 'No attacks on their way to you'} · ${homeBirds(p)} birds at home</p></div>
+  <button class="ghost" data-act="map-danger">🗺️ See all your places on the map</button>
   ${cards ? `<ul class="raids">${cards}</ul>` : `<p class="note">All quiet. Attacks show here as soon as your Lookout spots them.</p>`}
   ${helpWantedHtml(p)}${battlesHtml(p)}`;
 }
@@ -4022,8 +4013,8 @@ function birdsSheet() {
   const body = tab === 'outposts' ? `${dirLink(p)}<h3>Your outposts</h3><ul class="olist">${rows}</ul>`
     : tab === 'posts' ? `<h3>Watchtowers and great trees</h3><ul class="olist">${postRows}</ul>`
     : tab === 'convoys' ? convoysTab(p)
-    : tab === 'nests' ? `<h3>At home</h3>${nestRows}
-  <div class="feather-row"><span>${FEATHER_SVG(false)}</span><span><b>${p.feathers || 0} feather${(p.feathers || 0) === 1 ? '' : 's'}</b><small>Recruit a new bird for ${FEATHER.perBird} feathers. Find them on the map as you walk.${total >= cap ? ' Your nest is full, so save them for later.' : ''}</small></span>
+    : tab === 'nests' ? `<h3>At home</h3><p class="note">Hold a button down to add several birds.</p>${nestRows}
+  <div class="feather-row"><span>${FEATHER_SVG(false)}</span><span><b>Feathers: ${p.feathers || 0}</b><small>Recruit a new bird for ${FEATHER.perBird} feathers. Find them on the map as you walk.${total >= cap ? ' Your nest is full, so save them for later.' : ''}</small></span>
     <button class="mini hot" data-act="feather-bird" ${(p.feathers || 0) >= FEATHER.perBird && realNests(p).some((n) => roomAt(p, n)) ? '' : 'disabled'}>Recruit a bird</button></div>`
     : `${summary}${defLink}<h3>Income</h3>${income}${flights ? `<h3>In the air</h3><ul>${flights}</ul>` : ''}`;
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Your flock</h2><p>${homeBirds(p)} at home · ${total} in all · cap ${cap}</p></div>
@@ -4031,7 +4022,8 @@ function birdsSheet() {
 }
 
 // ---------- build menu and structure cards ----------
-const metres = (m) => (m === Infinity ? '?' : m < 1000 ? Math.round(m) + ' m' : (m / MILE).toFixed(1) + ' mi');
+const metres = (m) => dist(m);
+const flyRange = (level) => dist(nestReach({ level }), 2); // how far birds can fly from a nest or camp of this level
 let buildThumbsBusy = false;
 const BUILD_ICON = { banner: '🚩', waystation: '🛖', secret: '💎', table: '🌾', tower: '🗼', post: '🔭', fire: '🔥', rookery: '🪺', scout: '🔍', tree: '🌳' };
 // Pictures of the real models: drawn once, the first time they're needed, then kept.
@@ -4081,7 +4073,7 @@ function buildSheet() {
     return `<div class="bld build-row" data-k="${k}"><span class="ico" aria-hidden="true">${thumbs[k] ? `<img src="${thumbs[k]}" alt="">` : BUILD_ICON[k]}</span><span class="txt"><b>${d.name}</b><span class="have">${Number.isFinite(d.max) ? `${have} of ${d.max} built` : `${have} built`}</span></span>
       ${doesHtml(d)}
       <p class="cost">Costs ${costText(d.cost)}${d.birds ? ` + ${d.birds} birds` : ''}</p>
-      ${loose ? `<p class="why">⚠ This spot is too far out to link up with your range, so a waystation here won't extend it on its own. Build within a mile of your range's edge for it to link. It starts working once your range reaches it.</p>` : ''}
+      ${loose ? `<p class="why">⚠ This spot is too far out to link up with your range, so a waystation here won't extend it on its own. Build within ${dist(MILE)} of your range's edge for it to link. It starts working once your range reaches it.</p>` : ''}
       ${k === 'secret' && !why && !loose ? `<p class="why tip">${linksAlone(p, S.pos) ? '✓ Reliable here: it links up using only your nests and secret waystations.' : planLinks(S.pos) ? 'It will be reliable once the rest of your plan is built. Until then it needs a shared waystation or great tree to link up.' : '⚠ Here it only links up through a shared waystation, great tree or travel camp. If that goes, this one stops working too.'}</p>` : ''}
       ${why ? `<p class="why">${esc(why)}${clash ? ` <button class="link" data-act="stgo-${esc(clash.id)}">See it</button>` : ''}</p>` : `<button data-act="build-${k}">Build here</button>`}
       ${PLANS[k] ? `<p class="why tip">${planHint(k)} <button class="link" data-act="plan-for-${k}">${isWay(k) && S.settings.plan ? 'See your plan' : 'Plan the best spots'}</button></p>` : ''}</div>`;
@@ -4147,12 +4139,12 @@ function treeSpotList() {
   if (lockedAt('tree')) return '';
   const any = (S.treeSpotsNear || []).length;
   if (S.hunt) return `<h3>Great tree spot hunt</h3><p class="note">Follow the green leaf on your compass. The faster it glows, the warmer you are. Walk right up to the spot to find it.</p><button class="ghost" data-act="hunt-stop">Stop the hunt</button>`;
-  return `<h3>Find a great tree spot</h3><p class="note">${any ? 'Free spots are hidden in parks around you. Start a hunt and your compass will guide you to the nearest one.' : 'No free great tree spots within about a mile right now. Parks need to be big enough, and every tree needs 400 m to itself.'}</p>${any ? '<button class="go" data-act="hunt-start">🌳 Start the hunt</button>' : ''}`;
+  return `<h3>Find a great tree spot</h3><p class="note">${any ? 'Free spots are hidden in parks around you. Start a hunt and your compass will guide you to the nearest one.' : `No free great tree spots within about ${dist(MILE)} right now. Parks need to be big enough, and every tree needs 400 m to itself.`}</p>${any ? '<button class="go" data-act="hunt-start">🌳 Start the hunt</button>' : ''}`;
 }
 function treeSpotListOld() {
   const list = (S.treeSpotsNear || []).slice(0, 5);
   const rows = list.length ? `<ul class="olist">${list.map((sp) => `<li class="ok"><span class="ot"><button class="link" data-act="seedgo-${sp.lat.toFixed(6)}_${sp.lng.toFixed(6)}">${esc(spotName(sp))}</button><small>${metres(distance(S.pos, sp))} ${dirTo(S.pos, sp)}</small></span></li>`).join('')}</ul>`
-    : '<p class="note">No free great tree spots within about a mile. Parks need to be big enough, and every tree needs 400 m to itself.</p>';
+    : `<p class="note">No free great tree spots within about ${dist(MILE)}. Parks need to be big enough, and every tree needs 400 m to itself.</p>`;
   return `<h3>Free great tree spots</h3>${rows}${list.length ? `<button class="ghost" data-act="seeds-toggle">${S.showSeeds ? 'Hide them on the map' : 'Show them all on the map'}</button>` : ''}`;
 }
 // Send birds, attack or call birds home from a watchtower or great tree.
@@ -4195,7 +4187,7 @@ function structSheet() {
   const who = st.owner === p.id ? 'Yours' : `${isNpc(st.owner) ? esc(S.players[st.owner]?.name || 'A player') + npcTag(st.owner) : esc(st.ownerName || 'A player')} · ${TEAMS[st.team]?.name} team`;
   const towersNear = towerHelpers(st.team, st, st.id);
   const stationed = Object.entries(st.birds || {}).filter(([, n]) => n > 0).map(([pid, n]) => `${esc(S.players[pid]?.name || 'someone')}${npcTag(pid)} ${n}`).join(', ') + (towersNear.length ? `${Object.keys(st.birds || {}).length ? ', ' : ''}+${helpCount(towersNear)} from ${TEAMS[st.team].name} watchtower${towersNear.length > 1 ? 's' : ''} if attacked` : '');
-  let stats = `<div><b>${metres(here)}</b><small>from you</small></div>`, body = `${friendly && !iv.snap ? attackNotes(p, st, 'struct') : ''}<p class="note">${d.does}</p>`;
+  let stats = `<div><b>${metres(here)}</b><small>from you</small></div>`, body = `${friendly && !iv.snap ? attackNotes(p, st, 'struct') : ''}${d.brief ? doesHtml(d) : `<p class="note">${d.does}</p>`}`;
   if (st.kind === 'banner') {
     stats = `<div><b>${timeLeft(bannerLife(st, t) * BANNER.lifeDays * DAY)}</b><small>left</small></div>` + stats;
     if (!friendly) body += `<p class="note">Knock it down and the border moves back. You can order the attack from anywhere within ${BANNER.radius} m of it.</p>`;
@@ -4210,7 +4202,7 @@ function structSheet() {
   if (st.kind === 'waystation') {
     const out = wayOut(st, t), used = wayLastUsed(st);
     const L = st.level || 1, eff = wayLevel(st, t);
-    stats = `<div><b>${L}</b><small>level of 3</small></div><div><b>1 mi</b><small>reach</small></div>` + stats;
+    stats = `<div><b>${L}</b><small>level of 3</small></div><div><b>${dist(MILE)}</b><small>reach</small></div>` + stats;
     if (friendly) {
       body += `<p class="note">${eff >= 3 ? 'Hidden: other teams can\'t see it at all.' : `Other teams see it within ${waySeeRange(st, t)} m.`}${L >= 3 ? ` Hidden while upkeep is paid (${costText(WAY_LEVELS[3].upkeep)} a day). ${eff >= 3 ? `Paid for ${timeLeft(st.paidUntil - t)}.` : 'Upkeep has run out, so it works as level 2 until someone pays.'}` : ''}</p>`;
       if (L < 3) {
@@ -4227,8 +4219,8 @@ function structSheet() {
   }
   if (st.kind === 'secret') {
     const linked = reachSources(p, structList(), t).some((x) => x.id === st.id);
-    stats = '<div><b>1 mi</b><small>reach</small></div>' + stats;
-    body += linked ? '<p class="note">✓ Linked up: your birds can use it.</p>' : '<p class="note alarm-note">Not linked up yet. It starts working once the range of one of your nests, trees or linked waystations reaches its mile.</p>';
+    stats = `<div><b>${dist(MILE)}</b><small>reach</small></div>` + stats;
+    body += linked ? '<p class="note">✓ Linked up: your birds can use it.</p>' : '<p class="note alarm-note">Not linked up yet. It starts working once the range of one of your nests, trees or linked waystations reaches its area.</p>';
   }
   if (st.kind === 'rookery') {
     const L = st.level || 1, gathering = Object.values(st.muster || {});
@@ -4285,12 +4277,12 @@ function structSheet() {
     stats = `<div><b>${S1}/5</b><small>${STAGE_NAMES[S1]}</small></div><div><b>${birdsAt(st)}</b><small>birds defending</small></div>` + stats;
     if (S1 < TREE.stages) body += `<div class="badge-box"><span><b>Growing to: ${STAGE_NAMES[S1 + 1]}</b><small>${pts} of ${need} growth. ${friendly && worth ? `Tending it now adds ${worth}. ` : ''}The first player each day adds ${TREE.worth[0]}, the second ${TREE.worth[1]}, the rest 1.</small><span class="bar"><i style="width:${Math.min(100, Math.round((pts / need) * 100))}%;background:${color}"></i></span></span></div>`;
     else { const w = p.treeWeek?.w === Math.floor((Date.parse(today()) / DAY + 3) / 7) ? p.treeWeek : null; body += `<p class="note">Fully grown! It's a landmark, so every team can see it.${friendly ? ` Visit on ${TREE.landmark.days} days in a week for ${TREE.landmark.gold} gold and ${TREE.landmark.diamonds} diamonds: ${w?.done ? 'done for this week.' : `${w?.by?.[st.id] || 0} of ${TREE.landmark.days} so far.`}` : ''}</p>`; }
-    body += `<p class="note">Within ${TREE.radius(S1)} m: ${friendly ? 'your' : 'their'} team's mines pay ${Math.round(TREE.mineBonus(S1) * 100)}% more, defenders fight ${Math.round(TREE.fightBonus(S1) * 100)}% harder, more feathers and forage turn up, and ${friendly ? 'your' : 'their'} team's birds can fly ${S1 >= 4 ? '1.5 miles' : 'a mile'} from it.${TREE.lookout(S1) ? ` ${friendly ? 'Your' : 'Their'} team sees everything within ${TREE.lookout(S1)} m.` : ''}${!full ? ` <b>Next level:</b> ${TREE_NEW[S1 + 1].replace(/ now /, ' ')}` : ''}${stationed ? ` Defending: ${stationed}.` : ''}</p>`;
+    body += `${stationed ? `<p class="note">Defending: ${stationed}.</p>` : ''}<details class="more"><summary>What it does for ${friendly ? 'your' : 'their'} team</summary><p>Within ${TREE.radius(S1)} m: ${friendly ? 'your' : 'their'} team's mines pay ${Math.round(TREE.mineBonus(S1) * 100)}% more, defenders fight ${Math.round(TREE.fightBonus(S1) * 100)}% harder, more feathers and forage turn up, and ${friendly ? 'your' : 'their'} team's birds can fly ${dist(TREE.reach(S1))} from it.${TREE.lookout(S1) ? ` ${friendly ? 'Your' : 'Their'} team sees everything within ${TREE.lookout(S1)} m.` : ''}${!full ? ` <b>Next level:</b> ${TREE_NEW[S1 + 1].replace(/ now /, ' ')}` : ''}</p></details>`;
     const helping = treesHelping(p), mineTree = helping.includes(st.id), carer = npcOf(carerOf(st));
     if (carer && S1 < TREE.stages) body += `<p class="note">${esc(carer.name)} (NPC) is helping this one grow.</p>`;
     if (friendly) body += `<p class="note">You're helping ${helping.length} of ${TREE.helpMax} great trees${mineTree ? ', including this one' : ''}.</p>`;
     if (friendly) {
-      if (!tended) body += `<p class="note">${dry ? `You've had drops from ${TREE.loot.perDay} trees today, so this one won't drop any until tomorrow.` : `Drops about ${Math.round((TREE.loot.res * TREE.loot.mult[S1]) / 10) * 10} wood and grain, and ${Math.round(TREE.loot.feathers * TREE.loot.mult[S1])} feathers, once a day.`}</p>`;
+      if (!tended) body += `<p class="note">${dry ? `You've had drops from ${TREE.loot.perDay} trees today, so this one won't drop any until tomorrow.` : `Once a day it drops about ${costText({ wood: Math.round((TREE.loot.res * TREE.loot.mult[S1]) / 20) * 10, grain: Math.round((TREE.loot.res * TREE.loot.mult[S1]) / 20) * 10, feathers: Math.round(TREE.loot.feathers * TREE.loot.mult[S1]) })}.`}</p>`;
       body += tended ? `<button class="go" disabled>You've ${full ? 'visited' : 'tended'} it today</button>`
         : !full && !mineTree && helping.length >= TREE.helpMax ? `<button class="go" disabled>You're helping ${TREE.helpMax} trees already</button>`
         : here > BUILD_NEAR ? `<button class="go" disabled>Walk closer to ${full ? 'visit' : 'tend'} it (${metres(here)} away)</button>`
@@ -4327,7 +4319,7 @@ async function buildHere(k, sure) {
   if (k === 'tower' && rivalTowerClash(p.team, S.pos, structList())) return toast(`Too close to another team's watchtower. Rival watchtowers must be at least ${RIVAL_TOWER_GAP} m apart.`);
   if (k === 'secret') return buildSecret(d.cost);
   if (!sure && k === 'waystation' && !wayLinks(p, structList(), S.pos, now())) {
-    const ok = await askChoice({ title: 'Too far out to link', text: "A waystation here won't link to your range, so on its own it won't let your birds fly any further. Build within a mile of your range's edge for it to link. It starts working once your range reaches it. Build it anyway?", buttons: [{ label: 'Build anyway', value: true, cls: 'go' }, { label: 'Cancel', value: false }] });
+    const ok = await askChoice({ title: 'Too far out to link', text: `A waystation here won't link to your range, so on its own it won't let your birds fly any further. Build within ${dist(MILE)} of your range's edge for it to link. It starts working once your range reaches it. Build it anyway?`, buttons: [{ label: 'Build anyway', value: true, cls: 'go' }, { label: 'Cancel', value: false }] });
     if (!ok) return;
   }
   const id = uid(), rec = { id, kind: k, owner: p.id, ownerName: p.name, team: p.team, lat: S.pos.lat, lng: S.pos.lng, built: now(), refreshed: now(), level: 1, birds: {} };
@@ -4380,7 +4372,7 @@ function stuckAt(p, place, have) {
 // The homing whistle: birds left behind this close can be called straight back to the camp, with no route needed.
 const whistleMiles = (c) => CAMP_KIT.whistle.miles[Math.min(kitTop('whistle'), kitLevel(c, 'whistle'))];
 const hearsWhistle = (c, place) => distance(c, place) <= whistleMiles(c) * MILE;
-const whistleSays = (m) => (m === Infinity ? 'anywhere' : `${m} miles`);
+const whistleSays = (m) => (m === Infinity ? 'anywhere' : dist(m * MILE));
 const stuckText = 'Your camp left these birds behind. Move it back within flying range (or homing whistle range) to call them home.';
 const stuckNote = (n) => `<p class="note">⛺ ${n} bird${n === 1 ? ' was' : 's were'} left behind by your camp. ${n === 1 ? 'It stays' : 'They stay'} here until you move it back within flying range, or its homing whistle reaches them.</p>`;
 // n of the birds you had at a place set off home. What's left there is noted down, so the camp's and your nests' don't get mixed up.
@@ -4474,7 +4466,7 @@ function campTick(p) {
 function newNestAtWhy(p, c) {
   const n = realNests(p).length + 1;
   if (levelOf(p.xp) < nestsUnlockLevel(n)) return `🔒 Nest number ${n} unlocks at level ${nestsUnlockLevel(n)}`;
-  if (distance(c, p.nests[0]) < RANGE.extraNestMin) return 'Needs to be at least 3 miles from your first nest';
+  if (distance(c, p.nests[0]) < RANGE.extraNestMin) return `Needs to be at least ${dist(RANGE.extraNestMin)} from your first nest`;
   return '';
 }
 // An extra nest where you're standing: what's stopping you, if anything.
@@ -4485,9 +4477,9 @@ function newNestWhy(p) {
 function nestRow(p, thumb) {
   const real = realNests(p), why = newNestWhy(p), far = S.pos ? distance(S.pos, p.nests[0]) : 0, near = S.pos ? real.filter((n) => distance(n, S.pos) <= NEST_CROWD_MI * MILE).length : 0;
   return `<div class="bld build-row" data-k="nest"><span class="ico" aria-hidden="true">${thumb ? `<img src="${thumb}" alt="">` : '🪺'}</span><span class="txt"><b>Extra nest</b><span class="have">You have ${real.length} nest${real.length === 1 ? '' : 's'}</span></span>
-    ${doesHtml({ brief: 'Another home for your birds, so they can reach a whole new area.', does: `It has its own birds and buildings. It must be at least 3 miles from your first nest. Each one costs more than the last, and double for each of your nests within ${NEST_CROWD_MI} miles.` })}
-    <p class="cost">Costs ${costText(nestCost(p, S.pos))} here</p>${near ? `<p class="why tip">${near === 1 ? 'One of your nests is' : `${near} of your nests are`} within ${NEST_CROWD_MI} miles, so it costs more here.</p>` : ''}
-    ${why ? `<p class="why">${esc(why)}${S.pos && far < RANGE.extraNestMin && !why.startsWith('🔒') ? `. You're ${(far / MILE).toFixed(1)} miles from it` : ''}</p>` : '<button data-act="new-nest">Build here</button>'}</div>`;
+    ${doesHtml({ brief: 'Another home for your birds, so they can reach a whole new area.', does: `It has its own birds and buildings. It must be at least ${dist(RANGE.extraNestMin)} from your first nest. Each one costs more than the last, and double for each of your nests within ${dist(NEST_CROWD_MI * MILE)}.` })}
+    <p class="cost">Costs ${costText(nestCost(p, S.pos))} here</p>${near ? `<p class="why tip">${near === 1 ? 'One of your nests is' : `${near} of your nests are`} within ${dist(NEST_CROWD_MI * MILE)}, so it costs more here.</p>` : ''}
+    ${why ? `<p class="why">${esc(why)}${S.pos && far < RANGE.extraNestMin && !why.startsWith('🔒') ? `. You're ${dist(far)} from it` : ''}</p>` : '<button data-act="new-nest">Build here</button>'}</div>`;
 }
 function campOffer(p) { return campNo(p) ? '' : `<button class="go alt" data-act="camp">⛺ ${campOf(p) ? 'Move your travel camp here' : 'Set up a travel camp here'}</button>`; }
 function campRow(p) {
@@ -4505,26 +4497,20 @@ const KIT_SAYS = {
   glass: (l) => `See ${metres(lookoutView(l))} round your camp, with ${SCOUTS.max(l)} scout${SCOUTS.max(l) === 1 ? '' : 's'}`,
   whistle: (l) => `Call birds left behind from ${CAMP_KIT.whistle.miles[l] === Infinity ? 'anywhere' : `up to ${whistleSays(CAMP_KIT.whistle.miles[l])} away`}`,
 };
-function kitRow(p, c, k) {
-  const K = CAMP_KIT[k], l = kitLevel(c, k), top = l >= kitTop(k), lk = K.lock ? lockedAt(K.lock) : 0, need = kitNeeds(k, l + 1), low = c.level < need, cost = kitCost(k, l + 1);
-  const btn = lk ? `<button disabled>🔒 Level ${lk}<small>unlocks</small></button>` : top ? '<button disabled>Top<small>level</small></button>' : low ? `<button disabled>Camp level<small>${need} needed</small></button>`
-    : `<button data-act="kit-${k}" ${afford(p.res, cost) ? '' : 'disabled'}>${l ? 'Upgrade' : 'Build'}<small>${costText(cost)}</small></button>`;
-  return `<div class="bld kit${l ? '' : ' new'}"><span class="lv" aria-hidden="true">${K.icon}</span><span class="txt"><b>${K.name}${l ? ` · level ${l}` : ''}</b><small>${l ? `${KIT_SAYS[k](l)}.` : 'Not built yet.'}${top ? '' : ` ${l ? 'Next' : 'Gives you'}: ${KIT_SAYS[k](l + 1).replace(/^./, (x) => x.toLowerCase())}.`}</small></span>${btn}</div>`;
-}
 const leftRows = (c, left) => left.map(({ x, n }) => `<div class="scout-row"><span>${hearsWhistle(c, x) ? '📯 ' : ''}${n} at ${esc(STRUCTS[x.kind] ? structName(x) : x.name)} · ${metres(distance(x, c))} from camp</span><button class="mini" data-act="${STRUCTS[x.kind] ? 'stgo' : 'goto'}-${esc(x.id)}">${hearsWhistle(c, x) ? 'Call them' : 'See it'}</button></div>`).join('');
 // Is a camp building out of reach for now: a locked feature, or not open until the camp is bigger?
 const kitLocked = (c, k) => CAMP_KIT[k] && ((CAMP_KIT[k].lock && lockedAt(CAMP_KIT[k].lock)) || (!kitLevel(c, k) && c.level < kitNeeds(k, 1)));
 const lowerFirst = (x) => x.replace(/^./, (y) => y.toLowerCase());
 // The card at the bottom of the camp's 3D page, for the tent or one of its buildings.
 function campCard(p, c, k, head) {
-  const raise = `<button class="go alt" data-act="raise" data-nest="${c.id}" ${roomAt(p, c) && afford(p.res, birdCost(c)) ? '' : 'disabled'}>Raise a bird<small>${costText(birdCost(c))}</small></button>`;
-  const left = campLeaves(p, c), miles = (l) => (nestReach({ level: l }) / MILE).toFixed(2).replace(/0$/, '');
+  const raise = `<button class="go alt" data-act="raise" data-nest="${c.id}" ${roomAt(p, c) && afford(p.res, birdCost(c)) ? '' : 'disabled'}>Raise a bird<small>${costText(birdCost(c))} · hold for more</small></button>`;
+  const left = campLeaves(p, c);
   if (k === 'nest') {
     const why = campNo(p), going = why || !S.pos ? [] : campLeaves(p, S.pos), need = levelForNest(c.level + 1), low = levelOf(p.xp) < need, cost = nestUpgradeCost(c.level), top = c.level >= MAX_LEVEL;
     return `${head('Travel camp', `Level ${c.level} of ${MAX_LEVEL}`)}
       ${tallyHtml(p, c)}
       ${left.length ? `<div class="scout-row"><span>${leavesText(left)} left behind</span><button class="mini" data-act="manage">See them</button></div>` : ''}
-      <p class="note">${top ? 'Your tent is as grand as it gets.' : `Level ${c.level + 1} adds ${CAMP_LOOKS[c.level + 1]}, room for 5 more birds and a little range.`} Birds fly ${miles(c.level)} miles from here.</p>
+      <p class="note">${top ? 'Your tent is as grand as it gets.' : `Level ${c.level + 1} adds ${CAMP_LOOKS[c.level + 1]}, room for 5 more birds and a little range.`} Birds fly ${flyRange(c.level)} from here.</p>
       ${why ? `<p class="note">${esc(why)}.</p>` : `<div class="nv-acts"><button class="go" data-act="camp-up">Move camp here<small>${going.length ? `${leavesText(going)} would be left behind` : 'Everything comes with it'}</small></button></div>`}
       <div class="nv-acts">${top ? '<button class="go" disabled>Top level reached</button>' : low ? `<button class="go" disabled>Upgrade<small>needs player level ${need}</small></button>` : `<button class="go" data-act="camp-level" ${afford(p.res, cost) ? '' : 'disabled'}>Upgrade<small>${costText(cost)}</small></button>`}${raise}<button class="go feather" data-act="feather-bird" data-nest="${c.id}" ${(p.feathers || 0) >= FEATHER.perBird && roomAt(p, c) ? '' : 'disabled'}>Recruit with feathers<small>${FEATHER.perBird} of your ${p.feathers || 0} ${featherIcon(14)}</small></button></div>`;
   }
@@ -4549,23 +4535,10 @@ function campSheet() {
         <li><b>🚩 Birds left behind</b><span>Birds you leave at outposts stay there and still take up places at your camp. Bring it back within flying range to call them home.</span></li>
       </ul>
       ${why ? `<p class="note">${esc(why)}.</p>` : '<button class="go" data-act="camp-up">Set up camp here · free</button>'}`;
-  const price = birdCost(c), fp = FEATHER.perBird, room = roomAt(p, c), away = S.pos ? distance(S.pos, c) : null;
-  const left = campLeaves(p, c), reach = (l) => (nestReach({ level: l }) / MILE).toFixed(2).replace(/0$/, '');
-  const need = levelForNest(c.level + 1), cost = nestUpgradeCost(c.level), low = levelOf(p.xp) < need, going = why || !S.pos ? [] : campLeaves(p, S.pos);
-  const hears = left.some(({ x }) => hearsWhistle(c, x));
-  return `${head(`Level ${c.level} of ${MAX_LEVEL}${away == null ? '' : ` · ${metres(away)} from you`}`)}
-    ${tallyHtml(p, c)}
-    <h3>Move it</h3>
-    ${why ? `<p class="note">${esc(why)}.</p>` : `<p class="note">${going.length ? `${leavesText(going)} would be left behind.` : 'All its birds can come along or be reached from here.'}</p><button class="go" data-act="camp-up">Move camp here</button>`}
-    ${left.length ? `<h3>Birds left behind</h3><p class="note">They still take up places at your camp. ${hears ? 'Your homing whistle reaches the ones marked 📯: whistle, and they fly back within an hour. For the rest, move it' : 'Move it'} within flying range to call them home.</p>${leftRows(c, left)}` : ''}
-    <h3>Upgrade</h3>${c.level >= MAX_LEVEL ? '<button class="go" disabled>Top level reached</button>'
-    : `<p class="note">Level ${c.level + 1} adds room for ${nestCap({ ...c, level: c.level + 1 }) - nestCap(c)} more birds, and they can fly ${reach(c.level + 1)} miles from camp (now ${reach(c.level)}).</p>
-    <button class="go alt" data-act="camp-level" ${low || !afford(p.res, cost) ? 'disabled' : ''}>${low ? `🔒 Unlocks at player level ${need}` : `Upgrade to level ${c.level + 1} · ${costText(cost)}`}</button>`}
-    <h3>Buildings</h3>${Object.keys(CAMP_KIT).map((k) => kitRow(p, c, k)).join('')}
-    ${kitLevel(c, 'glass') ? scoutPanel(p, c) : ''}
-    <h3>More birds</h3>${room ? '' : '<p class="note">Your camp is full.</p>'}
-    <button class="go" data-act="raise" data-nest="${c.id}" ${room && afford(p.res, price) ? '' : 'disabled'}>Raise a bird · ${costText(price)}</button>
-    <button class="go feather" data-act="feather-bird" data-nest="${c.id}" ${room && (p.feathers || 0) >= fp ? '' : 'disabled'}>Recruit a bird · ${fp} feathers (you have ${p.feathers || 0})</button>`;
+  const left = campLeaves(p, c), hears = left.some(({ x }) => hearsWhistle(c, x));
+  return `${head(`Level ${c.level} of ${MAX_LEVEL}${S.pos ? ` · ${metres(distance(S.pos, c))} from you` : ''}`)}
+    <h3>Birds left behind</h3>${left.length ? `<p class="note">They still take up places at your camp. ${hears ? 'Your homing whistle reaches the ones marked 📯: whistle, and they fly back within an hour. For the rest, move it' : 'Move it'} within flying range to call them home.</p>${leftRows(c, left)}` : '<p class="note">None right now. Birds you leave at outposts when you move the camp show here.</p>'}
+    <h3>Moving it</h3><p class="note">${why ? `${esc(why)}. ` : ''}Put it down again wherever you are, once every ${CAMP.moveHours} hours. It can't go in range of your own nests, or move while its birds are flying back.</p>`;
 }
 // Extra nests: each one costs 1.6 times the last, and twice as much again for every nest of yours nearby.
 const NEST_CROWD_MI = 3;
@@ -4721,12 +4694,6 @@ async function dirAct(act, btn) {
   }
 }
 $('#sheetBody').addEventListener('input', (e) => { if (e.target.id === 'dirQ') { S.dir.q = e.target.value; S.dir.more = 60; dirPaint(); } });
-function badgesHtml(p) {
-  const list = Object.entries(p.badges || {}).map(([id, b]) => ({ id, ...b, t: badgeTier(b.pts) })).filter((b) => b.t.i >= 0).sort((a, b) => b.pts - a.pts);
-  const counts = BADGE_TIERS.map((t, i) => `${list.filter((b) => b.t.i === i).length} ${t.name.toLowerCase()}`).join(' · ');
-  const rows = list.slice(0, 8).map((b) => `<li>${badgeSvg(b.t.i, 30)}<span>${b.lat != null || outpostView(b.id) ? placeLink({ k: 'o', id: b.id, n: b.name, lat: b.lat, lng: b.lng, res: b.res }, b.name) : `<b>${esc(b.name)}</b>`}<small>${b.t.tier.name}${b.t.next ? ` · ${Math.floor(b.pts)} of ${b.t.next.at} to ${b.t.next.name}` : ' · top badge'}</small></span></li>`).join('');
-  return `<h3>Outpost badges · ${list.length}</h3><p class="note">${list.length ? counts : 'Spend time at outposts to earn badges. Your first one comes at 100 points.'}</p>${rows ? `<ul class="badges">${rows}</ul>` : ''}`;
-}
 function journalSheet() {
   const p = me();
   const named = placesByName(p);
@@ -4751,7 +4718,6 @@ function journalSheet() {
   <h3>Daily streak · ${live} day${live === 1 ? '' : 's'}</h3>
   <p class="note">Finish at least one challenge a day to keep it going. ${st.last === d.day ? "Today's day is done." : live ? 'Finish one today to keep your streak.' : 'Finish one today to start a streak.'}</p>
   <ol class="streak">${dots}</ol>
-  ${badgesHtml(p)}
   <h3>Lately</h3><ul class="journal">${items}</ul>`;
 }
 function teamsSheet() {
@@ -4766,7 +4732,7 @@ function teamsSheet() {
       <small>${players.slice(0, 6).map((x) => esc(x.name)).join(', ')}</small>${extra.length ? `<small>${extra.map((n) => esc(n.name) + npcTag(n.id)).join(', ')} playing near you</small>` : ''}</div></div>`;
   }).join('');
   const pig = allOutpostIds().size - Object.values(S.outposts).filter((o) => o.owner).length;
-  return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Teams</h2><p>${S.store.shared ? 'Everyone playing, everywhere' : 'Solo for now: only you are here'}</p></div>${groundBar(p)}${rows}${inviteBox()}
+  return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Teams</h2><p>${S.store.shared ? 'Everyone playing, everywhere' : 'Solo for now: only you are here'}</p></div>${groundBar(p)}${rows}
   <div class="team-row" style="--c:${PIGEON_COLOR}">${emblemSvg('pigeon', 44)}<div><b>Pigeons</b><small>Holding ${pig} places near you</small></div></div>${newsHtml()}`;
 }
 
@@ -4790,23 +4756,22 @@ function playerIdBox() {
   const id = S.store.uid; if (!id) return '';
   return `<div class="acct"><b>Your player ID</b><small>${testTools() ? 'This account has the test switches.' : 'Send this to whoever runs the game if they need to find your account.'}</small><code class="pid">${esc(id)}</code><button class="ghost" data-act="copy-id">Copy player ID</button></div>`;
 }
-const inviteBox = () => `<div class="acct"><b>Invite a friend</b><small>Show a QR code or send a link.${S.store.shared ? ' You both get rewards.' : ''}</small><button class="go" data-act="invite">Invite a friend</button></div>`;
 function settingsSheet() {
   const s = S.settings;
   return `<div class="head"${me() ? ` style="--c:${TEAMS[me().team].color}"` : ''}><h2>Settings</h2><p>${S.store.shared ? 'Shared world: everyone playing sees the same map.' : 'Solo: progress is kept on this phone only.'}</p></div>
-  ${inviteBox()}${homeScreenTip()}${S.store.shared ? accountBox() + link.box() + playerIdBox() : ''}
+  ${homeScreenTip()}${S.store.shared ? accountBox() + link.box() + playerIdBox() : ''}
   ${testTools() ? `<label class="toggle"><input type="checkbox" id="setWalk" ${s.testWalk ? 'checked' : ''}><span><b>Test walk</b><small>Ignore GPS. Tap the map to walk there.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setFast" ${s.fast ? 'checked' : ''}><span><b>Fast time</b><small>Everything runs 60 times faster, for testing.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setRich" ${s.rich ? 'checked' : ''}><span><b>Rich mode</b><small>Mines pay 100 times as much, for testing.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setUnlimited" ${s.unlimited ? 'checked' : ''}><span><b>Unlimited resources</b><small>Build and upgrade for free, for testing.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setFreeCam" ${s.freeCam ? 'checked' : ''}><span><b>Free camera</b><small>Pan anywhere and zoom out to the whole world, for testing. With test walk on too, tap a far-off place to land there. Normally the camera stays on you.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setSeeAll" ${s.seeAll ? 'checked' : ''}><span><b>See everything</b><small>No fog, for testing. Every team's birds, ambushes, rookeries and lookout posts show, and the town map loads wherever you drag it. Turn it off and your fog comes back as it was.</small></span></label>` : ''}
+  <label class="toggle"><input type="checkbox" id="setSound" ${s.sound !== false ? 'checked' : ''}><span><b>Sounds</b><small>Short sounds for rewards, new birds and attacks.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setShadows" ${s.shadows !== false ? 'checked' : ''}><span><b>Shadows</b><small>Soft shadows under buildings and trees. Turn off if the game runs slowly.</small></span></label>
   <label class="toggle pick"><span><b>Time of day</b><small>Follows the real sun where you are. Pick another to preview it.</small></span>
     <select id="setSkyTime">${Object.entries(TIME_PREVIEWS).map(([k, v]) => `<option value="${k}" ${(s.skyTime || 'real') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
   <label class="toggle pick"><span><b>Weather</b><small>Shows the real weather where you are. Pick another to preview it.</small></span>
     <select id="setSkyWeather">${Object.entries(WEATHER_PREVIEWS).map(([k, v]) => `<option value="${k}" ${(s.skyWeather || 'real') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-  <button class="ghost" data-act="recentre">Centre map on me</button>
   <button class="ghost danger" data-act="reset">Start over</button>`;
 }
 
@@ -4830,6 +4795,7 @@ $('#sheetBody').addEventListener('change', (e) => {
   if (e.target.id === 'setWalk') { S.settings.testWalk = e.target.checked; saveSettings(); startGps(); renderHud(); }
   if (e.target.id === 'setFreeCam') { S.settings.freeCam = e.target.checked; saveSettings(); map.setLocked(!dbg('freeCam'), true); if (!dbg('freeCam') && S.pos) { followMe = true; const a = shownPos(S.pos); map.panTo([a.lat, a.lng]); } }
   if (e.target.id === 'setSeeAll') { S.settings.seeAll = e.target.checked; saveSettings(); peekMove(); renderMarkers(); renderTerritory(); renderFlights(); renderHud(); if (inTown()) overview.refresh(townData()); }
+  if (e.target.id === 'setSound') { S.settings.sound = e.target.checked; saveSettings(); sound('reward'); }
   if (e.target.id === 'setShadows') { S.settings.shadows = e.target.checked; saveSettings(); map.world.setShadows(S.settings.shadows); nestScene?.setShadows(S.settings.shadows); }
   if (e.target.id === 'setFast') { S.settings.fast = e.target.checked; saveSettings(); renderHud(); }
   if (e.target.id === 'setSkyTime' || e.target.id === 'setSkyWeather') {
@@ -5126,18 +5092,10 @@ async function onAct(e) {
     log(`You trained a scout at ${nestName(n, p.nests.indexOf(n))}.`, true); quick('A new scout is ready', '🔭');
     savePlayer(true); renderHud(); return S.nv ? renderNestView() : refreshSheet();
   }
-  if (act === 'feather-bird') {
-    const pick = p.nests.find((x) => x.id === btn.dataset.nest);
-    const room = pick && roomAt(p, pick) ? pick : realNests(p).filter((n) => roomAt(p, n)).sort((a, b) => (S.pos ? distance(a, S.pos) - distance(b, S.pos) : 0))[0];
-    const price = room ? FEATHER.perBird : 0;
-    if (!room || (p.feathers || 0) < price) return;
-    p.feathers -= price; room.birds++; gainXp(5);
-    log(`You recruited a new bird for ${price} feathers. It has joined ${nestName(room, p.nests.indexOf(room))}.`); savePlayer(true); renderHud(); return refreshSheet();
-  }
-  if (act === 'raise') {
-    const n = p.nests.find((x) => x.id === btn.dataset.nest) || selNest(p);
-    if (!n || !roomAt(p, n) || !afford(p.res, birdCost(n))) return;
-    spend(p.res, birdCost(n)); n.birds++; gainXp(5); bump('raise'); savePlayer(true); renderHud(); return refreshSheet();
+  if (act === 'feather-bird' || act === 'raise') {
+    if (Date.now() - hold.ended < 400) return; // you were holding it down: those birds are done
+    if (!addBird(act, btn.dataset.nest)) return;
+    sound('chirp'); savePlayer(true); renderHud(); return refreshSheet();
   }
   if (act === 'up-nest') {
     const n = selNest(p); if (n.level >= MAX_LEVEL || levelOf(p.xp) < levelForNest(n.level + 1)) return;
@@ -5211,6 +5169,11 @@ async function onAct(e) {
     return refreshSheet();
   }
   if (act === 'def-out') { if (btn.dataset.kind === 'struct') await callStructHome(btn.dataset.id); else await callHome(btn.dataset.id); return refreshSheet(); }
+  if (act === 'map-danger' || act === 'map-convoys') { // the town map, showing just these
+    const v = act.slice(4); closeSheet(); closeNestView();
+    if (inTown()) return overview.setView(v);
+    overview.view = v; overview.onView(v); return overview.open(townData());
+  }
   if (act === 'def-map') {
     const rec = btn.dataset.kind === 'struct' ? S.structs[btn.dataset.id] : S.outposts[btn.dataset.id]; if (!rec) return refreshSheet();
     // the Lookout's view, over the place under attack, with its "Back to me" button
@@ -5275,9 +5238,7 @@ async function onAct(e) {
     await askChoice({ title: isIOS() ? 'Two quick taps to install' : 'How to install', html, buttons: [{ label: 'OK', value: 'ok', cls: 'go' }] });
     return;
   }
-  if (act === 'invite') return openProfile('friends');
   if (act === 'copy-id') { try { await navigator.clipboard.writeText(S.store.uid); toast('Player ID copied.'); } catch { toast('Could not copy. Press and hold the ID to copy it.'); } return; }
-  if (act === 'recentre') { overview.close(); followMe = true; if (S.pos) { const a = shownPos(S.pos); map.setView([a.lat, a.lng]); } return closeSheet(); }
   if (act === 'reset') {
     // Three separate checks, each in a different place with the buttons in a different order, so it can't happen by accident.
     const one = await askChoice({ at: 'top', title: 'Start over?', text: 'This deletes your whole game: nests, birds, resources, badges and everything you have built. It cannot be undone.', buttons: [{ label: 'Keep my game', value: false, cls: 'go' }, { label: 'I want to start over', value: true, cls: 'danger' }] });
@@ -5310,6 +5271,40 @@ async function onAct(e) {
     savePlayer(true); forgetSpot(); await S.store.signOut(); return;
   }
 }
+// One more bird at a nest, paid for with grain and wood or with feathers. False if there's no room or not enough to pay.
+function addBird(act, id) {
+  const p = me(), pick = p.nests.find((x) => x.id === id);
+  if (act === 'raise') {
+    const n = pick || selNest(p); if (!n || !roomAt(p, n) || !afford(p.res, birdCost(n))) return false;
+    spend(p.res, birdCost(n)); n.birds++; gainXp(5); bump('raise'); return true;
+  }
+  const room = pick && roomAt(p, pick) ? pick : pick ? null : realNests(p).filter((n) => roomAt(p, n)).sort((a, b) => (S.pos ? distance(a, S.pos) - distance(b, S.pos) : 0))[0];
+  if (!room || (p.feathers || 0) < FEATHER.perBird) return false;
+  p.feathers -= FEATHER.perBird; room.birds++; gainXp(5);
+  log(`You recruited a new bird for ${FEATHER.perBird} feathers. It has joined ${nestName(room, p.nests.indexOf(room))}.`, hold.on); return true;
+}
+// Hold a Raise or Recruit button down to keep adding birds, a little faster as it goes, until you let go or can't add more.
+const hold = { on: false, ended: 0, timer: 0, n: 0 };
+function stopHold() {
+  clearTimeout(hold.timer); hold.timer = 0;
+  if (!hold.on) return;
+  hold.on = false; hold.ended = Date.now();
+  quick(`${hold.n} bird${hold.n === 1 ? '' : 's'} added`, '🐣'); savePlayer(true); renderHud(); refreshSheet();
+}
+document.addEventListener('pointerdown', (e) => {
+  const b = e.isPrimary && e.button === 0 && e.target.closest?.('[data-act="raise"], [data-act="feather-bird"]'); if (!b || b.disabled) return;
+  stopHold(); const act = b.dataset.act, id = b.dataset.nest, pointer = e.pointerId;
+  const more = () => {
+    if (!hold.on) { hold.on = true; hold.n = 0; try { document.documentElement.setPointerCapture(pointer); } catch { /* already let go */ } } // the button is redrawn as it counts, so the page keeps track of your finger
+    if (!addBird(act, id)) return stopHold();
+    hold.n++; sound('chirp'); renderHud(); refreshSheet();
+    hold.timer = setTimeout(more, Math.max(90, 260 - hold.n * 20));
+  };
+  hold.timer = setTimeout(more, 450);
+}, true);
+for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, stopHold, true);
+window.addEventListener('blur', stopHold);
+document.addEventListener('contextmenu', (e) => { if (e.target.closest?.('[data-act="raise"], [data-act="feather-bird"]')) e.preventDefault(); });
 $('#sheetBody').addEventListener('click', onAct);
 $('#nestView').addEventListener('click', onAct);
 $('#exp').addEventListener('click', onAct);
@@ -5320,7 +5315,6 @@ const setFan = (open) => { document.body.classList.toggle('fan-open', open); $('
 $('#menuBtn').onclick = (e) => { e.stopPropagation(); setFan(!document.body.classList.contains('fan-open')); };
 document.addEventListener('pointerdown', (e) => { if (document.body.classList.contains('fan-open') && !e.target.closest('#tabs, #menuBtn')) setFan(false); }, true);
 $('#tabs').addEventListener('click', () => setFan(false));
-$('#teamsBtn').onclick = () => { closeProfile(); openSheet('teams'); };
 $('#tabs').onclick = (e) => {
   const b = e.target.closest('button[data-tab]'); if (!b) return;
   const t = b.dataset.tab;
@@ -5433,7 +5427,7 @@ function setPicks(list) { S.settings.planPick = { ...S.settings.planPick, [S.set
 function planTo(q) {
   if (S.settings.plan?.grow && !q.nest) { const n = growNest(me()); return setPlan({ grow: GROW_WAYS[Math.round(bearingTo(n, q) / 45 + 8) % 8] }); } // a tap picks the way to go
   const near = Math.min(...realNests(me()).filter((n) => n.id !== q.nest).map((n) => distance(n, q)));
-  if (near > PLAN_MAX) return toast(`That's ${metres(near)} from your nearest nest. Plans can go up to ${Math.round(PLAN_MAX / MILE)} miles.`);
+  if (near > PLAN_MAX) return toast(`That's ${metres(near)} from your nearest nest. Plans can go up to ${dist(PLAN_MAX)}.`);
   setPlan({ lat: q.lat, lng: q.lng, name: q.name || '', ...(q.nest ? { nest: q.nest } : {}), fast: !!S.settings.plan?.fast });
 }
 function setPlan(plan) { S.settings.plan = plan; saveSettings(); syncWatch(me()); showPlan(true); }
@@ -5658,7 +5652,7 @@ $('#nestExit').onclick = () => {
   document.querySelector('.tabs .fan-map')?.click();
   if (town) { overview.show(); overview.refresh(townData()); }
 };
-$('#ovBtn').onclick = () => { if (me()) { closeSheet(); overview.open(townData()); } };
+$('#ovBtn').onclick = () => { if (!me()) return; closeSheet(); if (overview.view === 'danger') { overview.view = 'all'; overview.onView('all'); } overview.open(townData()); };
 $('#ovClose').onclick = () => { overview.close(); closeSheet(); };
 $('#closeSheet').onclick = closeSheet;
 
@@ -5754,7 +5748,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 217;
+const APP_VERSION = 218;
 async function checkForUpdate() {
   if (S.taken) return; // opening the game again here would take over from the other device
   try {
@@ -5871,6 +5865,7 @@ async function main() {
   } catch (e) {
     toast('Could not connect to the shared world: ' + e.message);
   }
+  noteAway(S.players[S.meId]?.paidAt); // before the time away is paid for and its battles come in
   for (const m of S.mailWaiting || []) if (m.friend) invites.read(m); else readMail(m);
   S.mailWaiting = null;
   if (!me()) showOnboarding();
@@ -5887,5 +5882,41 @@ function mergeMe(local, remote) {
   return local;
 }
 
+// ---------- while you were away ----------
+// What changed since you last played (an hour or more ago), shown once everything that happened has been worked out.
+const AWAY = { least: 3600e3, wait: 8000 };
+let awayFrom = null;
+function noteAway(since) {
+  const p = me(); if (!p || !since || Date.now() - since < AWAY.least || awayFrom) return;
+  awayFrom = { since, res: { ...p.res }, lost: p.stats?.birdsLost || 0 };
+  setTimeout(showAway, AWAY.wait);
+}
+function showAway() {
+  const a = awayFrom, p = me(); if (!a || !p || document.hidden) { awayFrom = null; return; }
+  if (popQueue.length || document.querySelector('.ask, .lvlup') || S.sheet || S.nv || S.prof || S.exp || inTown()) return setTimeout(showAway, 3000); // wait until you're back at the map
+  awayFrom = null;
+  const got = RESOURCES.map((k) => [k, Math.floor((p.res[k] || 0) - (a.res[k] || 0))]).filter(([, v]) => v > 0);
+  const fights = (p.raids || []).filter((x) => x.at >= a.since), won = fights.filter(battleWon).length, gone = fights.filter((x) => !x.out && x.res === 'lost' && !x.amb);
+  const lost = Math.max(0, (p.stats?.birdsLost || 0) - a.lost), full = fullStashes(p);
+  if (!got.length && !fights.length && !lost) return;
+  const row = (icon, text, act = '') => `<${act ? `button data-go="${act}"` : 'div'} class="aw-row"><span class="ui-ic">${icon}</span><span>${text}</span>${act ? '<i>›</i>' : ''}</${act ? 'button' : 'div'}>`;
+  const box = document.createElement('div'); box.className = 'ask away';
+  box.innerHTML = `<div class="ask-card" role="dialog" aria-modal="true" aria-labelledby="awT"><h2 id="awT">While you were away</h2><p>You were gone for ${timeLeft(Date.now() - a.since)}.</p>
+    ${got.length ? `<div class="aw-got">${got.map(([k, v]) => `<span>${resIcon(k, 26)}<b>+${fmt(v)}</b></span>`).join('')}</div>` : ''}
+    ${fights.length ? row('⚔️', `<b>${fights.length} battle${fights.length === 1 ? '' : 's'}</b><small>${won} won, ${fights.length - won} lost${lost ? `. You lost ${lost} bird${lost === 1 ? '' : 's'}` : ''}</small>`, 'battles') : lost ? row('🕊️', `<b>You lost ${lost} bird${lost === 1 ? '' : 's'}</b>`, 'journal') : ''}
+    ${gone.length ? row('🚩', `<b>${gone.length} place${gone.length === 1 ? '' : 's'} taken from you</b><small>${gone.slice(0, 3).map((x) => esc(x.name)).join(', ')}${gone.length > 3 ? ` and ${gone.length - 3} more` : ''}</small>`, 'battles') : ''}
+    ${full ? row('📦', `<b>${typeof full === 'number' ? `${full} full stash${full === 1 ? '' : 'es'}` : 'A stash is full'}</b><small>Send a convoy to bring it home</small>`, 'convoys') : ''}
+    <button class="go" data-go="">Carry on</button></div>`;
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-go]'); if (!b && e.target !== box) return;
+    box.remove(); const go = b?.dataset.go;
+    if (go === 'battles') openBattles(); else if (go === 'journal') openSheet('journal'); else if (go === 'convoys') openSheet('birds', { tab: 'convoys' });
+  });
+  document.body.appendChild(box); box.querySelector('.go').focus();
+}
+let hidAt = 0;
+document.addEventListener('visibilitychange', () => { if (document.hidden) hidAt = Date.now(); else { noteAway(hidAt); hidAt = 0; } });
+
+startSounds(() => S.settings.sound !== false);
 drawEmoji(); // the game's own drawings instead of the phone's emoji
 main();

@@ -7,17 +7,16 @@
 //   toggle { label, sub, on, do } a switch under the note   reach  how far to show birds reaching, if not as far as they really can
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=217';
-import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=217';
-import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=217';
-import { birdsAt, wayOut, secretCost } from './structures.js?v=217';
-import { inWindow } from './planner.js?v=217';
+import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=218';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=218';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=218';
+import { birdsAt, wayOut, secretCost } from './structures.js?v=218';
+import { inWindow } from './planner.js?v=218';
 
-// The first four have their own button; the rest are under More.
+// The first four have their own button; the rest are under More. hide: not in the menus, as it opens from the Defence page.
 export const MAIN_VIEWS = 4;
 export const VIEWS = [
   { id: 'all', name: 'Map' },
-  { id: 'danger', name: 'Danger', ask: 'What do I need to save?' },
   { id: 'targets', name: 'Targets', ask: 'What can I win?' },
   { id: 'convoys', name: 'Convoys', ask: "What's ready to collect?" },
   { id: 'plan', name: 'Planner', ask: 'Where should I build?' },
@@ -27,6 +26,7 @@ export const VIEWS = [
   { id: 'earnings', name: 'Earnings', ask: 'What pays me most?' },
   { id: 'team', name: 'Team', ask: 'Who could use my birds?' },
   { id: 'history', name: 'History', ask: 'Where have I been?' },
+  { id: 'danger', name: 'Danger', ask: 'What do I need to save?', hide: true },
 ];
 
 const RED = '#c0281c', AMBER = '#d98a00', GREEN = '#2f8a3a', GREY = '#8b8577', BLUE = '#2563eb';
@@ -74,7 +74,7 @@ export function makeViews(g) {
     const note = !pins.length ? 'You have no birds in outposts near here, so there\'s nothing to lose.'
       : n.bad ? `<b>${plural(n.bad, 'place needs', 'places need')} saving.</b>${n.low ? ` ${n.low} to keep an eye on.` : ''}`
       : n.low ? `<b>Nothing is about to fall.</b> ${plural(n.low, 'place')} to keep an eye on.` : '<b>All safe.</b> Every outpost has enough birds.';
-    return { note: note + farNote(far), pins, air: true, key: [[RED, 'Could fall'], [AMBER, 'Low, or attacked but holding'], [GREEN, 'Safe']], btn: { label: 'Defence', sheet: 'defence' }, acts: [{ label: '⚔️ See battle history', do: 'battles' }] };
+    return { note: note + farNote(far), pins, air: true, key: [[RED, 'Could fall'], [AMBER, 'Low, or attacked but holding'], [GREEN, 'Safe']], btn: { label: 'Defence', sheet: 'defence' } };
   }
 
   function targets(p) {
@@ -129,7 +129,7 @@ export function makeViews(g) {
     }
     const note = !list.length ? 'No stashes near here yet. They build up at mines where you have birds.'
       : `<b>${full ? `${plural(full, 'stash is', 'stashes are')} full` : 'No stash is full yet'}.</b> The ring shows how full each one is.${risky ? ` ${plural(risky, 'route passes', 'routes pass')} danger.` : ''}`;
-    return { note: note + farNote(far), pins: [...pins, ...risks.values()], lines, air: true, key: [[GREEN, 'Full'], [AMBER, 'Filling up'], [GREY, "On its way, or can't be reached"], [RED, 'Known danger on the route']], btn: { label: 'Send', sheet: 'birds', data: { tab: 'convoys' } } };
+    return { note: note + farNote(far), pins: [...pins, ...risks.values()], lines, air: true, key: [[GREEN, 'Full'], [AMBER, 'Filling up'], [GREY, "On its way, or can't be reached"], [RED, 'Known danger on the route']], btn: { label: 'Your convoys', sheet: 'birds', data: { tab: 'convoys' } } };
   }
 
   function badges(p) {

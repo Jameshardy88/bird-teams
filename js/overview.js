@@ -3,9 +3,9 @@
 // (mapviews.js). "Map" is the plain map, with switches behind the Show button to show
 // or hide outposts by resource and holder, the things players have built, territory, how far your birds reach,
 // and birds in the air with the paths they're flying.
-import { resIcon, viewIcon, TAB_ICON } from './art.js?v=217';
-import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=217';
-import { trailLayers, trailFeatures } from './trails.js?v=217';
+import { resIcon, viewIcon, TAB_ICON } from './art.js?v=218';
+import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=218';
+import { trailLayers, trailFeatures } from './trails.js?v=218';
 
 export const OV_RADIUS = 2000; // metres around you
 
@@ -65,7 +65,7 @@ export class Overview {
     strip.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v) this.setView(b.dataset.v); else this.setMore(!this.more); });
     // The other views, in a list that opens above the More button.
     const list = el.querySelector('.ov-list');
-    list.innerHTML = VIEWS.slice(MAIN_VIEWS).map((v) => `<button data-v="${v.id}">${viewIcon(v.id, 32)}<span><b>${v.name}</b><small>${v.ask}</small></span><em hidden></em></button>`).join('');
+    list.innerHTML = VIEWS.slice(MAIN_VIEWS).filter((v) => !v.hide).map((v) => `<button data-v="${v.id}">${viewIcon(v.id, 32)}<span><b>${v.name}</b><small>${v.ask}</small></span><em hidden></em></button>`).join('');
     list.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) this.setView(b.dataset.v); });
     // Tapping anywhere else puts the list away.
     document.addEventListener('pointerdown', (e) => { if (this.more && !e.target.closest('.ov-list, .ov-more')) this.setMore(false); }, true);
@@ -97,7 +97,7 @@ export class Overview {
     const { view, counts } = this.getView(this.view), sig = JSON.stringify([this.view, view]);
     this.now = view;
     // More takes on the look of the view you picked from it, so you can always see where you are.
-    const other = VIEWS.slice(MAIN_VIEWS), cur = other.find((v) => v.id === this.view), more = this.el.querySelector('.ov-more'), n = other.reduce((a, v) => a + (v.id === cur?.id ? 0 : counts[v.id] || 0), 0);
+    const other = VIEWS.slice(MAIN_VIEWS), cur = other.find((v) => v.id === this.view), more = this.el.querySelector('.ov-more'), n = other.reduce((a, v) => a + (v.id === cur?.id || v.hide ? 0 : counts[v.id] || 0), 0);
     more.classList.toggle('on', !!cur); more.querySelector('em').hidden = !n; more.querySelector('em').textContent = n;
     if (more.dataset.is !== this.view) { more.dataset.is = this.view; more.querySelector('i').innerHTML = viewIcon(cur?.id || 'more'); more.querySelector('span').textContent = cur?.name || 'More'; more.setAttribute('aria-label', cur ? `${cur.name}: change to another view` : 'More views'); }
     for (const b of this.el.querySelectorAll('.ov-views button[data-v], .ov-list button')) {

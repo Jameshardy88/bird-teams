@@ -10,6 +10,8 @@ export const TEAMS = {
 export const PIGEON_COLOR = '#64748b';
 
 export const MILE = 1609.34;
+// A distance in words, always metres or km: 850 m, 1.6 km, 40 km. d: how many decimal places.
+export const dist = (m, d = 1) => (m === Infinity ? '?' : m < 1000 ? `${Math.round(m)} m` : `${+(m / 1000).toFixed(m >= 1e5 ? 0 : d)} km`);
 export const START = { wood: 300, grain: 250, stone: 120, gold: 0, diamonds: 0, birds: 30 };
 
 export const RESOURCES = ['wood', 'grain', 'stone', 'gold', 'diamonds'];

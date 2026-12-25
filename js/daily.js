@@ -1,5 +1,5 @@
 // Feathers and forage spots you find while walking, daily challenges, daily streaks and outpost badges.
-import { hash, seeded } from './rules.js?v=217';
+import { hash, seeded } from './rules.js?v=218';
 
 // ---------- feathers ----------
 // Feathers appear in "spawns" around you, like wild creatures in other walking games.
@@ -86,8 +86,8 @@ export function forageNear(pos, t, { rich = false, mult = 1 } = {}) { // rich: n
 export const CHALLENGES = [
   { id: 'walk1', stat: 'walk', goal: 1000, text: 'Walk 1 km', reward: { grain: 60, wood: 40 } },
   { id: 'walk2', stat: 'walk', goal: 2000, text: 'Walk 2 km', reward: { grain: 100, wood: 80, feathers: 3 } },
-  { id: 'feathers5', stat: 'feathers', goal: 5, text: 'Collect 5 feathers', reward: { wood: 60, stone: 30 } },
-  { id: 'feathers10', stat: 'feathers', goal: 10, text: 'Collect 10 feathers', reward: { gold: 10, stone: 40 } },
+  { id: 'feathers5', stat: 'feathers', goal: 5, text: 'Collect some feathers', reward: { wood: 60, stone: 30 } },
+  { id: 'feathers10', stat: 'feathers', goal: 10, text: 'Collect lots of feathers', reward: { gold: 10, stone: 40 } },
   { id: 'visit3', stat: 'visit', goal: 3, text: 'Visit 3 different outposts', reward: { grain: 80, stone: 30 } },
   { id: 'visit5', stat: 'visit', goal: 5, text: 'Visit 5 different outposts', reward: { gold: 10, feathers: 3 } },
   { id: 'take1', stat: 'take', goal: 1, text: 'Take an outpost', reward: { gold: 10, wood: 60 } },

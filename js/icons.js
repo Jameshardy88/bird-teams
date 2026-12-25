@@ -1,7 +1,7 @@
 // The game's own drawings in place of the phone's emoji. Write an emoji anywhere on the page as usual ('🌩 Ambushes') and
 // it's drawn from this table instead, so everything matches and looks the same on every phone. Anything not listed stays
 // as it is. All drawn in a 24 x 24 box.
-import { TAB_ICON, VIEW_ICON, RES_ICON } from './art.js?v=217';
+import { TAB_ICON, VIEW_ICON, RES_ICON } from './art.js?v=218';
 
 const G = '#f5c400', B = '#92400e', D = '#4a2f1b', C = '#c77d12', L = '#ffe9a3', P = '#8fbf5a', M = '#b6c0cc', R = '#d9473a', W = '#fffaf0';
 const p = (d, fill, more = '') => `<path d="${d}" fill="${fill}" ${more}/>`;
@@ -13,14 +13,13 @@ const box = (x, y, w, h, c, r = 0, more = '') => `<rect x="${x}" y="${y}" width=
 const FLAG = VIEW_ICON.outposts, FLAME = p('M12 1.5 C13 6 19.5 8.4 19.5 15 A7.5 7.5 0 0 1 4.5 15 C4.5 11.4 6.6 9.8 7.6 7.4 C8.8 8.4 9.4 9.4 9.6 10.6 C11.4 8.4 12.4 5.4 12 1.5 Z', '#f97316') + p('M12.2 10.6 C12.8 13.2 16 14.2 16 17.4 A4 4 0 0 1 8 17.4 C8 14.8 11.2 13.8 12.2 10.6 Z', G);
 const lock = (open) => line(open ? 'M7.5 11 V7.5 A4.5 4.5 0 0 1 16 5.4' : 'M7.5 11 V7.5 A4.5 4.5 0 0 1 16.5 7.5 V11', C, 2.6) + box(4, 10.5, 16, 11.5, G, 2.5) + dot(12, 15.2, 1.9, D) + box(11.1, 15.6, 1.8, 3.6, D, 0.9);
 const sword = (t) => `<g transform="${t}">${p('M-1.5 5 V-8.6 L0 -11 L1.5 -8.6 V5 Z', '#e4eaf0')}${p('M0 5 V-11 L1.5 -8.6 V5 Z', M)}${box(-4, 4.6, 8, 2.1, G, 1)}${box(-1.1, 6.6, 2.2, 3.6, B)}${dot(0, 10.8, 1.5, G)}</g>`;
-const FEATHER = p('M3 21.5 C5 13 9 5 21 2 C22 11 16.5 17.5 7.5 17.6 Z', L) + p('M21 2 C22 11 16.5 17.5 7.5 17.6 Z', G) + line('M2.6 22 L16 7.6', B, 1.5);
 const plume = (a, b, c) => p('M3 21.5 C5 13 9 5 21 2 C22 11 16.5 17.5 7.5 17.6 Z', a) + p('M21 2 C22 11 16.5 17.5 7.5 17.6 Z', b) + line('M2.6 22 L16 7.6', c, 1.5);
 const SCOPE = line('M12 14 L6.5 22 M12 14 L17.5 22 M12 14 V21', C, 2) + `<g transform="rotate(-28 12 10)">${box(1, 7.8, 6, 4.6, B, 1)}${box(6, 6.8, 9, 6.6, G)}${box(14.4, 5.4, 7.6, 9.4, C, 1.2)}${box(20.6, 5.4, 1.8, 9.4, L, 0.8)}</g>`;
 
 const ART = {
   // birds and places
   '🐦': TAB_ICON.birds, '🕊️': VIEW_ICON.flying, '🐦‍⬛': oval(11, 14, 7, 6, '#39424e') + dot(16, 8.5, 4.5, '#39424e') + p('M20 8 L23 9 L20 10.5 Z', G) + dot(17, 7.5, 1, W) + p('M1 11 L7 12 L5 17 Z', '#252c35'),
-  '🪺': TAB_ICON.nest, '🏠': TAB_ICON.nest, '🚩': FLAG, '⚑': FLAG, '🗼': VIEW_ICON.tower, '🌳': VIEW_ICON.tree, '🪶': FEATHER,
+  '🪺': TAB_ICON.nest, '🏠': TAB_ICON.nest, '🚩': FLAG, '⚑': FLAG, '🗼': VIEW_ICON.tower, '🌳': VIEW_ICON.tree, '🪶': plume('#dbe7f3', '#8fa9c4', '#4d6680'),
   '🐣': p('M4 13 L7 11 L9.5 13.5 L12 11 L14.5 13.5 L17 11 L20 13 C20 18.6 16.6 22 12 22 C7.4 22 4 18.6 4 13 Z', W, `stroke="${C}" stroke-width="1"`) + p('M6 12 A6 6.6 0 0 1 18 12 L17 11 L14.5 13.5 L12 11 L9.5 13.5 L7 11 Z', G) + dot(9.8, 8.4, 1, D) + dot(14.2, 8.4, 1, D) + p('M10.8 9.6 H13.2 L12 11.4 Z', '#f97316'),
   '⛺': p('M12 3 L22.5 21 H1.5 Z', G) + p('M12 3 L22.5 21 H16 Z', C) + p('M12 9.4 L16 21 H8 Z', D) + line('M12 3 L10.4 1 M12 3 L13.6 1', C, 1.6),
   '🛖': p('M4.6 11 H19.4 V21.4 H4.6 Z', C) + p('M12 2 L23 12.4 H1 Z', G) + line('M12 3 L7 11.4 M12 3 L17 11.4 M12 3 V11.4', B, 1.2) + p('M9 21.4 V16.6 A3 3 0 0 1 15 16.6 V21.4 Z', D),
@@ -81,23 +80,33 @@ const bare = (s) => s.replace(/\uFE0F/g, ''), TABLE = new Map(Object.entries(ART
 const ANY = new RegExp(`(?:${[...TABLE.keys()].sort((a, b) => b.length - a.length).join('|')})\\uFE0F?`, 'gu');
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'OPTION', 'TITLE', 'text', 'tspan']);
 
+// Amounts too: "300 wood, 20 gold" is drawn as an icon and a number for each. ("2 diamond mines" and the like stay as words.)
+const RES_WORD = { wood: 'wood', grain: 'grain', stone: 'stone', gold: 'gold', diamond: 'diamonds', diamonds: 'diamonds', feather: 'feathers', feathers: 'feathers' };
+const AMOUNT = /([+\u2212-]?\d[\d,.]*k?) (wood|grain|stone|gold|diamonds?|feathers?)\b(?! mines?\b| outposts?\b)(?:,(?= [+\u2212-]?\d[\d,.]*k? (?:wood|grain|stone|gold|diamonds?|feathers?)\b))?/g;
+function amount(n, word) {
+  const s = document.createElement('span'), k = RES_WORD[word], pic = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.className = 'amt'; pic.setAttribute('class', 'emo'); pic.setAttribute('viewBox', '0 0 24 24'); pic.setAttribute('role', 'img'); pic.setAttribute('aria-label', word);
+  pic.innerHTML = k === 'feathers' ? TABLE.get('🪶') : RES_ICON[k]; s.append(pic, n);
+  return s;
+}
 function drawing(ch) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   s.setAttribute('class', 'emo'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = TABLE.get(bare(ch));
   return s;
 }
+// Both kinds in one go, so a message is only taken apart once.
+const EITHER = `${ANY.source}|${AMOUNT.source}`, FIND = new RegExp(EITHER, 'u'), ALL = new RegExp(EITHER, 'gu'), has = (v) => FIND.test(v);
 function swapText(t) {
-  const v = t.nodeValue; ANY.lastIndex = 0;
-  if (!v || !ANY.test(v) || !t.parentNode || SKIP.has(t.parentNode.nodeName)) return;
+  const v = t.nodeValue;
+  if (!v || !t.parentNode || SKIP.has(t.parentNode.nodeName) || !has(v)) return;
   const out = document.createDocumentFragment(); let at = 0;
-  for (const m of v.matchAll(new RegExp(ANY.source, 'gu'))) { if (m.index > at) out.append(v.slice(at, m.index)); out.append(drawing(m[0])); at = m.index + m[0].length; }
+  for (const m of v.matchAll(ALL)) { if (m.index > at) out.append(v.slice(at, m.index)); out.append(m[1] ? amount(m[1], m[2]) : drawing(m[0])); at = m.index + m[0].length; }
   if (at < v.length) out.append(v.slice(at));
   t.replaceWith(out);
 }
 function swapAll(node) {
   if (node.nodeType === 3) return swapText(node);
-  if (node.nodeType !== 1 || SKIP.has(node.nodeName)) return;
-  const all = node.textContent; ANY.lastIndex = 0; if (!all || !ANY.test(all)) return;
+  if (node.nodeType !== 1 || SKIP.has(node.nodeName) || !has(node.textContent)) return;
   const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), list = []; while (w.nextNode()) list.push(w.currentNode);
   list.forEach(swapText);
 }

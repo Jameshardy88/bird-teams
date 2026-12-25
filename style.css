@@ -344,9 +344,10 @@ figure.photo { margin-top: -22px; }
 .now-tiles small { font-size: 11px; line-height: 1.25; font-weight: 800; color: #7a5232; }
 .build-row .does, .build-row .cost, .build-row .why, .build-row button { grid-column: 1 / -1; margin: 0; }
 .build-row .does { font-size: 14px; line-height: 1.4; color: var(--ink); font-weight: 600; margin-top: 6px; }
-.build-row .more { grid-column: 1 / -1; font-size: 13px; line-height: 1.4; }
-.build-row .more summary { width: max-content; padding: 6px 0; font-weight: 800; color: #7a5232; text-decoration: underline; cursor: pointer; }
-.build-row .more p { margin: 0 0 6px; }
+.build-row .more { grid-column: 1 / -1; }
+.more { font-size: 13px; line-height: 1.4; }
+.more summary { width: max-content; padding: 6px 0; font-weight: 800; color: #7a5232; text-decoration: underline; cursor: pointer; }
+.more p { margin: 0 0 6px; }
 .next-up { margin: 12px 0; padding: 12px 14px; border-radius: 14px; background: #f3ead6; font-weight: 800; color: #6b4423; }
 .build-row .cost { font-size: 13px; font-weight: 800; color: #7a5232; }
 .build-row .why { font-size: 13px; font-weight: 800; color: #8a5a00; background: #fdf3dc; border-radius: 10px; padding: 8px 10px; margin-top: 4px; }
@@ -1097,3 +1098,21 @@ body.in-nest #gps, body.in-nest #mode, body.in-nest #linkChip.fine { display: no
 /* The game's drawings in place of emoji (js/icons.js): the size of the words beside them, with a thin dark edge so gold shows on pale cards. */
 .emo { width: 1.25em; height: 1.25em; vertical-align: -.27em; flex: none; pointer-events: none; filter: drop-shadow(0 0 .6px #4a2f1b) drop-shadow(0 0 .4px #4a2f1b); }
 span:has(> .emo:only-child) { line-height: 1; }
+/* An amount of something: its icon and a number, never split over two lines. */
+.amt { display: inline-flex; align-items: center; gap: .2em; white-space: nowrap; vertical-align: bottom; }
+/* Names beside the menu's buttons */
+.tabs.fan .fan-l { position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); padding: 5px 11px; border-radius: 999px; background: var(--bark); border: 1.5px solid var(--amber); color: #ffd36b; font: 14px/1.2 'Lilita One', Nunito, sans-serif; white-space: nowrap; }
+.fan-open .tabs.fan button:nth-child(8) { transition-delay: .14s; }
+@media (max-height: 700px) { .tabs.fan { gap: 7px; } .tabs.fan button { width: 46px; height: 46px; } }
+/* What More hides */
+.does { margin: 0 0 4px; font-size: 14px; line-height: 1.4; font-weight: 700; }
+#sheetBody details.more { margin: 0 0 10px; }
+/* While you were away */
+.away .ask-card { border-color: var(--amber); }
+.away .ask-card h2 { color: var(--bark); font: 24px 'Lilita One', Nunito, sans-serif; }
+.away .ask-card p { color: var(--soft); margin-bottom: 12px; }
+.aw-got { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.aw-got span { flex: 1 0 28%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 4px; border-radius: 14px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
+.aw-row { width: 100%; display: flex; align-items: center; gap: 10px; margin-bottom: 8px; padding: 8px 10px; border: 0; border-radius: 14px; background: #fff; color: var(--ink); font: 700 14px Nunito, sans-serif; text-align: left; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
+.aw-row > span:nth-child(2) { flex: 1; } .aw-row small { display: block; color: var(--soft); } .aw-row i { font: 900 18px Nunito, sans-serif; font-style: normal; }
+[data-act="raise"], [data-act="feather-bird"] { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
