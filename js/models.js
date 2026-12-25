@@ -1,15 +1,17 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=236';
-import { teamCloth } from './art.js?v=236';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=236';
-import { buildHouses, setHouseNight } from './houses.js?v=236';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=236';
-import { TEAMS } from './rules.js?v=236';
-import { ReachRipples } from './reach.js?v=236';
-import { nestTreeModel } from './nesttree.js?v=236';
-import { campMapModel } from './campscene.js?v=236';
+import { buildCharacter, animateCharacter } from './character.js?v=237';
+import { teamCloth } from './art.js?v=237';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=237';
+import { birdModel } from './birdshapes.js?v=237';
+export { birdModel };
+import { buildHouses, setHouseNight } from './houses.js?v=237';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=237';
+import { TEAMS } from './rules.js?v=237';
+import { ReachRipples } from './reach.js?v=237';
+import { nestTreeModel } from './nesttree.js?v=237';
+import { campMapModel } from './campscene.js?v=237';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -507,68 +509,8 @@ function landmarkModel({ look, team, color, res, kind, strength }) {
   return { group: o, spin: t, sway: null, sails: o.userData.sails || null };
 }
 
-// Team birds in flight, facing +z, with wings that flap.
 // Bits that move by themselves, so joining up (scenery.js) leaves them separate.
 const moves = (b) => { for (const q of [b.group, b.body, ...b.wings]) q.userData.move = true; return b; };
-export function birdModel(team, color) {
-  const o = new THREE.Group();
-  const body = new THREE.Group(); o.add(body);
-  const S = (c) => soft(c);
-  const wings = [];
-  const wing = (span, chord, c, tip, y = 0, z = 0) => {
-    for (const side of [-1, 1]) {
-      const w = new THREE.Group(); w.position.set(side * 3, y, z); body.add(w);
-      bit(pg.ball, S(c), [span / 2, 0.9, chord / 2], [side * span / 2, 0, 0], w);
-      if (tip) bit(pg.ball, S(tip), [span / 5, 0.95, chord / 2.6], [side * span * 0.92, 0, -0.5], w);
-      w.userData.side = side; wings.push(w);
-    }
-  };
-  let flap = 7, amp = 0.6;
-  if (team === 'eagle') {
-    bit(pg.ball, S('#5b3a1e'), [5, 4.6, 11], [0, 0, 0], body);
-    bit(pg.ball, S('#ffffff'), 4.2, [0, 1.8, 10], body);
-    bit(pg.ball, S('#f5c400'), [1.6, 1.5, 3], [0, 1, 14.4], body);
-    for (const x of [-1.9, 1.9]) bit(pg.ball, S('#1f2937'), 0.8, [x, 2.8, 13], body);
-    bit(pg.ball, S('#ffffff'), [4, 0.9, 5], [0, 0.4, -12], body);
-    wing(30, 10, '#6b4423', '#3b2412', 1, 1); flap = 3.2; amp = 0.45;
-  } else if (team === 'owl') {
-    bit(pg.ball, S('#8a6a4a'), [7, 7.5, 7.5], [0, 0, 0], body);
-    bit(pg.ball, S('#e9d8b8'), [5.5, 5.5, 2], [0, 2, 6.2], body);
-    for (const x of [-2.5, 2.5]) { bit(pg.ball, S('#f5c400'), 2, [x, 2.6, 7.6], body); bit(pg.ball, S('#1f2937'), 1, [x, 2.6, 9.2], body); }
-    bit(pg.ball, S('#e0a43a'), [0.9, 1.3, 1.2], [0, 0.6, 8.6], body);
-    for (const x of [-4, 4]) bit(pg.ball, S('#6b4c30'), [1.3, 3, 1.3], [x, 7, 2], body);
-    wing(18, 10, '#7a5a3a', '#5b4128', 0.5, -1); flap = 5; amp = 0.55;
-  } else if (team === 'flamingo') {
-    bit(pg.ball, S('#f472b6'), [5, 4.6, 9], [0, 0, 0], body);
-    const n1 = bit(pg.neck, S('#f472b6'), [1.1, 12, 1.1], [0, 1.5, 12], body); n1.rotation.x = Math.PI / 2 - 0.25;
-    bit(pg.ball, S('#f472b6'), 2.6, [0, 3, 18.5], body);
-    const bk = bit(pg.ball, S('#1f2937'), [0.9, 0.9, 2.6], [0, 1.6, 21.4], body); bk.rotation.x = 0.5;
-    for (const x of [-1.2, 1.2]) bit(pg.neck, S('#f9a8d4'), [0.5, 16, 0.5], [x, -0.5, -15], body).rotation.x = Math.PI / 2;
-    wing(24, 9, '#f9a8d4', '#1f2937', 0.8, 1); flap = 4; amp = 0.5;
-  } else if (team === 'pigeon') {
-    // A feral pigeon: grey body, a shiny green and purple neck, dark bars on the wings, red-orange eyes.
-    bit(pg.ball, S('#8b96a3'), [5, 4.6, 8], [0, 0, 0], body);
-    bit(pg.ball, S('#5f8a6a'), [3.6, 3.6, 3], [0, 1.6, 5.6], body);
-    bit(pg.ball, S('#7a5a8c'), [3.2, 2, 2.4], [0, 0.4, 6.4], body);
-    bit(pg.ball, S('#5f6b78'), 3, [0, 3, 8.4], body);
-    bit(pg.ball, S('#2b2f36'), [0.7, 0.7, 1.8], [0, 2.6, 11.6], body);
-    bit(pg.ball, S('#e9edf1'), [0.9, 0.5, 0.8], [0, 3.4, 10.8], body);
-    for (const x of [-1.6, 1.6]) bit(pg.ball, S('#e4572e'), 0.7, [x, 3.6, 10], body);
-    bit(pg.ball, S('#4b5563'), [3.6, 0.9, 5], [0, 0.3, -9.5], body);
-    wing(22, 9, '#a7b1bc', '#4b5563', 0.6, 0); flap = 8.5; amp = 0.6;
-    for (const side of [-1, 1]) bit(pg.ball, S('#3b424c'), [3.2, 1, 1.1], [side * 7, 1.3, -1], body);
-  } else {
-    bit(pg.ball, S('#7c4a26'), [5, 5, 6.2], [0, 0, 0], body);
-    bit(pg.ball, S('#e2452f'), [4, 4.2, 3], [0, -0.6, 3.8], body);
-    bit(pg.ball, S('#7c4a26'), 3.6, [0, 2.6, 5.2], body);
-    bit(pg.ball, S('#f5c400'), [0.7, 0.7, 1.6], [0, 2.3, 9.2], body);
-    for (const x of [-1.8, 1.8]) bit(pg.ball, S('#1f2937'), 0.7, [x, 3.4, 7.8], body);
-    bit(pg.ball, S('#5b3418'), [2.4, 0.7, 4], [0, 1, -6.4], body);
-    wing(14, 7, '#6b3f20', '#4a2a14', 0.8, 0); flap = 11; amp = 0.7;
-  }
-  return { group: o, body, wings, flap, amp };
-}
-
 function flockModel({ team, color, count }) {
   const o = new THREE.Group(), flock = [];
   // Pigeon raids show every pigeon (up to 6) in a loose, untidy bunch so you can see how many are coming.
@@ -808,7 +750,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     part(g.box, wood, [20, 2, 20], [0, 22, 0], o);
     part(prism, mat('#7a5232'), [24, 9, 24], [0, 34, 0], o);
     for (const z of [-5, 0, 5]) part(g.cyl, mat('#b07a42'), [0.7, 16, 0.7], [0, 25, z], o).rotation.z = Math.PI / 2;
-    for (const [x, z] of [[-4, -5], [3, 0], [-1, 5]]) { const b = birdModel(team, color).group; b.scale.setScalar(0.32); b.position.set(x, 25.5, z); b.rotation.y = x; o.add(b); }
+    for (const [x, z] of [[-4, -5], [3, 0], [-1, 5]]) { const b = birdModel(team, color, true).group; b.scale.setScalar(0.32); b.position.set(x, 25.5, z); b.rotation.y = x; o.add(b); }
     part(g.cyl, dark, [0.6, 18, 0.6], [9, 46, 9], o);
     flag(o, team, color, 8, 6, [9, 52, 9.6]);
     part(g.cyl, dark, [0.25, 4, 0.25], [0, 19.5, 9], o); lantern(o, 0, 15.5, 9, 1.5);
@@ -822,7 +764,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     for (const [x, z] of [[-11, 7], [12, 5], [8, -11]]) part(g.ball, moss, [3.4, 2.4, 3.4], [x, 1.4, z], o);
     const gem = new THREE.Mesh(new THREE.OctahedronGeometry(1), new THREE.MeshStandardMaterial({ color: '#bdefff', emissive: '#6fd3f2', emissiveIntensity: 0.5, flatShading: true }));
     gem.scale.set(3, 4.2, 3); gem.position.y = 25; o.add(gem);
-    const b = birdModel(team, color).group; b.scale.setScalar(0.32); b.position.set(0, 1, 11); o.add(b);
+    const b = birdModel(team, color, true).group; b.scale.setScalar(0.32); b.position.set(0, 1, 11); o.add(b);
   } else if (kind === 'table') {
     shadow(o, 9);
     part(g.box, dark, [2, 20, 2], [0, 10, 0], o);
@@ -832,7 +774,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     for (const [x, z] of [[-6, -6], [6, 6]]) part(g.box, dark, [1, 9, 1], [x, 25.5, z], o);
     part(prism, tm, [18, 5, 18], [0, 30, 0], o); lantern(o, 0, 27, 8.4);
     for (let i = 0; i < 14; i++) part(g.ball, mat(i % 2 ? '#e6c25a' : '#c99a3e'), [0.8, 0.5, 0.8], [((i * 37) % 11) - 5, 21.6, ((i * 53) % 11) - 5], o);
-    const b = birdModel(team, color).group; b.scale.setScalar(0.32); b.position.set(3, 21.6, -2); b.rotation.y = 2; o.add(b);
+    const b = birdModel(team, color, true).group; b.scale.setScalar(0.32); b.position.set(3, 21.6, -2); b.rotation.y = 2; o.add(b);
   } else if (kind === 'rookery') {
     // A rookery: a big untidy nest of sticks on an old stump, with a team flag and a few birds perched round the rim.
     shadow(o, 16);
@@ -846,7 +788,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     part(g.cyl6, mat('#5b3a24'), [15 + 2 * level, 1.2, 15 + 2 * level], [0, 10.4, 0], o);
     part(g.cyl, dark, [0.7, 22, 0.7], [-6, 19, -6], o);
     const fl = part(g.box, tm, [7, 4.5, 0.4], [-2.4, 27.5, -6], o); fl.userData.flag = true;
-    for (let i = 0; i < 2 + level; i++) { const a = (i / (2 + level)) * Math.PI * 2 + 0.4, b = birdModel(team, color).group; b.scale.setScalar(0.28); b.position.set(Math.cos(a) * (8 + level), 11.5, Math.sin(a) * (8 + level)); b.rotation.y = -a; o.add(b); }
+    for (let i = 0; i < 2 + level; i++) { const a = (i / (2 + level)) * Math.PI * 2 + 0.4, b = birdModel(team, color, true).group; b.scale.setScalar(0.28); b.position.set(Math.cos(a) * (8 + level), 11.5, Math.sin(a) * (8 + level)); b.rotation.y = -a; o.add(b); }
   } else if (kind === 'fire') {
     // A signal fire: a ring of stones, a stack of logs and tall flames, with a team pennant beside it.
     shadow(o, 9);
@@ -1425,7 +1367,7 @@ export class World3D {
     if (kind !== 'person') {
       for (const q of [model.spin, model.sway, model.sails]) if (q) q.userData.move = true;
       for (const b of model.flock || []) for (const q of [b.body, ...b.wings]) q.userData.move = true;
-      unjoin = joinUp(model.group, kind + JSON.stringify(opts), (m) => m.material === shadowMat || m.material.map || m.material.transparent);
+      unjoin = joinUp(model.group, kind + JSON.stringify(opts), (m) => m.material === shadowMat || (m.material.map && !m.material.userData.join) || m.material.transparent);
     }
     const root = new THREE.Group(); root.add(model.group); this.scene.add(root);
     root.traverse((o) => { if (o.isMesh && o.material !== shadowMat && o.material !== FOOT_MIST) o.castShadow = true; });

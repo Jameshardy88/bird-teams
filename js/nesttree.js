@@ -1,8 +1,8 @@
 // Your nest: a great old tree holding a huge nest of sticks. It grows with every level, and each level adds
 // something you can point at (see NEST_LOOKS), so level 10 looks nothing like level 1.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part, win, shadow, hung, birdModel, leafy } from './models.js?v=236';
-import { crown, crownReach } from './scenery.js?v=236';
+import { GEOM as g, mat, part, win, shadow, hung, birdModel, leafy } from './models.js?v=237';
+import { crown, crownReach } from './scenery.js?v=237';
 
 // What each level adds to the tree, for the nest card.
 export const NEST_LOOKS = ['', 'a young tree with a small nest', 'a bigger nest and a rope ladder', 'a wooden deck round the trunk', 'the first tree house',
@@ -206,8 +206,7 @@ export function nestTreeModel({ team, color, level = 1 }) {
     }
   }
   // the parent bird sits on the rim of the nest
-  const b = birdModel(team, color); b.group.scale.setScalar(0.42 + 0.22 * t); b.group.position.set(NR * 0.72, H + NR * 0.62 + 4 + 2 * t, NR * 0.45); b.group.rotation.y = 0.5;
-  for (const w of b.wings) { w.scale.set(0.3, 1, 0.8); w.rotation.z = w.userData.side * 0.6; }
+  const b = birdModel(team, color, true); b.group.scale.setScalar(0.42 + 0.22 * t); b.group.position.set(NR * 0.72, H + NR * 0.62 + 4 + 2 * t, NR * 0.45); b.group.rotation.y = 0.5;
   s.add(b.group);
   bake(s, keep);
   return { group: o, spin: null, sway: null, top };

@@ -4,14 +4,14 @@ import * as THREE from '../vendor/three.module.min.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), C = (c) => new THREE.Color(c);
 const hash = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
-const ease = (t) => t * t * (3 - 2 * t), step = (a, b, x) => ease(Math.min(1, Math.max(0, (x - a) / (b - a))));
-function noise(x, y, z) {
+const ease = (t) => t * t * (3 - 2 * t); export const step = (a, b, x) => ease(Math.min(1, Math.max(0, (x - a) / (b - a))));
+export function noise(x, y, z) {
   const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), u = ease(x - X), v = ease(y - Y), w = ease(z - Z), L = (a, b, t) => a + (b - a) * t;
   const at = (i, j, k) => hash(X + i, Y + j, Z + k);
   return L(L(L(at(0, 0, 0), at(1, 0, 0), u), L(at(0, 1, 0), at(1, 1, 0), u), v), L(L(at(0, 0, 1), at(1, 0, 1), u), L(at(0, 1, 1), at(1, 1, 1), u), v), w);
 }
 // Rounded shading, with no lines where the shape's own seams are.
-function smooth(geo) {
+export function smooth(geo) {
   geo.computeVertexNormals();
   const p = geo.attributes.position, n = geo.attributes.normal, sum = new Map(), key = (i) => `${Math.round(p.getX(i) * 500)},${Math.round(p.getY(i) * 500)},${Math.round(p.getZ(i) * 500)}`;
   for (let i = 0; i < p.count; i++) { const k = key(i), s = sum.get(k) || V(0, 0, 0); s.x += n.getX(i); s.y += n.getY(i); s.z += n.getZ(i); sum.set(k, s); }
@@ -20,7 +20,7 @@ function smooth(geo) {
   return geo;
 }
 // Paint every corner: how(position, normal, colour to fill in).
-function paint(geo, how) {
+export function paint(geo, how) {
   const p = geo.attributes.position, n = geo.attributes.normal, out = new Float32Array(p.count * 3), c = C('#fff'), a = V(), b = V();
   for (let i = 0; i < p.count; i++) { how(a.fromBufferAttribute(p, i), b.fromBufferAttribute(n, i), c); c.toArray(out, i * 3); }
   geo.setAttribute('color', new THREE.BufferAttribute(out, 3));
@@ -186,9 +186,10 @@ export function outpostToken(o, res) {
 
 // ---- Joining up: hundreds of small pieces become one or two shapes, so the phone has far less to draw. ----
 // Anything that moves (userData.move) stays separate, and is joined up within itself. Cloth, glass and glowing parts keep their own look.
-const JOINED = new Map(); // key -> { n: models using it, geos }
+const WHITE = C('#fff'), JOINED = new Map(); // key -> { n: models using it, geos }
 const canPaint = (m) => m.isMeshLambertMaterial && !m.name && !m.map && !m.transparent && m.side === THREE.FrontSide && m.emissive.getHex() === 0;
 function merge(list, root, colour) {
+  const own = list[0].material, skin = !colour && own.map ? [] : null, K0 = !colour && own.vertexColors; colour ||= K0;
   let n = 0; const inv = root.matrixWorld.clone().invert(), M = new THREE.Matrix4(), N = new THREE.Matrix3(), a = V(), b = V(), c = V();
   for (const m of list) n += m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count;
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = colour ? new Float32Array(n * 3) : null; let at = 0;
@@ -199,14 +200,15 @@ function merge(list, root, colour) {
       const j = ix ? ix.getX(i) : i;
       a.fromBufferAttribute(P, j).applyMatrix4(M).toArray(pos, at * 3);
       if (!flat) b.fromBufferAttribute(Q, j).applyMatrix3(N).normalize().toArray(nor, at * 3);
-      if (col) { col[at * 3] = tint.r * (K ? K.getX(j) : 1); col[at * 3 + 1] = tint.g * (K ? K.getY(j) : 1); col[at * 3 + 2] = tint.b * (K ? K.getZ(j) : 1); }
+      if (skin) skin.push(g.attributes.uv.getX(j), g.attributes.uv.getY(j));
+      if (col) { const T = K0 ? WHITE : tint; col[at * 3] = T.r * (K ? K.getX(j) : 1); col[at * 3 + 1] = T.g * (K ? K.getY(j) : 1); col[at * 3 + 2] = T.b * (K ? K.getZ(j) : 1); }
     }
     if (flat) for (let i = from; i < at; i += 3) { // one direction for each face keeps the crisp edges
       a.fromArray(pos, i * 3); b.fromArray(pos, i * 3 + 3).sub(a); c.fromArray(pos, i * 3 + 6).sub(a); b.cross(c).normalize();
       for (let q = 0; q < 3; q++) b.toArray(nor, (i + q) * 3);
     }
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); if (col) g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); if (col) g.setAttribute('color', new THREE.BufferAttribute(col, 3)); if (skin) g.setAttribute('uv', new THREE.Float32BufferAttribute(skin, 2));
   return g;
 }
 // Join pieces that share a material, keeping that material (for the spotlights round a model).

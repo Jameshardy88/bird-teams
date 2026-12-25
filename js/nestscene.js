@@ -1,10 +1,10 @@
 // Your nest as its own little place: a 3D clearing with the nest in the middle and each building
 // around it. Buildings change look as they level up (levels 1, 4, 7 and 10), and your birds sit on the roost.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part, birdModel, leafy } from './models.js?v=236';
-import { crown, trunk as trunkShape } from './scenery.js?v=236';
-import { nestTreeModel } from './nesttree.js?v=236';
-import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=236';
+import { GEOM as g, mat, part, birdModel, leafy } from './models.js?v=237';
+import { crown, trunk as trunkShape } from './scenery.js?v=237';
+import { nestTreeModel } from './nesttree.js?v=237';
+import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=237';
 
 // Which look a level gets: 0 for levels 1 to 3, 1 for 4 to 6, 2 for 7 to 9, 3 for level 10.
 export const stageOf = (lvl) => (lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0);
@@ -326,10 +326,9 @@ export class NestScene {
     if (!spots.length) return;
     const sit = Math.min(count, spots.length), fly = Math.min(4, Math.max(0, count - sit));
     for (let i = 0; i < sit; i++) {
-      const b = birdModel(team, color);
+      const b = birdModel(team, color, true);
       b.group.scale.setScalar(0.24); b.group.position.set(...spots[i].at); b.group.position.y += 1.5;
       b.group.rotation.y = i % 2 ? 0.25 : -0.2;
-      for (const w of b.wings) { w.scale.set(0.3, 1, 0.8); w.rotation.z = w.userData.side * 0.6; }
       spots[i].o.add(b.group); b.perched = true; b.ph = i * 1.3; this.birds.push(b);
     }
     for (let i = 0; i < fly; i++) {
