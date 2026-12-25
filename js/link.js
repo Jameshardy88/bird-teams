@@ -111,7 +111,7 @@ export function makeLink({ S, $, esc, toast, setPos, restartGps, myName, testWal
     const chip = $('#linkChip');
     const text = role() === 'phone' ? (quiet() ? "Tablet isn't answering" : 'Sharing location')
       : role() === 'tablet' && (quiet() || !S.pos) ? `Waiting for ${peerName()} phone…` : '';
-    chip.hidden = !text; if (chip.textContent !== text) chip.textContent = text;
+    chip.hidden = !text; chip.classList.toggle('fine', role() === 'phone' && !quiet()); if (chip.textContent !== text) chip.textContent = text;
     if (role() === 'tablet' && !S.pos) $('#gps').hidden = true;
     const box = $('#linkBox'); box.hidden = !view; if (!view) { box._html = null; box.firstElementChild.innerHTML = ''; return; }
     if (view === 'on' && !link) { view = null; return draw(); }

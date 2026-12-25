@@ -2732,7 +2732,7 @@ function renderHud() {
     <span class="who-txt"><b>${esc(p.name)}</b><span class="lv">Lvl. ${L}</span><span class="xp" role="img" aria-label="${pct}% of the way to level ${L + 1}"><i style="width:${pct}%"></i></span></span>`;
   if ($('#who')._html !== html) { $('#who').innerHTML = html; $('#who')._html = html; }
   const capR = storageCap(p);
-  $('#res').innerHTML = RESOURCES.map((k) => `<span class="pill p-${k}${!dbg('unlimited') && ['wood', 'grain', 'stone'].includes(k) && (p.res[k] || 0) >= capR ? ' full' : ''}" aria-label="${RES_NAME[k]} ${fmt(p.res[k] || 0)}">${resIcon(k, 20)}<b>${dbg('unlimited') ? '∞' : fmt(p.res[k] || 0)}</b></span>`).join('');
+  $('#res').innerHTML = RESOURCES.map((k) => `<span class="pill p-${k}${!dbg('unlimited') && ['wood', 'grain', 'stone'].includes(k) && (p.res[k] || 0) >= capR ? ' full' : ''}" aria-label="${RES_NAME[k]} ${fmt(p.res[k] || 0)}${!dbg('unlimited') && ['wood', 'grain', 'stone'].includes(k) && (p.res[k] || 0) >= capR ? ', full' : ''}">${resIcon(k, 20)}<b>${dbg('unlimited') ? '∞' : fmt(p.res[k] || 0)}</b></span>`).join('');
   $('#birdsBadge').textContent = homeBirds(p); $('#stashMark').hidden = !fullStashes(p);
   const dd = dailyFor(p), left = dd.picks.length - dd.done.length;
   $('#journalBadge').textContent = left > 0 ? left : '';
@@ -2960,7 +2960,7 @@ function openNest(id) {
   $('#nestView').hidden = false; document.body.classList.add('in-nest'); map.world.paused = true;
   if (!nestScene) {
     nestScene = new NestScene($('#nestView'));
-    nestScene.onPick = (k) => { S.nv.sel = k; S.nvHinted = true; renderNestView(); };
+    nestScene.onPick = (k) => { S.nv.sel = k; S.nv.list = false; if (k) nvTapped(); renderNestView(); };
     nestScene.setShadows(S.settings.shadows !== false);
     if (lastLight) nestScene.setLighting(lastLight);
   }
@@ -3313,6 +3313,10 @@ $('#exp').addEventListener('click', (ev) => {
 });
 $('#expClose').onclick = closeExp;
 
+// The "Tap a building" hint stops once you've tapped a few, or by level 5.
+const nvTaps = () => { try { return Number(localStorage.getItem('bt-nvtaps')) || 0; } catch { return 0; } };
+const nvTapped = () => { S.nvHinted = true; try { if (nvTaps() < 3) localStorage.setItem('bt-nvtaps', nvTaps() + 1); } catch { /* */ } };
+
 function renderNestView() {
   if (!S.nv || !nestScene) return;
   const p = me(), n = p.nests.find((x) => x.camp && x.id === S.nv.nest) || selNest(p), i = p.nests.indexOf(n), team = TEAMS[p.team], sel = S.nv.sel, NAMES = n.camp ? CAMP_NAMES : NV_NAMES;
@@ -3322,11 +3326,11 @@ function renderNestView() {
   const lv = (k) => (k === 'nest' ? n.level : n.camp ? kitLevel(n, k) || '+' : k === 'shelf' ? `${keepHave}/${keepTotal}` : n.buildings[k] || 1);
   const labels = Object.keys(NAMES).map((k) => `<button class="nv-label" data-k="${k}" data-act="nv-${k}"><b>${NAMES[k]}</b><i>${(n.camp ? kitLocked(n, k) : lockedAt(k)) ? "🔒" : lv(k)}</i></button>`).join('');
   const lab = $('#nestView .nv-labels'); if (lab._html !== labels) { lab.innerHTML = labels; lab._html = labels; }
-  // Top: one slim bar. With more than one nest, arrows step through them and tapping the name lists them all.
+  // One slim bar at the bottom, in reach of your thumb. With more than one nest, arrows step through them and tapping the name lists them all.
   const many = p.nests.length > 1, tally = birdTally(p, n);
   const top = `<div class="nv-bar" style="--c:${team.color}">
       ${many ? '<button class="nv-arrow" data-act="nvgo-prev" aria-label="Previous nest">‹</button>' : ''}
-      <button class="nv-name" ${many ? 'data-act="nvgo-list"' : 'disabled'}><b>${esc(nestName(n, i))}${n.main ? ' ★' : ''}${many ? ' <i>▾</i>' : ''}</b><span>Lv ${n.level} · ${tally.have} of ${tally.cap} birds · ${n.birds} ${many ? 'here' : 'at home'}</span></button>
+      <button class="nv-name" ${many ? 'data-act="nvgo-list"' : 'disabled'}><b>${esc(nestName(n, i))}${n.main ? ' ★' : ''}${many ? ' <i>▾</i>' : ''}</b><span>${n.birds} ${many ? 'here' : 'at home'} · ${tally.have} of ${tally.cap} birds</span></button>
       ${many ? '<button class="nv-arrow" data-act="nvgo-next" aria-label="Next nest">›</button>' : ''}
       <button class="nv-more" data-act="manage" aria-label="Manage this ${n.camp ? 'camp' : 'nest'}">⋯</button>
     </div>
@@ -3362,8 +3366,9 @@ function renderNestView() {
       ${sel === 'lookout' && !lk ? scoutPanel(p, n) + ambushPanel(p, n) : ''}
       ${sel === 'lookout' && myPosts(p).length ? `<h4 class="nv-sub">Your lookout posts</h4><div class="nv-posts">${myPosts(p).map((x) => `<button class="ghost" data-act="postlook-${esc(x.id)}">${esc(postName(x))}<small>${metres(POST.view(x.level))} around</small></button>`).join('')}</div>` : ''}`;
   }
-  if (!sel) card = `<p class="nv-hint">${S.nvHinted ? 'Tap a building to see it' : 'Tap a building to see it. Drag to look around, pinch to zoom'}</p>`;
-  const cd = $('#nvCard'); cd.classList.toggle('empty', !sel); if (cd._html !== card) { cd.innerHTML = card; cd._html = card; }
+  const noHint = !sel && (nvTaps() >= 3 || levelOf(p.xp) >= 5);
+  if (!sel) card = noHint ? '' : `<p class="nv-hint">${S.nvHinted ? 'Tap a building to see it' : 'Tap a building to see it. Drag to look around, pinch to zoom'}</p>`;
+  const cd = $('#nvCard'); cd.hidden = noHint; cd.classList.toggle('empty', !sel); if (cd._html !== card) { cd.innerHTML = card; cd._html = card; }
 }
 
 function mins(m) { return m < 1 ? '<1 min' : m < 90 ? `${Math.round(m)} min` : `${(m / 60).toFixed(1)} h`; }
@@ -4783,7 +4788,7 @@ async function onAct(e) {
     if (k === 'close') { closeNestView(); setTab('map'); return; }
     if (k === 'look') { const id = S.nv.nest; startLookout(id); setTab('map'); return; }
     if (k === 'none') { S.nv.sel = null; return renderNestView(); }
-    S.nv.sel = k; S.nvHinted = true; return renderNestView();
+    S.nv.sel = k; S.nv.list = false; if (k) nvTapped(); return renderNestView();
   }
   if (act === 'manage') return p.nests.find((x) => x.id === S.nv?.nest)?.camp ? openSheet('camp') : openSheet('nest', { nest: S.nv?.nest });
   if (act.startsWith('exp')) return expAct(act, btn);

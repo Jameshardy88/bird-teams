@@ -401,11 +401,14 @@ export class NestScene {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
     if (this.canvas.width !== Math.round(w * this.renderer.getPixelRatio()) || this.canvas.height !== Math.round(h * this.renderer.getPixelRatio())) {
       this.renderer.setSize(w, h, false); this.camera.aspect = w / Math.max(1, h);
-      // lift the picture so the clearing sits between the title at the top and the card at the bottom
-      this.camera.setViewOffset(w, h, 0, h * 0.06, w, h);
       this.camera.updateProjectionMatrix();
       if (!this.view.r) this.view.r = this.fitR();
     }
+    // Slide the picture so the clearing sits between the bars at the top and bottom, or a little higher when a card is open.
+    const top = parseFloat(document.body.style.getPropertyValue('--hud-h')) || 0;
+    const want = this.sel ? (h < 720 ? 0 : h * 0.06) : Math.max(-h * 0.12, Math.min(h * 0.06, (90 - top) / 2));
+    this.lift = this.lift == null ? want : this.lift + (want - this.lift) * Math.min(1, dt * 7);
+    this.camera.setViewOffset(w, h, 0, this.lift, w, h);
     const { az, el, r } = this.view, tgt = new THREE.Vector3(0, 22, 0);
     this.camera.position.set(Math.sin(az) * Math.cos(el) * r, Math.sin(el) * r + 10, Math.cos(az) * Math.cos(el) * r);
     this.camera.lookAt(tgt);
@@ -437,14 +440,27 @@ export class NestScene {
   }
   // Name tags above each building, kept in step with the 3D view.
   placeLabels() {
-    const r = this.canvas.getBoundingClientRect(), v = new THREE.Vector3();
+    const r = this.canvas.getBoundingClientRect(), v = new THREE.Vector3(), tags = [];
     for (const [k, p] of Object.entries(this.parts)) {
       const el = this.labels.querySelector(`[data-k="${k}"]`); if (!el) continue;
       v.set(p.o.position.x, (p.top || 40) * (p === this.parts.nest ? 1 : 1), p.o.position.z).project(this.camera);
       const behind = v.z > 1;
-      el.style.transform = `translate(${((v.x + 1) / 2) * r.width}px, ${((1 - v.y) / 2) * r.height}px) translate(-50%, -100%)`;
       el.style.visibility = behind ? 'hidden' : 'visible';
       el.classList.toggle('on', this.sel === k);
+      if (behind) continue;
+      if (el._for !== el.textContent) { el._for = el.textContent; el._w = el.offsetWidth; el._h = el.offsetHeight; }
+      tags.push({ el, w: el._w, h: el._h, x: ((v.x + 1) / 2) * r.width, y: ((1 - v.y) / 2) * r.height });
+    }
+    // Where two tags would touch, the one further back moves up out of the way. They glide, so turning the view doesn't make them jump.
+    tags.sort((a, b) => b.y - a.y);
+    const placed = [];
+    for (const t of tags) {
+      if (t.x > 0 && t.x < r.width) t.x = Math.max(t.w / 2 + 4, Math.min(r.width - t.w / 2 - 4, t.x)); // keep the whole name on the screen
+      let y = t.y;
+      for (const o of placed) if (Math.abs(o.x - t.x) < (o.w + t.w) / 2 + 4 && y > o.at - o.h - 4 && y - t.h < o.at + 4) y = o.at - o.h - 4;
+      t.at = y; placed.push(t);
+      const up = y - t.y; t.el._up = t.el._up == null ? up : t.el._up + (up - t.el._up) * 0.2;
+      t.el.style.transform = `translate(${t.x}px, ${t.y + t.el._up}px) translate(-50%, -100%)`;
     }
   }
 }
