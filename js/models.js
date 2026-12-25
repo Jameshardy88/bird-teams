@@ -1,17 +1,17 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=237';
-import { teamCloth } from './art.js?v=237';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=237';
-import { birdModel } from './birdshapes.js?v=237';
+import { buildCharacter, animateCharacter } from './character.js?v=238';
+import { teamCloth } from './art.js?v=238';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=238';
+import { birdModel, canLand, settle } from './birdshapes.js?v=238';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=237';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=237';
-import { TEAMS } from './rules.js?v=237';
-import { ReachRipples } from './reach.js?v=237';
-import { nestTreeModel } from './nesttree.js?v=237';
-import { campMapModel } from './campscene.js?v=237';
+import { buildHouses, setHouseNight } from './houses.js?v=238';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=238';
+import { TEAMS } from './rules.js?v=238';
+import { ReachRipples } from './reach.js?v=238';
+import { nestTreeModel } from './nesttree.js?v=238';
+import { campMapModel } from './campscene.js?v=238';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -517,7 +517,7 @@ function flockModel({ team, color, count }) {
   const spots = team === 'pigeon' ? [[0, 0, 0], [-14, -3, -12], [14, 4, -10], [-6, 6, -24], [9, -5, -26], [-20, 2, -30]] : [[0, 0, 0], [-16, -4, -14], [16, 3, -12]];
   const n = Math.min(spots.length, count || 1);
   for (let i = 0; i < n; i++) {
-    const b = birdModel(team, color); b.group.position.set(...spots[i]); b.ph = i * 1.7; o.add(b.group); flock.push(b);
+    const b = canLand(birdModel(team, color), team); b.up = spots[i][1]; b.group.position.set(...spots[i]); b.ph = i * 1.7; o.add(b.group); flock.push(b);
   }
   return { group: o, flock };
 }
@@ -845,7 +845,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     // come back to land on the platform for a rest before taking off again.
     const patrol = [];
     for (let i = 0; i < Math.min(8, birds); i++) {
-      const b = moves(birdModel(team, color)); b.group.scale.setScalar(0.9); o.add(b.group);
+      const b = canLand(moves(birdModel(team, color)), team); b.group.scale.setScalar(0.9); o.add(b.group);
       const rnd = (k) => { const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
       const perch = [(rnd(1) - 0.5) * 11, h + 3, (rnd(2) - 0.5) * 11];
       const P = 46 + rnd(3) * 30, off = rnd(4) * P, rFrac = 0.35 + rnd(5) * 0.65, dir = rnd(6) < 0.5 ? 1 : -1, alt = 55 + rnd(7) * 45, a0 = rnd(8) * Math.PI * 2;
@@ -863,7 +863,8 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
         if (k < 0.98 && Math.hypot(dx, dz) > 0.01) b.group.rotation.y = Math.atan2(dx, dz);
         prev.set(x, y, z);
         const resting = k >= 0.98;
-        for (const wg of b.wings) wg.rotation.z = resting ? wg.userData.side * -0.15 : wg.userData.side * Math.sin(t * b.flap + i) * b.amp;
+        for (const wg of b.wings) wg.rotation.z = wg.userData.side * Math.sin(t * b.flap + i) * b.amp;
+        settle(b, resting);
         b.body.rotation.z = resting ? 0 : -dir * 0.25 * (1 - k); // lean into the turn
       });
     }
@@ -1427,8 +1428,9 @@ export class World3D {
           model.resting = rest;
         }
         if (model.flock) for (const bd of model.flock) {
-          for (const w of bd.wings) w.rotation.z = model.resting ? w.userData.side * 0.15 : w.userData.side * Math.sin(t * bd.flap + bd.ph) * bd.amp;
-          bd.body.position.y = Math.sin(t * bd.flap + bd.ph) * -1.2;
+          for (const w of bd.wings) w.rotation.z = w.userData.side * Math.sin(t * bd.flap + bd.ph) * bd.amp;
+          const f = settle(bd, !!model.resting); // resting on the way: everyone down on the ground, wings in
+          bd.body.position.y = Math.sin(t * bd.flap + bd.ph) * -1.2 * (1 - f); bd.group.position.y = bd.up * (1 - f);
         }
         if (model.spin) { model.spin.userData.y ??= model.spin.position.y; model.spin.rotation.y = t * 1.4 + phase; model.spin.position.y = model.spin.userData.y + Math.sin(t * 2 + phase) * 2; }
         if (model.sway) model.sway.rotation.y = Math.sin(t * 1.3 + phase) * 0.18;
