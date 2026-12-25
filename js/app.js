@@ -3113,7 +3113,7 @@ function rideTick(p, t) {
     if (f) { S.look.ride = f.id; S.look.haul = false; S.look.gone = 0; }
   }
   if (!f) {
-    S.look.gone ||= performance.now(); $('#lookSub').textContent = "They've landed.";
+    S.look.gone ||= performance.now(); $('#lookSub').textContent = 'Landed.';
     if (performance.now() - S.look.gone > 3000) endLookout();
     return;
   }
