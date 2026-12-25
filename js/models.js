@@ -1,17 +1,17 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=248';
-import { teamCloth } from './art.js?v=248';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=248';
-import { birdModel, canLand, settle } from './birdshapes.js?v=248';
+import { buildCharacter, animateCharacter } from './character.js?v=249';
+import { teamCloth } from './art.js?v=249';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=249';
+import { birdModel, canLand, settle } from './birdshapes.js?v=249';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=248';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=248';
-import { TEAMS } from './rules.js?v=248';
-import { ReachRipples } from './reach.js?v=248';
-import { nestTreeModel } from './nesttree.js?v=248';
-import { campMapModel } from './campscene.js?v=248';
+import { buildHouses, setHouseNight } from './houses.js?v=249';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=249';
+import { TEAMS } from './rules.js?v=249';
+import { ReachRipples } from './reach.js?v=249';
+import { nestTreeModel } from './nesttree.js?v=249';
+import { campMapModel } from './campscene.js?v=249';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -518,13 +518,21 @@ function landmarkModel({ look, team, color, res, kind, strength }) {
 
 // Bits that move by themselves, so joining up (scenery.js) leaves them separate.
 const moves = (b) => { for (const q of [b.group, b.body, ...b.wings]) q.userData.move = true; return b; };
+// Where each bird flies in its flock (across, up, back), and how far each one's wingbeat trails the bird before it.
+// Worked out by checking every bird through a whole wingbeat, so no wing or tail ever passes through another bird: moving them closer,
+// or changing the lag, a bird's shape or how it flaps, needs that check again.
+const trio = (x, up, back) => [[[0, 0, 0], [-x, -up, -back], [x, up, -back * 0.9]], 1.7];
+const FORMATION = {
+  eagle: trio(24, 14, 30), owl: trio(22, 10, 22), robin: trio(18, 6, 18), flamingo: trio(20, 14, 32),
+  // Pigeon raids show every pigeon (up to 6) in a loose, untidy bunch so you can see how many are coming.
+  pigeon: [[[0, 0, 0], [-21, -12, -24], [24, 14, -19], [-1, 8, -42], [30, -7, -44], [-35, 7, -53]], 0.35],
+};
 function flockModel({ team, color, count }) {
   const o = new THREE.Group(), flock = [];
-  // Pigeon raids show every pigeon (up to 6) in a loose, untidy bunch so you can see how many are coming.
-  const spots = team === 'pigeon' ? [[0, 0, 0], [-14, -3, -12], [14, 4, -10], [-6, 6, -24], [9, -5, -26], [-20, 2, -30]] : [[0, 0, 0], [-16, -4, -14], [16, 3, -12]];
+  const [spots, lag] = FORMATION[team] || FORMATION.robin;
   const n = Math.min(spots.length, count || 1);
   for (let i = 0; i < n; i++) {
-    const b = canLand(birdModel(team, color), team); b.up = spots[i][1]; b.group.position.set(...spots[i]); b.ph = i * 1.7; o.add(b.group); flock.push(b);
+    const b = canLand(birdModel(team, color), team); b.at0 = spots[i]; b.group.position.set(...spots[i]); b.ph = i * lag; o.add(b.group); flock.push(b);
   }
   return { group: o, flock };
 }
@@ -1438,7 +1446,7 @@ export class World3D {
         if (model.flock) for (const bd of model.flock) {
           for (const w of bd.wings) w.rotation.z = w.userData.side * Math.sin(t * bd.flap + bd.ph) * bd.amp;
           const f = settle(bd, !!model.resting); // resting on the way: everyone down on the ground, wings in
-          bd.body.position.y = Math.sin(t * bd.flap + bd.ph) * -1.2 * (1 - f); bd.group.position.y = bd.up * (1 - f);
+          bd.body.position.y = Math.sin(t * bd.flap + bd.ph) * -1.2 * (1 - f); const [ax, up, az] = bd.at0, near = 1 - 0.3 * f; bd.group.position.set(ax * near, up * (1 - f), az * near); // and a little closer together
         }
         if (model.spin) { model.spin.userData.y ??= model.spin.position.y; model.spin.rotation.y = t * 1.4 + phase; model.spin.position.y = model.spin.userData.y + Math.sin(t * 2 + phase) * 2; }
         if (model.sway) model.sway.rotation.y = Math.sin(t * 1.3 + phase) * 0.18;
