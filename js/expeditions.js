@@ -1,7 +1,7 @@
 // Expeditions from the Migration Tree: send a flock on a long trip to a real place, then come back later to
 // see how it went. Routes unlock as the Migration Tree levels up. More (or stronger) birds raise the odds.
 // A failed trip brings nothing back: some birds come home empty-handed and some are lost.
-import { hash, seeded } from './rules.js?v=216';
+import { hash, seeded } from './rules.js?v=217';
 
 // Regions of the world, each with famous real places (as [lat, lng]), its own goods and five keepsakes.
 // Farther regions open at higher Migration Tree levels and take longer.
@@ -9,7 +9,7 @@ export const ROUTES = [
   {
     id: 'europe', name: 'Europe', color: '#2f6db0', unlock: 1, hours: [6, 10, 16], res: { grain: 1, wood: 0.5 },
     goods: { id: 'olives', name: 'olives', icon: '🫒' },
-    keepsakes: [['eiffel', 'Eiffel Tower charm', '🗼'], ['coin', 'Roman coin', '🪙'], ['henge', 'Stonehenge pebble', '🪨'], ['bead', 'Viking bead', '📿'], ['tulip', 'Dutch tulip bulb', '🌷']],
+    keepsakes: [['eiffel', 'Eiffel Tower charm', '\uE001'], ['coin', 'Roman coin', '🪙'], ['henge', 'Stonehenge pebble', '🪨'], ['bead', 'Viking bead', '📿'], ['tulip', 'Dutch tulip bulb', '🌷']],
     dests: [
       { id: 'stonehenge', name: 'Stonehenge', at: [51.18, -1.83] },
       { id: 'eiffel', name: 'The Eiffel Tower, Paris', at: [48.86, 2.29] },

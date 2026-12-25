@@ -1,39 +1,40 @@
-import { ADMIN_IDS } from '../config.js?v=216';
+import { ADMIN_IDS } from '../config.js?v=217';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=216';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=216';
-import { makeStore, cellOf } from './store.js?v=216';
-import { placesAround, wildIn, realIn } from './places.js?v=216';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=216';
-import { photoFor } from './photos.js?v=216';
-import { GameMap } from './gamemap.js?v=216';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=216';
-import { Overview, OV_RADIUS } from './overview.js?v=216';
-import { Explored, EXPLORE_R } from './explore.js?v=216';
-import { makeViews, BEEN } from './mapviews.js?v=216';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=216';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=216';
-import { NestScene, stageOf } from './nestscene.js?v=216';
-import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=216';
-import { NEST_LOOKS } from './nesttree.js?v=216';
-import { CAMP_LOOKS } from './campscene.js?v=216';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=216';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=216';
+} from './rules.js?v=217';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=217';
+import { makeStore, cellOf } from './store.js?v=217';
+import { placesAround, wildIn, realIn } from './places.js?v=217';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=217';
+import { photoFor } from './photos.js?v=217';
+import { GameMap } from './gamemap.js?v=217';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=217';
+import { Overview, OV_RADIUS } from './overview.js?v=217';
+import { Explored, EXPLORE_R } from './explore.js?v=217';
+import { makeViews, BEEN } from './mapviews.js?v=217';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=217';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=217';
+import { NestScene, stageOf } from './nestscene.js?v=217';
+import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=217';
+import { NEST_LOOKS } from './nesttree.js?v=217';
+import { CAMP_LOOKS } from './campscene.js?v=217';
+import { drawEmoji } from './icons.js?v=217';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=217';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=217';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=216';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=216';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=216';
-import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=216';
-import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=216';
-import { makeLink } from './link.js?v=216';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=216';
-import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, PersonView, LOOKS } from './models.js?v=216';
+} from './structures.js?v=217';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=217';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=217';
+import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=217';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=217';
+import { makeLink } from './link.js?v=217';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=217';
+import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, PersonView, LOOKS } from './models.js?v=217';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c));
 // Could this player do a daily challenge yet? New players only get ones they can.
 const canChallenge = (p, c) => !(c.needs && lockedAt(c.needs, p)) && levelOf(p.xp) >= (c.level || 1) && !(c.days && p.created && now() - p.created < c.days * DAY);
@@ -2806,7 +2807,8 @@ function openSheet(kind, data = {}) {
   if (kind === 'teams' && S.store.shared) S.store.teamCounts().then((c) => { S.teamCounts = c; if (S.sheet?.kind === 'teams') refreshSheet(); }).catch(() => {});
   if (kind !== 'explore') overview.setTrip(null);
   if (kind !== 'flag') overview?.setFlag(null);
-  S.sheet = { kind, ...data, count: data.count ?? null }; refreshSheet(); $('#sheet').hidden = false; document.body.classList.add('sheet-open'); setTab(TAB_FOR[kind] || 'map');
+  S.sheet = { kind, ...data, count: data.count ?? null }; refreshSheet(); $('#sheet').hidden = false; $('#sheet .panel').scrollTop = 0; // always start at the top, not where the last page was left
+  document.body.classList.add('sheet-open'); setTab(TAB_FOR[kind] || 'map');
   if (inTown()) overview.select(`${kind}:${data.id}`);
 }
 // Is the town map open? Cards then slide up over it, and it stays where it was underneath.
@@ -4764,7 +4766,7 @@ function teamsSheet() {
       <small>${players.slice(0, 6).map((x) => esc(x.name)).join(', ')}</small>${extra.length ? `<small>${extra.map((n) => esc(n.name) + npcTag(n.id)).join(', ')} playing near you</small>` : ''}</div></div>`;
   }).join('');
   const pig = allOutpostIds().size - Object.values(S.outposts).filter((o) => o.owner).length;
-  return `<div class="head"><h2>Teams</h2><p>${S.store.shared ? 'Everyone playing, everywhere' : 'Solo for now: only you are here'}</p></div>${groundBar(p)}${rows}${inviteBox()}
+  return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Teams</h2><p>${S.store.shared ? 'Everyone playing, everywhere' : 'Solo for now: only you are here'}</p></div>${groundBar(p)}${rows}${inviteBox()}
   <div class="team-row" style="--c:${PIGEON_COLOR}">${emblemSvg('pigeon', 44)}<div><b>Pigeons</b><small>Holding ${pig} places near you</small></div></div>${newsHtml()}`;
 }
 
@@ -4791,7 +4793,7 @@ function playerIdBox() {
 const inviteBox = () => `<div class="acct"><b>Invite a friend</b><small>Show a QR code or send a link.${S.store.shared ? ' You both get rewards.' : ''}</small><button class="go" data-act="invite">Invite a friend</button></div>`;
 function settingsSheet() {
   const s = S.settings;
-  return `<div class="head"><h2>Settings</h2><p>${S.store.shared ? 'Shared world: everyone playing sees the same map.' : 'Solo: progress is kept on this phone only.'}</p></div>
+  return `<div class="head"${me() ? ` style="--c:${TEAMS[me().team].color}"` : ''}><h2>Settings</h2><p>${S.store.shared ? 'Shared world: everyone playing sees the same map.' : 'Solo: progress is kept on this phone only.'}</p></div>
   ${inviteBox()}${homeScreenTip()}${S.store.shared ? accountBox() + link.box() + playerIdBox() : ''}
   ${testTools() ? `<label class="toggle"><input type="checkbox" id="setWalk" ${s.testWalk ? 'checked' : ''}><span><b>Test walk</b><small>Ignore GPS. Tap the map to walk there.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setFast" ${s.fast ? 'checked' : ''}><span><b>Fast time</b><small>Everything runs 60 times faster, for testing.</small></span></label>
@@ -5752,7 +5754,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 216;
+const APP_VERSION = 217;
 async function checkForUpdate() {
   if (S.taken) return; // opening the game again here would take over from the other device
   try {
@@ -5885,4 +5887,5 @@ function mergeMe(local, remote) {
   return local;
 }
 
+drawEmoji(); // the game's own drawings instead of the phone's emoji
 main();

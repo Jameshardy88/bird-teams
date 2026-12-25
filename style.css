@@ -1,4 +1,4 @@
-:root { --ink: #1f2937; --soft: #475569; --card: #fbf3e2; --blue: #4d7a24; --bark: #4a2f1b; --bark2: #6b4423; --amber: #e0a43a; --cream: #f6e7c8; --go: #15803d; --bad: #b91c1c; }
+:root { --ink: #1f2937; --soft: #475569; --card: #fbf3e2; --blue: #4d7a24; --bark: #4a2f1b; --bark2: #6b4423; --amber: #e0a43a; --cream: #f6e7c8; --go: #4d7a24; --bad: #b91c1c; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; font-family: Nunito, system-ui, sans-serif; color: var(--ink); background: #a8e6a1; }
 button { font: inherit; cursor: pointer; }
@@ -57,7 +57,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #f59e0b; outline-
 .tabs .badge:empty { display: none; }
 .centre { position: fixed; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 112px); z-index: 500; width: 50px; height: 50px; border-radius: 50%; border: 2px solid var(--amber); background: linear-gradient(var(--bark2), var(--bark)); color: #ffd36b; display: grid; place-items: center; box-shadow: 0 3px 8px rgba(0,0,0,.3); }
 
-.toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 130px); transform: translateX(-50%); width: min(92vw, 420px); background: #111827; color: #fff; border-radius: 14px; padding: 10px 14px; font-weight: 700; font-size: 14px; z-index: 900; touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+.toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 130px); transform: translateX(-50%); width: min(92vw, 420px); background: var(--bark); border: 2px solid var(--amber); color: #fff; border-radius: 14px; padding: 10px 14px; font-weight: 700; font-size: 14px; z-index: 900; touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
 
 .sheet { position: fixed; inset: 0 0 calc(env(safe-area-inset-bottom) + 70px); z-index: 800; background: rgba(15,23,42,.25); display: flex; align-items: flex-end; justify-content: center; }
 .sheet[hidden], .onboard[hidden], .toast[hidden] { display: none; }
@@ -75,7 +75,8 @@ h3 { margin: 16px 0 8px; font-size: 15px; font-weight: 900; }
 .go, .ghost, .big { width: 100%; min-height: 52px; border-radius: 999px; border: none; font-weight: 900; font-size: 16px; margin-top: 10px; }
 .go { background: var(--blue); color: #fff; box-shadow: 0 4px 10px rgba(77,122,36,.3); }
 .go.danger { background: var(--bad); box-shadow: 0 4px 10px rgba(185,28,28,.3); }
-.go:disabled, .bld button:disabled { background: #cbd5e1; color: #475569; box-shadow: none; cursor: default; }
+.go > small { display: block; font-size: 11px; font-weight: 700; opacity: .9; }
+.go:disabled, .bld button:disabled { background: #ddd3bf; color: #5a4a35; box-shadow: none; cursor: default; }
 .ghost { background: #e2e8f0; color: var(--ink); }
 .ghost.danger { color: var(--bad); }
 .ghost:disabled { opacity: .55; }
@@ -628,7 +629,7 @@ body.in-nest .compass { display: none; }
 #signin .card input { font: inherit; font-size: 16px; padding: 12px 14px; border-radius: 14px; border: 2px solid #cbd5e1; width: 100%; box-sizing: border-box; }
 #siEmailBox { display: flex; flex-direction: column; gap: 8px; }
 #siEmailBox[hidden] { display: none; }
-.acct { display: flex; flex-direction: column; gap: 6px; background: #f1f5f9; border-radius: 16px; padding: 12px; margin-bottom: 10px; }
+.acct { display: flex; flex-direction: column; gap: 6px; background: #fff; border-radius: 16px; padding: 12px; margin-bottom: 10px; }
 .acct small { color: var(--soft); font-weight: 700; }
 /* Birds page: tabs and a quick summary of where your birds are */
 .btabs { top: -22px; /* past the panel's own padding, so the list can't show above it */ margin: 0 -18px 6px; padding: 18px 14px 6px; background: var(--card); gap: 6px; }
@@ -1051,11 +1052,11 @@ button.tag { min-height: 38px; padding: 0 13px; font-size: 13px; }
 
 /* Playing on another device: covers everything, pop-ups included */
 .onboard.taken { z-index: 10000; }
-.bld.kit .lv { background: #f3dfb4; font-size: 22px; }
+.bld.kit .lv { background: linear-gradient(var(--bark2), var(--bark)); font-size: 24px; }
 .bld.kit.new .lv { filter: grayscale(1); opacity: .7; }
 .bld.kit button { max-width: 128px; }
 .nv-card { max-height: 56vh; overflow-y: auto; }
-.nv-acts .go.alt:disabled { background: #cbd5e1; }
+.nv-acts .go.alt:disabled { background: #ddd3bf; }
 
 /* An outpost's card is made of what it gives: a wooden board, a woven grain sack, a slab of stone or cut crystal */
 .panel[data-res="wood"] { --res: #a0612b; background: #e7c99e url("assets/cards/card-wood.webp") center top / 390px 585px local; }
@@ -1093,3 +1094,6 @@ body.in-nest #gps, body.in-nest #mode, body.in-nest #linkChip.fine { display: no
 .ui-ic svg { display: block; }
 .btabs .tab-birds { opacity: 1; }
 .olist .oi:has(.ui-ic) { flex: none; width: 40px; }
+/* The game's drawings in place of emoji (js/icons.js): the size of the words beside them, with a thin dark edge so gold shows on pale cards. */
+.emo { width: 1.25em; height: 1.25em; vertical-align: -.27em; flex: none; pointer-events: none; filter: drop-shadow(0 0 .6px #4a2f1b) drop-shadow(0 0 .4px #4a2f1b); }
+span:has(> .emo:only-child) { line-height: 1; }
