@@ -1,9 +1,10 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE, dist } from './rules.js?v=219';
+import { distance, dist } from './rules.js?v=220';
 
 // Metres birds can fly from a nest (nest1: at level 1, nest: at level 10) and a waystation. Never lower these: people's routes would break.
 export const REACH = { nest1: 2500, nest: 3500, waystation: 2000 };
+const WAY_GAP = 1500; // metres between a team's waystations
 const STRIKE = 2000; // metres that attacks from a rookery and signal fire strikes can go
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
@@ -18,7 +19,7 @@ export const STRUCTS = {
   waystation: {
     name: 'Waystation', cost: { wood: 150, grain: 60, stone: 60 }, max: Infinity,
     brief: 'A rest stop that lets your team\'s birds fly further and faster.',
-    does: 'A resting stop for your whole team: your team\'s birds can reach anywhere within ' + dist(REACH.waystation) + ' of it, and rest there on long flights, flying 50% faster after each of the first 3 and 25% faster after each one from then on (up to 11 times as fast), with shorter rests too. Waystations chain outwards: one links up if its area reaches your range. One per team within ' + dist(MILE) + '. Fades if no birds rest there for two weeks; unused for a week, any teammate can take it down. Other teams only see it up close, and beating it knocks it out for 48 hours.',
+    does: 'A resting stop for your whole team: your team\'s birds can reach anywhere within ' + dist(REACH.waystation) + ' of it, and rest there on long flights, flying 50% faster after each of the first 3 and 25% faster after each one from then on (up to 11 times as fast), with shorter rests too. Waystations chain outwards: one links up if its area reaches your range. One per team within ' + dist(WAY_GAP) + '. Fades if no birds rest there for two weeks; unused for a week, any teammate can take it down. Other teams only see it up close, and beating it knocks it out for 48 hours.',
   },
   secret: {
     name: 'Secret waystation', cost: {}, max: Infinity, // the price goes up with each one: see secretCost
@@ -99,7 +100,7 @@ export const postPaid = (s, t) => postPaidUntil(s) > t;
 // Area limits: how close another one may be. team: only your own team's count; otherwise every team's do.
 // Banners: 500 m apart also means they can't leapfrog. One only reaches 250 m and the next must go within 150 m of your ground,
 // so every banner has to start from an outpost or great tree.
-export const AREA = { banner: { r: 500, team: true, near: 'within 500 m' }, waystation: { r: MILE, team: true, near: 'within ' + dist(MILE) }, table: { r: 250, team: false, near: 'within 250 m' }, tower: { r: 300, team: true, near: 'within 300 m' }, rookery: { r: 500, team: true, near: 'within 500 m' }, fire: { r: 300, team: true, near: 'within 300 m' }, scout: { r: 400, team: true, near: 'within 400 m' } };
+export const AREA = { banner: { r: 500, team: true, near: 'within 500 m' }, waystation: { r: WAY_GAP, team: true, near: 'within ' + dist(WAY_GAP) }, table: { r: 250, team: false, near: 'within 250 m' }, tower: { r: 300, team: true, near: 'within 300 m' }, rookery: { r: 500, team: true, near: 'within 500 m' }, fire: { r: 300, team: true, near: 'within 300 m' }, scout: { r: 400, team: true, near: 'within 400 m' } };
 // Watchtowers also can't go within 500 m of another team's watchtower, so rival towers' areas don't overlap.
 export const RIVAL_TOWER_GAP = 500;
 export function rivalTowerClash(team, pos, all) {
