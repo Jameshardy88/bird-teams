@@ -3659,11 +3659,12 @@ function outpostSheet() {
   if (friendly) actions += attackNotes(p, S.outposts[o.id], 'outpost');
   if (o.owner === p.id && !lockedAt('defence')) {
     ups += '<h3>Upgrades</h3><p class="note">Upgrades are lost if another team captures this outpost.</p>';
+    const pics = upgradeThumbs(o.res), pic = (k, built) => `<span class="up-pic${built ? ' built' : ''}" aria-hidden="true">${pics[k] ? `<img src="${pics[k]}" alt="">` : ''}</span>`;
     for (const [k, u] of Object.entries(OUTPOST_UPGRADES)) {
       if (u.only && u.only !== 'mine') continue;
       ups += o.upgrades?.[k]
-        ? `<div class="bld"><span class="lv">✓</span><span class="txt"><b>${u.name}</b><small>${u.does} Built.</small></span></div>`
-        : `<div class="bld"><span class="lv">+</span><span class="txt"><b>${u.name}</b><small>${u.does}</small></span><button data-act="oup-${k}" ${afford(p.res, u.cost) ? '' : 'disabled'}>Build<small>${costText(u.cost)}</small></button></div>`;
+        ? `<div class="bld">${pic(k, true)}<span class="txt"><b>${u.name}</b><small>${u.does} Built.</small></span></div>`
+        : `<div class="bld">${pic(k)}<span class="txt"><b>${u.name}</b><small>${u.does}</small></span><button data-act="oup-${k}" ${afford(p.res, u.cost) ? '' : 'disabled'}>Build<small>${costText(u.cost)}</small></button></div>`;
     }
   }
   if (o.owner && mineHere > 0) {
@@ -4234,6 +4235,16 @@ function buildThumbs() {
     structThumbs(want, p.team, TEAMS[p.team].color).then(() => { if (S.sheet?.kind === 'build') refreshSheet(); if (inTown() && overview.view === 'plan') overview.refresh(townData()); }).catch(() => {}).finally(() => (buildThumbsBusy = false));
   }
   return thumbs;
+}
+// Pictures of the outpost upgrades, from the models that stand by the outpost. The hut's crates hold what this mine digs up.
+let upThumbsBusy = false;
+function upgradeThumbs(res) {
+  const { team } = me(), color = TEAMS[team].color, want = Object.keys(OUTPOST_UPGRADES).map((up) => ({ kind: `up-${up}-${up === 'hut' ? res : ''}`, up, res })), got = structThumbsReady(want, team, color);
+  if (!got && !upThumbsBusy) {
+    upThumbsBusy = true;
+    structThumbs(want, team, color).then(() => { if (S.sheet?.kind === 'outpost') refreshSheet(); }).catch(() => {}).finally(() => (upThumbsBusy = false));
+  }
+  return Object.fromEntries(want.map((x) => [x.up, got?.[x.kind] || '']));
 }
 // Can you build a k right where you're standing? why: what's stopping you, if anything. clash: the build that's in the way.
 function buildCheck(k) {
