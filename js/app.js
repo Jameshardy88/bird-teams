@@ -2993,7 +2993,7 @@ function refreshSheet(fromTick = false) {
   signTitle();
 }
 // The page's own heading goes up on the carved sign, on a ribbon in its colour, with your team's bird beside it:
-// jumping if an attack is coming, asleep on Defence when all's quiet.
+// jumping and wide-eyed if an attack is coming, asleep on Defence when all's quiet.
 function signTitle() {
   const head = $('#sheetBody .head'), h = head?.querySelector('h2'), sign = $('#sheetTitle'), bird = $('#sheetBird'), p = me(), html = h?.innerHTML || '', n = h?.textContent.trim().length || 0;
   $('#sheet').dataset.kind = S.sheet?.kind || '';
@@ -3003,7 +3003,7 @@ function signTitle() {
   look.setProperty('--c', rib?.rib || c); look.setProperty('--pat', rib?.pat || 'none'); look.setProperty('--banner', yours?.banner || 'none');
   $('#sheet').dataset.team = p?.team || '';
   const mood = !p ? '' : incoming().length ? 'alarm' : S.sheet?.kind === 'defence' ? 'asleep' : '', key = (p?.team || '') + mood;
-  if (bird._key !== key) { bird._key = key; bird.className = 'tw-bird ' + mood; bird.innerHTML = p ? `<img src="assets/birds/${p.team}${mood === 'asleep' ? '-asleep' : ''}.webp" alt="" width="84" height="95">` + (mood === 'alarm' ? '<i>!</i>' : mood === 'asleep' ? '<i>z z</i>' : '') : ''; }
+  if (bird._key !== key) { bird._key = key; bird.className = 'tw-bird ' + mood; bird.innerHTML = p ? `<img src="assets/birds/${p.team}${mood && '-' + mood}.webp" alt="" width="84" height="95">` + (mood === 'alarm' ? '<i>!</i>' : mood === 'asleep' ? '<i>z z</i>' : '') : ''; }
 }
 const photos = {}; // id -> undefined (not asked), 'loading', null (none) or a photo
 const photoWhy = {};
