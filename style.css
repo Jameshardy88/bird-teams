@@ -11,8 +11,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid #f59e0b; outline-
 .pin svg { display: block; filter: drop-shadow(0 3px 2px rgba(0,0,0,.2)); }
 .pin .count { position: absolute; top: -4px; right: -6px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; color: #fff; font: 900 12px/18px Nunito, sans-serif; text-align: center; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
 .pin .tag { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; color: #fff; font: 800 11px Nunito, sans-serif; padding: 1px 8px; border-radius: 999px; border: 2px solid #fff; }
-.flying svg { animation: flap .5s ease-in-out infinite alternate; }
-@keyframes flap { to { transform: translateY(-3px) scaleY(.9); } }
 
 /* You: a walker seen from behind */
 .me { pointer-events: none; }
@@ -158,12 +156,12 @@ figure.photo { margin-top: -22px; }
 
 /* Number badge that rides above a flying flock */
 .pin.flying { pointer-events: none; }
-.pin.flying .count { position: static; display: block; transform: translateY(calc(-110px * var(--mk, 1))); }
+.pin.flying .count { position: static; display: flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; transform: translateY(calc(-110px * var(--mk, 1))); }
 
 /* Outposts list and attack warnings */
 .alert-chip { pointer-events: auto; background: #c0392b; color: #fff; border: 2px solid #ffd36b; border-radius: 999px; padding: 2px 10px; font: 900 12px Nunito, sans-serif; box-shadow: 0 2px 6px rgba(0,0,0,.3); animation: pulse 1.4s ease-in-out infinite; }
 .alert-chip[hidden] { display: none; }
-@keyframes pulse { 50% { transform: scale(1.06); } }
+@keyframes pulse { 50% { scale: 1.06; } } /* not transform, which would undo the lift that holds a label above its birds */
 .tabs .badge.alarm { background: #f59e0b; animation: pulse 1.4s ease-in-out infinite; }
 .olist { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .olist li { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 14px; padding: 8px 10px; box-shadow: 0 2px 6px rgba(0,0,0,.07); border-left: 6px solid #6aa84f; }
