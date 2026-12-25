@@ -1,45 +1,45 @@
-import { ADMIN_IDS } from '../config.js?v=252';
+import { ADMIN_IDS } from '../config.js?v=254';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, dist, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=252';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=252';
-import { makeStore, cellOf } from './store.js?v=252';
-import { placesAround, wildIn, realIn } from './places.js?v=252';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=252';
-import { photoFor } from './photos.js?v=252';
-import { GameMap } from './gamemap.js?v=252';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=252';
-import { Overview, OV_RADIUS } from './overview.js?v=252';
-import { Explored, EXPLORE_R } from './explore.js?v=252';
-import { makeViews, BEEN } from './mapviews.js?v=252';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=252';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=252';
-import { NestScene, stageOf } from './nestscene.js?v=252';
-import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=252';
-import { NEST_LOOKS } from './nesttree.js?v=252';
-import { CAMP_LOOKS } from './campscene.js?v=252';
-import { drawEmoji } from './icons.js?v=252';
-import { sound, startSounds } from './sound.js?v=252';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook } from './art.js?v=252';
-import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=252';
-import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=252';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=252';
+} from './rules.js?v=254';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=254';
+import { makeStore, cellOf } from './store.js?v=254';
+import { placesAround, wildIn, realIn } from './places.js?v=254';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=254';
+import { photoFor } from './photos.js?v=254';
+import { GameMap } from './gamemap.js?v=254';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=254';
+import { Overview, OV_RADIUS } from './overview.js?v=254';
+import { Explored, EXPLORE_R } from './explore.js?v=254';
+import { makeViews, BEEN } from './mapviews.js?v=254';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=254';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=254';
+import { NestScene, stageOf } from './nestscene.js?v=254';
+import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=254';
+import { NEST_LOOKS } from './nesttree.js?v=254';
+import { CAMP_LOOKS } from './campscene.js?v=254';
+import { drawEmoji } from './icons.js?v=254';
+import { sound, startSounds } from './sound.js?v=254';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook } from './art.js?v=254';
+import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=254';
+import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=254';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=254';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=252';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=252';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=252';
-import { askText } from './ask.js?v=252';
-import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=252';
-import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=252';
-import { makeLink } from './link.js?v=252';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=252';
-import { HAZE_TO } from './haze.js?v=252';
-import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=252';
+} from './structures.js?v=254';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=254';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=254';
+import { askText } from './ask.js?v=254';
+import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=254';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=254';
+import { makeLink } from './link.js?v=254';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=254';
+import { HAZE_TO } from './haze.js?v=254';
+import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=254';
 // Before daily challenges open, the day's record is an empty one (off), so nothing counts towards them or shows.
 function dailyFor(p) {
   if (!lockedAt('daily', p)) { if (p.daily?.off) p.daily = null; return dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c)); }
@@ -556,7 +556,7 @@ function renderFlights() {
       m.model = f.pigeon
         ? map.world.add('birds', { team: 'pigeon', color: PIGEON_COLOR, count: f.count, size: 1.5 }, [f.from.lat, f.from.lng])
         : map.world.add('birds', { team: f.npc || f.rival ? f.team : p.team, color: f.npc || f.rival ? TEAMS[f.team]?.color || color : color, count: f.count, size: 1.7 }, [f.from.lat, f.from.lng]);
-      m.model.fly([f.from.lat, f.from.lng], [f.toPos.lat, f.toPos.lng], f.depart, f.arrive, f.stops, { cruise: f.purpose === 'scout' });
+      m.model.fly([f.from.lat, f.from.lng], [f.toPos.lat, f.toPos.lng], f.depart, f.arrive, f.stops, { cruise: f.purpose === 'scout', aloft: f.purpose === 'scout' && !!f.scout && f.scout.cFrom === f.scout.cTo }); // no circling left: it was called home
       flightMarkers.set(f.id, m);
     }
     m.flight = f;
@@ -568,10 +568,11 @@ function renderFlights() {
 // The labels move with their birds on every frame, not in one-second jumps.
 // Birds lost in the mist have none (there's no mist when you're looking round from a tower).
 map.map.on('render', () => {
-  const t = now(), c = map.map.getCenter(), mist = map.world.hazeOn;
+  const t = now(), c = map.map.getCenter(), mist = map.world.hazeOn, tilt = Math.sin((map.map.getPitch() * Math.PI) / 180);
   for (const m of flightMarkers.values()) {
     const at = flightAt(m.flight, t); m.setLatLng([at.lat, at.lng]);
     const gone = mist && distance(c, at) > HAZE_TO; if (gone !== m.gone) { m.gone = gone; m.el.style.display = gone ? 'none' : ''; }
+    if (m.flight.purpose === 'scout' && m.model?.height) m.el.style.setProperty('--up', (m.model.height * tilt + 26).toFixed(1)); // its label climbs and drops with it
   }
 });
 
@@ -5876,6 +5877,7 @@ const overview = new Overview($('#overview'), {
     } else if (kind === 'spot') { S.planSel = id; return overview.refresh(townData()); }
     else if (kind === 'pick') return pickForPlan(id);
     else if (kind === 'plan') {
+      if (id === 'team-join') { S.settings.teamJoin = !S.settings.teamJoin; saveSettings(); return overview.refresh(townData()); }
       if (id === 'targets-afar') { S.settings.targetsAfar = !S.settings.targetsAfar; saveSettings(); return overview.refresh(townData()); }
       if (id === 'dir') return dirAct('dir');
       if (id === 'battles') return openBattles();
@@ -6051,7 +6053,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 252;
+const APP_VERSION = 254;
 async function checkForUpdate() {
   if (S.taken) return; // opening the game again here would take over from the other device
   try {

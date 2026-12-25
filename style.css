@@ -156,7 +156,7 @@ figure.photo { margin-top: -22px; }
 
 /* Number badge that rides above a flying flock */
 .pin.flying { pointer-events: none; }
-.pin.flying .count { position: static; display: flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; transform: translateY(calc(-110px * var(--mk, 1))); }
+.pin.flying .count { position: static; display: flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; transform: translateY(calc(-1px * var(--up, 110) * var(--mk, 1))); }
 
 /* Outposts list and attack warnings */
 .alert-chip { pointer-events: auto; background: #c0392b; color: #fff; border: 2px solid #ffd36b; border-radius: 999px; padding: 2px 10px; font: 900 12px Nunito, sans-serif; box-shadow: 0 2px 6px rgba(0,0,0,.3); animation: pulse 1.4s ease-in-out infinite; }

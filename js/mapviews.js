@@ -7,11 +7,11 @@
 //   toggle { label, sub, on, do } a switch under the note   reach  how far to show birds reaching, if not as far as they really can
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=252';
-import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=252';
-import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=252';
-import { birdsAt, wayOut, secretCost } from './structures.js?v=252';
-import { inWindow } from './planner.js?v=252';
+import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=254';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=254';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=254';
+import { birdsAt, wayOut, secretCost } from './structures.js?v=254';
+import { inWindow } from './planner.js?v=254';
 
 // The first four have their own button; the rest are under More. hide: not in the menus, as it opens from the Defence page.
 export const MAIN_VIEWS = 4;
@@ -33,6 +33,7 @@ const RED = '#c0281c', AMBER = '#d98a00', GREEN = '#2f8a3a', GREY = '#8b8577', B
 export const FAR = 10000; // places further off than this are mentioned in the note, as they're off the edge when a view opens
 // p.been: what you've done at each outpost, added together.
 export const BEEN = { visited: 1, taken: 2, lost: 4 };
+const FEW_BIRDS = 4; // an outpost with fewer than this is short of birds (the smallest banner)
 const TRY_BIRDS = 4; // how many birds the Links view imagines at a place you might take
 
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -215,7 +216,29 @@ export function makeViews(g) {
     }
     return [...out.values()];
   }
+  // Teammates' outposts with a place free for you, that you're not in (or on your way to) yet.
+  function joinable(p) {
+    const coming = new Set((p.flights || []).filter((f) => f.purpose === 'station').map((f) => f.target?.id));
+    return g.nearby().filter((o) => o.owner && o.owner !== p.id && o.team === p.team && !(o.birds?.[p.id] > 0) && !coming.has(o.id) && g.shareRoom(o, p.id) > 0);
+  }
+
+  function join(p, toggle) {
+    const calls = new Map(helpCalls(p).filter((c) => c.kind !== 'struct').map((c) => [c.id, c])), list = joinable(p).sort((a, b) => distance(a, g.here()) - distance(b, g.here()));
+    let few = 0;
+    const pins = list.map((o) => {
+      const birds = Object.values(o.birds || {}).reduce((a, b) => a + b, 0), c = calls.get(o.id), can = p.nests.some((x) => g.canFlyFrom(p, x, o)), low = birds < FEW_BIRDS;
+      if (low && can) few++;
+      return pin(o, { color: !can ? GREY : c ? RED : low ? AMBER : GREEN, fill: true, tag: c ? `⚔ ${short(c.at - g.now())}` : birds, hot: !!c && can, faint: !can });
+    });
+    const near = list.find((o) => p.nests.some((x) => g.canFlyFrom(p, x, o)));
+    const note = !list.length ? '<b>Nothing to join near here.</b> You\'re already in, or they\'re full.'
+      : `<b>${plural(list.length, 'team outpost')} you could join.</b> The numbers are the birds there now.${few ? ` ${plural(few, 'is', 'are')} short of birds.` : ''}${near ? ` Nearest: ${g.esc(near.name)}, ${g.metres(distance(near, g.here()))}. Walk there to send your first birds.` : ' None are in reach of your nests.'}`;
+    return { note, pins, range: true, toggle, key: [[GREEN, 'You could join'], [AMBER, `Short of birds (under ${FEW_BIRDS})`], [RED, 'Under attack'], [GREY, 'Out of reach of your nests']] };
+  }
+
   function team(p) {
+    const on = !!S.settings.teamJoin, toggle = { label: 'Only places I could join', sub: on ? 'Showing team outposts with room that you\'re not in' : 'Hide full ones and ones you\'re already in', on, do: 'team-join' };
+    if (on) return join(p, toggle);
     const pins = [], [calls, far] = split(helpCalls(p)), hot = new Set(calls.map((c) => c.id)); let can = 0, room = 0;
     for (const c of calls) {
       const reach = !!g.helpOption(p, c); if (reach) can++;
@@ -229,7 +252,7 @@ export function makeViews(g) {
     }
     const note = !pins.length ? 'No teammates hold anything near here at the moment.'
       : `${calls.length ? `<b>${plural(calls.length, 'teammate\'s place is', 'teammates\' places are')} under attack.</b> ${can ? `Your birds can reach ${can} in time.` : 'None are close enough for your birds.'}` : '<b>No calls for help.</b>'}${room ? ` ${plural(room, 'has', 'have')} room for your birds, but walk there to send the first ones.` : ''}`;
-    return { note: note + farNote(far), pins, air: true, key: [[RED, 'Needs help, and you can get there'], [GREEN, 'Room for your birds'], [GREY, 'Too far to help, or full']], btn: { label: 'Defence', sheet: 'defence' } };
+    return { note: note + farNote(far), pins, air: true, toggle, key: [[RED, 'Needs help, and you can get there'], [GREEN, 'Room for your birds'], [GREY, 'Too far to help, or full']], btn: { label: 'Defence', sheet: 'defence' } };
   }
 
   function history(p) {
