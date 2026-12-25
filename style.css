@@ -667,7 +667,7 @@ body.in-look #buildBtn, body.in-look #centreBtn, body.in-look #ovBtn { display: 
 .stats .rate b { display: flex; align-items: center; justify-content: center; gap: 3px; }
 .info-i { flex: none; align-self: flex-start; width: 44px; height: 44px; margin: -6px -8px -6px 0; border: 0; background: none; color: #fff; font: italic 700 16px Georgia, serif; position: relative; z-index: 0; }
 .info-i::before { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: rgba(74, 47, 27, .8); z-index: -1; }
-.guide-row .guide-pin { display: inline-grid; vertical-align: middle; margin: -4px 12px -4px 0; }
+.guide-row .guide-pin { display: inline-block; vertical-align: middle; width: auto; height: auto; margin: -6px 12px -6px 0; }
 .ask.ask-top { align-items: flex-start; padding-top: calc(env(safe-area-inset-top) + 40px); }
 .ask.ask-bottom { align-items: flex-end; padding-bottom: calc(env(safe-area-inset-bottom) + 40px); }
 /* New players exploring before they build their nest */
@@ -828,11 +828,11 @@ body.sheet-open .menu-btn, body.sheet-open .tabs.fan, body.sheet-open .centre { 
 .guide-x { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--cream); display: grid; place-items: center; }
 .guide.here { border-color: #4fd16a; }
 @media (max-width: 360px) { .guide.here small { display: none; } .guide { right: 92px; gap: 6px; } .guide-x { width: 34px; } }
-.guide-pin { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); background: #2f8a3a; border: 3px solid #fffdf6; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
-.guide-pin svg { transform: rotate(45deg); }
+.guide-pin { display: block; width: 34px; height: 44px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+.guide-pin svg { display: block; }
 /* On the town map the pin's point sits on the spot, clear of what's there */
 .ov-flag { z-index: 6; }
-.ov-flag .guide-pin { translate: 0 -21px; }
+.ov-flag .guide-pin { translate: 0 -22px; }
 .guide-row { width: 100%; margin: 0 0 10px; }
 .guide b { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .ov-map { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
