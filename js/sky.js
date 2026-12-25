@@ -106,6 +106,7 @@ export class Sky {
     const over = (c, op) => { const na = op + a * (1 - op); if (na <= 0) return; col = col.map((v, i) => (c[i] * op + v * a * (1 - op)) / na); a = na; };
     const grey = wx.kind === 'clear' ? wx.cloud * 0.1 : wx.kind === 'cloudy' ? 0.2 + wx.cloud * 0.14 : wx.kind === 'fog' ? 0.08 : 0.3;
     if (grey > 0) over(hex('#5f6b7a'), grey);
+    if (wx.kind === 'clear') over(hex('#ffc04d'), 0.13 * (1 - wx.cloud) * (1 - night)); // sunshine on the ground, to match the warm light on the models
     if (wx.kind === 'fog') over(hex('#e4e9ec'), 0.3);
     if (golden > 0) over(hex('#ff8a3d'), golden * 0.16 * (1 - night * 0.5));
     if (night > 0) over(mix(hex('#4b3f8f'), hex('#0d1640'), night), 0.15 + night * 0.55);

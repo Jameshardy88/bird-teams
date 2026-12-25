@@ -1,17 +1,17 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=240';
-import { teamCloth } from './art.js?v=240';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=240';
-import { birdModel, canLand, settle } from './birdshapes.js?v=240';
+import { buildCharacter, animateCharacter } from './character.js?v=241';
+import { teamCloth } from './art.js?v=241';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=241';
+import { birdModel, canLand, settle } from './birdshapes.js?v=241';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=240';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=240';
-import { TEAMS } from './rules.js?v=240';
-import { ReachRipples } from './reach.js?v=240';
-import { nestTreeModel } from './nesttree.js?v=240';
-import { campMapModel } from './campscene.js?v=240';
+import { buildHouses, setHouseNight } from './houses.js?v=241';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=241';
+import { TEAMS } from './rules.js?v=241';
+import { ReachRipples } from './reach.js?v=241';
+import { nestTreeModel } from './nesttree.js?v=241';
+import { campMapModel } from './campscene.js?v=241';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -24,6 +24,8 @@ const g = {
   disc: new THREE.CircleGeometry(1, 24),
 };
 
+// Daylight for every 3D scene: a warm sun, with a cooler sky filling the shaded sides and green light bouncing up off the grass.
+export const DAY = { sun: '#ffdf9f', sky: '#ecedf2', grass: '#9a9a5c', power: 2.75, fill: 1.4 };
 const mats = new Map();
 // Every model colour is softened a little towards a warm, muted storybook palette.
 const WARM = new THREE.Color('#e8d3a8');
@@ -34,11 +36,12 @@ function grade(color) {
 }
 // Colours that mean wood: these pieces get grain, boards or bark when a model is joined up (scenery.js).
 const WOODS = new Set('#8a5a2b #6b4423 #7a5232 #8a6238 #a67c48 #6f4c2a #b98a54 #c79a62 #7a4f2b #9a6a3a #9a6a3c #b07a42 #b07a44 #5b3a24 #a8784a #8a5a35 #b89a6a #c89a62 #e9d3a6'.split(' '));
+const STONES = new Set('#e6dccb #b9ad98 #d9cfbd #b3a78f #cfc9bf #cfc4ad #b9ad94 #d8ccb0 #bfb093'.split(' '));
 const BARKS = new Set(['#7a5636', '#5f4229', '#5b4129', '#6b4a2b']);
 const boards = (color) => mat(color, { userData: { wood: 1 } }); // boards in any colour, for painted roofs
 function mat(color, extra = {}) {
   const key = color + JSON.stringify(extra);
-  if (!mats.has(key)) { const m = new THREE.MeshLambertMaterial({ color: grade(color), flatShading: true, ...extra }); if (WOODS.has(color)) m.userData.wood = 1; else if (BARKS.has(color)) m.userData.wood = 2; mats.set(key, m); }
+  if (!mats.has(key)) { const m = new THREE.MeshLambertMaterial({ color: grade(color), flatShading: true, ...extra }); if (WOODS.has(color)) m.userData.wood = 1; else if (BARKS.has(color)) m.userData.wood = 2; else if (STONES.has(color)) m.userData.wood = 3; mats.set(key, m); }
   return mats.get(key);
 }
 const leafMats = new Map(); // leaves shaded by the colours painted on the shape
@@ -1083,13 +1086,13 @@ export class World3D {
     this.items = new Set();
     this.origin = null;
     this.scene = new THREE.Scene();
-    this.hemi = new THREE.HemisphereLight(0xfff3dc, 0x8a8a5a, 1.75); this.scene.add(this.hemi);
-    const sun = new THREE.DirectionalLight(0xfff4e0, 1.9); sun.position.set(-0.7, 0.9, 0.6); this.scene.add(sun); this.sun = sun;
+    this.hemi = new THREE.HemisphereLight(DAY.sky, DAY.grass, DAY.fill); this.scene.add(this.hemi);
+    const sun = new THREE.DirectionalLight(DAY.sun, DAY.power); sun.position.set(-0.7, 0.9, 0.6); this.scene.add(sun); this.sun = sun;
     // Soft shadows from buildings, trees and models, cast onto an invisible ground sheet that only shows shadow.
     this.shadows = true; this.light = 1; this.shadowDir = new THREE.Vector3(-0.85, 0.8, 0.6).normalize();
-    sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.4; sun.shadow.radius = 3;
+    sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.4; sun.shadow.radius = 2.2; // soft edges
     this.scene.add(sun.target);
-    this.groundMat = new THREE.ShadowMaterial({ color: 0x4a3420, opacity: 0.36, depthWrite: false });
+    this.groundMat = new THREE.ShadowMaterial({ color: 0x3d2c48, opacity: 0.46, depthWrite: false });
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.groundMat);
     this.ground.receiveShadow = true; this.ground.renderOrder = -2; this.ground.frustumCulled = false; this.scene.add(this.ground);
     this.haze = new HazeSheet(this.scene); this.hazeOn = false;
@@ -1103,7 +1106,7 @@ export class World3D {
       onAdd(m, gl) {
         self.renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
         self.renderer.autoClear = false;
-        self.renderer.shadowMap.enabled = true; self.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        self.renderer.shadowMap.enabled = true; self.renderer.shadowMap.type = THREE.PCFShadowMap;
       },
       render(gl, arg) {
         try { this.drawFrame(gl, arg); } catch (e) {
@@ -1238,12 +1241,12 @@ export class World3D {
     HALO_MAT.opacity = flood * 0.28;
     firePool().opacity = flood * (0.6 + 0.3 * day); firePool().color.set('#ff9a3c');
     BEAM_MAT.opacity = flood * (0.42 + 0.4 * day);
-    this.hemi.intensity = 1.75 * light; this.sun.intensity = 1.9 * light * (1 - night * 0.5);
-    this.hemi.color.set('#fff3dc').lerp(new THREE.Color('#ffc890'), warm * 0.6).lerp(new THREE.Color('#9fb0ff'), night * 0.6);
-    this.sun.color.set('#fff4e0').lerp(new THREE.Color('#ffb36b'), warm * 0.7);
+    this.hemi.intensity = (DAY.fill + 0.2 * night) * light; this.sun.intensity = DAY.power * light * (1 - night * 0.5);
+    this.hemi.color.set(DAY.sky).lerp(new THREE.Color('#ffc890'), warm * 0.6).lerp(new THREE.Color('#9fb0ff'), night * 0.6);
+    this.sun.color.set(DAY.sun).lerp(new THREE.Color('#ffb36b'), warm * 0.7);
     LAMP_MAT.emissiveIntensity = 0.55 + night * 2.2;
     setHouseNight(night);
-    this.light = light * (1 - night * 0.8); this.groundMat.opacity = 0.36 * Math.min(1, this.light);
+    this.light = light * (1 - night * 0.8); this.groundMat.opacity = 0.46 * Math.min(1, this.light);
     this.wind = wind; WIND_AMP.value = Math.min(2.2, 0.6 + wind * 0.4);
   }
   // Ducks paddling on water and pigeons pecking in parks. Each part is one instanced mesh, moved every frame.
@@ -1481,8 +1484,8 @@ export class PersonView {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.r.setPixelRatio(Math.min(2, devicePixelRatio || 1));
     this.scene = new THREE.Scene();
-    this.scene.add(new THREE.HemisphereLight(0xfff3dc, 0x8a8a5a, 1.8));
-    const sun = new THREE.DirectionalLight(0xfff4e0, 1.9); sun.position.set(-0.6, 1, 0.9); this.scene.add(sun);
+    this.scene.add(new THREE.HemisphereLight(DAY.sky, DAY.grass, DAY.fill));
+    const sun = new THREE.DirectionalLight(DAY.sun, DAY.power); sun.position.set(-0.6, 1, 0.9); this.scene.add(sun);
     this.cam = new THREE.PerspectiveCamera(30, 1, 1, 1000);
     const ground = new THREE.Mesh(new THREE.CircleGeometry(22, 40).rotateX(-Math.PI / 2), mat('#b7c98a')); this.scene.add(ground);
     this.spin = 0.5; this.vel = 0.25; this.t0 = performance.now();
@@ -1534,8 +1537,8 @@ export const personThumb = (color, look) => personCache.get(personKey(color, loo
 export async function personThumbs(color, looks) {
   const W = 168, H = 210, r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   r.setPixelRatio(1); r.setSize(W, H);
-  const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xfff3dc, 0x8a8a5a, 1.8));
-  const sun = new THREE.DirectionalLight(0xfff4e0, 1.9); sun.position.set(-0.6, 1, 0.9); scene.add(sun);
+  const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(DAY.sky, DAY.grass, DAY.fill));
+  const sun = new THREE.DirectionalLight(DAY.sun, DAY.power); sun.position.set(-0.6, 1, 0.9); scene.add(sun);
   const cam = new THREE.PerspectiveCamera(22, W / H, 1, 1000); cam.position.set(0, 36, 160); cam.lookAt(0, 30, 0);
   for (const look of looks) {
     const key = personKey(color, look); if (personCache.has(key)) continue;
@@ -1563,8 +1566,8 @@ export async function structThumbs(list, team, color) {
     const SIZE = 160, r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
     r.setPixelRatio(1); r.setSize(SIZE, SIZE);
     const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight(0xfff3dc, 0x8a8a5a, 1.75));
-    const sun = new THREE.DirectionalLight(0xfff4e0, 1.9); sun.position.set(-0.7, 0.9, 0.6); scene.add(sun);
+    scene.add(new THREE.HemisphereLight(DAY.sky, DAY.grass, DAY.fill));
+    const sun = new THREE.DirectionalLight(DAY.sun, DAY.power); sun.position.set(-0.7, 0.9, 0.6); scene.add(sun);
     const cam = new THREE.PerspectiveCamera(30, 1, 1, 5000);
     for (const x of want) {
       try {

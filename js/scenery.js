@@ -234,18 +234,35 @@ const WOOD_PICS = {
     }
   }),
 };
-const WOOD_SIZE = { grain: [9, 18], boards: [14, 26], bark: [22, 22] }; // how much of a model one picture covers, across and along
+// Courses of cut stone, each block a slightly different shade with a lit top edge and a mossy joint here and there.
+WOOD_PICS.stone = () => tileOf(256, 256, (g, w, h) => {
+  g.fillStyle = '#94897a'; g.fillRect(0, 0, w, h); const rows = 6, H = h / rows;
+  for (let r = 0; r < rows; r++) {
+    const cuts = [0, .22 + .08 * hash(r, 1, 4), .52 + .08 * hash(r, 2, 4), .76 + .06 * hash(r, 3, 4), 1], off = (r % 2 ? .13 : 0) * w;
+    for (let i = 0; i < 4; i++) {
+      const x = cuts[i] * w + off, bw = (cuts[i + 1] - cuts[i]) * w, v = 214 + Math.round(36 * hash(r, i, 6)), warm = 6 + 10 * hash(r, i, 7), y = r * H;
+      for (const dx of [-w, 0]) {
+        g.save(); g.beginPath(); g.roundRect(x + dx + 2, y + 2, bw - 4, H - 4, 6); g.fillStyle = `rgb(${v},${v - warm * .5},${v - warm})`; g.fill(); g.clip();
+        g.fillStyle = 'rgba(255,252,240,.6)'; g.fillRect(x + dx, y + 2, bw, 4); g.fillStyle = 'rgba(80,62,45,.24)'; g.fillRect(x + dx, y + H - 8, bw, 8);
+        for (let k = 0; k < 9; k++) { g.fillStyle = k % 2 ? 'rgba(90,72,54,.16)' : 'rgba(255,255,255,.3)'; g.beginPath(); g.ellipse(x + dx + hash(r * 9 + i, k, 8) * bw, y + hash(r * 9 + i, k, 9) * H, 2 + 5 * hash(k, i, r), 1.6 + 2 * hash(k, r, i), 0, 0, 6.3); g.fill(); }
+        g.restore();
+      }
+      if (hash(r, i, 12) < .3) { g.fillStyle = 'rgba(122,150,62,.55)'; for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(((x + bw * .2 + k * 6) % w), y + 2 + 3 * hash(k, r, 13), 2 + 2 * hash(k, i, 14), 0, 6.3); g.fill(); } }
+    }
+  }
+});
+const WOOD_SIZE = { stone: [18, 18], grain: [9, 18], boards: [14, 26], bark: [22, 22] }; // how much of a model one picture covers, across and along
 const wooden = once((kind) => new THREE.MeshLambertMaterial({ vertexColors: true, map: WOOD_PICS[kind](), userData: { join: true, skin: kind } }));
-// A material is marked as wood by the colour list in models.js: 1 for cut wood, 2 for bark. Broad pieces of cut wood get boards.
+// A material is marked by the colour lists in models.js: 1 for cut wood, 2 for bark, 3 for stone. Broad pieces of cut wood get boards.
 const span = (m, out) => { const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const e = m.matrixWorld.elements; g.boundingBox.getSize(out); return out.set(out.x * Math.hypot(e[0], e[1], e[2]), out.y * Math.hypot(e[4], e[5], e[6]), out.z * Math.hypot(e[8], e[9], e[10])); };
 const SPAN = V();
-const woodKind = (m) => { const w = m.material.userData.wood; if (!w || m.material.map || m.material.transparent) return null; if (w === 2) return 'bark'; const s = span(m, SPAN).toArray().sort((a, b) => b - a); return s[1] > 5 ? 'boards' : 'grain'; };
+const woodKind = (m) => { const w = m.material.userData.wood; if (!w || m.material.map || m.material.transparent) return null; if (w === 2) return 'bark'; if (w === 3) return /Box|Cylinder/.test(m.geometry.type) ? 'stone' : null; const s = span(m, SPAN).toArray().sort((a, b) => b - a); return s[1] > 5 ? 'boards' : 'grain'; };
 // Where each corner of a piece falls on the picture, with the grain running along its longest side.
 function woodUv(m, kind) {
   const g = m.geometry, P = g.attributes.position, Q = g.attributes.normal, uv = g.attributes.uv, [tu, tv] = WOOD_SIZE[kind], s = span(m, SPAN).toArray(), box = g.boundingBox.getSize(V()).toArray().map((x, i) => (x ? s[i] / x : 1));
   const e = m.matrixWorld.elements, ou = hash(e[12], e[13], e[14]), ov = hash(e[14], e[12], e[13]);
   if (g.userData.limb) { const { len, r } = g.userData.limb, n = Math.max(1, Math.round((6.283 * r) / tu)); return (j) => [uv.getY(j) * n + ou, (uv.getX(j) * len) / tv + ov]; }
-  const round = /Cylinder|Cone/.test(g.type), L = s.indexOf(Math.max(...s)), a = V();
+  const round = /Cylinder|Cone/.test(g.type), L = kind === 'stone' ? 1 : s.indexOf(Math.max(...s)), a = V(); // stone is always laid in level rows
   const n = round ? Math.max(1, Math.round((3.1416 * Math.max(s[0], s[2])) / tu)) : 1;
   return (j) => {
     a.fromBufferAttribute(Q, j); const d = [Math.abs(a.x) / box[0], Math.abs(a.y) / box[1], Math.abs(a.z) / box[2]], N = d.indexOf(Math.max(...d)), p = [P.getX(j) * box[0], P.getY(j) * box[1], P.getZ(j) * box[2]];
@@ -258,13 +275,15 @@ function woodUv(m, kind) {
 // Anything that moves (userData.move) stays separate, and is joined up within itself. Cloth, glass and glowing parts keep their own look.
 const WHITE = C('#fff'), JOINED = new Map(); // key -> { n: models using it, geos }
 const canPaint = (m) => m.isMeshLambertMaterial && !m.name && !m.map && !m.transparent && m.side === THREE.FrontSide && m.emissive.getHex() === 0;
-function merge(list, root, colour, kind) {
+const FOOT = new THREE.Box3();
+const tallEnough = (m, M) => { FOOT.copy(m.geometry.boundingBox).applyMatrix4(M); return FOOT.max.y - FOOT.min.y > 5; }; // not flat things lying on the ground
+function merge(list, root, colour, kind, foot = false) {
   const own = list[0].material, skin = kind || (!colour && own.map) ? [] : null, K0 = !kind && !colour && own.vertexColors; colour ||= K0 || !!kind;
   let n = 0; const inv = root.matrixWorld.clone().invert(), M = new THREE.Matrix4(), N = new THREE.Matrix3(), a = V(), b = V(), c = V();
   for (const m of list) n += m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count;
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = colour ? new Float32Array(n * 3) : null; let at = 0;
   for (const m of list) {
-    const g = m.geometry, ix = g.index, P = g.attributes.position, Q = g.attributes.normal, K = m.material.vertexColors ? g.attributes.color : null, k = ix ? ix.count : P.count, raw = kind && m.material.userData.wood, flat = !raw && m.material.flatShading, tint = m.material.color, from = at, at2 = raw ? woodUv(m, kind) : null, up = raw === 2;
+    const g = m.geometry, ix = g.index, P = g.attributes.position, Q = g.attributes.normal, K = m.material.vertexColors ? g.attributes.color : null, k = ix ? ix.count : P.count, raw = kind && m.material.userData.wood, flat = !raw && m.material.flatShading, tint = m.material.color, from = at, at2 = raw ? woodUv(m, kind) : null, up = raw === 2, dim = foot && !K && P.count > 0 && span(m, SPAN) && tallEnough(m, M);
     M.multiplyMatrices(inv, m.matrixWorld); N.getNormalMatrix(M);
     for (let i = 0; i < k; i++, at++) {
       const j = ix ? ix.getX(i) : i;
@@ -272,6 +291,7 @@ function merge(list, root, colour, kind) {
       if (!flat) b.fromBufferAttribute(Q, j).applyMatrix3(N).normalize().toArray(nor, at * 3);
       if (at2) skin.push(...at2(j)); else if (skin) skin.push(g.attributes.uv.getX(j), g.attributes.uv.getY(j));
       if (col) { const T = K0 ? WHITE : tint; col[at * 3] = T.r * (K ? K.getX(j) : 1); col[at * 3 + 1] = T.g * (K ? K.getY(j) : 1); col[at * 3 + 2] = T.b * (K ? K.getZ(j) : 1);
+        if (dim) { const f = 1 - .3 * (1 - step(0, 9, pos[at * 3 + 1])); for (let q = 0; q < 3; q++) col[at * 3 + q] *= f; } // a little darker where it meets the ground
         if (raw) { // the pictures darken what they cover, so start lighter; bark gathers moss on top and near the ground
           const x = pos[at * 3], y = pos[at * 3 + 1], z = pos[at * 3 + 2]; for (let q = 0; q < 3; q++) col[at * 3 + q] *= up ? 1.75 : 1.4;
           const ms = up ? .8 * step(.4, .62, noise(x * .16 + 4, y * .1, z * .16)) * Math.max(step(.3, .85, nor[at * 3 + 1]), .8 * step(15, 2, y)) : 0;
@@ -303,7 +323,7 @@ export function joinUp(group, key, leave) {
     walk(root);
     for (const [m, list] of by) {
       if (list.length < 2 && m !== PAINTED && !m.userData.skin) continue;
-      const geo = known ? known.geos[at++] : merge(list, root, m === PAINTED, m.userData.skin); if (!known) entry.geos.push(geo);
+      const geo = known ? known.geos[at++] : merge(list, root, m === PAINTED, m.userData.skin, root === group); if (!known) entry.geos.push(geo);
       for (const k of list) k.removeFromParent();
       root.add(new THREE.Mesh(geo, m));
     }

@@ -1,11 +1,11 @@
 // Your nest as its own little place: a 3D clearing with the nest in the middle and each building
 // around it. Buildings change look as they level up (levels 1, 4, 7 and 10), and your birds sit on the roost.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part, birdModel, leafy } from './models.js?v=240';
-import { crown, trunk as trunkShape, joinUp } from './scenery.js?v=240';
-import { groundTile } from './ground.js?v=240';
-import { nestTreeModel } from './nesttree.js?v=240';
-import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=240';
+import { DAY, GEOM as g, mat, part, birdModel, leafy } from './models.js?v=241';
+import { crown, trunk as trunkShape, joinUp } from './scenery.js?v=241';
+import { groundTile } from './ground.js?v=241';
+import { nestTreeModel } from './nesttree.js?v=241';
+import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=241';
 
 // Which look a level gets: 0 for levels 1 to 3, 1 for 4 to 6, 2 for 7 to 9, 3 for level 10.
 export const stageOf = (lvl) => (lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0);
@@ -174,14 +174,14 @@ export class NestScene {
     this.labels = el.querySelector('.nv-labels');
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
-    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#bcd9df');
     this.scene.fog = new THREE.Fog('#d9e6dc', 380, 700);
     this.camera = new THREE.PerspectiveCamera(50, 1, 1, 2000);
-    this.hemi = new THREE.HemisphereLight(0xfff3dc, 0x8a8a5a, 1.7); this.scene.add(this.hemi);
-    this.sun = new THREE.DirectionalLight(0xfff4e0, 1.9); this.sun.position.set(-160, 240, 140);
-    this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.bias = -0.0008; this.sun.shadow.normalBias = 0.5;
+    this.hemi = new THREE.HemisphereLight(DAY.sky, DAY.grass, DAY.fill); this.scene.add(this.hemi);
+    this.sun = new THREE.DirectionalLight(DAY.sun, DAY.power); this.sun.position.set(-160, 240, 140);
+    this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.bias = -0.0008; this.sun.shadow.normalBias = 0.5; this.sun.shadow.radius = 2.2;
     Object.assign(this.sun.shadow.camera, { left: -200, right: 200, top: 200, bottom: -200, near: 10, far: 700 });
     this.scene.add(this.sun);
     this.view = { az: 0, el: 0.92, r: 0 }; // r 0: picked to fit the screen on first draw
@@ -358,9 +358,9 @@ export class NestScene {
     }
   }
   setLighting({ light = 1, warm = 0, night = 0 }) {
-    this.hemi.intensity = 1.7 * light; this.sun.intensity = 1.9 * light * (1 - night * 0.5);
-    this.hemi.color.set('#fff3dc').lerp(new THREE.Color('#ffc890'), warm * 0.6).lerp(new THREE.Color('#9fb0ff'), night * 0.6);
-    this.sun.color.set('#fff4e0').lerp(new THREE.Color('#ffb36b'), warm * 0.7);
+    this.hemi.intensity = (DAY.fill + 0.15 * night) * light; this.sun.intensity = DAY.power * light * (1 - night * 0.5);
+    this.hemi.color.set(DAY.sky).lerp(new THREE.Color('#ffc890'), warm * 0.6).lerp(new THREE.Color('#9fb0ff'), night * 0.6);
+    this.sun.color.set(DAY.sun).lerp(new THREE.Color('#ffb36b'), warm * 0.7);
     const day = new THREE.Color('#bcd9df').lerp(new THREE.Color('#f0b98a'), warm * 0.6).lerp(new THREE.Color('#1c2740'), night * 0.85);
     this.scene.background = day; this.scene.fog.color.copy(day);
     LANTERN.emissiveIntensity = 0.6 + night * 2;
