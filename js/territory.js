@@ -2,8 +2,8 @@
 // More birds and more time held make it spread further. Teammates' ground joins into patches, and where two teams
 // meet the stronger side pushes the border back. Banners push for 3 days; great trees are lasting anchors.
 // Nests never colour the ground: that would give away where people live.
-import { distance } from './rules.js?v=213';
-import { bannerLife, BANNER, TREE } from './structures.js?v=213';
+import { distance } from './rules.js?v=214';
+import { bannerLife, BANNER, TREE } from './structures.js?v=214';
 
 export const GROUND = {
   base: 150, perRoot: 56, max: 450,    // metres an outpost covers: base + perRoot x the square root of its birds
