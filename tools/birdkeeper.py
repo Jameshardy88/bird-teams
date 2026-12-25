@@ -86,6 +86,8 @@ def cape(p):
 parts, solids = [], []
 def add(name, slot, f, lo, hi, skin, tris, step=.36, mix=None, opt=None, solid=True):
     """opt: shown only when the player picks it, like 'hair:short'. mix: how far to the slot's second colour, 0 to 1."""
+    if opt == 'pack':                        # worn high, with its top level with the shoulders, and just clear of the cape
+        up = V(0, 4.6, -.8); f, lo, hi = (lambda g: lambda p: g(p - up))(f), tuple(V(*lo) + up), tuple(V(*hi) + up)
     parts.append(dict(name=name, slot=slot, f=f, lo=lo, hi=hi, skin=skin, tris=tris, step=step, mix=mix, opt=opt))
     if solid: solids.append(f)
 
