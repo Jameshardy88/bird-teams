@@ -1,7 +1,8 @@
 // Your nest: a great old tree holding a huge nest of sticks. It grows with every level, and each level adds
 // something you can point at (see NEST_LOOKS), so level 10 looks nothing like level 1.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part, win, shadow, hung, birdModel } from './models.js?v=235';
+import { GEOM as g, mat, part, win, shadow, hung, birdModel, leafy } from './models.js?v=236';
+import { crown, crownReach } from './scenery.js?v=236';
 
 // What each level adds to the tree, for the nest card.
 export const NEST_LOOKS = ['', 'a young tree with a small nest', 'a bigger nest and a rope ladder', 'a wooden deck round the trunk', 'the first tree house',
@@ -36,11 +37,12 @@ export function bake(o, keep) {
   const out = [];
   for (const [material, list] of by) {
     const geos = list.map((m) => { const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); return q.applyMatrix4(m.matrixWorld); });
-    const n = geos.reduce((s, q) => s + q.attributes.position.count, 0), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+    const n = geos.reduce((s, q) => s + q.attributes.position.count, 0), col = material.vertexColors ? new Float32Array(n * 3).fill(1) : null, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
     let at = 0;
-    for (const q of geos) { pos.set(q.attributes.position.array, at * 3); nor.set(q.attributes.normal.array, at * 3); if (q.attributes.uv) uv.set(q.attributes.uv.array, at * 2); at += q.attributes.position.count; }
+    for (const q of geos) { pos.set(q.attributes.position.array, at * 3); nor.set(q.attributes.normal.array, at * 3); if (q.attributes.uv) uv.set(q.attributes.uv.array, at * 2); if (col && q.attributes.color) col.set(q.attributes.color.array, at * 3); at += q.attributes.position.count; }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     out.push(new THREE.Mesh(geo, material));
   }
   for (const m of gone) m.removeFromParent();
@@ -113,15 +115,19 @@ export function nestTreeModel({ team, color, level = 1 }) {
   for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.2; limb([V(0, fork, 0), V(Math.cos(a) * NR * 0.6, fork + (H - fork) * 0.45, Math.sin(a) * NR * 0.6), V(Math.cos(a) * NR * 1.02, H + NR * 0.35, Math.sin(a) * NR * 1.02)], R * 0.45, R * 0.13, i % 2 ? barkD : bark, s, 5); }
   stickNest(s, V(0, H, 0), NR, L);
   // leafy boughs, thickest round the back so the nest and houses stay easy to see
-  const leaf = [mat('#6da352'), mat('#86b863'), mat('#5a8f47'), mat('#9cc873')];
+  const leaf = [leafy('#92cc66', true), leafy('#abdb7a', true)];
   const boughs = 5 + Math.round(5 * t);
   for (let i = 0; i < boughs; i++) {
     const a = -Math.PI / 2 + (i / (boughs - 1) - 0.5) * (Math.PI * 1.22), front = Math.max(0, Math.sin(a)), rr = NR * 1.45 + rnd(i) * 4 + 3 * t, y = H * (0.86 + 0.16 * rnd(i, 1)) + front * 4;
     const end = V(Math.cos(a) * rr, y, Math.sin(a) * rr), q = (6.5 + 6 * t) * (0.85 + rnd(i, 2) * 0.35);
     limb([V(0, fork * 0.92, 0), V(end.x * 0.5, y * 0.78, end.z * 0.5), end], R * 0.4, R * 0.12, bark, s, 5);
-    for (const [dx, dy, dz, f] of [[0, 1, 0, 1], [0.75, 0.3, 0.35, 0.72], [-0.7, 0.2, 0.45, 0.68], [0.1, 0.1, -0.8, 0.7]]) part(g.ball, leaf[(i + Math.round(f * 10)) % 4], [q * f, q * f * 0.8, q * f], [end.x + dx * q, end.y + dy * q * 0.5, end.z + dz * q], s);
+    const kind = ['round', 'wide'][i % 2], w = q * 1.45, h = q * 1.15, turn = i * 1.9, mid = V(end.x, end.y + q * 0.35, end.z);
+    part(crown(kind), leaf[(i + (i >> 1)) % 2], [w, h, w], [mid.x, mid.y, mid.z], s).rotation.y = turn;
     // level 10: golden fruit all over the leaves
-    if (gold) for (let j = 0; j < 9; j++) { const b = j * 2.4 + i, v = 0.75 - j * 0.16, w = Math.sqrt(1 - v * v); part(g.rock, GOLD(), [1.8, 2, 1.8], [end.x + Math.cos(b) * w * q * 1.02, end.y + q * 0.5 + v * q * 0.82, end.z + Math.sin(b) * w * q * 1.02], s); }
+    if (gold) for (let j = 0; j < 9; j++) {
+      const b = j * 2.4 + i, v = 0.8 - j * 0.15, u = Math.sqrt(1 - v * v), d = V(Math.cos(b) * u, v, Math.sin(b) * u), r = crownReach(kind, d) * 1.02;
+      const f = V(d.x * r * w, d.y * r * h, d.z * r * w).applyAxisAngle(UP, turn).add(mid); part(g.rock, GOLD(), [1.8, 2, 1.8], [f.x, f.y, f.z], s);
+    }
   }
   // the team's banner, on a bough out to the front right
   const by = H * (L >= 7 ? 0.44 : 0.6), bw = 11 + 4 * t, bh = 15 + 6 * t, bx = R + bw * 0.8 + 3, bz = R * 0.9 + 6 + 12 * t;

@@ -29,6 +29,12 @@ function paint(geo, how) {
 const reshape = (geo, f) => { const p = geo.attributes.position, a = V(); for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i); f(a); p.setXYZ(i, a.x, a.y, a.z); } return geo; };
 const once = (f) => { const made = new Map(); return (...k) => { const q = k.join(); if (!made.has(q)) made.set(q, f(...k)); return made.get(q); }; };
 
+// How far a crown's clumps reach in one direction (a unit vector), to hang things on its leaves.
+export function crownReach(kind, d) {
+  let r = .3;
+  for (const [x, y, z, q] of CLUMPS[kind]) { const b = d.x * x + d.y * y + d.z * z, k = b * b - (x * x + y * y + z * z) + q * q; if (k > 0) r = Math.max(r, b + Math.sqrt(k)); }
+  return r;
+}
 // A leafy crown about 1 across from its middle: several rounded clumps run together. White to grey, to be tinted.
 const CLUMPS = {
   round: [[0, .12, 0, .8], [.45, -.05, .2, .52], [-.42, 0, .28, .54], [.05, -.08, -.5, .5], [-.2, .45, -.1, .5], [.3, .38, .12, .46], [0, -.1, .5, .46]],
@@ -44,11 +50,8 @@ export const crown = once((kind) => {
     const g = reshape(new THREE.LatheGeometry(pts, 11), (p) => { const r = Math.hypot(p.x, p.z), a = Math.atan2(p.z, p.x), k = r > .5 ? 1 + .13 * Math.cos(a * 5.5 + p.y * 3) : 1; p.x *= k; p.z *= k; });
     return paint(smooth(g.toNonIndexed()), (p, n, c) => c.setScalar(.66 + .34 * step(.3, .98, Math.hypot(p.x, p.z)) + .16 * Math.max(0, n.y)));
   }
-  const cl = CLUMPS[kind];
   const g = reshape(new THREE.IcosahedronGeometry(1, 3), (d) => {
-    let r = .3;
-    for (const [x, y, z, q] of cl) { const b = d.x * x + d.y * y + d.z * z, k = b * b - (x * x + y * y + z * z) + q * q; if (k > 0) r = Math.max(r, b + Math.sqrt(k)); }
-    d.multiplyScalar(r * (.95 + .12 * noise(d.x * 5 + 9, d.y * 5, d.z * 5)));
+    d.multiplyScalar(crownReach(kind, d) * (.95 + .12 * noise(d.x * 5 + 9, d.y * 5, d.z * 5)));
   });
   let m = 0; const p0 = g.attributes.position, a = V(); for (let i = 0; i < p0.count; i++) m = Math.max(m, a.fromBufferAttribute(p0, i).length());
   smooth(g);

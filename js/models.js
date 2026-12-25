@@ -1,15 +1,15 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=235';
-import { teamCloth } from './art.js?v=235';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=235';
-import { buildHouses, setHouseNight } from './houses.js?v=235';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=235';
-import { TEAMS } from './rules.js?v=235';
-import { ReachRipples } from './reach.js?v=235';
-import { nestTreeModel } from './nesttree.js?v=235';
-import { campMapModel } from './campscene.js?v=235';
+import { buildCharacter, animateCharacter } from './character.js?v=236';
+import { teamCloth } from './art.js?v=236';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=236';
+import { buildHouses, setHouseNight } from './houses.js?v=236';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=236';
+import { TEAMS } from './rules.js?v=236';
+import { ReachRipples } from './reach.js?v=236';
+import { nestTreeModel } from './nesttree.js?v=236';
+import { campMapModel } from './campscene.js?v=236';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -36,7 +36,8 @@ function mat(color, extra = {}) {
   return mats.get(key);
 }
 const leafMats = new Map(); // leaves shaded by the colours painted on the shape
-const leafy = (c) => { if (!leafMats.has(c)) leafMats.set(c, new THREE.MeshLambertMaterial({ color: c, vertexColors: true })); return leafMats.get(c); };
+// fine: with little leaves drawn on, for trees you see up close
+const leafy = (c, fine = false) => { const k = c + fine; if (!leafMats.has(k)) leafMats.set(k, new THREE.MeshLambertMaterial({ color: c, vertexColors: true, map: fine ? leafMap() : null })); return leafMats.get(k); };
 // Window glass: dark by day, lit from inside whenever the floodlights are on.
 const win = (color) => mat(color, { name: 'window' });
 const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false });
@@ -965,7 +966,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
       const trunk = 40 * k;
       part(g.cyl6, bark, [7 * k, trunk, 7 * k], [0, trunk / 2, 0], o);
       for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2, r = part(g.cone, bark, [4 * k, 10 * k, 4 * k], [Math.cos(a) * 6 * k, 3 * k, Math.sin(a) * 6 * k], o); r.rotation.z = Math.cos(a) * 0.9; r.rotation.x = -Math.sin(a) * 0.9; }
-      const leaf = ['#74b84a', '#88c755', '#9bd463'].map(leafy);
+      const leaf = ['#74b84a', '#88c755', '#9bd463'].map((c) => leafy(c));
       const blobs = [[0, 1.05, 0, 1], [0.6, 0.9, 0.2, 0.75], [-0.55, 0.92, -0.25, 0.78], [0.15, 0.88, -0.65, 0.7], [-0.2, 0.86, 0.62, 0.72], [0, 1.4, 0, 0.7]];
       blobs.forEach(([x, y, z, r], i) => part(crown('puff'), leaf[i % 3], [26 * k * r, 22 * k * r, 26 * k * r], [x * 26 * k, trunk * y + 10 * k, z * 26 * k], o));
       // where the fairy lights hang: spread over the outside of the leaves
@@ -1523,7 +1524,7 @@ export class World3D {
     return it;
   }
 }
-export { g as GEOM, mat, part, prism, flag, shadowMat, win, shadow, hung };
+export { g as GEOM, mat, leafy, part, prism, flag, shadowMat, win, shadow, hung };
 
 // Your character up close, for the profile page: turns slowly, drag to spin it round.
 export class PersonView {
