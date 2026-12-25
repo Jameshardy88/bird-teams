@@ -26,10 +26,10 @@ export function towerPatrol(n, top) {
   });
 }
 
-// Ambush: a flock wheeling high in the clouds, each bird now and then dipping lower.
+// Ambush: a flock wheeling high in the clouds, each bird now and then dipping lower, but never as low as a passing scout (up to about 205 here, wings and all).
 export function ambushPatrol(n) {
   return places(n, [2, 3, 5]).map(({ c, turn, way }, i) => (t, R) => {
     const r = [1, 2, 3][c] * Math.max(38, R * 0.1), a = turn + (way * 30 * t) / r;
-    return { x: Math.cos(a) * r, y: 150 + rnd(i, 5) * 70 + Math.sin(t * 0.5 + i) * 14 - Math.max(0, Math.sin(t * 0.13 + i * 2)) ** 8 * 90, z: Math.sin(a) * r, down: 0, way };
+    return { x: Math.cos(a) * r, y: 250 + rnd(i, 5) * 60 + Math.sin(t * 0.5 + i) * 8 - Math.max(0, Math.sin(t * 0.13 + i * 2)) ** 8 * 25, z: Math.sin(a) * r, down: 0, way };
   });
 }
