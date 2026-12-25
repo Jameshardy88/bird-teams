@@ -1,7 +1,7 @@
 // The game's own drawings in place of the phone's emoji. Write an emoji anywhere on the page as usual ('🌩 Ambushes') and
 // it's drawn from this table instead, so everything matches and looks the same on every phone. Anything not listed stays
 // as it is. All drawn in a 24 x 24 box.
-import { TAB_ICON, VIEW_ICON, RES_ICON } from './art.js?v=227';
+import { PERCHED, TAB_ICON, VIEW_ICON, RES_ICON } from './art.js?v=227';
 
 const G = '#f5c400', B = '#92400e', D = '#4a2f1b', C = '#c77d12', L = '#ffe9a3', P = '#8fbf5a', M = '#b6c0cc', R = '#d9473a', W = '#fffaf0';
 const p = (d, fill, more = '') => `<path d="${d}" fill="${fill}" ${more}/>`;
@@ -18,7 +18,7 @@ const SCOPE = line('M12 14 L6.5 22 M12 14 L17.5 22 M12 14 V21', C, 2) + `<g tran
 
 const ART = {
   // birds and places
-  '🐦': TAB_ICON.birds, '🕊️': VIEW_ICON.flying, '🐦‍⬛': oval(11, 14, 7, 6, '#39424e') + dot(16, 8.5, 4.5, '#39424e') + p('M20 8 L23 9 L20 10.5 Z', G) + dot(17, 7.5, 1, W) + p('M1 11 L7 12 L5 17 Z', '#252c35'),
+  '🐦': PERCHED(), '🕊️': VIEW_ICON.flying, '🐦‍⬛': oval(11, 14, 7, 6, '#39424e') + dot(16, 8.5, 4.5, '#39424e') + p('M20 8 L23 9 L20 10.5 Z', G) + dot(17, 7.5, 1, W) + p('M1 11 L7 12 L5 17 Z', '#252c35'),
   '🪺': TAB_ICON.nest, '🏠': TAB_ICON.nest, '🚩': FLAG, '⚑': FLAG, '🗼': VIEW_ICON.tower, '🌳': VIEW_ICON.tree, '🪶': plume('#dbe7f3', '#8fa9c4', '#4d6680'),
   '🐣': p('M4 13 L7 11 L9.5 13.5 L12 11 L14.5 13.5 L17 11 L20 13 C20 18.6 16.6 22 12 22 C7.4 22 4 18.6 4 13 Z', W, `stroke="${C}" stroke-width="1"`) + p('M6 12 A6 6.6 0 0 1 18 12 L17 11 L14.5 13.5 L12 11 L9.5 13.5 L7 11 Z', G) + dot(9.8, 8.4, 1, D) + dot(14.2, 8.4, 1, D) + p('M10.8 9.6 H13.2 L12 11.4 Z', '#f97316'),
   '⛺': p('M12 3 L22.5 21 H1.5 Z', G) + p('M12 3 L22.5 21 H16 Z', C) + p('M12 9.4 L16 21 H8 Z', D) + line('M12 3 L10.4 1 M12 3 L13.6 1', C, 1.6),
@@ -35,7 +35,7 @@ const ART = {
   // tools, buildings and rewards
   '📦': VIEW_ICON.convoys, '🏷️': VIEW_ICON.tags, '🔭': SCOPE, '🔒': lock(false), '🔓': lock(true), '💎': RES_ICON.diamonds, '🌾': RES_ICON.grain,
   '🔍': line('M15.2 15.2 L21.4 21.4', C, 3.6) + dot(10, 10, 8.4, G) + dot(10, 10, 5.8, '#cfeefa') + line('M6.8 9.4 A3.6 3.6 0 0 1 9.6 6.6', W, 1.5),
-  '🔨': `<g transform="rotate(-40 12 12)">${box(10.7, 8, 2.8, 15.4, C, 1.3)}${box(4.6, 2.4, 13, 6.6, '#94a3b8', 1.4)}${box(4.6, 2.4, 3.4, 6.6, M, 1.2)}${p('M17.6 3.4 L21 5.6 L17.6 8 Z', M)}</g>`,
+  '🔨': TAB_ICON.build,
   '🥾': p('M5 2.4 H13 L13.6 11 C17 12.4 21.6 12.8 21.8 17.6 H5 Z', C) + p('M5 2.4 H13 L13.2 5 H5 Z', L) + p('M4 17.4 H22.4 V20 C22.4 21 21.8 21.6 20.8 21.6 H13 L11.8 20.2 H10 V21.6 H4 Z', D) + line('M9.6 7.6 H13 M10 10.4 H13.4 M11.6 13 L14.6 12', G, 1.4),
   '🌱': line('M12 22 V11', '#6e8c4c', 2.2) + p('M12 12.6 C5.6 13 2.6 9.4 2.4 4.4 C8.4 4 12 7 12 12.6 Z', P) + p('M12 10.4 C12 5 15.4 2 21.6 2.4 C21.6 8 18 10.8 12 10.4 Z', '#a9d374') + p('M5 22.6 Q12 17.6 19 22.6 Z', C),
   '📯': p('M2 9 L4 8 L15 10.6 V13.4 L4 14 L2 13 Z', C) + p('M14 10.6 C18 10 20 7.6 22.6 4 V20 C20 16.4 18 14 14 13.4 Z', G) + oval(22, 12, 1.5, 8, B) + line('M6 13.6 C6 19.6 13 19.6 13 13.4', G, 1.9),

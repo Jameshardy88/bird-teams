@@ -224,11 +224,13 @@ body.in-town #sheet .panel { max-height: 52vh; }
 .chips :is(.gps, .mode:not(:empty)) { border: 1.5px solid var(--edge); border-radius: 9px; background: #f7e9cb url("assets/ui/paper.webp") 0 0 / 360px; color: #5b3f20; box-shadow: 0 2px 0 var(--edge); }
 .chips .boost-chip { background: #ffeeb0; color: #7a4a00; } .alert-chip { border-color: #6b140a; border-radius: 10px; background: linear-gradient(#ea6446, #b82a19); box-shadow: inset 0 1.5px 0 #ffffff70, 0 3px 0 #6b140a; }
 .compass { border: 3px solid var(--amber); background: radial-gradient(circle at 40% 30%, #6b4423, #3a2110); }
-:is(.menu-btn, .centre) { border: 3px solid var(--amber); background: linear-gradient(#ffe0a840, #0000 50%), #985f36 url("assets/ui/wood-mid.webp") 0 0 / 340px 230px; box-shadow: 0 0 0 2px #3e2310, inset 0 2px 0 #ffffff50, 0 5px 0 1px #2c1809, 0 9px 12px #0006; }
-.menu-btn:not(.nest-exit) { background: radial-gradient(circle at 40% 30%, #6b4423, #3a2110); } .menu-btn .mb-ic i { background: linear-gradient(#ffe88a, #f3b52e); }
+:is(.menu-btn, .centre) { border: 3px solid var(--amber); background: linear-gradient(#ffd99a38, #0000 45%), #62401f url("assets/ui/wood-dark.webp") 0 0 / 230px 153px; box-shadow: 0 0 0 2px #3e2310, inset 0 2px 0 #ffffff50, 0 5px 0 2px #2c1809, 0 9px 12px #0006; }
+.menu-btn .mb-ic i { background: linear-gradient(#ffe88a, #f3b52e); }
 :is(.menu-btn, .centre):active { transform: translateY(3px); box-shadow: 0 0 0 2px #3e2310, inset 0 2px 0 #ffffff50, 0 2px 0 1px #2c1809; }
-.menu-btn.nest-exit { color: #fff; border-color: #4d120b; background: radial-gradient(circle at 40% 25%, #f08a6a, #c93a26 55%, #97200f); box-shadow: inset 0 2px 0 #ffffff66, 0 5px 0 #4d120b, 0 9px 12px #0006; }
-.tabs.fan button, .tabs.fan button.on { border: 3px solid var(--amber); background: radial-gradient(circle at 40% 30%, #6b4423, #3a2110); box-shadow: 0 0 0 2px #3e2310, inset 0 2px 5px #0008, 0 5px 6px #0006; }
+:is(.menu-btn.nest-exit, .fan-open .menu-btn) { color: #fff; border-color: #4d120b; background: radial-gradient(circle at 40% 25%, #f08a6a, #c93a26 55%, #97200f); box-shadow: inset 0 2px 0 #ffffff66, 0 5px 0 #4d120b, 0 9px 12px #0006; }
+.tabs.fan button, .tabs.fan button.on { border: 3px solid var(--amber); background: linear-gradient(#ffd99a38, #0000 45%), #62401f url("assets/ui/wood-dark.webp") 0 0 / 230px 153px; box-shadow: 0 0 0 2px #3e2310, inset 0 2px 0 #ffffff50, 0 4px 0 2px #2c1809, 0 8px 9px #0006; }
+.tabs.fan button:nth-child(even) { background-position: 0 0, 90px 40px; } .tabs.fan button:nth-child(3n) { background-position: 0 0, 160px 95px; } .tabs.fan .ic svg { display: block; width: 31px; height: 31px; filter: drop-shadow(0 1px 1px #0009); }
+.fan-open .tabs.fan button:active { transform: translateY(3px); box-shadow: 0 0 0 2px #3e2310, inset 0 2px 0 #ffffff50, 0 1px 0 2px #2c1809; } .fan-open .menu-btn .mb-ic i { background: #fff; }
 .tabs.fan .fan-l { right: calc(100% + 11px); padding: 6px 12px 7px; border: 2px solid var(--edge); border-radius: 10px; color: var(--carve); text-shadow: none; font-size: 15px; background: linear-gradient(#fff6, #0000 50%), #e2be8a url("assets/ui/wood-light.webp") 0 0 / 300px 200px; box-shadow: inset 0 2px 0 #fff9, 0 3px 0 var(--edge), 0 5px 7px #0004; }
 :is(.toast, .guide) { border: 3px solid #3e2310; border-radius: 13px; color: #fff3d2; background: #62401f url("assets/ui/wood-dark.webp") 0 0 / 360px 240px; box-shadow: inset 0 2px 0 #b87c46, 0 4px 0 #2c1809, 0 9px 14px #0006; text-shadow: 0 1px 2px #1d0e04; }
 /* messages sit below the top bar, however many rows it has, so they never hide an attack warning */
@@ -328,3 +330,9 @@ body.in-look .toast { top: auto; bottom: calc(env(safe-area-inset-bottom) + 100p
 
 /* Typing on a card (ask.js) */
 .ask .ask-in { display: block; width: 100%; box-sizing: border-box; margin: 0 0 14px; padding: 12px 14px; font: 800 17px Nunito, sans-serif; } .ask .ask-in:focus { outline: 3px solid #f5c400; outline-offset: 1px; }
+
+/* Round badges inside pages: the menu buttons' dark wood */
+.ui-ic { background: linear-gradient(#ffd99a30, #0000 50%), #62401f url("assets/ui/wood-dark.webp") 0 0 / 180px 120px; }
+/* The map's credits button: a small wooden knob */
+#map .maplibregl-ctrl-attrib.maplibregl-compact { background-color: var(--paper); }
+#map .maplibregl-ctrl-attrib-button { border: 2px solid #3e2310; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='6.6' r='1.9' fill='%23f5c400'/%3E%3Crect x='10.4' y='10' width='3.2' height='9' rx='1.6' fill='%23f5c400'/%3E%3C/svg%3E") center / 18px no-repeat, #62401f url("assets/ui/wood-dark.webp") 0 0 / 180px 120px; box-shadow: inset 0 1px 0 #ffffff50; }
