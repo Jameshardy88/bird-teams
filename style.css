@@ -326,7 +326,7 @@ figure.photo { margin-top: -22px; }
 .nv-card .go { margin-top: 6px; }
 .nv-hint { margin: 6px 0 0; font-size: 11px; color: #8a7a68; text-align: center; }
 .cam-locked .centre { display: none; }
-.pill.full b { color: #ffb36b; } .pill.full::after { content: 'full'; font: 900 9px Nunito, sans-serif; color: #ffb36b; margin-left: 2px; }
+.pill.full b { color: #ffb36b; }
 
 /* Build button and structure cards */
 .build-btn { position: fixed; left: 12px; bottom: calc(env(safe-area-inset-bottom) + 112px); z-index: 500; height: 50px; padding: 0 14px 0 10px; border-radius: 25px; border: 2px solid var(--amber); background: linear-gradient(var(--bark2), var(--bark)); color: #ffd36b; display: flex; align-items: center; gap: 6px; font: 900 14px Nunito, sans-serif; box-shadow: 0 3px 8px rgba(0,0,0,.3); }
@@ -553,7 +553,7 @@ body.in-nest .compass { display: none; }
 .ks-row i { font-style: normal; width: 26px; height: 26px; display: grid; place-items: center; font-size: 18px; background: #fff; border-radius: 8px; }
 .ks-row i.gap { background: #efe3c8; color: #b9a57c; font-weight: 900; font-size: 13px; }
 /* Nest view, tidied: a slim bar at the top and a small card at the bottom only when something is picked */
-.nv-top { top: max(calc(env(safe-area-inset-top) + 142px), calc(var(--hud-h, 0px) + 8px)); flex-direction: column; align-items: stretch; gap: 6px; }
+.nv-top { top: auto; right: 88px; bottom: calc(env(safe-area-inset-bottom) + 24px); z-index: 2; max-width: 480px; flex-direction: column-reverse; flex-wrap: nowrap; align-items: stretch; gap: 6px; }
 .nv-bar { display: flex; align-items: stretch; gap: 6px; }
 .nv-bar button { pointer-events: auto; border: 0; font: inherit; color: var(--ink); background: rgba(255,250,240,.94); box-shadow: 0 3px 8px rgba(0,0,0,.18); }
 .nv-name { flex: 1; min-width: 0; text-align: left; border-left: 6px solid var(--c) !important; border-radius: 12px; padding: 5px 10px; display: flex; flex-direction: column; }
@@ -1075,6 +1075,18 @@ button.tag { min-height: 38px; padding: 0 13px; font-size: 13px; }
 /* what each side lost in a fight */
 :is(.journal, .olist) .losses { align-self: flex-start; margin: 5px 0 3px; padding: 3px 10px; border-radius: 999px; background: #f3e8d2; color: var(--ink); font-size: 13px; }
 #sheetBody .olist .losses { color: var(--ink); }
+
+/* Nest: the bar sits at the bottom beside the exit button, with a building's card just above it */
+.nv-bar { min-height: 52px; }
+.nv-card { bottom: calc(env(safe-area-inset-bottom) + 90px); }
+.nv-card[hidden] { display: none; }
+body.in-nest #gps, body.in-nest #mode, body.in-nest #linkChip.fine { display: none; } /* these are about the map */
+/* All five resources on one line */
+.res { gap: 4px; }
+.pill { gap: 2px; padding: 2px 7px 2px 3px; }
+.nv-arrow, .nv-more { width: 34px; }
+.nv-name { padding: 5px 8px; }
+@media (max-width: 385px) { .res { gap: 3px; } .pill { font-size: 12px; gap: 1px; padding: 2px 5px 2px 2px; } .pill svg { width: 17px; height: 17px; } .nv-bar { gap: 4px; } .nv-arrow { width: 30px; } }
 .btabs .tab-birds { display: flex; align-items: center; justify-content: center; gap: 3px; margin-top: 1px; } /* always under the name, so the tabs match */
 /* The game's gold icons on a round wooden badge, like the menu's buttons. */
 .ui-ic { flex: none; width: 40px; height: 40px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(var(--bark2), var(--bark)); border: 2px solid var(--amber); }
