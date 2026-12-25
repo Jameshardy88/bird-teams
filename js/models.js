@@ -1,18 +1,18 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { towerPatrol, ambushPatrol } from './patrols.js?v=251';
-import { buildCharacter, animateCharacter } from './character.js?v=251';
-import { teamCloth } from './art.js?v=251';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=251';
-import { birdModel, canLand, settle } from './birdshapes.js?v=251';
+import { towerPatrol, ambushPatrol } from './patrols.js?v=252';
+import { buildCharacter, animateCharacter } from './character.js?v=252';
+import { teamCloth } from './art.js?v=252';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=252';
+import { birdModel, canLand, settle } from './birdshapes.js?v=252';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=251';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=251';
-import { TEAMS } from './rules.js?v=251';
-import { ReachRipples } from './reach.js?v=251';
-import { nestTreeModel } from './nesttree.js?v=251';
-import { campMapModel } from './campscene.js?v=251';
+import { buildHouses, setHouseNight } from './houses.js?v=252';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=252';
+import { TEAMS } from './rules.js?v=252';
+import { ReachRipples } from './reach.js?v=252';
+import { nestTreeModel } from './nesttree.js?v=252';
+import { campMapModel } from './campscene.js?v=252';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1388,7 +1388,7 @@ export class World3D {
       // With stops, the flock lands at each one briefly (between its arr and dep times) before flying on.
       fly(from, to, depart, arrive, stops = [], opts = {}) {
         const pts = [{ p: self.local(from[0], from[1]), dep: depart }, ...stops.map((x) => ({ p: self.local(x.lat, x.lng), arr: x.arr, dep: x.dep })), { p: self.local(to[0], to[1]), arr: arrive }];
-        model.route = { cruise: !!opts.cruise, legs: pts.slice(1).map((b, i) => ({ a: pts[i].p, b: b.p, depart: pts[i].dep, arrive: b.arr, restTo: b.dep })) };
+        model.route = { cruise: !!opts.cruise, aloft: !!opts.aloft, legs: pts.slice(1).map((b, i) => ({ a: pts[i].p, b: b.p, depart: pts[i].dep, arrive: b.arr, restTo: b.dep })) };
         const l0 = model.route.legs[0];
         target = heading = Math.atan2(l0.b[0] - l0.a[0], l0.b[1] - l0.a[1]);
         model.group.rotation.y = heading;
@@ -1411,8 +1411,10 @@ export class World3D {
           // Take off and land: low at each end of a leg, high in the middle. Resting birds sit on the ground.
           const up = rest ? 0 : Math.min(1, Math.sin(Math.PI * k) * 3);
           // A cruising bird (a scout) stays up for the whole trip: it only climbs on the first leg and comes down on the last.
-          const cr = model.route.cruise ? (r === legs[0] && legs.length > 1 ? Math.min(1, k * 4) : r === legs[legs.length - 1] && legs.length > 1 ? Math.min(1, (1 - k) * 4) : legs.length > 1 ? 1 : null) : null;
-          const hgt = rest ? 4 : cr != null ? 10 + cr * 75 : 10 + up * (45 + Math.sin(Math.PI * k) * 45);
+          // It flies well above the flocks (they peak at 100). One called home (aloft) is already up there.
+          const { cruise, aloft } = model.route, climb = r === legs[0] && !aloft ? k * 4 : 1, drop = r === legs[legs.length - 1] ? (1 - k) * 4 : 1;
+          const hgt = rest ? 4 : cruise ? 10 + Math.min(1, climb, drop) * 125 : 10 + up * (45 + Math.sin(Math.PI * k) * 45);
+          it.height = hgt * size;
           root.position.set(r.a[0] + (r.b[0] - r.a[0]) * k, hgt * px * size, r.a[1] + (r.b[1] - r.a[1]) * k);
           const want = Math.atan2(r.b[0] - r.a[0], r.b[1] - r.a[1]);
           if (!rest) { let d = want - heading; d = Math.atan2(Math.sin(d), Math.cos(d)); heading += d * 0.1; model.group.rotation.y = heading; }
