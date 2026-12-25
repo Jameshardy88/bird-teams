@@ -89,3 +89,73 @@ const scarecrowShapes = kept(() => {
   return [painted(wood, two('#5d3b22', '#a87a4c')), cloth, ...patches.map(([q, a, b]) => painted([q], two(a, b))), painted([rope, tail], two('#a97f45', '#e6c78c')), painted(straw, strawy), headParts].flat();
 });
 export function scarecrowFigure(parent) { show(parent, scarecrowShapes()); }
+
+// ---- Pieces for the defence tower and the gatherers' hut. Their walls are textured stone and wood (models.js); these are the shaped parts. ----
+const keptBy = (make) => { const made = new Map(); return (k) => { if (!made.has(k)) made.set(k, make(k)); return made.get(k); }; };
+// A pointed roof that kicks out at the eaves, with rows of rounded tiles in the team's colour, and a pennant on top.
+const roofShapes = keptBy((color) => {
+  const base = C(color), low = base.clone().multiplyScalar(0.55), high = base.clone().lerp(C('#fff1cf'), 0.4), rows = 7, pts = [[0, -0.6], [9.6, -0.6]];
+  for (let i = 0; i < rows; i++) { const r = (t) => 10.4 * (1 - t) ** 1.18 + 0.35, t = i / rows, y = 15.5 * t; pts.push([r(t) + 0.35, y - 0.35], [r(t + 0.9 / rows) + 0.05, y + (15.5 * 0.92) / rows]); }
+  pts.push([0, 15.9]);
+  const roof = reshape(turned(pts, 40), (p) => { const r = Math.hypot(p.x, p.z), a = Math.atan2(p.x, p.z), row = Math.round((p.y + 0.35) / 2.214); if (r > 1.5 && Math.abs(p.y + 0.35 - row * 2.214) < 0.05) p.y -= 0.35 * Math.abs(Math.cos(a * 10 + row * 1.571)); });
+  const pennant = new THREE.ConeGeometry(1.7, 7.4, 8, 5).rotateZ(-Math.PI / 2).scale(1, 1, 0.18).translate(4, 21, 0); reshape(pennant, (p) => { p.z += 0.7 * Math.sin(p.x * 0.9); p.y -= 0.05 * p.x; });
+  return [painted([roof], (p, n, c) => { const a = Math.atan2(p.x, p.z), t = (((p.y + 0.35) / 2.214) % 1 + 1) % 1, row = Math.floor((p.y + 0.4) / 2.214); c.copy(base).lerp(low, 0.55 * t + 0.4 * step(0, -0.8, n.y)).lerp(high, 0.45 * (1 - t) * noise(Math.round(a * 6.4) * 1.7 + row * 3, row * 2.3, 1)); }),
+    painted([pennant], (p, n, c) => c.copy(base).lerp(high, 0.35 * step(-0.5, 0.9, n.y))),
+    painted([limb([[0, 14.5, 0, 0.55], [0, 23, 0, 0.4]], 7, 2), ball([1.15, 1.15, 1.15], [0, 16.2, 0], 10), ball([0.8, 0.8, 0.8], [0, 23.4, 0], 8)], (p, n, c) => c.set('#b98427').lerp(C('#ffe08a'), step(-0.5, 0.9, n.y)))].flat();
+});
+export function towerRoof(parent, color, y) { const o = new THREE.Group(); o.position.y = y; parent.add(o); show(o, roofShapes(color)); }
+// A door with a rounded top, in planks, set in a stone surround. w, h: the opening. Faces +z.
+const arch = (w, h, d) => { const s = new THREE.Shape(); s.moveTo(-w, 0); s.lineTo(w, 0); s.lineTo(w, h - w); s.absarc(0, h - w, w, 0, Math.PI, false); s.lineTo(-w, 0); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 8 }); };
+const crisp = (q, how) => { const x = q.index ? q.toNonIndexed() : q; x.computeVertexNormals(); return paint(x, how); }; // cut edges stay sharp
+const doorShapes = keptBy((k) => {
+  const [w, h, rim] = k.split(',').map(Number), out = [crisp(arch(w + rim, h + rim, 0.9), (p, n, c) => c.set('#a99b80').lerp(C('#e2d6bb'), 0.35 + 0.5 * noise(p.x * 1.1 + 5, p.y * 0.9, 2)))];
+  for (let i = 0; i < 4; i++) { const x = -w + (w / 2) * (i + 0.5), top = h - w + Math.sqrt(Math.max(0, w * w - x * x)); out.push(crisp(new THREE.BoxGeometry(w / 2 - 0.12, top, 0.5).translate(x, top / 2, 1), (p, n, c) => c.set('#5a3a22').lerp(C('#8d5f38'), 0.3 + 0.35 * (i % 2) + 0.25 * step(0, top, p.y)))); }
+  for (const y of [h * 0.25, h * 0.68]) out.push(crisp(new THREE.BoxGeometry(w * 1.7, 0.5, 0.3).translate(0, y, 1.35), (p, n, c) => c.set('#3a3632')));
+  out.push(...painted([ball([0.42, 0.42, 0.35], [w * 0.55, h * 0.46, 1.5], 8)], (p, n, c) => c.set('#d9a53c')));
+  return out;
+});
+export function archDoor(parent, w, h, rim, at) { const o = new THREE.Group(); o.position.set(...at); parent.add(o); show(o, doorShapes([w, h, rim].join())); }
+// A thick thatched roof with soft, uneven eaves, tied down along the ridge. Runs along x, sits at y 0.
+const thatchShapes = kept(() => {
+  // one layer of straw over both slopes: how far down it reaches, how thick, how high it sits, how far along
+  const layer = (reach, thick, up, long, seed, across) => {
+    const along = 30, P = [], at = (i, j, under) => {
+      const v = (j / across) * 2 - 1, x = ((i / along) * 2 - 1) * long, side = Math.abs(v), rag = noise(i * 3.7 + seed, v > 0 ? 1.5 : 6.5, seed) - 0.5, strand = noise(i * 5.3 + seed, 2, side * 1.2) - 0.5;
+      const z = v * (reach + (side > 0.99 ? rag * 1.5 : 0)), y = up + 9.4 - 1.28 * Math.hypot(z, 1.4) + 0.018 * x * x + 0.42 * strand;
+      return [x, y - (under ? thick * (1 - 0.35 * side) : 0), z * (under ? 0.96 : 1)];
+    };
+    const quad = (a, b, c, d) => P.push(...a, ...b, ...c, ...a, ...c, ...d);
+    for (let i = 0; i < along; i++) {
+      for (let j = 0; j < across; j++) quad(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j));
+      quad(at(i, 0, 1), at(i, 0), at(i + 1, 0), at(i + 1, 0, 1)); quad(at(i, across), at(i, across, 1), at(i + 1, across, 1), at(i + 1, across)); // the cut ends of the straw
+    }
+    for (let j = 0; j < across; j++) { quad(at(0, j, 1), at(0, j + 1, 1), at(0, j + 1), at(0, j)); quad(at(along, j), at(along, j + 1), at(along, j + 1, 1), at(along, j, 1)); quad(at(0, j + 1, 1), at(0, j, 1), at(along, j, 1), at(along, j + 1, 1)); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); return g;
+  };
+  const deep = C('#80592a'), mid = C('#bd9148'), sun = C('#f0d594');
+  const straw = (reach, long) => (p, n, c) => { const i = Math.round((p.x / long + 1) * 15), q = noise(i * 7.7, 3, Math.sign(p.z) * 4), low = step(reach * 0.72, reach, Math.abs(p.z)); c.copy(mid).lerp(q > 0.5 ? sun : deep, Math.abs(q - 0.5) * 1.35).lerp(deep, Math.min(0.8, 0.3 * low + 0.6 * step(0.25, -0.5, n.y))); };
+  const ridge = limb([[-9.6, 9.4, 0, 1], [-4, 8.5, 0, 1.15], [4, 8.5, 0, 1.15], [9.6, 9.4, 0, 1]], 7, 8), ties = [-6.6, -2.2, 2.2, 6.6].map((x) => new THREE.TorusGeometry(1.35, 0.26, 4, 9).rotateY(Math.PI / 2).translate(x, 8.6 + 0.012 * x * x, 0));
+  return [painted([layer(8.7, 1.5, 0, 9.6, 1, 8)], straw(8.7, 9.6)), painted([layer(4.6, 0.8, 0.75, 9.9, 8, 6)], straw(4.6, 9.9)),
+    painted(ridge, (p, n, c) => c.copy(deep).lerp(sun, 0.25 + 0.5 * noise(p.x * 2.5, p.y, p.z))), painted(ties, (p, n, c) => c.set('#5d3f20'))].flat();
+});
+export function thatchRoof(parent, y) { const o = new THREE.Group(); o.position.y = y; parent.add(o); show(o, thatchShapes()); }
+// What this mine digs up, heaped so it shows over a barrel's rim or a barrow's side. About 1 across.
+const heapShapes = keptBy((res) => {
+  const spots = [[0, 0.1, 0, 0.62], [0.5, 0, 0.18, 0.42], [-0.46, 0, 0.22, 0.44], [0.08, 0, -0.5, 0.42], [-0.12, 0.05, 0.5, 0.4], [0.05, 0.42, 0.04, 0.4]];
+  if (res === 'grain') return painted([ball([0.95, 0.5, 0.95], [0, 0, 0], 14), ...straws([0, 0.2, 0], [0, 1, 0], 6, 0.7, 0.9, 5).map((q) => q.scale(0.35, 1, 0.35))], (p, n, c) => c.set('#c98d1e').lerp(C('#ffdf85'), 0.35 + 0.6 * noise(p.x * 9, p.y * 9, p.z * 9)));
+  if (res === 'wood') return painted([[-0.4, 0, 0.3], [0.3, 0, 0.35], [0, 0.45, 0.05], [-0.1, 0.05, -0.4], [0.5, 0.05, -0.3]].map(([x, y, z]) => new THREE.CylinderGeometry(0.27, 0.27, 1.7, 9, 3).rotateZ(Math.PI / 2).translate(x * 0.3, y, z)), (p, n, c) => (Math.abs(n.x) > 0.8 ? c.set('#efcd94') : c.set('#8f6239').lerp(C('#d2a36c'), noise(p.x * 5, p.y * 8, p.z * 8))));
+  if (res === 'diamonds') return spots.map(([x, y, z, r], i) => crisp(new THREE.OctahedronGeometry(r).scale(0.75, 1.15, 0.75).rotateZ(x * 0.8).rotateX(-z * 0.8).translate(x, y + 0.15, z), (p, n, c) => c.set('#2b9fd0').lerp(C('#d6faff'), 0.5 + 0.45 * Math.sin(n.x * 5 + n.y * 3 + i))));
+  return spots.slice(0, 5).map(([x, y, z, r], i) => paint(smooth(reshape(new THREE.IcosahedronGeometry(r, 1), (p) => { const k = 0.8 + 0.4 * noise(p.x * 3 + i, p.y * 3, p.z * 3); p.set(p.x * k + x, p.y * k + y, p.z * k + z); })), (p, n, c) => c.set('#7e7c7a').lerp(C('#cfcac0'), step(-0.6, 0.9, n.y))));
+});
+export function heap(parent, res, size, at) { const o = new THREE.Group(); o.position.set(...at); o.scale.set(...size); parent.add(o); show(o, heapShapes(res)); }
+// A barrel with iron hoops, 1 high.
+const barrelShapes = kept(() => [painted([turned([[0, 0], [0.4, 0], [0.5, 0.25], [0.53, 0.5], [0.5, 0.75], [0.42, 1], [0.35, 1], [0.35, 0.88], [0, 0.88]], 12)], (p, n, c) => { const a = Math.atan2(p.x, p.z); c.set('#6f4826').lerp(C('#b17c46'), 0.25 + 0.6 * noise(Math.round(a * 2.9) * 2.3, 1, 4)); if (Math.hypot(p.x, p.z) < 0.36) c.multiplyScalar(0.5); }),
+  painted([0.2, 0.8].map((y) => new THREE.TorusGeometry(0.5, 0.035, 4, 12).rotateX(Math.PI / 2).translate(0, y, 0)), (p, n, c) => c.set('#4a4744'))].flat());
+export function barrel(parent, r, h, at) { const o = new THREE.Group(); o.position.set(...at); o.scale.set(r * 2, h, r * 2); parent.add(o); show(o, barrelShapes()); }
+// A wooden barrow on one wheel, pointing along +z.
+const barrowShapes = kept(() => {
+  const tub = reshape(new THREE.BoxGeometry(5.6, 3.4, 8, 1, 2, 1), (p) => { const k = 0.72 + 0.28 * step(-1.7, 1.7, p.y); p.x *= k; p.z *= k; p.y += 4.4; }), plank = (p, n, c) => c.set('#7a5230').lerp(C('#b5824d'), 0.2 + 0.6 * noise(1, Math.round(p.y * 0.9) * 2.1, p.z * 0.2) + 0.2 * step(0, 1, n.y));
+  const wheel = [new THREE.TorusGeometry(1.75, 0.36, 5, 14).rotateY(Math.PI / 2).translate(0, 1.9, 6), new THREE.CylinderGeometry(0.4, 0.4, 1.6, 8).rotateZ(Math.PI / 2).translate(0, 1.9, 6), ...[0, 1.05, 2.1].map((a) => new THREE.CylinderGeometry(0.17, 0.17, 3.4, 5).rotateX(a).translate(0, 1.9, 6))];
+  return [crisp(tub, plank), ...painted([-1, 1].flatMap((s) => [limb([[s * 0.9, 2, 6.2, 0.4], [s * 2.2, 3.1, 0, 0.45], [s * 2.8, 5, -8.6, 0.42]], 6, 6), limb([[s * 2.3, 3.2, -3, 0.42], [s * 2.5, 0, -3.8, 0.38]], 6, 2)]), plank), ...painted(wheel, (p, n, c) => c.set('#4b3422').lerp(C('#80593a'), step(-0.6, 0.9, n.y)))];
+});
+export function barrow(parent, at, turn) { const o = new THREE.Group(); o.position.set(...at); o.rotation.y = turn; parent.add(o); show(o, barrowShapes()); return o; }

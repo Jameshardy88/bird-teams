@@ -5,7 +5,7 @@ import { towerPatrol, ambushPatrol } from './patrols.js?v=263';
 import { buildCharacter, animateCharacter } from './character.js?v=263';
 import { teamCloth } from './art.js?v=263';
 import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=263';
-import { statueFigure, scarecrowFigure } from './figures.js?v=263';
+import { statueFigure, scarecrowFigure, towerRoof, archDoor, thatchRoof, heap, barrel, barrow } from './figures.js?v=263';
 import { birdModel, canLand, settle } from './birdshapes.js?v=263';
 export { birdModel };
 import { buildHouses, setHouseNight } from './houses.js?v=263';
@@ -577,35 +577,46 @@ function scarecrow(parent) {
   return o;
 }
 
-// A stone lookout tower in team colours, behind the outpost.
+// Round stonework: many-sided, so it looks turned rather than cut.
+const roundWall = (top, bottom) => new THREE.CylinderGeometry(top, bottom, 1, 24);
+const TOWER = { foot: roundWall(0.87, 1), body: roundWall(0.84, 1), flare: roundWall(1, 0.76), ring: roundWall(1, 1) };
+// A round stone tower with a tiled roof in team colours, behind the outpost.
 function defenceTower(parent, color) {
   const o = new THREE.Group(); o.position.set(-34, 0, -22); parent.add(o);
-  const stone = mat('#d9cfbd'), dark = mat('#b3a78f'), team = mat(color);
-  shadow(o, 12);
-  part(g.cyl6, dark, [10, 4, 10], [0, 2, 0], o);
-  part(g.cyl6, stone, [8, 34, 8], [0, 19, 0], o);
-  part(g.cyl6, dark, [9.6, 3, 9.6], [0, 37, 0], o);
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; part(g.box, stone, [3, 3.5, 3], [Math.cos(a) * 8, 40, Math.sin(a) * 8], o); }
-  part(g.cone, team, [9, 12, 9], [0, 47, 0], o);
-  part(g.box, win('#3a2a1a'), [2.6, 6, 0.6], [0, 25, 7.8], o);
-  part(g.box, mat('#6b4423'), [4.5, 8, 0.6], [0, 4, 8.4], o);
-  part(g.cyl, mat('#e0a43a'), [0.5, 6, 0.5], [0, 56, 0], o);
+  const stone = mat('#d9cfbd'), dark = mat('#b3a78f'), wood = mat('#7a5232');
+  shadow(o, 13);
+  part(TOWER.foot, dark, [10.4, 4, 10.4], [0, 2, 0], o);
+  part(TOWER.body, stone, [8.6, 30, 8.6], [0, 18, 0], o);
+  part(TOWER.ring, dark, [8.3, 1.2, 8.3], [0, 20.5, 0], o);
+  part(TOWER.flare, dark, [9.9, 3.6, 9.9], [0, 33.6, 0], o); // widens under the lookout
+  part(TOWER.ring, stone, [9.9, 2.6, 9.9], [0, 36.7, 0], o);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.39, m = part(g.box, stone, [3.4, 3, 2], [Math.sin(a) * 8.9, 39.4, Math.cos(a) * 8.9], o); m.rotation.y = a; }
+  part(TOWER.ring, mat('#5b3a24'), [6.2, 7, 6.2], [0, 40.5, 0], o); // the shaded lookout room
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; part(g.cyl, wood, [0.6, 7.5, 0.6], [Math.sin(a) * 7.4, 41.2, Math.cos(a) * 7.4], o); }
+  towerRoof(o, '#' + mat(color).color.getHexString(), 45);
+  archDoor(o, 2.5, 8, 1.1, [0, 0.4, 9.1]);
+  for (const [a, y] of [[0, 26], [1.25, 15], [-1.35, 23]]) { // slits to keep watch from
+    const k = new THREE.Group(); k.rotation.y = a; o.add(k); const at = 8.6 - 1.38 * ((y - 3) / 30);
+    part(g.box, dark, [3.2, 6.4, 1], [0, y, at - 0.2], k); part(g.box, win('#3a2a1a'), [1.4, 4.6, 0.5], [0, y, at + 0.25], k);
+  }
   return o;
 }
-// A wooden hut with crates and a barrow: the mine pays more.
+// A thatched wooden hut with barrels and a barrow full of what the mine digs up: it pays more.
 function gatherersHut(parent, res) {
   const o = new THREE.Group(); o.position.set(36, 0, -20); o.rotation.y = -0.4; o.scale.setScalar(1.3); parent.add(o);
-  const wood = mat('#9a6a3a'), dark = mat('#6b4423'), roofM = mat('#7a5232');
-  shadow(o, 16);
-  part(g.box, wood, [16, 11, 12], [0, 5.5, 0], o);
-  part(prism, roofM, [19, 7, 15], [0, 11, 0], o);
-  part(g.box, dark, [4, 7, 0.6], [0, 3.5, 6.1], o);
-  part(g.box, win('#4b6a8a'), [3.5, 3.5, 0.6], [5, 6.5, 6.1], o);
-  const goods = { wood: '#b07a42', grain: '#e6c25a', stone: '#a3aebb', diamonds: '#c9f3ff' }[res] || '#b07a42';
-  for (const [x, z, y] of [[-12, 4, 2.5], [-12, -2, 2.5], [-12, 1, 7.5]]) { part(g.box, mat('#8a5a2b'), [5, 5, 5], [x, y, z], o); part(g.box, mat(goods), [4, 0.8, 4], [x, y + 2.6, z], o); }
-  part(g.box, dark, [5, 2.5, 8], [12, 3, 4], o);
-  part(g.ball, mat(goods), [2.5, 1.5, 3.5], [12, 4.6, 4], o);
-  part(g.cyl, mat('#3b3b3b'), [1.5, 1, 1.5], [12, 1.5, 9], o).rotation.x = Math.PI / 2;
+  const wood = mat('#9a6a3a'), dark = mat('#6b4423'), stone = mat('#cfc4ad'), goods = ['wood', 'grain', 'stone', 'diamonds'].includes(res) ? res : 'wood';
+  shadow(o, 17);
+  part(g.box, stone, [17, 2, 13], [0, 1, 0], o);
+  part(g.box, wood, [15.6, 9, 11.6], [0, 6.5, 0], o);
+  for (const s of [-1, 1]) { const e = part(prism, wood, [11.4, 6, 0.8], [s * 7.4, 10.6, 0], o); e.rotation.y = Math.PI / 2; } // the ends, up to the ridge
+  for (const x of [-7.9, 7.9]) for (const z of [-5.9, 5.9]) part(g.cyl, dark, [0.95, 11, 0.95], [x, 5.5, z], o);
+  thatchRoof(o, 9.6);
+  part(g.box, stone, [3.6, 17, 3.6], [-4.6, 14, -3.6], o); part(g.box, mat('#b3a78f'), [4.5, 1.3, 4.5], [-4.6, 22.6, -3.6], o); part(g.cyl, mat('#8a4b32'), [1.1, 2, 1.1], [-4.6, 24, -3.6], o);
+  archDoor(o, 2.1, 7, 0.7, [-1.6, 0.6, 5.7]);
+  part(g.box, dark, [4.8, 4.8, 0.7], [4.4, 6.8, 5.9], o); part(g.box, win('#4b6a8a'), [3.6, 3.6, 0.5], [4.4, 6.8, 6.2], o);
+  part(g.box, dark, [0.4, 3.6, 0.5], [4.4, 6.8, 6.4], o); part(g.box, dark, [3.6, 0.4, 0.5], [4.4, 6.8, 6.4], o);
+  for (const [x, z, r, h] of [[-12.2, 4.4, 2.5, 5.6], [-12.6, -1.6, 2.7, 6.2]]) { barrel(o, r, h, [x, 0, z]); heap(o, goods, [r * 0.86, r * 0.8, r * 0.86], [x, h * 0.93, z]); }
+  const cart = barrow(o, [13.4, 0, 3.6], -0.35); heap(cart, goods, [2.5, 2.1, 3.2], [0, 6, 0]);
   return o;
 }
 
@@ -1584,7 +1595,7 @@ export async function drawFace(color, look) {
 // An outpost upgrade on its own, for its picture.
 function upgradeModel({ up, color, res }) {
   const group = new THREE.Group();
-  if (up === 'scarecrow') scarecrow(group); else if (up === 'tower') defenceTower(group, color); else { gatherersHut(group, res); group.rotation.y = 1.1; } // turned so its crates show
+  if (up === 'scarecrow') scarecrow(group); else if (up === 'tower') defenceTower(group, color); else gatherersHut(group, res);
   return { group };
 }
 // Small pictures of structures for menus, drawn once from the real 3D models and kept.
