@@ -1,17 +1,18 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=249';
-import { teamCloth } from './art.js?v=249';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=249';
-import { birdModel, canLand, settle } from './birdshapes.js?v=249';
+import { towerPatrol, ambushPatrol } from './patrols.js?v=250';
+import { buildCharacter, animateCharacter } from './character.js?v=250';
+import { teamCloth } from './art.js?v=250';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=250';
+import { birdModel, canLand, settle } from './birdshapes.js?v=250';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=249';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=249';
-import { TEAMS } from './rules.js?v=249';
-import { ReachRipples } from './reach.js?v=249';
-import { nestTreeModel } from './nesttree.js?v=249';
-import { campMapModel } from './campscene.js?v=249';
+import { buildHouses, setHouseNight } from './houses.js?v=250';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=250';
+import { TEAMS } from './rules.js?v=250';
+import { ReachRipples } from './reach.js?v=250';
+import { nestTreeModel } from './nesttree.js?v=250';
+import { campMapModel } from './campscene.js?v=250';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -748,6 +749,21 @@ function lantern(o, x, y, z, k = 1) {
 
 // Things players build: territory banners, waystations, bird tables, watchtowers and great trees.
 const treeRing = new THREE.RingGeometry(0.86, 1, 40);
+// Birds that fly round a place. paths (patrols.js) say where each one is; this makes the birds and flies them.
+function patrolOf(o, paths, team, color, { size, flap, bank, lands }, rangeM) {
+  return { rangeM, birds: paths.map((path, i) => {
+    const b = moves(birdModel(team, color)); if (lands) canLand(b, team); b.group.scale.setScalar(size); o.add(b.group);
+    let px = 0, pz = 0;
+    return (t, R) => {
+      const { x, y, z, down, way } = path(t, R), dx = x - px, dz = z - pz, resting = down >= 0.98;
+      b.group.position.set(x, y, z); px = x; pz = z;
+      if (!resting && Math.hypot(dx, dz) > 0.01) b.group.rotation.y = Math.atan2(dx, dz);
+      for (const w of b.wings) w.rotation.z = w.userData.side * Math.sin(t * b.flap * flap + i) * b.amp;
+      if (lands) settle(b, resting);
+      b.body.rotation.z = -way * bank * (1 - down); // lean into the turn
+    };
+  }) };
+}
 function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, rangeM = 0 }) {
   const o = new THREE.Group();
   const wood = mat('#8a5a2b'), dark = mat('#6b4423'), tm = mat(color), stone = mat('#cfc9bf');
@@ -856,52 +872,11 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     part(g.cyl, dark, [0.5, 10, 0.5], [0, h + 26, 0], o);
     flag(o, team, color, 7, 5, [0, h + 28, 0.6]);
     part(g.cyl, dark, [0.25, 3, 0.25], [0, h + 12, 7], o); lantern(o, 0, h + 8.5, 7, 1.5);
-    // The tower's birds patrol: they circle out as far as the edge of its range, and now and then
-    // come back to land on the platform for a rest before taking off again.
-    const patrol = [];
-    for (let i = 0; i < Math.min(8, birds); i++) {
-      const b = canLand(moves(birdModel(team, color)), team); b.group.scale.setScalar(0.9); o.add(b.group);
-      const rnd = (k) => { const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
-      const perch = [(rnd(1) - 0.5) * 11, h + 3, (rnd(2) - 0.5) * 11];
-      const P = 46 + rnd(3) * 30, off = rnd(4) * P, rFrac = 0.35 + rnd(5) * 0.65, dir = rnd(6) < 0.5 ? 1 : -1, alt = 55 + rnd(7) * 45, a0 = rnd(8) * Math.PI * 2;
-      const prev = new THREE.Vector3();
-      patrol.push((t, R) => {
-        const u = (t + off) % P, fly = P - 14; // circle, then 4 s down, 6 s resting, 4 s back up
-        const r = R * rFrac, w = (dir * 26) / Math.max(30, r); // a steady speed, whatever the circle size
-        const ang = a0 + w * t, cx = Math.cos(ang) * r, cz = Math.sin(ang) * r, cy = alt + Math.sin(t * 0.7 + i) * 6;
-        const sm = (k) => k * k * (3 - 2 * k);
-        let k = 0; // 0: out circling, 1: on the platform
-        if (u >= fly && u < fly + 4) k = sm((u - fly) / 4); else if (u >= fly + 4 && u < fly + 10) k = 1; else if (u >= fly + 10) k = 1 - sm((u - fly - 10) / 4);
-        const x = cx + (perch[0] - cx) * k, y = cy + (perch[1] - cy) * k + Math.sin(Math.PI * k) * 18 * (k < 1 ? 1 : 0), z = cz + (perch[2] - cz) * k;
-        b.group.position.set(x, y, z);
-        const dx = x - prev.x, dz = z - prev.z;
-        if (k < 0.98 && Math.hypot(dx, dz) > 0.01) b.group.rotation.y = Math.atan2(dx, dz);
-        prev.set(x, y, z);
-        const resting = k >= 0.98;
-        for (const wg of b.wings) wg.rotation.z = wg.userData.side * Math.sin(t * b.flap + i) * b.amp;
-        settle(b, resting);
-        b.body.rotation.z = resting ? 0 : -dir * 0.25 * (1 - k); // lean into the turn
-      });
-    }
-    patrolBirds = { birds: patrol, rangeM };
+    // The tower's birds patrol: they circle out as far as the edge of its range, and take turns to land on the platform for a rest.
+    patrolBirds = patrolOf(o, towerPatrol(Math.min(8, birds), h + 3), team, color, { size: 0.9, flap: 1, bank: 0.25, lands: true }, rangeM);
   } else if (kind === 'ambush') {
     // A flock circling high in the clouds: no base, just birds wheeling round, now and then dipping lower.
-    const patrol = [];
-    for (let i = 0; i < Math.min(10, Math.max(3, birds)); i++) {
-      const b = moves(birdModel(team, color)); b.group.scale.setScalar(0.45); o.add(b.group);
-      const rnd = (k) => { const x = Math.sin((i + 3) * 17.13 + k * 41.7) * 24634.6345; return x - Math.floor(x); };
-      const rFrac = 0.08 + rnd(1) * 0.22, dir = rnd(2) < 0.5 ? 1 : -1, alt = 150 + rnd(3) * 70, a0 = rnd(4) * Math.PI * 2, prev = new THREE.Vector3();
-      patrol.push((t, R) => {
-        const r = R * rFrac, w = (dir * 30) / Math.max(30, r), ang = a0 + w * t;
-        const x = Math.cos(ang) * r, z = Math.sin(ang) * r, y = alt + Math.sin(t * 0.5 + i) * 14 - Math.max(0, Math.sin(t * 0.13 + i * 2)) ** 8 * 90;
-        b.group.position.set(x, y, z);
-        const dx = x - prev.x, dz = z - prev.z; if (Math.hypot(dx, dz) > 0.01) b.group.rotation.y = Math.atan2(dx, dz);
-        prev.set(x, y, z);
-        for (const wg of b.wings) wg.rotation.z = wg.userData.side * Math.sin(t * b.flap * 0.7 + i) * b.amp;
-        b.body.rotation.z = -dir * 0.35;
-      });
-    }
-    patrolBirds = { birds: patrol, rangeM };
+    patrolBirds = patrolOf(o, ambushPatrol(Math.min(10, Math.max(3, birds))), team, color, { size: 0.45, flap: 0.7, bank: 0.35 }, rangeM);
   } else if (kind === 'tree') {
     const k = [0, 0.35, 0.6, 0.85, 1.15, 1.45][stage] || 1;
     // Whose it is, to see at a glance: a ring of the team's colour on the ground and a banner at the edge of the leaves.
