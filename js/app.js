@@ -1,45 +1,45 @@
-import { ADMIN_IDS } from '../config.js?v=259';
+import { ADMIN_IDS } from '../config.js?v=260';
 import {
   SHARE, remoteAt, remoteAfter, waveOf, TEAMS, PIGEON_COLOR, MILE, dist, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=259';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=259';
-import { makeStore, cellOf } from './store.js?v=259';
-import { placesAround, wildIn, realIn } from './places.js?v=259';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=259';
-import { photoFor } from './photos.js?v=259';
-import { GameMap } from './gamemap.js?v=259';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=259';
-import { Overview, OV_RADIUS } from './overview.js?v=259';
-import { Explored, EXPLORE_R } from './explore.js?v=259';
-import { makeViews, BEEN } from './mapviews.js?v=259';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=259';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=259';
-import { NestScene, stageOf } from './nestscene.js?v=259';
-import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=259';
-import { NEST_LOOKS } from './nesttree.js?v=259';
-import { CAMP_LOOKS } from './campscene.js?v=259';
-import { drawEmoji } from './icons.js?v=259';
-import { sound, startSounds } from './sound.js?v=259';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=259';
-import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=259';
-import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=259';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=259';
+} from './rules.js?v=260';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=260';
+import { makeStore, cellOf } from './store.js?v=260';
+import { placesAround, wildIn, realIn } from './places.js?v=260';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=260';
+import { photoFor } from './photos.js?v=260';
+import { GameMap } from './gamemap.js?v=260';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=260';
+import { Overview, OV_RADIUS } from './overview.js?v=260';
+import { Explored, EXPLORE_R } from './explore.js?v=260';
+import { makeViews, BEEN } from './mapviews.js?v=260';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=260';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=260';
+import { NestScene, stageOf } from './nestscene.js?v=260';
+import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=260';
+import { NEST_LOOKS } from './nesttree.js?v=260';
+import { CAMP_LOOKS } from './campscene.js?v=260';
+import { drawEmoji } from './icons.js?v=260';
+import { sound, startSounds } from './sound.js?v=260';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=260';
+import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=260';
+import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=260';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=260';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=259';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=259';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=259';
-import { askText } from './ask.js?v=259';
-import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=259';
-import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=259';
-import { makeLink } from './link.js?v=259';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=259';
-import { HAZE_TO } from './haze.js?v=259';
-import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=259';
+} from './structures.js?v=260';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=260';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=260';
+import { askText } from './ask.js?v=260';
+import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=260';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=260';
+import { makeLink } from './link.js?v=260';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=260';
+import { HAZE_TO } from './haze.js?v=260';
+import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=260';
 // Before daily challenges open, the day's record is an empty one (off), so nothing counts towards them or shows.
 function dailyFor(p) {
   if (!lockedAt('daily', p)) { if (p.daily?.off) p.daily = null; return dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c)); }
@@ -3053,13 +3053,16 @@ function signTitle() {
   if (bird._key !== key) { bird._key = key; bird.className = 'tw-bird ' + mood; bird.innerHTML = p ? `<img src="assets/birds/${p.team}${mood && '-' + mood}.webp" alt="" width="84" height="95">` + (mood === 'alarm' ? '<i>!</i>' : mood === 'asleep' ? '<i>z z</i>' : '') : ''; }
 }
 const photos = {}; // id -> undefined (not asked), 'loading', null (none) or a photo
-const photoWhy = {};
-function loadPhoto(id) {
+function loadPhoto(id, tries = 0) {
   if (photos[id] !== undefined && photos[id] !== 'failed') return;
   const place = S.places[id] || outpostView(id);
   if (!place || id.startsWith('grid-')) { photos[id] = null; return; }
-  photos[id] = 'loading';
-  photoFor(place).then((ph) => { photos[id] = ph; }, (e) => { photos[id] = 'failed'; photoWhy[id] = e?.message || ''; }).finally(() => {
+  if (!tries) photos[id] = 'loading';
+  // The photo library is sometimes busy: show the drawing meanwhile, and try twice more by itself while the place is open.
+  photoFor(place).then((ph) => { photos[id] = ph; }, (e) => {
+    photos[id] = 'failed'; console.warn('No photo:', e?.message);
+    if (tries < 2) setTimeout(() => { if (S.sheet?.kind === 'outpost' && S.sheet.id === id) loadPhoto(id, tries + 1); }, tries ? 15000 : 4000);
+  }).finally(() => {
     if (S.sheet?.kind === 'outpost' && S.sheet.id === id) refreshSheet();
   });
 }
@@ -3072,8 +3075,7 @@ function photoBlock(o) {
     const credit = `${ph.nearby ? 'Photo taken nearby' : 'Photo'}: ${esc(ph.author)}, ${esc(ph.licence)}`;
     return `<figure class="photo"><img src="${esc(ph.url)}" alt="Photo of ${esc(o.name)}" loading="lazy" referrerpolicy="no-referrer"><button class="ph-info" data-act="ph-info" aria-label="Photo credit">i</button><figcaption>${ph.link ? `<a href="${esc(ph.link)}" target="_blank" rel="noopener">${credit}</a>` : credit}</figcaption></figure>`;
   }
-  const why = ph === 'failed' ? `<span class="why">The photo library didn't answer. Close and reopen to try again.<small>Reason: ${esc(photoWhy[o.id] || 'unknown')}</small></span>` : '';
-  return `<div class="photo drawn"><img src="assets/wild/${['stone', 'diamonds', 'wood'].includes(o.res) ? o.res : 'grain'}.webp" alt="" width="960" height="500" decoding="sync">${why}</div>`; // no photo: a picture of what's mined there
+  return `<div class="photo drawn"><img src="assets/wild/${['stone', 'diamonds', 'wood'].includes(o.res) ? o.res : 'grain'}.webp" alt="" width="960" height="500" decoding="sync"></div>`; // no photo: a picture of what's mined there
 }
 // ---------- the nest as a 3D place ----------
 // ---------- the Lookout Tower's bird's eye view ----------
@@ -6088,7 +6090,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 259;
+const APP_VERSION = 260;
 async function checkForUpdate() {
   if (S.taken) return; // opening the game again here would take over from the other device
   try {
