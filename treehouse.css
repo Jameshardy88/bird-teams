@@ -117,7 +117,6 @@ body.in-town #sheet .panel { min-height: 0; max-height: 52vh; }
 #sheet .raid-top .link { font: 19px var(--fun); } #sheet[data-kind="defence"] .raid-t { font-size: 28px; color: #b3261a; }
 #sheet[data-kind="defence"] .raid::before { content: ''; position: absolute; top: -9px; left: 50%; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffb9a4, #d23a24 45%, #7c160b); box-shadow: 1px 4px 3px #0005; }
 /* Outposts */
-#sheet .tag.add { border: 2px solid var(--edge); background: var(--paper); box-shadow: 0 2px 0 var(--edge); }
 #sheet .photo { margin: 8px 0 12px; border: 3px solid #5a3418; border-radius: 12px; box-shadow: 0 3px 0 #3e2310, 0 6px 8px #0003; }
 
 /* Questions that stop you */
@@ -352,3 +351,36 @@ body.in-look .toast { top: auto; bottom: calc(env(safe-area-inset-bottom) + 100p
 .bird-pic img { display: block; width: 70px; height: auto; margin: -5px 0 0 -6px; }
 .onboard .teams .bird-pic { width: 100%; max-width: 62px; height: 58px; margin-bottom: 4px; }
 .onboard .teams .bird-pic img { width: 114%; margin-left: -9%; }
+
+/* Your outpost tags: painted wooden tags on a loop of twine, each with its own picture. .blank: bare wood, for adding one */
+.swing { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 5px; box-sizing: border-box; max-width: calc(100% - 9px); min-height: 26px; margin: 0 0 3px 9px; padding: 3px 10px 4px 19px; border: 0; background: none; color: #fff; font: 13px/1.2 var(--fun); letter-spacing: .2px; text-shadow: 0 1px 1px #0009; filter: drop-shadow(0 2px 0 #3a2110) drop-shadow(0 2px 2px #0004); }
+.swing::before { content: ''; position: absolute; inset: 0; z-index: -1; clip-path: polygon(9px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 9px 100%, 0 calc(100% - 8px), 0 8px);
+  background: linear-gradient(#ffffff4a, #ffffff12 45%, #00000018), url("assets/ui/wood-light.webp") 0 0 / 240px 160px, var(--c); background-blend-mode: normal, multiply, normal; }
+.swing::after { content: ''; position: absolute; left: -9px; top: calc(50% - 12px); width: 24px; height: 24px; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M17.6%2012%20C12%205.6%204%205.6%203.6%209.6%20C3.4%2012.4%208%2013.8%2011%2012.6%27%20stroke%3D%27%235b3a18%27%20stroke-width%3D%273.4%27/%3E%3Cpath%20d%3D%27M17.6%2012%20C12%205.6%204%205.6%203.6%209.6%20C3.4%2012.4%208%2013.8%2011%2012.6%27%20stroke%3D%27%23e6cb95%27%20stroke-width%3D%271.8%27/%3E%3Ccircle%20cx%3D%2717.8%27%20cy%3D%2712%27%20r%3D%272.7%27%20fill%3D%27%232c1809%27/%3E%3Cpath%20d%3D%27M17.8%2012%20L14.6%208.9%27%20stroke%3D%27%23e6cb95%27%20stroke-width%3D%271.8%27/%3E%3C/svg%3E") center / contain no-repeat; }
+.swing > svg { flex: none; filter: drop-shadow(0 1px 0 #0006); }
+.swing > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
+.swing > small { flex: none; min-width: 11px; margin-left: 2px; padding: 2px 5px; border-radius: 8px; background: #0005; color: #fff; font: 900 12px/1.1 Nunito, sans-serif; text-align: center; }
+button.swing { min-height: 38px; padding: 5px 13px 6px 21px; font-size: 14.5px; cursor: pointer; transform-origin: 6px 50%; }
+button.swing:active { transform: translateY(2px); }
+.swing.blank { color: var(--carve); text-shadow: none; --c: #e2be8a; }
+.swing.blank::before { background: linear-gradient(#fff6, #0000 50%), #e2be8a url("assets/ui/wood-light.webp") 0 0 / 300px 200px; }
+.swing[aria-pressed="true"] { filter: drop-shadow(0 0 0 #ffd34d) drop-shadow(0 0 1.5px #ffd34d) drop-shadow(0 0 1.5px #ffd34d) drop-shadow(0 2px 0 #8a5607); animation: tag-swing .5s ease-out; }
+@keyframes tag-swing { 0% { transform: rotate(0); } 30% { transform: rotate(3.5deg); } 65% { transform: rotate(-2deg); } 100% { transform: rotate(0); } }
+.tag-row { gap: 4px 6px; } .tag-rack { display: flex; flex-wrap: wrap; gap: 7px 6px; margin: 4px 0 12px; }
+/* in a list they lose the twine, to stay small and quiet */
+.dir-row .swing { margin-left: 0; max-width: 100%; min-height: 23px; padding: 2px 8px 3px 17px; gap: 4px; font-size: 12px; } .dir-row .swing::after { left: 6px; top: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 1px #3a2110; } .dir-row .swing > svg { width: 12px; height: 12px; }
+/* the tag you're looking at in the directory */
+.dir-tag { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; margin: 10px 0 14px; padding: 12px; border: 2px solid var(--edge); border-radius: 12px; background: var(--paper); box-shadow: 0 3px 0 var(--edge), 0 6px 7px #0002; }
+.dir-tag .dt-ic { grid-row: span 3; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; color: #fff; border: 3px solid #3e2310; background: linear-gradient(#ffffff40, #0000 50%), url("assets/ui/wood-light.webp") 0 0 / 200px, var(--c); background-blend-mode: normal, multiply, normal; box-shadow: inset 0 2px 0 #fff5, 0 3px 0 #2c1809; }
+.dir-tag > b { min-width: 0; overflow-wrap: anywhere; font: 19px/1.15 var(--fun); color: var(--carve); } .dir-tag > small { color: #5b3f20; font-weight: 800; }
+.dt-bar { height: 10px; border: 2px solid #3e2310; border-radius: 7px; background: #4a2f14; overflow: hidden; } .dt-bar i { display: block; height: 100%; background: linear-gradient(#fff6, #0000 60%), var(--c); }
+.dir-tag > div { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+/* making and picking tags */
+.tag-peg { display: flex; justify-content: center; margin: 10px 0 4px; } .tag-peg .swing { min-height: 46px; padding: 7px 18px 8px 27px; gap: 8px; font-size: 19px; } .tag-peg .swing > svg { width: 24px; height: 24px; } .tag-peg .swing::after { left: -10px; top: calc(50% - 16px); width: 32px; height: 32px; }
+.tag-box .tag-row .swing { min-height: 34px; font-size: 13.5px; }
+.tag-icons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; margin-bottom: 15px; }
+.tag-icons button { display: grid; place-items: center; height: 42px; padding: 0; border: 2px solid var(--edge); border-radius: 10px; color: #6b431f; background: linear-gradient(#fff6, #0000 50%), #e2be8a url("assets/ui/wood-light.webp") 0 0 / 300px 200px; box-shadow: inset 0 2px 0 #fff9, 0 3px 0 var(--edge); }
+.tag-icons button[aria-pressed="true"] { color: #fff; border-color: #3e2310; background: linear-gradient(#ffffff38, #0000 50%), var(--c); box-shadow: inset 0 2px 0 #fff6, 0 3px 0 #3e2310, 0 0 0 3px #ffd34d; }
+.tag-cols button { height: 36px; border: 2px solid #3e2310; background: linear-gradient(#ffffff40, #0000 50%), url("assets/ui/wood-light.webp") 0 0 / 200px, var(--c); background-blend-mode: normal, multiply, normal; box-shadow: inset 0 2px 0 #fff5, 0 3px 0 #3e2310; } .tag-cols button[aria-pressed="true"] { box-shadow: inset 0 2px 0 #fff5, 0 3px 0 #3e2310, 0 0 0 3px #ffd34d; }
+.tag-list button .swing { min-height: 34px; font-size: 15px; } .tag-list button:not([aria-checked="true"]) i { border: 2px solid var(--edge); background: var(--paper); }
+.act-tag { display: inline-block; vertical-align: -3px; margin-right: 5px; } .act-tag svg { display: block; }
