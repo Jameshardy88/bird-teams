@@ -1,39 +1,39 @@
-import { ADMIN_IDS } from '../config.js?v=212';
+import { ADMIN_IDS } from '../config.js?v=214';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=212';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=212';
-import { makeStore, cellOf } from './store.js?v=212';
-import { placesAround, wildIn, realIn } from './places.js?v=212';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=212';
-import { photoFor } from './photos.js?v=212';
-import { GameMap } from './gamemap.js?v=212';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=212';
-import { Overview, OV_RADIUS } from './overview.js?v=212';
-import { Explored, EXPLORE_R } from './explore.js?v=212';
-import { makeViews, BEEN } from './mapviews.js?v=212';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=212';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=212';
-import { NestScene, stageOf } from './nestscene.js?v=212';
-import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=212';
-import { NEST_LOOKS } from './nesttree.js?v=212';
-import { CAMP_LOOKS } from './campscene.js?v=212';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=212';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=212';
+} from './rules.js?v=214';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=214';
+import { makeStore, cellOf } from './store.js?v=214';
+import { placesAround, wildIn, realIn } from './places.js?v=214';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=214';
+import { photoFor } from './photos.js?v=214';
+import { GameMap } from './gamemap.js?v=214';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=214';
+import { Overview, OV_RADIUS } from './overview.js?v=214';
+import { Explored, EXPLORE_R } from './explore.js?v=214';
+import { makeViews, BEEN } from './mapviews.js?v=214';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=214';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=214';
+import { NestScene, stageOf } from './nestscene.js?v=214';
+import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=214';
+import { NEST_LOOKS } from './nesttree.js?v=214';
+import { CAMP_LOOKS } from './campscene.js?v=214';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=214';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=214';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=212';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=212';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=212';
-import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=212';
-import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=212';
-import { makeLink } from './link.js?v=212';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=212';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=212';
+} from './structures.js?v=214';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=214';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=214';
+import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=214';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=214';
+import { makeLink } from './link.js?v=214';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=214';
+import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=214';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c));
 // Could this player do a daily challenge yet? New players only get ones they can.
 const canChallenge = (p, c) => !(c.needs && lockedAt(c.needs, p)) && levelOf(p.xp) >= (c.level || 1) && !(c.days && p.created && now() - p.created < c.days * DAY);
@@ -3879,7 +3879,7 @@ function outpostStatus(o, p) {
   const safeFor = Math.max((o.lastTopUp || 0) + (PIGEON.graceHours * HOUR) / speed(), (o.takenAt || 0) + (PIGEON.takenDays * 24 * HOUR) / speed()) - t;
   return { level: 'ok', send: 0, need, total, mine, onWay, text: o.owner !== p.id ? "Helping a teammate's outpost." : safeFor > 0 ? `Pigeons leave it alone for ${timeLeft(safeFor)}.` : 'Strong enough to beat any pigeon attack.' };
 }
-// Outposts where you have birds, most at risk first: the Birds page list, and the order you swipe through them.
+// Outposts where you have birds, most at risk first: the Your flock page's list, and the order you swipe through them.
 function myOutposts(p) {
   const rank = { bad: 0, low: 1, ok: 2 };
   return Object.values(S.outposts).filter((o) => o.birds?.[p.id] > 0).map((o) => ({ o, st: outpostStatus(o, p) }))
@@ -3908,6 +3908,7 @@ function outpostAdjust(p, o) {
   const stuck = stuckAt(p, o, mine), min = stuck - mine, n = Math.max(min, Math.min(max, S.sheet?.adj?.[o.id] || 0));
   return { mine, src, max, min, stuck, n, why: max ? '' : !home ? 'none at home to send' : !room ? `most allowed is ${SHARE.perPlayer}` : 'no route from your nests' };
 }
+const BIRD_ICON = '<svg class="bird-ic" width="19" height="16" viewBox="0 0 24 20" aria-hidden="true"><path d="M20.6 5.4 L24 6.8 L20.6 8.2 Z" fill="#f97316"/><path d="M0.5 7.5 L7.5 9.6 C9.5 7.2 11.6 7.4 12.6 5.6 C13.4 3.2 15 1.8 17 1.8 C19.6 1.8 21.2 3.8 21.2 6.4 C21.2 12 17.4 16 11.6 16 C7.4 16 4.6 13.6 3.2 11 Z M10.4 15.6 V19 M14 15.4 V19" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>'; // beside a number that counts birds
 function birdsSheet() {
   const p = me();
   const cap = birdCap(p), total = birdsTotal(p);
@@ -3934,7 +3935,7 @@ function birdsSheet() {
     const toNest = p.nests.find((n) => n.id === f.target?.id);
     const what = f.purpose === 'ambush' ? `🌩 Setting an ambush near ${esc(f.target?.name || 'a spot')}` : f.purpose === 'haul' ? `📦 Convoy to ${esc(f.target?.name || 'an outpost')}` : f.load ? `📦 Convoy home with ${costText(loadR(f.load))}` : f.purpose === 'scout' ? `🔭 ${esc(scoutStatus(f))}` : f.purpose === 'migrate' ? `Moving to ${esc(toNest ? nestName(toNest, p.nests.indexOf(toNest)) : 'another nest')}` : f.purpose === 'return' ? `Flying home${toNest ? ' to ' + esc(nestName(toNest, p.nests.indexOf(toNest))) : ''}` : f.target?.type === 'struct' ? `${f.purpose === 'attack' ? 'Attacking' : 'Going to'} ${esc(f.target.name || 'a structure')}` : f.purpose === 'attack' ? `Attacking ${esc(outpostView(f.target.id)?.name || 'an outpost')}` : `Going to ${esc(outpostView(f.target.id)?.name || 'an outpost')}`;
     return `<li>${f.count} · ${what} · <b>${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}</b>${f.scout ? ` <button class="mini" data-act="scout-ride-${f.id}">Fly with it</button>` : ''}</li>`;
-  }).join('') || '<li>None</li>';
+  }).join('');
   // what your mines bring in each hour, for each resource
   const rate = Object.fromEntries(RESOURCES.map((k) => [k, 0]));
   for (const o of Object.values(S.outposts)) if (earnsAt(p, o)) rate[o.res] += mineRate(p, o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich();
@@ -3950,7 +3951,7 @@ function birdsSheet() {
   const flying = (p.flights || []).reduce((a, f) => a + f.count, 0);
   const tab = S.sheet.tab || 'all';
   const tabs = [['all', 'Overview', ''], ['outposts', 'Outposts', inOutposts], ['posts', 'Towers', inPosts], ['nests', 'Nests', homeBirds(p)], ['convoys', 'Convoys', '']];
-  const tabBar = `<div class="prof-tabs btabs">${tabs.map(([k, label, n]) => `<button class="${tab === k ? 'on' : ''}" data-act="btab-${k}">${label}${k === 'convoys' && fullStashes(p) ? ' 📦' : ''}${n !== '' ? ` <small>${n}</small>` : ''}</button>`).join('')}</div>`;
+  const tabBar = `<div class="prof-tabs btabs">${tabs.map(([k, label, n]) => `<button class="${tab === k ? 'on' : ''}" data-act="btab-${k}">${label}${k === 'convoys' && fullStashes(p) ? ' 📦' : ''}${n !== '' ? ` <small class="tab-birds" aria-label="${n} bird${n === 1 ? '' : 's'}">${BIRD_ICON}${n}</small>` : ''}</button>`).join('')}</div>`;
   const summary = `<div class="bsum">${[['🏠', homeBirds(p), 'at home', 'nests'], ['📍', inOutposts, 'in outposts', 'outposts'], ['🗼', inPosts, 'in towers & trees', 'posts'], ['🪽', flying, 'flying', 'all']].map(([i, n, l, k]) => `<button data-act="btab-${k}"><span>${i}</span><b>${n}</b><small>${l}</small></button>`).join('')}</div>`;
   const body = tab === 'outposts' ? `${dirLink(p)}<h3>Your outposts</h3><ul class="olist">${rows}</ul>`
     : tab === 'posts' ? `<h3>Watchtowers and great trees</h3><ul class="olist">${postRows}</ul>`
@@ -3958,8 +3959,8 @@ function birdsSheet() {
     : tab === 'nests' ? `<h3>At home</h3>${nestRows}
   <div class="feather-row"><span>${FEATHER_SVG(false)}</span><span><b>${p.feathers || 0} feather${(p.feathers || 0) === 1 ? '' : 's'}</b><small>Recruit a new bird for ${FEATHER.perBird} feathers. Find them on the map as you walk.${total >= cap ? ' Your nest is full, so save them for later.' : ''}</small></span>
     <button class="mini hot" data-act="feather-bird" ${(p.feathers || 0) >= FEATHER.perBird && realNests(p).some((n) => roomAt(p, n)) ? '' : 'disabled'}>Recruit a bird</button></div>`
-    : `${summary}${defLink}<h3>Income</h3>${income}<h3>In the air</h3><ul>${flights}</ul>`;
-  return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Birds & outposts</h2><p>${homeBirds(p)} at home · ${total} in all · cap ${cap}</p></div>
+    : `${summary}${defLink}<h3>Income</h3>${income}${flights ? `<h3>In the air</h3><ul>${flights}</ul>` : ''}`;
+  return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Your flock</h2><p>${homeBirds(p)} at home · ${total} in all · cap ${cap}</p></div>
   ${tabBar}${body}`;
 }
 
@@ -5682,7 +5683,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 212;
+const APP_VERSION = 214;
 async function checkForUpdate() {
   if (S.taken) return; // opening the game again here would take over from the other device
   try {

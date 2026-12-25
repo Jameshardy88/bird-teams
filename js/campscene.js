@@ -1,8 +1,8 @@
 // The travel camp's 3D page: the big tent in the middle and its own buildings around it, drawn by the same scene as
 // a nest (nestscene.js). The tent gains something new at every level; buildings change look as they level up.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part, prism, hung, win, shadow } from './models.js?v=212';
-import { bake } from './nesttree.js?v=212';
+import { GEOM as g, mat, part, prism, hung, win, shadow } from './models.js?v=214';
+import { bake } from './nesttree.js?v=214';
 
 // What each level adds to the tent, for its card.
 export const CAMP_LOOKS = ['', 'a tent of your own', 'a woven rug at the door', 'a porch to sit under', 'a side tent', 'lanterns by the door',

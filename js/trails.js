@@ -1,7 +1,7 @@
 // Scout trails: the strip of ground a scout has flown over, kept for as long as what it saw stays known.
 // The Lookout Tower's view and the town map both open up along them.
-import { distance, SCOUTS } from './rules.js?v=212';
-import { cellOf } from './store.js?v=212';
+import { distance, SCOUTS } from './rules.js?v=214';
+import { cellOf } from './store.js?v=214';
 
 // How far a scout sees either side on the way, and from the spot it circles (it flies a ring circleR out and sees either side
 // of that). sight: how many times as far as an ordinary scout, from upgrades. Kept on the trail.

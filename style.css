@@ -1064,6 +1064,7 @@ button.tag { min-height: 38px; padding: 0 13px; font-size: 13px; }
 .res-head:first-child { margin-right: 46px; } /* room for the close button */
 /* what each side lost in a fight */
 .journal .losses { align-self: flex-start; margin: 5px 0 3px; padding: 3px 10px; border-radius: 999px; background: #f3e8d2; color: var(--ink); font-size: 13px; }
+<<<<<<< HEAD
 
 /* Nest: the bar sits at the bottom beside the exit button, with a building's card just above it */
 .nv-bar { min-height: 52px; }
@@ -1076,3 +1077,6 @@ body.in-nest #gps, body.in-nest #mode, body.in-nest #linkChip.fine { display: no
 .nv-arrow, .nv-more { width: 34px; }
 .nv-name { padding: 5px 8px; }
 @media (max-width: 385px) { .res { gap: 3px; } .pill { font-size: 12px; gap: 1px; padding: 2px 5px 2px 2px; } .pill svg { width: 17px; height: 17px; } .nv-bar { gap: 4px; } .nv-arrow { width: 30px; } }
+=======
+.btabs .tab-birds { display: flex; align-items: center; justify-content: center; gap: 3px; margin-top: 1px; } /* always under the name, so the tabs match */
+>>>>>>> origin/main
