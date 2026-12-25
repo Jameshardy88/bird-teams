@@ -1,6 +1,6 @@
 import { ADMIN_IDS } from '../config.js?v=257';
 import {
-  SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, dist, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
+  SHARE, remoteAt, remoteAfter, waveOf, TEAMS, PIGEON_COLOR, MILE, dist, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
@@ -1189,6 +1189,7 @@ function walked(prev, pos) {
   }
   for (const id of allOutpostIds()) {
     const o = outpostView(id);
+    if (o && distance(o, pos) <= RANGE.outpostAttack) visitedInPerson(p, o);
     if (o && !(p.been?.[id] & BEEN.visited) && distance(o, pos) <= RANGE.outpostAttack) noteBeen(id, BEEN.visited);
     if (o && !d.visited.includes(id) && distance(o, pos) <= RANGE.outpostAttack) { d.visited.push(id); bump('visit'); }
   }
@@ -1319,14 +1320,32 @@ function mineCut(p, o) {
 }
 const cutPay = (p, o) => (mineCut(p, o) ? CUT_PAY : 1);
 // Stationing: you can top up or call home birds at an outpost you already have birds at from anywhere, but your
-// first birds there need you within 60 m, like attacking (answering a call for help is the one exception).
+// first birds there need you within 60 m, like attacking, unless you're answering a call for help or can take the
+// one from-afar place (a badge there, and nobody else using it).
 // How many more birds a player can put at a team outpost: up to 8 each, and only 5 players can have birds there.
 function shareRoom(o, pid) {
   const birds = o?.birds || {}, have = birds[pid] || 0;
   if (!have && Object.entries(birds).filter(([q, n]) => n > 0 && q !== pid).length >= SHARE.seats) return 0;
   return Math.max(0, SHARE.perPlayer - have);
 }
-function firstStationOK(p, o) { return !!o && ((o.birds?.[p.id] || 0) > 0 || (S.pos && distance(S.pos, o) <= RANGE.outpostAttack)); }
+const atOutpost = (o) => !!S.pos && distance(S.pos, o) <= RANGE.outpostAttack;
+const joinedAt = (p, o) => (o?.birds?.[p.id] || 0) - helpingAt(p, o?.id) > 0; // birds that are staying, not just helping
+function firstStationOK(p, o) { return !!o && (joinedAt(p, o) || atOutpost(o) || !afarJoinWhy(p, o)); }
+// Why you can't join a team outpost without being there ('' if you can).
+function afarJoinWhy(p, o) {
+  if (lockedAt('badge')) return 'You have no birds here yet';
+  if (!badgeTier(p.badges?.[o.id]?.pts).tier) return `Earn a ${BADGE_TIERS[0].name} badge here and you can join from anywhere`;
+  const who = remoteAt(o);
+  return who && who !== p.id ? `${S.players[who]?.name || 'A teammate'} is already here from afar, and only one player can be` : '';
+}
+// You're standing there: you count as there in person from now on, so the from-afar place is free for someone else.
+function visitedInPerson(p, o) {
+  for (const f of p.flights || []) if (f.away && f.target?.id === o.id) delete f.away;
+  if (S.outposts[o.id]?.remote !== p.id) return;
+  delete S.outposts[o.id].remote; // once is enough
+  S.store.txOutpost(o.id, (cur) => (cur?.remote === p.id ? { ...cur, remote: null } : undefined)).catch(() => {});
+  toast(`You're at ${o.name} in person now, so its from-afar place is free for a teammate.`);
+}
 // Birds there only to help hold off an attack don't earn from the mine; they fly home once it's over.
 function helpingAt(p, oid) { return (p.helping || []).filter((h) => h.tid === oid).reduce((a, h) => a + h.count, 0); }
 const earnsAt = (p, o) => !!o.owner && (o.birds?.[p.id] || 0) - helpingAt(p, o.id) > 0;
@@ -1421,7 +1440,7 @@ function sendFlight(purpose, target, toPos, count, fromNest, opts = {}) {
     if (due && plan.arrive < due) help = { at: due, miles: (planDistance(from, plan.stops, toPos) / MILE) };
   }
   // Your first birds at an outpost need you there in person (answering a call for help aside).
-  if (purpose === 'station' && target?.type === 'outpost' && !firstStationOK(p, tRec || outpostView(target.id)) && !help) { toast(`Walk within ${RANGE.outpostAttack} m to station your first birds here.`); return; }
+  if (purpose === 'station' && target?.type === 'outpost' && !firstStationOK(p, tRec || outpostView(target.id)) && !help) { toast(`${afarJoinWhy(p, tRec || outpostView(target.id))}. Walk within ${RANGE.outpostAttack} m to join.`); return; }
   from.birds -= count; const sent = count;
   count = intercept(p, [from, ...plan.stops, toPos], count, target, purpose === 'attack' && tRec?.owner ? tRec.team : null);
   if (count >= 1 && AMBUSH_HITS.has(purpose)) {
@@ -1432,6 +1451,8 @@ function sendFlight(purpose, target, toPos, count, fromNest, opts = {}) {
   useWaystations(plan.stops);
   const fl = { id: uid(), purpose, target, from: { lat: from.lat, lng: from.lng }, fromId: from.id, str: nestStrength(from), toPos, count, depart: plan.depart || now(), arrive: plan.arrive, stops: plan.stops };
   if (help) fl.help = help;
+  // Not there in person: if these birds stay, they use the outpost's one from-afar place.
+  if (target?.type === 'outpost' && !help && !atOutpost(toPos) && (purpose === 'attack' || (purpose === 'station' && (!joinedAt(p, tRec) || remoteAt(tRec) === p.id)))) fl.away = 1;
   if (opts.fire) { fl.fire = opts.fire; fl.str *= FIRE.bonus; }
   if (purpose === 'haul' && upRank(from, 'loads')) fl.carry = upStat(from, 'loads');
   if (opts.afar) { fl.afar = opts.afar; fl.str *= opts.afar; }
@@ -2298,9 +2319,11 @@ async function landFlight(f) {
     // Friendly: station the birds.
     if (o.owner && o.team === p.team) {
       // Room: 8 birds each, and 5 players at most. Birds answering a call for help get in regardless (they leave after).
-      const n = f.help ? f.count : Math.min(f.count, shareRoom(o, p.id));
-      outcome = { type: 'stationed', n, back: f.count - n, had: (o.birds[p.id] || 0) - helpingAt(p, id) };
+      const joined = joinedAt(p, o), who = remoteAt(o), beaten = !joined && f.away && !f.help && who && who !== p.id ? who : null; // someone else got the from-afar place first
+      const n = f.help ? f.count : beaten ? 0 : Math.min(f.count, shareRoom(o, p.id));
+      outcome = { type: 'stationed', n, beaten, back: f.count - n, had: (o.birds[p.id] || 0) - helpingAt(p, id) };
       if (!n) return undefined;
+      o.remote = remoteAfter(o, p.id, joined, !!f.away && !f.help);
       o.birds[p.id] = (o.birds[p.id] || 0) + n;
       o.lastTopUp = now();
       return o;
@@ -2340,7 +2363,7 @@ async function landFlight(f) {
       outcome = { type: 'won', r, survivors, defCount, goneHome, defenders: Object.fromEntries(defenders), wasOwner: o.owner, gold: Math.round((6 + 4 * defCount) * r.lootShare) };
       outcome.keep = Math.min(SHARE.perPlayer, Math.max(1, survivors));
       outcome.loot = o.owner ? lootOf(o) : null;
-      return { ...o, stash: null, owner: p.id, team: p.team, kind: 'mine', birds: { [p.id]: outcome.keep }, pigeons: 0, lastTopUp: now(), lastPigeonCheck: now(), takenAt: now(), pigeonRaid: null, upgrades: null };
+      return { ...o, stash: null, owner: p.id, team: p.team, kind: 'mine', birds: { [p.id]: outcome.keep }, remote: f.away ? p.id : null, pigeons: 0, lastTopUp: now(), lastPigeonCheck: now(), takenAt: now(), pigeonRaid: null, upgrades: null };
     }
     const lost = lose(f.count, r.loserLossShare);
     outcome = { type: 'lost', r, home: f.count - lost, lost, held: o.owner ? defenders.map(([pid, n]) => [pid, lose(n, r.winnerLossShare)]) : [] };
@@ -2353,7 +2376,7 @@ async function landFlight(f) {
     towerAfter(helpers, fightR.attackerWins ? fightR.loserLossShare : fightR.winnerLossShare, place.name, !fightR.attackerWins, p.name);
     log(`${helpCount(helpers)} birds from ${TEAMS[helpers[0].st.team].name} watchtower${helpers.length > 1 ? 's' : ''} joined the defence of ${place.name}.`, false, place);
   }
-  if (outcome.type === 'stationed') { gainXp(5); badgePoints(place, BADGE_POINTS.station); if (!f.help) notePostFrom(p, id, f.fromId, outcome.n, outcome.had); noteHelp(f, place); }
+  if (outcome.type === 'stationed' && outcome.n) { gainXp(5); badgePoints(place, BADGE_POINTS.station); if (!f.help) notePostFrom(p, id, f.fromId, outcome.n, outcome.had); noteHelp(f, place); }
   if (outcome.type === 'won') { noteBeen(id, BEEN.taken); notePostFrom(p, id, f.fromId, outcome.keep); const extra = outcome.survivors - outcome.keep; if (extra > 0) { returnHome(extra, f.toPos, f.fromId); logAt(place, `Only ${SHARE.perPlayer} of your birds can stay at ${place.name}, so ${extra} are flying home.`); } }
   if (!f.afar && (outcome.type === 'won' || outcome.type === 'lost')) badgePoints(place, BADGE_POINTS.attack + (outcome.type === 'won' ? BADGE_POINTS.take : 0));
   if (outcome.type === 'lost') { stat('lost'); stat('birdsLost', outcome.lost || 0); }
@@ -2363,8 +2386,8 @@ async function landFlight(f) {
     noteRaid({ out: true, res: { won: 'won', wave: 'wave', lost: 'fail' }[outcome.type], name: place.name, count: f.count, lost, kill, back: f.count - lost - (outcome.keep || 0), ref: refTo(place) });
   }
   if (outcome.type === 'stationed') {
-    if (outcome.n) logAt(place, `${outcome.n} birds landed at ${place.name}.`);
-    if (outcome.back) { returnHome(outcome.back, f.toPos, f.fromId); logAt(place, `${place.name} only has room for ${SHARE.perPlayer} birds each from ${SHARE.seats} players, so ${outcome.back} bird${outcome.back > 1 ? 's' : ''} flew home.`); }
+    if (outcome.n) logAt(place, `${outcome.n} bird${outcome.n === 1 ? '' : 's'} landed at ${place.name}.`);
+    if (outcome.back) { returnHome(outcome.back, f.toPos, f.fromId); logAt(place, outcome.beaten ? `${S.players[outcome.beaten]?.name || 'A teammate'} got the from-afar place at ${place.name} first, so your birds are flying home. You can still join by walking there.` : `${place.name} only has room for ${SHARE.perPlayer} birds each from ${SHARE.seats} players, so ${outcome.back} bird${outcome.back > 1 ? 's' : ''} flew home.`); }
   }
   else if (outcome.type === 'wave') {
     p.res.gold += outcome.gold; gainXp(20); stat('birdsLost', f.count - outcome.survivors);
@@ -3613,7 +3636,7 @@ function holdersTable(o, p) {
   const total = stationedTotal(o), waves = Math.max(1, Math.ceil(total / SHARE.wave)), helping = (q) => (S.players[q]?.helping || []).some((h) => h.tid === o.id);
   const color = TEAMS[o.team].color, people = rows.map(([q, n]) => ({ q, n, look: lookOf(q) })), missing = people.filter((x) => personThumb(color, x.look) == null);
   if (missing.length && !peopleBusy) { peopleBusy = true; personThumbs(color, missing.map((x) => x.look)).then(() => { if (S.sheet?.kind === 'outpost') refreshSheet(true); }).catch(() => {}).finally(() => { peopleBusy = false; }); }
-  return `<ul class="holders" style="--c:${color}">${people.map(({ q, n, look }) => { const pic = personThumb(color, look); return `<li class="${q === p.id ? 'me' : ''}"><span class="who-pic">${pic ? `<img src="${pic}" alt="">` : pic === '' ? faceSvg(color, 62, look) : ''}</span><b>${esc(S.players[q]?.name || 'someone')}${npcTag(q)}</b><span class="who-birds" aria-label="${n} birds">${emblemSvg(o.team, 20)}${n}</span>${q === o.owner || q === p.id || n > SHARE.perPlayer ? `<small>${[q === o.owner ? 'owner' : '', q === p.id ? 'you' : '', n > SHARE.perPlayer ? 'helping' : ''].filter(Boolean).join(' · ')}</small>` : ''}</li>`; }).join('')}</ul>
+  return `<ul class="holders" style="--c:${color}">${people.map(({ q, n, look }) => { const pic = personThumb(color, look); return `<li class="${q === p.id ? 'me' : ''}"><span class="who-pic">${pic ? `<img src="${pic}" alt="">` : pic === '' ? faceSvg(color, 62, look) : ''}</span><b>${esc(S.players[q]?.name || 'someone')}${npcTag(q)}</b><span class="who-birds" aria-label="${n} birds">${emblemSvg(o.team, 20)}${n}</span>${q === o.owner || q === p.id || q === remoteAt(o) || n > SHARE.perPlayer ? `<small>${[q === o.owner ? 'owner' : '', q === p.id ? 'you' : '', q === remoteAt(o) ? 'from afar' : '', n > SHARE.perPlayer ? 'helping' : ''].filter(Boolean).join(' · ')}</small>` : ''}</li>`; }).join('')}</ul>
   <p class="note">${rows.length} of ${SHARE.seats} places taken, up to ${SHARE.perPlayer} birds each. ${total > SHARE.wave ? `Attackers face ${waves} waves of up to ${SHARE.wave} birds: the rest wait as reserves.` : `Up to ${SHARE.wave} birds defend at once.`}</p>`;
 }
 // ---------- attacking from afar ----------
@@ -3632,7 +3655,7 @@ function afarWhy(p, o) {
 const afarPower = (p, o, n) => (afarShare(p, o) ? afarShare(p, o) + upStat(n, 'afar') : 0);
 function afarHtml(p, o, here, flight, nest) {
   const share = afarPower(p, o, nest), why = afarWhy(p, o), n = S.sheet.count, pc = (x) => `${Math.round(x * 100)}%`;
-  if (!share || lockedAt('badge')) return `<button class="go" disabled>Walk closer to attack (${metres(here)} away)</button>${lockedAt('badge') ? '' : '<p class="note">Earn a ${BADGE_TIERS[0].name} badge here and you can attack it from afar.</p>'}`;
+  if (!share || lockedAt('badge')) return `<button class="go" disabled>Walk closer to attack (${metres(here)} away)</button>${lockedAt('badge') ? '' : `<p class="note">Earn a ${BADGE_TIERS[0].name} badge here and you can attack it from afar.</p>`}`;
   const next = badgeTier(p.badges[o.id].pts).next, like = (n * share).toFixed(1).replace(/\.0$/, '');
   return `<p class="note">🏠 You're not there, so your birds fight at <b>${pc(share)}</b> strength: ${n} fight${n === 1 ? 's' : ''} like ${like}.${next ? ` With a ${next.name} badge it's ${pc(next.afar + upStat(nest, 'afar'))}.` : ''} Walk within ${RANGE.outpostAttack} m for full strength.</p>`
     + (why ? `<button class="go" disabled>${esc(why)}</button>` : `<button class="go danger" data-act="attack-afar">Attack from afar with ${n} · ${mins(flight)} flight</button>`);
@@ -3677,9 +3700,9 @@ function outpostSheet() {
       const due = o.owner !== p.id ? threatAt(o, 'outpost') : null, inTime = due && now() + flight * 60e3 < due;
       if (inTime && !mineHere) actions += `<h3>Help defend it</h3><p class="note">An attack lands in ${timeLeft(due - now())}. Answer the call from anywhere: birds that land in time help hold it, earn gold if it holds, then fly home.</p>${fly.html}${countPicker(fly.from.birds)}<button class="go" data-act="station">Send ${S.sheet.count} to help · ${mins(flight)}</button>`;
       else if (mineHere > 0) { /* handled by the "Your birds here" control below */ }
-      else if (!firstStationOK(p, o)) actions += `<h3>Send birds here</h3><p class="note">You have no birds here yet. Walk within ${RANGE.outpostAttack} m to send your first ones; after that you can add more or call them home from anywhere.</p><button class="go" disabled>Walk closer to send birds (${metres(here)} away)</button>`;
       else if (!shareRoom(o, p.id)) actions += `<h3>Send birds here</h3><p class="note">Full: all ${SHARE.seats} places are taken by teammates.</p>`;
-      else actions += `<h3>Send birds here</h3>${fly.html}${ambushWarn(p, fly.from, o)}${countPicker(Math.min(fly.from.birds, shareRoom(o, p.id)))}<button class="go" data-act="station">Send ${S.sheet.count} · ${mins(flight)}</button>`;
+      else if (!firstStationOK(p, o)) actions += `<h3>Send birds here</h3><p class="note">${esc(afarJoinWhy(p, o))}. Walk within ${RANGE.outpostAttack} m to join; after that you can add more birds or call them home from anywhere.</p><button class="go" disabled>Walk closer to send birds (${metres(here)} away)</button>`;
+      else actions += `<h3>Send birds here</h3>${fly.html}${ambushWarn(p, fly.from, o)}${countPicker(Math.min(fly.from.birds, shareRoom(o, p.id)))}${atOutpost(o) ? '' : '<p class="note">🏠 You\'re not there, so you\'ll use the one place here for a player from afar. Visit when you can, and it\'s free for a teammate again.</p>'}<button class="go" data-act="station">Send ${S.sheet.count}${atOutpost(o) ? '' : ' from afar'} · ${mins(flight)}</button>`;
     } else {
       const inRange = here <= RANGE.outpostAttack;
       actions += `<h3>Attack</h3>${fly.html}${ambushWarn(p, fly.from, o)}${countPicker(fly.from.birds)}`;
@@ -3723,7 +3746,7 @@ function badgeBlock(p, o) {
   const pts = p.badges?.[o.id]?.pts || 0, b = badgeTier(pts);
   const title = b.tier ? `${b.tier.name} badge` : 'No badge yet';
   const sub = b.next ? `${Math.floor(pts)} of ${b.next.at} points to ${b.next.name}` : 'Top badge!';
-  const perk = b.tier ? ` Mines here pay you ${Math.round(b.tier.bonus * 100)}% more, and your birds can attack it from afar at ${Math.round(b.tier.afar * 100)}% strength.` : '';
+  const perk = b.tier ? ` Mines here pay you ${Math.round(b.tier.bonus * 100)}% more, and your birds can attack it from afar at ${Math.round(b.tier.afar * 100)}% strength, or join your team here from afar.` : '';
   return `<div class="badge-box">${badgeSvg(b.i, 40)}<span><b>${title}</b><span class="bar"><i style="width:${Math.round(b.pct * 100)}%;background:${(b.next || b.tier).colour}"></i></span>
     ${S.badgeInfo ? `<small>${sub}.${perk}</small><small>Earn points by attacking here, taking it, sending birds and fighting off pigeons, and for every hour your birds hold it.</small>` : ''}</span><button class="info-i" data-act="badge-info" aria-label="About this badge" aria-expanded="${!!S.badgeInfo}">i</button></div>`;
 }
@@ -5067,7 +5090,8 @@ async function onAct(e) {
   }
   if (act === 'attack' || act === 'station') {
     const o = outpostView(s.id);
-    sendFlight(act, { type: 'outpost', id: o.id, name: o.name, res: o.res }, { lat: o.lat, lng: o.lng }, s.count, p.nests.find((n) => n.id === s.from));
+    const fl = sendFlight(act, { type: 'outpost', id: o.id, name: o.name, res: o.res }, { lat: o.lat, lng: o.lng }, s.count, p.nests.find((n) => n.id === s.from));
+    if (act === 'station' && !fl) return refreshSheet(); // refused: it has already said why
     if (act === 'station') bump('topup');
     logAt(o, `${s.count} birds on their way to ${o.name}.`, true); quick(`Birds on their way to ${o.name}`, '🐦'); s.count = null; return refreshSheet(); // stay on the card
   }
@@ -5845,7 +5869,7 @@ function planHint(kind) {
 }
 const views = makeViews({
   S, now, speed, birdStrength, homeBirds, intel, outpostView, canFlyFrom, groundFight, helpStrength, towerHelpers, myOutposts, ratedAttacks, attacksOn, incoming,
-  myStashes, findsText, convoyPlan, afarWhy, afarShare, afarPower, ground, earnsAt, mineCut, rateText, shareRoom, helpOption, structs: structList, resName: RES_NAME,
+  myStashes, findsText, convoyPlan, afarWhy, afarShare, afarPower, ground, earnsAt, mineCut, rateText, shareRoom, joinAfar: (p, o) => !atOutpost(o) && !afarJoinWhy(p, o), helpOption, structs: structList, resName: RES_NAME,
   here: () => S.pos || me().nests[0], teamColor: (t) => TEAMS[t]?.color || '#333',
   mineRate: (p, o) => mineRate(p, o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich(),
   wayPlan, wayKind, standAlone, aloneRange: () => reachSources({ ...me(), nests: realNests(me()) }, planAll(me(), 'secret'), now()), growNest, nestLabel: (n) => nestName(n, me().nests.indexOf(n)), planReady: () => !S.store.cellsReady || S.store.cellsReady(planCells(me())), metres, costText, build: STRUCTS, thumb: (k) => buildThumbs()[k] || '', towerPlan, bannerPlan, guiding, goalNest, nestCount: (p) => realNests(p).length, towerRange: (s) => TOWER.range(s.level || 1), teamName: (t) => `the ${TEAMS[t]?.name || 'rival'} team`,

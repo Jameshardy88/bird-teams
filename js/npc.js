@@ -124,7 +124,7 @@ export function landAttack(cur, fid, env, t, full = false) {
   }
   const keep = Math.max(1, Math.min(SHARE.perPlayer, survivors));
   const next = { ...o, owner: x.by, team: x.team, kind: 'mine', birds: { [x.by]: keep }, pigeons: 0, lastTopUp: t, lastPigeonCheck: t, takenAt: t, pigeonRaid: null, upgrades: null, stash: npcStash(x, o, t) };
-  delete next.npcHelp;
+  delete next.npcHelp; delete next.remote;
   return { next, out: { type: 'won', r, back: survivors - keep, lost: x.count - survivors, goneHome, wasOwner: cur.owner, wasTeam: cur.team } };
 }
 // The same for a flock sent at a banner or a watchtower (landStruct in app.js). next: null means it was knocked down.

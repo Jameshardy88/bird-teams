@@ -33,7 +33,7 @@ export const NEEDED = [
   { id: 'help', now: true, keys: ['help'], views: ['team'], icon: '🤝', name: 'calls for help', say: 'Send birds to save a teammate\'s outpost. They earn gold, then fly home by themselves.', where: 'Open the menu, then Defence.', when: 'when a teammate needs you' },
   { id: 'camp', now: true, keys: ['camp'], icon: '⛺', name: 'your travel camp', say: 'A nest you can take anywhere, for playing far from home. 25 birds join you for free.', where: 'Tap Set up camp at the top of the map.', when: 'when you\'re far from your nest' },
   { id: 'convoy', keys: ['convoy'], views: ['convoys'], icon: '📦', name: 'convoys', say: 'Your outposts save up extra supplies in a stash. Send birds to bring it home.', where: 'Open the menu, then Your flock, then Flying.', when: 'when there\'s a stash worth collecting' },
-  { id: 'badge', keys: ['badge'], views: ['badges'], icon: '🏅', name: 'outpost badges', say: 'You earned a badge at an outpost. Its mine pays you more, and you can now attack it without walking there.', where: 'Tap your picture, then Progress.', when: 'when you earn your first badge' },
+  { id: 'badge', keys: ['badge'], views: ['badges'], icon: '🏅', name: 'outpost badges', say: 'You earned a badge at an outpost. Its mine pays you more, and you can now attack it, or join your team there, without walking.', where: 'Tap your picture, then Progress.', when: 'when you earn your first badge' },
   { id: 'tags', keys: ['tags'], views: ['tags', 'history'], icon: '🏷️', name: 'tags and the outpost directory', say: 'A list of every place you\'ve fought for. Add tags to keep them in groups.', where: 'Open the menu, then Your flock, then Outposts.', when: 'when you hold 6 outposts' },
 ];
 export const ALL = [...FEATURES, ...NEEDED];

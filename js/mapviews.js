@@ -224,15 +224,16 @@ export function makeViews(g) {
 
   function join(p, toggle) {
     const calls = new Map(helpCalls(p).filter((c) => c.kind !== 'struct').map((c) => [c.id, c])), list = joinable(p).sort((a, b) => distance(a, g.here()) - distance(b, g.here()));
-    let few = 0;
+    let few = 0, afar = 0;
     const pins = list.map((o) => {
       const birds = Object.values(o.birds || {}).reduce((a, b) => a + b, 0), c = calls.get(o.id), can = p.nests.some((x) => g.canFlyFrom(p, x, o)), low = birds < FEW_BIRDS;
       if (low && can) few++;
-      return pin(o, { color: !can ? GREY : c ? RED : low ? AMBER : GREEN, fill: true, tag: c ? `⚔ ${short(c.at - g.now())}` : birds, hot: !!c && can, faint: !can });
+      const home = can && g.joinAfar(p, o); if (home) afar++;
+      return pin(o, { color: !can ? GREY : c ? RED : low ? AMBER : GREEN, fill: true, tag: c ? `⚔ ${short(c.at - g.now())}` : birds, hot: !!c && can, faint: !can, home });
     });
     const near = list.find((o) => p.nests.some((x) => g.canFlyFrom(p, x, o)));
     const note = !list.length ? '<b>Nothing to join near here.</b> You\'re already in, or they\'re full.'
-      : `<b>${plural(list.length, 'team outpost')} you could join.</b> The numbers are the birds there now.${few ? ` ${plural(few, 'is', 'are')} short of birds.` : ''}${near ? ` Nearest: ${g.esc(near.name)}, ${g.metres(distance(near, g.here()))}. Walk there to send your first birds.` : ' None are in reach of your nests.'}`;
+      : `<b>${plural(list.length, 'team outpost')} you could join.</b> The numbers are the birds there now.${few ? ` ${plural(few, 'is', 'are')} short of birds.` : ''}${afar ? ` 🏠 marks ${afar === 1 ? 'the 1' : `the ${afar}`} you can join without going there.` : ''}${near ? ` Nearest: ${g.esc(near.name)}, ${g.metres(distance(near, g.here()))}.${g.joinAfar(p, near) ? '' : ' Walk there to send your first birds.'}` : ' None are in reach of your nests.'}`;
     return { note, pins, range: true, toggle, key: [[GREEN, 'You could join'], [AMBER, `Short of birds (under ${FEW_BIRDS})`], [RED, 'Under attack'], [GREY, 'Out of reach of your nests']] };
   }
 
@@ -251,7 +252,7 @@ export function makeViews(g) {
       pins.push(pin(o, { color: r ? GREEN : GREY, tag: r ? `+${r}` : 'Full', dash: !here, faint: !r }));
     }
     const note = !pins.length ? 'No teammates hold anything near here at the moment.'
-      : `${calls.length ? `<b>${plural(calls.length, 'teammate\'s place is', 'teammates\' places are')} under attack.</b> ${can ? `Your birds can reach ${can} in time.` : 'None are close enough for your birds.'}` : '<b>No calls for help.</b>'}${room ? ` ${plural(room, 'has', 'have')} room for your birds, but walk there to send the first ones.` : ''}`;
+      : `${calls.length ? `<b>${plural(calls.length, 'teammate\'s place is', 'teammates\' places are')} under attack.</b> ${can ? `Your birds can reach ${can} in time.` : 'None are close enough for your birds.'}` : '<b>No calls for help.</b>'}${room ? ` ${plural(room, 'has', 'have')} room for your birds, but walk there to send the first ones, unless you have a badge there.` : ''}`;
     return { note: note + farNote(far), pins, air: true, toggle, key: [[RED, 'Needs help, and you can get there'], [GREEN, 'Room for your birds'], [GREY, 'Too far to help, or full']], btn: { label: 'Defence', sheet: 'defence' } };
   }
 

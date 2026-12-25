@@ -34,6 +34,11 @@ export const COST = {
 // Sharing an outpost: up to 5 players from the team, 8 birds each. In a fight only one wave of up to 14 birds
 // defends; the rest wait as reserves and step in after, so a full outpost (40) takes 3 attacks to win.
 export const SHARE = { seats: 5, perPlayer: 8, wave: 14 };
+// One of those places can be used by a player who isn't there in person: o.remote is who, for as long as they have birds
+// there and until they visit. Anyone not marked is there in person.
+export const remoteAt = (o) => (o?.remote && o.birds?.[o.remote] > 0 ? o.remote : null);
+// Who has the from-afar place once pid's birds land. joined: they already had birds staying there.
+export const remoteAfter = (o, pid, joined, away) => (joined ? o.remote || null : away ? pid : o.remote === pid ? null : o.remote || null);
 // Which birds fight this wave: up to SHARE.wave, taken from each player in proportion to what they have there.
 export function waveOf(birds, cap = SHARE.wave) {
   const list = Object.entries(birds || {}).filter(([, n]) => n > 0), total = list.reduce((a, [, n]) => a + n, 0);
