@@ -313,3 +313,18 @@ body.in-look .toast { top: auto; bottom: calc(env(safe-area-inset-bottom) + 100p
 #sheet .now-tiles .tile-more { grid-column: 1 / -1; min-width: 0; } #sheet .tile-more .bld { margin: 0; border-color: #c9963a; }
 #sheet .tile-more .bld button:not(.link) { display: block; width: 100%; min-height: 46px; padding: 8px 12px; border-radius: 14px; text-align: center; overflow: visible; }
 #sheet .tile-more .bld .link { display: inline; width: auto; min-height: 0; margin: 0; padding: 0; background: none; box-shadow: none; color: #3d6b16; font-size: 14px; }
+
+/* Flights on the Your flock page */
+#sheet .olist .fly { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 11px; align-items: center; padding: 10px 12px 11px 16px; } #sheet .olist .fly.war { --side: #c0392b; }
+#sheet .olist .fly > .ui-ic { display: grid; place-items: center; font-size: 23px; line-height: 1; } #sheet .fly > .ui-ic svg { margin: 0; width: 24px; height: 24px; vertical-align: 0; }
+#sheet .fly .ot b { font: 17px/1.15 var(--fun); color: var(--carve); } #sheet .fly .ot small { display: block; margin-top: 2px; color: #5b3f20; } #sheet .fly-t { font: 20px var(--fun); color: var(--carve); font-variant-numeric: tabular-nums; }
+#sheet .fly .cv-bar { grid-column: 1 / -1; display: block; margin: 4px 0 0; } #sheet .fly.war .cv-bar i { background: #e2543a; } #sheet .fly .mini { grid-column: 1 / -1; margin-top: 4px; }
+
+/* On and off switches: a carved groove with a wooden knob, green when on */
+.toggle:not(.pick) { cursor: pointer; } .toggle > input[type="checkbox"] { order: 1; margin: 0 0 0 auto; appearance: none; -webkit-appearance: none; position: relative; width: 58px; height: 32px; border: 2px solid #3a2110; border-radius: 16px; background: linear-gradient(#2d180a, #6a4522); box-shadow: inset 0 3px 4px #0008, 0 1px 0 #fff9; transition: background-color .15s; }
+.toggle > input[type="checkbox"]::after { content: ''; position: absolute; left: 0; top: -1px; width: 28px; height: 28px; box-sizing: border-box; border: 2px solid #45260f; border-radius: 50%; background: linear-gradient(#ffe0a880, #0000 55%), #b97b45 url("assets/ui/wood-light.webp") 0 0 / 120px; box-shadow: inset 0 2px 0 #ffffff80, 0 2px 3px #0007; transition: transform .16s cubic-bezier(.3, 1.4, .5, 1); }
+.toggle > input[type="checkbox"]:checked { background: linear-gradient(#3f6d14, #86bf3a); } .toggle > input[type="checkbox"]:checked::after { transform: translateX(26px); }
+.toggle > input[type="checkbox"]:focus-visible { outline: 3px solid #f5c400; outline-offset: 2px; }
+
+/* Typing on a card (ask.js) */
+.ask .ask-in { display: block; width: 100%; box-sizing: border-box; margin: 0 0 14px; padding: 12px 14px; font: 800 17px Nunito, sans-serif; } .ask .ask-in:focus { outline: 3px solid #f5c400; outline-offset: 1px; }

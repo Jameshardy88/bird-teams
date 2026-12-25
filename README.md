@@ -133,6 +133,7 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - `js/models.js`: the 3D models on the map (you, outposts, nests), built with three.js.
 - `js/art.js`: flat drawings: team emblems, flags and icons.
 - `vendor/`: copies of MapLibre GL 4.7.1 (BSD licence, `vendor/LICENSE.txt`; one change of ours: the sky's `u_horizon` takes the map's padding into account, so the sky meets the ground) and three.js r170 (MIT licence, `vendor/THREE-LICENSE.txt`).
+- `js/ask.js`: a card that asks you to type something, such as your email address.
 - `js/store.js`: saving, solo or shared.
 - `config.js`: the Firebase settings for a shared world.
 - `database.rules.json`: who may read and write what in the shared world. Paste it into the Realtime Database Rules tab.
