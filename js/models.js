@@ -1,17 +1,17 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=243';
-import { teamCloth } from './art.js?v=243';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=243';
-import { birdModel, canLand, settle } from './birdshapes.js?v=243';
+import { buildCharacter, animateCharacter } from './character.js?v=244';
+import { teamCloth } from './art.js?v=244';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=244';
+import { birdModel, canLand, settle } from './birdshapes.js?v=244';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=243';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=243';
-import { TEAMS } from './rules.js?v=243';
-import { ReachRipples } from './reach.js?v=243';
-import { nestTreeModel } from './nesttree.js?v=243';
-import { campMapModel } from './campscene.js?v=243';
+import { buildHouses, setHouseNight } from './houses.js?v=244';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=244';
+import { TEAMS } from './rules.js?v=244';
+import { ReachRipples } from './reach.js?v=244';
+import { nestTreeModel } from './nesttree.js?v=244';
+import { campMapModel } from './campscene.js?v=244';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1384,13 +1384,13 @@ export class World3D {
     const how = kind === 'struct' ? STRUCT_LIGHT[opts.kind] : kind === 'person' || kind === 'birds' ? null : { spots: 4 };
     const lights = how ? addFloodlights(model, how) : null;
     let heading = 0, target = 0, walking = false, walkAmt = 0, pace = 1, phase = Math.random() * 6, lastT = null, gone = false;
-    // People: the simple figure shows straight away, then the proper character takes over once it has loaded.
+    // People: the proper character takes over once it has loaded. The simple figure stands in for the woman meanwhile, and for anyone whose files can't load.
     if (kind === 'person') {
-      model.person = true;
+      model.person = true; model.body.visible = opts.look?.body === 'f';
       buildCharacter(opts.color, opts.look).then((ch) => {
         if (gone) return;
         model.group.remove(model.body); model.group.add(ch.group); model.char = ch; self.dirty = true;
-      }).catch((e) => console.warn('Character did not load, keeping the simple one', e));
+      }).catch((e) => { model.body.visible = true; self.dirty = true; console.warn('Character did not load, keeping the simple one', e); });
     }
     const size = opts.size || 1;
     const it = {
@@ -1501,13 +1501,13 @@ export class PersonView {
   }
   show(color, look) {
     if (this.model) this.scene.remove(this.model.group);
-    this.model = personModel(color, look);
+    this.model = personModel(color, look); this.model.body.visible = look?.body === 'f';
     this.scene.add(this.model.group);
     const ask = (this.ask = {});
     buildCharacter(color, look).then((ch) => {
       if (ask !== this.ask || !this.running) return;
       this.model.group.remove(this.model.body); this.model.group.add(ch.group); this.model.char = ch;
-    }).catch(() => {});
+    }).catch(() => { if (ask === this.ask) this.model.body.visible = true; });
   }
   frame() {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;

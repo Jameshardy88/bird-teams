@@ -1,0 +1,94 @@
+// The Birdkeeper: the game's own male character. A falconer in a cape of your team's feathers, with your team's bird on his fist.
+// He's sculpted by tools/birdkeeper.py into assets/chars/keeper.bin; here he's dressed in your choices and made to move.
+import * as THREE from '../vendor/three.module.min.js';
+import { birdModel } from './birdshapes.js?v=244';
+import { TEAMS } from './rules.js?v=244';
+
+let file = null;
+export const preloadKeeper = () => (file ||= fetch('assets/chars/keeper.bin?v=244').then((r) => { if (!r.ok) throw new Error('keeper.bin ' + r.status); return r.arrayBuffer(); })
+  .then((b) => { const n = new DataView(b).getUint32(0, true); return { b, at: 4 + n, meta: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) }; })
+  .catch((e) => { file = null; throw e; }));
+
+// What each part is made of: its colour, and a second one it fades towards (worn edges, blushed cheeks, lighter feather tips).
+const STUFF = {
+  linen: ['#f3e6c8', '#c9ab77'], leather: ['#8a5630', '#c08a52'], strap: ['#5a3a22', '#8a5c34'], boot: ['#6e4326', '#a8713f'], sole: ['#3a2616', '#3a2616'],
+  glove: ['#c98f52', '#edc48a'],
+  brass: ['#e9b23c', '#ffe08a'], glass: ['#5fb4c9', '#d5f3f7'], white: ['#ffffff', '#ffffff'], iris: ['#7a4a22', '#7a4a22'], mouth: ['#33190f', '#33190f'], lash: ['#3a2015', '#3a2015'],
+};
+const PACKS = { brown: ['#a06a3a', '#7d4c27'], green: ['#6a8a45', '#4c6830'], red: ['#c05546', '#8f382d'], gold: ['#f5c02c', '#d8940f'], diamond: ['#7fdcf4', '#3fa9cf'] };
+const TEAM_FEATHERS = { eagle: ['#8a4f12', '#ffc53d'], owl: ['#1d4fc4', '#8fbcff'], robin: ['#d2480a', '#ffa45c'], flamingo: ['#c81f6b', '#ff9ccb'] };
+const teamOf = (color) => Object.keys(TEAMS).find((k) => TEAMS[k].color === color) || null;
+const c = (x) => new THREE.Color(x);
+const SHADOW = c('#5b3a4a'); // creases go warm and plummy, not black
+
+function paints(color, look) {
+  const team = teamOf(color), skin = c(look.skin || '#f1c19a'), hair = c(look.hair || '#5a3418'), legs = c(look.legs || '#3d5a80');
+  const own = { ...STUFF, team: TEAM_FEATHERS[team] || [c(color).multiplyScalar(0.85), c(color).lerp(c('#ffffff'), 0.4)], pack: PACKS[look.pack] || PACKS.brown };
+  const all = Object.fromEntries(Object.entries(own).map(([k, v]) => [k, v.map(c)]));
+  all.skin = [skin, skin.clone().lerp(c('#d9573f'), 0.42)]; all.hair = [hair, hair.clone().lerp(c('#ffd9a0'), 0.3)]; all.legs = [legs, legs.clone().multiplyScalar(0.7)];
+  return all;
+}
+const wears = (opt, look) => !opt || (opt === 'beard' ? !!look.beard : opt === 'goggles' ? look.hood !== 'down' : opt === 'pack' ? look.pack !== 'none' : opt === 'hair:' + (look.hairStyle || 'short'));
+
+// All the parts he's wearing, joined into one mesh so he's cheap to draw.
+function dress({ b, at, meta }, color, look) {
+  const use = meta.parts.filter((p) => wears(p.opt, look)), n = use.reduce((a, p) => a + p.n, 0), tn = use.reduce((a, p) => a + p.t, 0), col = paints(color, look);
+  const pos = new Float32Array(n * 3), nor = new Int8Array(n * 3), rgb = new Float32Array(n * 3), si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4), idx = n > 65535 ? new Uint32Array(tn) : new Uint16Array(tn);
+  const src = at % 4 ? b.slice(at) : b, o = at % 4 ? 0 : at, x = new THREE.Color(); let v = 0, k = 0;
+  for (const p of use) {
+    const [P, N, S, M, I, W, T] = p.at.map((q) => q + o), ip = new Int16Array(src, P, p.n * 3), sh = new Uint8Array(src, S, p.n), mx = new Uint8Array(src, M, p.n), ib = new Uint8Array(src, I, p.n * 2), wt = new Uint8Array(src, W, p.n), tr = new Uint16Array(src, T, p.t), [c0, c1] = col[p.slot];
+    nor.set(new Int8Array(src, N, p.n * 3), v * 3);
+    for (let i = 0; i < p.n; i++) {
+      const j = v + i, s = sh[i] / 255;
+      x.copy(c0).lerp(c1, mx[i] / 255); const f = s * s * (3 - 2 * s);
+      rgb[j * 3] = x.r * (SHADOW.r + (1 - SHADOW.r) * f); rgb[j * 3 + 1] = x.g * (SHADOW.g + (1 - SHADOW.g) * f); rgb[j * 3 + 2] = x.b * (SHADOW.b + (1 - SHADOW.b) * f);
+      for (let a = 0; a < 3; a++) pos[j * 3 + a] = ip[i * 3 + a] / meta.scale;
+      si[j * 4] = ib[i * 2]; si[j * 4 + 1] = ib[i * 2 + 1]; sw[j * 4] = wt[i]; sw[j * 4 + 1] = 255 - wt[i];
+    }
+    for (let i = 0; i < p.t; i++) idx[k++] = tr[i] + v;
+    v += p.n;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true)); g.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+  return g;
+}
+
+// At night he and his bird get a soft light of their own, so they stand out from the dark ground.
+function nightLight(m, glow, from = null) {
+  m.onBeforeCompile = (sh, r) => {
+    from?.onBeforeCompile.call(m, sh, r);
+    sh.uniforms.uSelf = glow;
+    sh.fragmentShader = 'uniform float uSelf;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.9, 0.74) * uSelf * (0.4 + 0.25 * normal.y + 0.2 * normal.z);');
+  };
+  const key = 'keeper' + (from ? from.customProgramCacheKey() : ''); m.customProgramCacheKey = () => key;
+  return m;
+}
+
+export async function buildKeeper(color, look = {}) {
+  const data = await preloadKeeper(), { meta } = data, glow = { value: 0 };
+  const m = nightLight(new THREE.MeshLambertMaterial({ vertexColors: true }), glow);
+  const group = new THREE.Group(), body = new THREE.SkinnedMesh(dress(data, color, look), m), bones = {};
+  const list = meta.bones.map(([name, parent, p]) => { const q = new THREE.Bone(); q.name = name; const up = meta.bones[parent]?.[2] || [0, 0, 0]; q.position.set(p[0] - up[0], p[1] - up[1], p[2] - up[2]); (bones[meta.bones[parent]?.[0]] || body).add(q); bones[name] = q; return q; });
+  body.updateMatrixWorld(true); body.bind(new THREE.Skeleton(list)); body.castShadow = true; body.frustumCulled = false; group.add(body);
+  // your team's bird, holding on to his glove
+  const team = teamOf(color), pet = new THREE.Group(), bird = birdModel(team || 'robin', color, true), f = meta.bones.find((x) => x[0] === 'foreL')[2], size = { flamingo: 0.55, robin: 0.85, eagle: 0.66, owl: 0.74 }[team] || 0.9;
+  pet.position.set(meta.perch[0] - f[0], meta.perch[1] - f[1], meta.perch[2] - f[2]); pet.scale.setScalar(size); pet.add(bird.group); bones.foreL.add(pet);
+  pet.traverse((q) => { if (q.isMesh) { q.castShadow = true; q.material = nightLight(q.material.clone(), glow, q.material); } });
+  return { group, keeper: true, bones, pet, t: Math.random() * 9, step: 0, walk: { timeScale: 1 }, glow };
+}
+
+// k: 0 standing still, 1 walking. Standing, he breathes, shifts his weight and looks about; walking, he strides with a bounce.
+export function animateKeeper(ch, dt, k) {
+  const b = ch.bones; ch.t += dt; ch.step += dt * 6.4 * ch.walk.timeScale;
+  const t = ch.t, s = Math.sin(ch.step), s2 = Math.sin(ch.step * 2), i = 1 - k, breath = Math.sin(t * 1.9), glance = Math.sin(t * 0.43) * Math.sin(t * 0.17 + 1);
+  const foot = (leg, shin, p) => { const q = Math.sin(p); leg.rotation.x = -q * 0.62 * k; shin.rotation.x = (0.12 + Math.max(0, Math.cos(p)) * 0.95) * k; };
+  foot(b.legL, b.shinL, ch.step); foot(b.legR, b.shinR, ch.step + Math.PI);
+  b.hips.position.y = 18.5 + k * (Math.abs(Math.cos(ch.step)) * 0.9 - 0.75); b.hips.rotation.set(0.02 * k, s * 0.1 * k, Math.sin(t * 0.8) * 0.012 * i);
+  b.chest.rotation.set(0.07 * k + breath * 0.012 * i, -s * 0.17 * k, -b.hips.rotation.z); b.chest.scale.setScalar(1 + breath * 0.008 * i);
+  b.head.rotation.set(-0.05 * k + s2 * 0.02 * k + breath * 0.01 * i, s * 0.07 * k + glance * 0.55 * i, Math.sin(t * 0.6) * 0.03 * i);
+  b.armR.rotation.set(s * 0.6 * k + breath * 0.02 * i, 0, -0.02 - 0.02 * breath * i); b.foreR.rotation.x = -0.28 * k - Math.max(0, -s) * 0.35 * k;
+  b.armL.rotation.set(s2 * 0.035 * k + breath * 0.018 * i, 0, 0); b.foreL.rotation.x = -s2 * 0.03 * k;   // held steady, for the bird
+  const p = ch.pet, look = Math.sin(t * 0.7) > 0.55 ? 0.5 : Math.sin(t * 0.31) < -0.6 ? -0.6 : 0; ch.turn = (ch.turn || 0) + (look - (ch.turn || 0)) * Math.min(1, dt * 7);
+  p.rotation.set(-b.armL.rotation.x - b.foreL.rotation.x, 0.15 + ch.turn * i, s2 * 0.05 * k); p.scale.y = p.scale.x * (1 + breath * 0.012);
+}

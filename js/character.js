@@ -1,6 +1,7 @@
 // Ready-made 3D people (Quaternius, CC0): a man and a woman in a hooded explorer outfit,
 // dressed in your team colour, with walk and idle moves. Stand-ins until custom characters exist.
 import * as THREE from '../vendor/three.module.min.js';
+import { buildKeeper, animateKeeper, preloadKeeper } from './birdkeeper.js?v=244';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { clone as cloneSkinned } from '../vendor/SkeletonUtils.js';
 
@@ -10,10 +11,10 @@ export const HAIR_STYLES = ['short', 'buzzed', 'long', 'buns'];
 const loader = new GLTFLoader();
 const cache = new Map();
 const load = (f) => {
-  if (!cache.has(f)) cache.set(f, new Promise((ok, no) => loader.load(DIR + f + '.glb?v=243', ok, null, no)).catch((e) => { cache.delete(f); throw e; }));
+  if (!cache.has(f)) cache.set(f, new Promise((ok, no) => loader.load(DIR + f + '.glb?v=244', ok, null, no)).catch((e) => { cache.delete(f); throw e; }));
   return cache.get(f);
 };
-export const preloadCharacter = (body = 'm') => Promise.all([load('body_' + body), load('outfit_' + body), load('anims')]).catch(() => null);
+export const preloadCharacter = (body = 'm') => body !== 'f' ? preloadKeeper().catch(() => null) : Promise.all([load('body_' + body), load('outfit_' + body), load('anims')]).catch(() => null);
 
 // Hide the base body under the clothes (it is a bodybuilder shape that pokes through), keeping head and hands.
 // Measured on the model's own (packed) shape: below the neck (a share of its height) and inside the wrists.
@@ -58,10 +59,10 @@ const SKIN_BASE = new THREE.Color('#d9a07a');
 
 // Make one person. Resolves to { group, mixer, walk, idle, look } or throws if the files can't load.
 export async function buildCharacter(color, look = {}) {
-  const body = look.body === 'f' ? 'f' : 'm';
-  const style = HAIR_STYLES.includes(look.hairStyle) ? look.hairStyle : body === 'f' ? 'long' : 'short';
+  if (look.body !== 'f') return buildKeeper(color, look); // the man is our own Birdkeeper
+  const body = 'f';
+  const style = HAIR_STYLES.includes(look.hairStyle) ? look.hairStyle : 'long';
   const parts = ['body_' + body, 'outfit_' + body, 'hair_' + style];
-  if (body === 'm' && look.beard) parts.push('hair_beard');
   const [base, ...rest] = await Promise.all(parts.map(load));
   const anims = (await load('anims')).animations;
   const root = cloneSkinned(base.scene);         // each body gets its own bones
@@ -84,7 +85,7 @@ export async function buildCharacter(color, look = {}) {
     const n = o.material.name || '';
     if (/Superhero|Regular/.test(n)) {
       o.material.color.setRGB(skin.r / SKIN_BASE.r, skin.g / SKIN_BASE.g, skin.b / SKIN_BASE.b);
-      if (/Superhero/.test(n)) hideUnderClothes(o, body === 'f' ? 0.808 : 0.812);
+      if (/Superhero/.test(n)) hideUnderClothes(o, 0.808);
     } else if (/Hair/.test(n)) o.material.color.copy(hair).multiplyScalar(1.7);
     else if (n === 'MI_Ranger') team = teamColours(o.material, color, look.legs || '#3d5a80');
     if (/Hood/.test(o.name) && look.hood === 'down') o.visible = false;
@@ -121,6 +122,7 @@ function addPack(root, bones, kind) {
 // Blend between standing and walking. k: 0 standing, 1 walking.
 export function animateCharacter(ch, dt, k) {
   if (!ch) return;
+  if (ch.keeper) return animateKeeper(ch, Math.min(0.1, dt), k);
   ch.walk?.setEffectiveWeight(k); ch.idle?.setEffectiveWeight(1 - k);
   ch.mixer.update(Math.min(0.1, dt));
 }
