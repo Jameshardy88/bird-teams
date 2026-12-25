@@ -1016,7 +1016,10 @@ body.in-nest #menuBtn, body.in-nest .tabs.fan { display: none !important; }
 .tag-list { display: grid; gap: 4px; margin-bottom: 14px; }
 .tag-list button { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 6px; border: 0; background: none; text-align: left; }
 .tag-box .tag-del { border: 0; background: none; color: #a12b1f; font: 800 14px Nunito, sans-serif; min-height: 40px; }
-.ov-home { position: absolute; left: -7px; bottom: -5px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #fffdf6; box-shadow: 0 0 0 1.5px #5a4022; font: normal 11px/1 sans-serif; }
+/* Your birds can go there without you: on a pin, in the note and in the key. */
+.ov-afar { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #3a2110; color: #ffe28a; box-shadow: 0 0 0 1.5px #ffd36b; vertical-align: -5px; }
+.ov-mk .ov-afar { position: absolute; left: -8px; bottom: -6px; box-shadow: 0 0 0 1.5px #ffd36b, 0 2px 4px #0006; }
+.ov-key .ov-afar { width: 17px; height: 17px; }
 /* loot from great trees: each piece hops out of the tree and lands */
 .mk.loot { z-index: 5; cursor: pointer; transition: opacity .25s; }
 .mk.loot.leaving { opacity: 0; pointer-events: none; }

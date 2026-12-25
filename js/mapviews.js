@@ -4,14 +4,14 @@
 //   ground, air, range   whether to also show territory, birds in the air, and how far your birds reach
 //   areas [{ ring: [[lng, lat]], color }] shaded ground   tap  tapping the map picks a place   room  metres to show around you
 //   acts  [{ label, on, do }] choices to tap, under the note
-//   toggle { label, sub, on, do } a switch under the note   reach  how far to show birds reaching, if not as far as they really can
+//   toggle { label, sub, on, do } a switch under the note, or a list of them; a key colour of null means the from-afar mark   reach  how far to show birds reaching, if not as far as they really can
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=262';
-import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=262';
-import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=262';
-import { birdsAt, wayOut, secretCost } from './structures.js?v=262';
-import { inWindow } from './planner.js?v=262';
+import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=263';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=263';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=263';
+import { birdsAt, wayOut, secretCost } from './structures.js?v=263';
+import { inWindow } from './planner.js?v=263';
 
 // The first five have their own button; the rest are under More. hide: not in the menus, as it opens from the Defence page.
 export const MAIN_VIEWS = 5;
@@ -33,6 +33,8 @@ const RED = '#c0281c', AMBER = '#d98a00', GREEN = '#2f8a3a', GREY = '#8b8577', B
 export const FAR = 10000; // places further off than this are mentioned in the note, as they're off the edge when a view opens
 // p.been: what you've done at each outpost, added together.
 export const BEEN = { visited: 1, taken: 2, lost: 4 };
+// Marks a place your birds can go to without you: a bird in flight, so it can't be taken for your nest.
+export const AFAR_MARK = '<em class="ov-afar"><svg width="16" height="8" viewBox="-7.5 -4 15 7" role="img" aria-label="from here"><path d="M-6.4-1.2Q-3-4.2 0 1.6Q3-4.2 6.4-1.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></em>';
 const FEW_BIRDS = 4; // an outpost with fewer than this is short of birds (the smallest banner)
 const TRY_BIRDS = 4; // how many birds the Links view imagines at a place you might take
 
@@ -115,8 +117,8 @@ export function makeViews(g) {
       return { note: say + extra, pins, range: true, toggle, key: [[GREEN, 'Should win'], [AMBER, 'Tight, or takes more than one attack'], [RED, 'Need more birds, or no route (✕)'], [GREY, 'Not from afar yet']] };
     }
     const note = !g.homeBirds(p) ? 'You have no birds at home to attack with. The numbers are how many you\'d need.'
-      : `<b>${plural(n.yes, 'place')} you should win</b> if you walk there${rivals ? `, ${rivals} of them held by rivals (glowing)` : ''}${n.tight ? `, and ${n.tight} that would be tight` : ''}. The numbers are the birds you need.${n.afar ? ` 🏠 marks ${n.afar === 1 ? 'the 1' : `the ${n.afar}`} you can attack without going there.` : ''}${n.unseen ? ` Scout the ${n.unseen} marked ? first.` : ''}`;
-    return { note, pins, range: true, toggle, key: [[GREEN, 'Should win'], [AMBER, 'Tight, or takes more than one attack'], [RED, 'Need more birds, or no route (✕)'], [GREY, 'Not scouted']] };
+      : `<b>${plural(n.yes, 'place')} you should win</b> if you walk there${rivals ? `, ${rivals} of them held by rivals (glowing)` : ''}${n.tight ? `, and ${n.tight} that would be tight` : ''}. The numbers are the birds you need.${n.afar ? ` ${AFAR_MARK} marks ${n.afar === 1 ? 'the 1' : `the ${n.afar}`} you can attack without going there.` : ''}${n.unseen ? ` Scout the ${n.unseen} marked ? first.` : ''}`;
+    return { note, pins, range: true, toggle, key: [[GREEN, 'Should win'], [AMBER, 'Tight, or takes more than one attack'], [RED, 'Need more birds, or no route (✕)'], [GREY, 'Not scouted'], ...(n.afar ? [[null, 'Can attack from here']] : [])] };
   }
 
   function convoys(p) {
@@ -224,21 +226,25 @@ export function makeViews(g) {
 
   function join(p, toggle) {
     const calls = new Map(helpCalls(p).filter((c) => c.kind !== 'struct').map((c) => [c.id, c])), list = joinable(p).sort((a, b) => distance(a, g.here()) - distance(b, g.here()));
-    let few = 0, afar = 0;
-    const pins = list.map((o) => {
+    const only = !!S.settings.teamAfar; let few = 0, afar = 0;
+    const pins = [];
+    for (const o of list) {
       const birds = Object.values(o.birds || {}).reduce((a, b) => a + b, 0), c = calls.get(o.id), can = p.nests.some((x) => g.canFlyFrom(p, x, o)), low = birds < FEW_BIRDS;
-      if (low && can) few++;
       const home = can && g.joinAfar(p, o); if (home) afar++;
-      return pin(o, { color: !can ? GREY : c ? RED : low ? AMBER : GREEN, fill: true, tag: c ? `⚔ ${short(c.at - g.now())}` : birds, hot: !!c && can, faint: !can, home });
-    });
-    const near = list.find((o) => p.nests.some((x) => g.canFlyFrom(p, x, o)));
+      if (only && !home) continue;
+      if (low && can) few++;
+      pins.push(pin(o, { color: !can ? GREY : c ? RED : low ? AMBER : GREEN, fill: true, tag: c ? `⚔ ${short(c.at - g.now())}` : birds, hot: !!c && can, faint: !can, home: home && !only }));
+    }
+    const near = list.find((o) => p.nests.some((x) => g.canFlyFrom(p, x, o)) && (!only || g.joinAfar(p, o)));
     const note = !list.length ? '<b>Nothing to join near here.</b> You\'re already in, or they\'re full.'
-      : `<b>${plural(list.length, 'team outpost')} you could join.</b> The numbers are the birds there now.${few ? ` ${plural(few, 'is', 'are')} short of birds.` : ''}${afar ? ` 🏠 marks ${afar === 1 ? 'the 1' : `the ${afar}`} you can join without going there.` : ''}${near ? ` Nearest: ${g.esc(near.name)}, ${g.metres(distance(near, g.here()))}.${g.joinAfar(p, near) ? '' : ' Walk there to send your first birds.'}` : ' None are in reach of your nests.'}`;
-    return { note, pins, range: true, toggle, key: [[GREEN, 'You could join'], [AMBER, `Short of birds (under ${FEW_BIRDS})`], [RED, 'Under attack'], [GREY, 'Out of reach of your nests']] };
+      : only && !afar ? '<b>Nowhere to join from here just now.</b> You need a Bronze badge at a place first, and only one player at a time can join each one from afar.'
+      : `<b>${only ? `${plural(afar, 'team outpost')} you can join from here.` : `${plural(list.length, 'team outpost')} you could join.`}</b> The numbers are the birds there now.${few ? ` ${plural(few, 'is', 'are')} short of birds.` : ''}${afar && !only ? ` ${AFAR_MARK} marks ${afar === 1 ? 'the 1' : `the ${afar}`} you can join without going there.` : ''}${near ? ` Nearest: ${g.esc(near.name)}, ${g.metres(distance(near, g.here()))}.${g.joinAfar(p, near) ? '' : ' Walk there to send your first birds.'}` : ' None are in reach of your nests.'}`;
+    const here = { label: 'Only from here', sub: only ? 'Showing places you can join without walking' : 'Hide places you have to walk to', on: only, do: 'team-afar' };
+    return { note, pins, range: true, toggle: [toggle, here], key: [[GREEN, 'Room for you'], [AMBER, `Room for you, needs birds most (under ${FEW_BIRDS})`], [RED, 'Under attack'], ...(only ? [] : [[null, 'Can join from here'], [GREY, 'Out of reach of your nests']])] };
   }
 
   function team(p) {
-    const on = !!S.settings.teamJoin, toggle = { label: 'Only places I could join', sub: on ? 'Showing team outposts with room that you\'re not in' : 'Hide full ones and ones you\'re already in', on, do: 'team-join' };
+    const on = !!S.settings.teamJoin, toggle = { label: 'Only places I could join', sub: on ? 'Showing ones with room for you' : 'Hide full ones and ones you\'re already in', on, do: 'team-join' };
     if (on) return join(p, toggle);
     const pins = [], [calls, far] = split(helpCalls(p)), hot = new Set(calls.map((c) => c.id)); let can = 0, room = 0;
     for (const c of calls) {
