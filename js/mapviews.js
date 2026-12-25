@@ -7,11 +7,11 @@
 //   toggle { label, sub, on, do } a switch under the note   reach  how far to show birds reaching, if not as far as they really can
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=251';
-import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=251';
-import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=251';
-import { birdsAt, wayOut, secretCost } from './structures.js?v=251';
-import { inWindow } from './planner.js?v=251';
+import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=252';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=252';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=252';
+import { birdsAt, wayOut, secretCost } from './structures.js?v=252';
+import { inWindow } from './planner.js?v=252';
 
 // The first four have their own button; the rest are under More. hide: not in the menus, as it opens from the Defence page.
 export const MAIN_VIEWS = 4;
@@ -251,8 +251,8 @@ export function makeViews(g) {
     const ours = places.filter((x) => x.held === 'mine' || x.held === 'team').length, lost = places.filter((x) => x.held === 'rival' || x.held === 'free').length;
     const pins = places.map((x) => { const held = x.held === 'mine' || x.held === 'team'; return pin(x, { color: g.tagColour(one || x.tags[0]), fill: held, tag: held ? '⚑' : x.held === 'unknown' ? '?' : '✕' }); });
     return { note: `<b>${places.length ? `${ours} of ${plural(places.length, 'tagged place')} held by you or your team.` : 'No places have this tag yet.'}</b>${lost ? ` ${lost} marked ✕ to retake.` : ''}`, pins, wide: true,
-      key: (one ? [one] : list.filter((t) => places.some((x) => x.tags[0] === t))).map((t) => [g.tagColour(t), g.esc(t.name)]),
-      acts: [{ label: 'All', do: 'tag:', on: !one }, ...list.map((t) => ({ label: g.esc(t.name), do: 'tag:' + t.id, on: t === one })), { label: 'Directory', do: 'dir' }] };
+      key: [], // the buttons below show each tag's picture in its colour
+      acts: [{ label: 'All', do: 'tag:', on: !one }, ...list.map((t) => ({ label: `<span class="act-tag" style="color:${g.tagColour(t)}">${g.tagIcon(t, 17)}</span>${g.esc(t.name)}`, do: 'tag:' + t.id, on: t === one })), { label: 'Directory', do: 'dir' }] };
   }
 
   // The planner: pick what you're building, then see where it works best (planner.js does the sums).

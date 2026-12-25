@@ -1,18 +1,18 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { towerPatrol, ambushPatrol } from './patrols.js?v=251';
-import { buildCharacter, animateCharacter } from './character.js?v=251';
-import { teamCloth } from './art.js?v=251';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=251';
-import { birdModel, canLand, settle } from './birdshapes.js?v=251';
+import { towerPatrol, ambushPatrol } from './patrols.js?v=252';
+import { buildCharacter, animateCharacter } from './character.js?v=252';
+import { teamCloth } from './art.js?v=252';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=252';
+import { birdModel, canLand, settle } from './birdshapes.js?v=252';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=251';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=251';
-import { TEAMS } from './rules.js?v=251';
-import { ReachRipples } from './reach.js?v=251';
-import { nestTreeModel } from './nesttree.js?v=251';
-import { campMapModel } from './campscene.js?v=251';
+import { buildHouses, setHouseNight } from './houses.js?v=252';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=252';
+import { TEAMS } from './rules.js?v=252';
+import { ReachRipples } from './reach.js?v=252';
+import { nestTreeModel } from './nesttree.js?v=252';
+import { campMapModel } from './campscene.js?v=252';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),

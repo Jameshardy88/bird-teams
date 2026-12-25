@@ -1,45 +1,45 @@
-import { ADMIN_IDS } from '../config.js?v=251';
+import { ADMIN_IDS } from '../config.js?v=252';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, dist, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=251';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=251';
-import { makeStore, cellOf } from './store.js?v=251';
-import { placesAround, wildIn, realIn } from './places.js?v=251';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=251';
-import { photoFor } from './photos.js?v=251';
-import { GameMap } from './gamemap.js?v=251';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=251';
-import { Overview, OV_RADIUS } from './overview.js?v=251';
-import { Explored, EXPLORE_R } from './explore.js?v=251';
-import { makeViews, BEEN } from './mapviews.js?v=251';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=251';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=251';
-import { NestScene, stageOf } from './nestscene.js?v=251';
-import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=251';
-import { NEST_LOOKS } from './nesttree.js?v=251';
-import { CAMP_LOOKS } from './campscene.js?v=251';
-import { drawEmoji } from './icons.js?v=251';
-import { sound, startSounds } from './sound.js?v=251';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook } from './art.js?v=251';
-import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=251';
-import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=251';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=251';
+} from './rules.js?v=252';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=252';
+import { makeStore, cellOf } from './store.js?v=252';
+import { placesAround, wildIn, realIn } from './places.js?v=252';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=252';
+import { photoFor } from './photos.js?v=252';
+import { GameMap } from './gamemap.js?v=252';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=252';
+import { Overview, OV_RADIUS } from './overview.js?v=252';
+import { Explored, EXPLORE_R } from './explore.js?v=252';
+import { makeViews, BEEN } from './mapviews.js?v=252';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=252';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=252';
+import { NestScene, stageOf } from './nestscene.js?v=252';
+import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=252';
+import { NEST_LOOKS } from './nesttree.js?v=252';
+import { CAMP_LOOKS } from './campscene.js?v=252';
+import { drawEmoji } from './icons.js?v=252';
+import { sound, startSounds } from './sound.js?v=252';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook } from './art.js?v=252';
+import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=252';
+import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=252';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=252';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=251';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=251';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=251';
-import { askText } from './ask.js?v=251';
-import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=251';
-import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=251';
-import { makeLink } from './link.js?v=251';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=251';
-import { HAZE_TO } from './haze.js?v=251';
-import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=251';
+} from './structures.js?v=252';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=252';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=252';
+import { askText } from './ask.js?v=252';
+import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=252';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=252';
+import { makeLink } from './link.js?v=252';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=252';
+import { HAZE_TO } from './haze.js?v=252';
+import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=252';
 // Before daily challenges open, the day's record is an empty one (off), so nothing counts towards them or shows.
 function dailyFor(p) {
   if (!lockedAt('daily', p)) { if (p.daily?.off) p.daily = null; return dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c)); }
@@ -4822,7 +4822,7 @@ function tagRow(p, o) {
   if (lockedAt('tags')) return '';
   if (!(p.badges?.[o.id]?.pts > 0)) return '<p class="note">🏷️ Attack here or send birds, and you can tag it.</p>';
   const t = tagsAt(p, o.id);
-  return `<div class="tag-row card-tags">${t.map((x) => tagChip(x, esc)).join('')}<button class="tag add" data-act="tag-place" data-id="${esc(o.id)}">${t.length ? 'Change tags' : '🏷️ Add a tag'}</button></div>`;
+  return `<div class="tag-row card-tags">${t.map((x) => tagChip(x, esc)).join('')}<button class="swing blank" data-act="tag-place" data-id="${esc(o.id)}">${t.length ? 'Change tags' : 'Add a tag'}</button></div>`;
 }
 function dirList() {
   const p = me(), d = S.dir, all = dirPlaces(p), pick = (p.tags || []).find((t) => t.id === d.pick), from = S.pos || p.nests[0];
@@ -4846,10 +4846,11 @@ function dirList() {
 }
 function dirTop() {
   const p = me(), d = S.dir, all = dirPlaces(p), n = (f) => all.filter(f).length, tag = (p.tags || []).find((t) => t.id === d.f);
-  const chip = (k, label, c, colour) => `<button class="${d.f === k ? 'on' : ''}${colour ? ' tag' : ''}" ${colour ? `style="--c:${colour}"` : ''} aria-pressed="${d.f === k}" data-act="dir-f" data-f="${k}">${label} <small>${c}</small></button>`;
+  const chip = (k, label, c) => `<button class="${d.f === k ? 'on' : ''}" aria-pressed="${d.f === k}" data-act="dir-f" data-f="${k}">${label} <small>${c}</small></button>`;
   const inTag = tag ? all.filter((x) => x.tags.includes(tag)) : [], ours = inTag.filter((x) => ['mine', 'team'].includes(x.held)).length, lost = inTag.filter((x) => RETAKE.includes(x.held)).length;
-  return `<div class="dir-fs">${chip('all', 'All', all.length)}${chip('mine', 'Yours now', n((x) => x.held === 'mine'))}${chip('retake', 'To retake', n((x) => RETAKE.includes(x.held)))}${(p.tags || []).map((t) => chip(t.id, esc(t.name), n((x) => x.tags.includes(t)), tagColour(t))).join('')}${(p.tags || []).length ? chip('none', 'No tag', n((x) => !x.tags.length)) : ''}${(p.tags || []).length < TAG_MAX ? '<button class="new" data-act="tag-new">+ New tag</button>' : ''}</div>
-  ${tag ? `<div class="dir-tag" style="--c:${tagColour(tag)}"><b>${esc(tag.name)}</b><small>${inTag.length ? `${ours} of ${inTag.length} held by you or your team${lost ? ` · ${lost} to retake` : ''}` : 'No places yet'}</small><div><button class="mini" data-act="dir-pick">Add or remove places</button>${inTag.some((x) => x.lat != null) ? '<button class="mini plain" data-act="dir-map">See on map</button>' : ''}<button class="mini plain" data-act="tag-edit">Edit tag</button></div></div>` : ''}`;
+  return `<div class="dir-fs">${chip('all', 'All', all.length)}${chip('mine', 'Yours now', n((x) => x.held === 'mine'))}${chip('retake', 'To retake', n((x) => RETAKE.includes(x.held)))}</div>
+  <div class="tag-rack">${(p.tags || []).map((t) => tagButton(t, esc, `data-act="dir-f" data-f="${t.id}" aria-pressed="${d.f === t.id}"`, `<small>${n((x) => x.tags.includes(t))}</small>`)).join('')}${(p.tags || []).length ? `<button class="swing blank" data-act="dir-f" data-f="none" aria-pressed="${d.f === 'none'}"><b>No tag</b><small>${n((x) => !x.tags.length)}</small></button>` : ''}${(p.tags || []).length < TAG_MAX ? '<button class="swing blank" data-act="tag-new">+ New tag</button>' : ''}</div>
+  ${tag ? `<div class="dir-tag" style="--c:${tagColour(tag)}"><span class="dt-ic">${tagIcon(tag, 28)}</span><b>${esc(tag.name)}</b>${inTag.length ? `<span class="dt-bar"><i style="width:${Math.round((ours / inTag.length) * 100)}%"></i></span>` : ''}<small>${inTag.length ? `${ours} of ${inTag.length} held by you or your team${lost ? ` · ${lost} to retake` : ''}` : 'No places yet'}</small><div><button class="mini" data-act="dir-pick">Add or remove places</button>${inTag.some((x) => x.lat != null) ? '<button class="mini plain" data-act="dir-map">See on map</button>' : ''}<button class="mini plain" data-act="tag-edit">Edit tag</button></div></div>` : ''}`;
 }
 function dirSheet() {
   const p = me(), d = S.dir, pick = (p.tags || []).find((t) => t.id === d.pick);
@@ -5841,7 +5842,7 @@ const views = makeViews({
   structIcon: { tower: '🗼', tree: '🌳', waystation: '🛖', post: '🔭', scout: '🔭', rookery: '🐦', fire: '🔥', table: '🐦', banner: '🚩' },
   resColor: { wood: '#a0612b', grain: '#c08a10', stone: '#64748b', diamonds: '#2b8fbf' },
   // Outposts on the town map. more: also ones a bit further off where you have birds or a badge.
-  nearby: nearbyOutposts, dirPlaces, placeState, tagColour, mapTag: () => S.mapTag,
+  nearby: nearbyOutposts, dirPlaces, placeState, tagColour, tagIcon, mapTag: () => S.mapTag,
 });
 function nearbyOutposts(more) {
     const p = me(), at = S.pos || p.nests[0], out = [];
@@ -6050,7 +6051,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 251;
+const APP_VERSION = 252;
 async function checkForUpdate() {
   if (S.taken) return; // opening the game again here would take over from the other device
   try {
