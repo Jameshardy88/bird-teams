@@ -1,15 +1,15 @@
 // The town map's planner. Waystations: planWays(), and planGrow() to spread out without a place in mind. Watchtowers: planTowers(). Banners: planBanners().
 // Waystations: the best places to build waystations between your birds' range and somewhere you want them to reach.
 // planWays() works from the same rules as the game (structures.js):
-//   a waystation links up when it's within a mile of the edge of your range (so up to 2 miles from the last waystation),
-//   birds can land within a mile of the last one, and your team's waystations must be at least a mile apart.
+//   a waystation links up when it's within REACH.waystation of the edge of your range (so up to twice that from the last waystation),
+//   birds can land within REACH.waystation of the last one, and your team's waystations must be at least AREA.waystation.r apart.
 // Two ways to do it: "few" (as few builds as possible) and "fast" (closer together: each rest speeds up the rest of the trip).
 // Secret waystations plan the same way (kind 'secret'), but can go as close together as any two buildings, and there's no "fast", as they
 // give no speed boost. To plan a network that stands on its own, leave the shared waystations and great trees out of `all`.
 // Every spot comes with its window: build anywhere inside it and the plan still works with the same number of builds.
-import { distance, MILE } from './rules.js?v=218';
-import { TREE, reachSources, inReach, REACH, AREA, AWAY_FROM_NEST, STRUCT_GAP, RIVAL_TOWER_GAP, TOWER } from './structures.js?v=218';
-import { tierOf } from './territory.js?v=218';
+import { distance, MILE } from './rules.js?v=219';
+import { TREE, reachSources, inReach, REACH, AREA, AWAY_FROM_NEST, STRUCT_GAP, RIVAL_TOWER_GAP, TOWER } from './structures.js?v=219';
+import { tierOf } from './territory.js?v=219';
 
 const R = REACH.waystation, SPARE = 2;
 const FAST_GAP = 1.2 * MILE, FAST_WINDOW = 150, FAST_END = MILE / 4;
@@ -104,9 +104,9 @@ export function planWays(p, all, goal, t, trip, kind = 'waystation', seen = []) 
         const ok = (q) => distance(q, a) <= maxA && distance(q, b) <= maxB && free(q);
         // The middle of where it could go, sharing the slack evenly between the links still to come.
         const L = distance(last, b), left = n - i + 1, mid = last.r + R - (last.r + b.r + 2 * R * left - L) / (left + 1);
-        const at = nearestOk(between(last, b, mid / (L || 1)), (q) => ok(q) && distance(q, last) <= last.r + R && few.every((f) => distance(f, q) >= gap), 2 * MILE);
+        const at = nearestOk(between(last, b, mid / (L || 1)), (q) => ok(q) && distance(q, last) <= last.r + R && few.every((f) => distance(f, q) >= gap), 2 * R);
         if (!at) { blocked = a.id + '>' + b.id; break; }
-        few.push({ ...at, ring: windowOf(at, ok, 2 * MILE) }); last = { ...at, r: R };
+        few.push({ ...at, ring: windowOf(at, ok, 2 * R) }); last = { ...at, r: R };
       }
     }
     if (!blocked) break;

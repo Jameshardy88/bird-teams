@@ -1,6 +1,10 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, MILE, dist } from './rules.js?v=218';
+import { distance, MILE, dist } from './rules.js?v=219';
+
+// Metres birds can fly from a nest (nest1: at level 1, nest: at level 10) and a waystation. Never lower these: people's routes would break.
+export const REACH = { nest1: 2500, nest: 3500, waystation: 2000 };
+const STRIKE = 2000; // metres that attacks from a rookery and signal fire strikes can go
 
 const DAY = 24 * 3600e3, HOUR = 3600e3;
 
@@ -14,12 +18,12 @@ export const STRUCTS = {
   waystation: {
     name: 'Waystation', cost: { wood: 150, grain: 60, stone: 60 }, max: Infinity,
     brief: 'A rest stop that lets your team\'s birds fly further and faster.',
-    does: 'A resting stop for your whole team: your team\'s birds can reach anywhere within ' + dist(MILE) + ' of it, and rest there on long flights, flying 50% faster after each of the first 3 and 25% faster after each one from then on (up to 11 times as fast), with shorter rests too. Waystations chain outwards: one links up if its area reaches your range. One per team within ' + dist(MILE) + '. Fades if no birds rest there for two weeks; unused for a week, any teammate can take it down. Other teams only see it up close, and beating it knocks it out for 48 hours.',
+    does: 'A resting stop for your whole team: your team\'s birds can reach anywhere within ' + dist(REACH.waystation) + ' of it, and rest there on long flights, flying 50% faster after each of the first 3 and 25% faster after each one from then on (up to 11 times as fast), with shorter rests too. Waystations chain outwards: one links up if its area reaches your range. One per team within ' + dist(MILE) + '. Fades if no birds rest there for two weeks; unused for a week, any teammate can take it down. Other teams only see it up close, and beating it knocks it out for 48 hours.',
   },
   secret: {
     name: 'Secret waystation', cost: {}, max: Infinity, // the price goes up with each one: see secretCost
     brief: 'Your own hidden rest stop. It lasts for good and can\'t be attacked.',
-    does: 'Your own permanent resting stop. Your birds can reach anywhere within ' + dist(MILE) + ' of it, and it links up with your nests and other waystations like a normal one. Only you can see it or use it. It can\'t be attacked, never fades and has no upkeep, so it\'s good for routes you need to rely on while you\'re away. It gives no speed boost, and each one costs more than the last.',
+    does: 'Your own permanent resting stop. Your birds can reach anywhere within ' + dist(REACH.waystation) + ' of it, and it links up with your nests and other waystations like a normal one. Only you can see it or use it. It can\'t be attacked, never fades and has no upkeep, so it\'s good for routes you need to rely on while you\'re away. It gives no speed boost, and each one costs more than the last.',
   },
   table: {
     name: 'Bird table', cost: { wood: 60, grain: 40 }, max: Infinity,
@@ -43,7 +47,7 @@ export const STRUCTS = {
   rookery: {
     name: 'Rookery', cost: { wood: 200, grain: 120, stone: 80, gold: 10 }, max: Infinity,
     brief: 'A hidden base where your team gathers birds for a big attack.',
-    does: 'A hidden staging ground for a big push. Anyone on your team can send birds here from anywhere, and from it you can strike anything within ' + dist(MILE) + '. Attacks gather for 15 minutes first, and the defenders are warned that an attack is coming somewhere nearby. Other teams can only find it with a scouting tower. It can\'t defend itself: if they find and attack it, 40 to 60% of the birds inside are lost and the rest fly home. One per team within 500 m.',
+    does: 'A hidden staging ground for a big push. Anyone on your team can send birds here from anywhere, and from it you can strike anything within ' + dist(STRIKE) + '. Attacks gather for 15 minutes first, and the defenders are warned that an attack is coming somewhere nearby. Other teams can only find it with a scouting tower. It can\'t defend itself: if they find and attack it, 40 to 60% of the birds inside are lost and the rest fly home. One per team within 500 m.',
   },
   scout: {
     name: 'Scouting tower', cost: { wood: 120, stone: 80, gold: 5 }, birds: 2, max: Infinity,
@@ -53,7 +57,7 @@ export const STRUCTS = {
   fire: {
     name: 'Signal fire', cost: { wood: 80, grain: 30, gold: 5 }, max: Infinity,
     brief: 'Plan an attack where your whole team lands at the same moment.',
-    does: 'Plan a team strike: light it, pick an enemy outpost or building within ' + dist(MILE) + ' and a time. Your whole team is told, and every bird that joins is timed to land at the same moment, fighting 25% harder. Other teams can see it and put it out, which calls the strike off. It burns out half an hour after the strike, or after a day if never used. One per team within 300 m.',
+    does: 'Plan a team strike: light it, pick an enemy outpost or building within ' + dist(STRIKE) + ' and a time. Your whole team is told, and every bird that joins is timed to land at the same moment, fighting 25% harder. Other teams can see it and put it out, which calls the strike off. It burns out half an hour after the strike, or after a day if never used. One per team within 300 m.',
   },
   tree: {
     name: 'Great tree', cost: { wood: 150, grain: 150 }, max: Infinity,
@@ -63,13 +67,13 @@ export const STRUCTS = {
 };
 export const BUILDABLE = ['banner', 'waystation', 'secret', 'table', 'tower', 'post', 'fire', 'rookery', 'scout'];
 // Signal fires: a timed team strike. Birds that join land together and fight harder.
-export const FIRE = { reach: 1609, times: [15, 30, 60], bonus: 1.25, lifeHours: 24, afterMins: 30 };
+export const FIRE = { reach: STRIKE, times: [15, 30, 60], bonus: 1.25, lifeHours: 24, afterMins: 30 };
 export const fireOut = (s, t, speed = 1) => (s.plan ? s.plan.at + (FIRE.afterMins * 60e3) / speed : (s.built || 0) + (FIRE.lifeHours * 3600e3) / speed) < t;
 
 // Rookeries: a team's hidden staging ground. Holds more birds as it levels; attacks from it gather first.
 export const ROOK = {
   cap: (L) => 30 + 20 * ((L || 1) - 1), maxLevel: 5, upgradeCost: (L) => ({ wood: 100 * L, stone: 80 * L, gold: 10 * L }),
-  reach: 1609, musterMins: 15, lossMin: 0.4, lossMax: 0.6, revealHours: 6,
+  reach: STRIKE, musterMins: 15, lossMin: 0.4, lossMax: 0.6, revealHours: 6,
 };
 export const musterCount = (s, pid) => Object.values(s.muster || {}).reduce((a, m) => a + (!pid || m.pid === pid ? m.n : 0), 0);
 // Scouting towers: within this range, other teams' rookeries show as a rough area; walking within 60 m reveals one.
@@ -91,6 +95,7 @@ export const POST = { view: (L) => 200 + 100 * (L || 1), maxLevel: 5, upgradeCos
 export const postPaidUntil = (s) => s.paidUntil || (s.built || 0) + POST.upkeepDays * 86400e3;
 export const postPaid = (s, t) => postPaidUntil(s) > t;
 
+// How far birds can fly from each waystation, and strike from a rookery or signal fire, are in REACH and STRIKE at the top.
 // Area limits: how close another one may be. team: only your own team's count; otherwise every team's do.
 // Banners: 500 m apart also means they can't leapfrog. One only reaches 250 m and the next must go within 150 m of your ground,
 // so every banner has to start from an outpost or great tree.
@@ -105,9 +110,8 @@ export function areaClash(kind, team, pos, all) {
   return all.filter((x) => x.kind === kind && (!a.team || x.team === team) && distance(x, pos) < a.r).sort((x, y) => distance(x, pos) - distance(y, pos))[0] || null;
 }
 
-export const REACH = { nest: 2 * MILE, waystation: MILE }; // how far birds can fly from each (nest: at level 10)
-// A nest's reach grows with its level: 1.5 miles at level 1, up to 2 miles at level 10.
-export const nestReach = (n) => MILE * (1.5 + (0.5 * (Math.min(10, Math.max(1, n?.level || 1)) - 1)) / 9);
+// A nest's reach grows with its level: 2.5 km at level 1, up to 3.5 km at level 10.
+export const nestReach = (n) => REACH.nest1 + ((REACH.nest - REACH.nest1) * (Math.min(10, Math.max(1, n?.level || 1)) - 1)) / 9;
 export const BUILD_NEAR = 60;          // metres: you must be this close to build, tend, upgrade or attack
 export const STRUCT_GAP = 30;          // metres between any two structures, so they don't sit on top of each other
 export const AWAY_FROM_NEST = 150;     // structures can't go right next to your own nests (they'd give them away)
@@ -143,7 +147,7 @@ export const TREE = {
   mineBonus: (stage) => 0.05 * stage, fightBonus: (stage) => 0.05 * stage,
   gold: (stage) => 15 * stage,
   lookout: (stage) => (stage >= 3 ? 150 * (stage - 1) : 0),  // metres round it your team can see
-  reach: (stage) => (stage >= 4 ? 1.5 : 1) * MILE,          // how far birds can fly from it
+  reach: (stage) => (stage >= 4 ? 2500 : 2000),          // how far birds can fly from it
   loot: { res: 250, feathers: 35, mult: [0, 1, 1.3, 1.6, 2, 2.5], vary: 0.15, perDay: 3 }, // dropped when you tend it. perDay: trees a day that drop any
   landmark: { days: 3, gold: 40, diamonds: 2 },             // visit an ancient tree on this many days in a week
   helpMax: 20,                                              // great trees you can plant or tend at once
@@ -185,8 +189,8 @@ export function allStructures(structs, t, speed = 1) {
   return Object.values(structs || {}).filter((s) => s && !(s.kind === 'ambush' && (s.until || 0) <= t) && !(s.kind === 'banner' && bannerLife(s, t) <= 0) && !(s.kind === 'table' && tableLeft(s, t) <= 0) && !(s.kind === 'waystation' && (wayFadesIn(s, t, speed) <= 0 || (s.removeAt && s.removeAt <= t))) && !(s.kind === 'post' && postPaidUntil(s) + POST.graceDays * 86400e3 <= t) && !(s.kind === 'fire' && fireOut(s, t, speed)));
 }
 
-// Can your birds reach a spot? Within 2 miles of a nest, or a mile of one of your team's great trees, or a mile of
-// one of your team's waystations that links up: its mile touches a nest's, tree's or linked waystation's area.
+// Can your birds reach a spot? Within range of a nest or one of your team's great trees, or of
+// one of your team's waystations that links up: its area touches a nest's, tree's or linked waystation's area.
 // Knocked-out waystations don't count until they recover or are repaired.
 export function reachSources(p, all, t = Date.now()) {
   const src = (p.nests || []).map((n) => ({ lat: n.lat, lng: n.lng, r: nestReach(n), kind: 'nest', id: n.id }));

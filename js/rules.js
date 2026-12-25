@@ -22,10 +22,7 @@ export const RES_RATE = { wood: 1, grain: 1, stone: 0.5, diamonds: 0.015 };
 export const RANGE = {
   outpostAttack: 60,          // metres: you must be this close to order an attack
   afarHours: 12,              // after an outpost is taken, it can't be attacked from afar for this long
-  nestRaid: MILE / 4,         // a quarter of a mile
-  extraNestMin: 3 * MILE,     // extra nests at least 3 miles from your first nest
-  defenceCover: MILE,         // defence posts help your nests within a mile
-  outpostCover: MILE / 4,     // and your other outposts within a quarter of a mile
+  extraNestMin: 5000,         // extra nests at least 5 km from your first nest
 };
 
 export const COST = {
@@ -97,11 +94,11 @@ export const CAMP_KIT = {
   fire: { name: 'Campfire', icon: '🔥', off: 0.05 },          // off the price of raising a bird there, a level
   pack: { name: 'Backpack', icon: '🎒', store: 200 },         // more of each resource you can hold, a level
   glass: { name: 'Spyglass', icon: '🔭', lock: 'scouts' },    // works as the camp's Lookout Tower
-  // How many miles away birds left behind can hear it, at each level. Opens at camp level 5, so it has 6 levels.
-  whistle: { name: 'Homing whistle', icon: '📯', from: 5, miles: [0, 5, 10, 25, 50, 100, Infinity] },
+  // How many km away birds left behind can hear it, at each level. Opens at camp level 5, so it has 6 levels.
+  whistle: { name: 'Homing whistle', icon: '📯', from: 5, km: [0, 10, 20, 40, 80, 160, Infinity] },
 };
 export const kitLevel = (n, k) => n?.kit?.[k] || 0;
-export const kitTop = (k) => (CAMP_KIT[k].miles ? CAMP_KIT[k].miles.length - 1 : MAX_LEVEL);
+export const kitTop = (k) => (CAMP_KIT[k].km ? CAMP_KIT[k].km.length - 1 : MAX_LEVEL);
 // The camp level needed for a building to reach a level, and what that costs.
 export const kitNeeds = (k, level) => level + (CAMP_KIT[k].from || 1) - 1;
 export const kitCost = (k, level) => upgradeCost(kitNeeds(k, level));

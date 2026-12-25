@@ -3,9 +3,9 @@
 // (mapviews.js). "Map" is the plain map, with switches behind the Show button to show
 // or hide outposts by resource and holder, the things players have built, territory, how far your birds reach,
 // and birds in the air with the paths they're flying.
-import { resIcon, viewIcon, TAB_ICON } from './art.js?v=218';
-import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=218';
-import { trailLayers, trailFeatures } from './trails.js?v=218';
+import { resIcon, viewIcon, TAB_ICON } from './art.js?v=219';
+import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=219';
+import { trailLayers, trailFeatures } from './trails.js?v=219';
 
 export const OV_RADIUS = 2000; // metres around you
 
