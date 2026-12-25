@@ -138,3 +138,21 @@ export function weatherFace(kind, night) {
   const id = `wxg-${kind}${night ? 'n' : ''}`;
   return `<svg viewBox="0 0 52 52" aria-hidden="true"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${low}"/></linearGradient></defs><path d="M0 0h52v52H0z" fill="url(#${id})"/>${art}</svg>`;
 }
+
+// Each team's own look on the pop-up pages: the ribbon behind the title, its pattern, and the little banners on the frame.
+// Eagle's is gold, as its brown is lost against the wood. Patterns are drawn 34 tall, to fit the ribbon.
+const FEATHER = (t, f) => `<g transform="${t}"><path d="M0 -10 C5 -6 5 2 0 9 C-5 2 -5 -6 0 -10 Z" fill="${f}"/><path d="M0 -7 V12" stroke="#7a4a08" stroke-width="1.1" stroke-linecap="round"/><path d="M0 -2 L3 -4.4 M0 2 L3 -.4 M0 -2 L-3 -4.4 M0 2 L-3 -.4" stroke="#7a4a08" stroke-width=".8"/></g>`;
+const STAR = (x, y, r, f) => `<path transform="translate(${x} ${y}) scale(${r})" d="M0 -1 L.27 -.32 L1 -.27 L.44 .2 L.62 .9 L0 .52 L-.62 .9 L-.44 .2 L-1 -.27 L-.27 -.32 Z" fill="${f}"/>`;
+const LOOK = {
+  eagle: { rib: '#e8a51c', w: 30, pat: FEATHER('translate(9 16) rotate(18) scale(.95)', '#fff0b8') + FEATHER('translate(24 18) rotate(18) scale(.72)', '#fff0b8cc'), mark: FEATHER('translate(9 24) rotate(16) scale(.72)', '#fffaf0') },
+  owl: { rib: '#2563eb', w: 44, pat: STAR(8, 11, 4.6, '#ffe08a') + STAR(20, 25, 3, '#dbe7ff') + '<path d="M34 8 A8 8 0 1 0 39 22 A7 7 0 0 1 34 8 Z" fill="#ffe08a"/>', mark: '<path d="M8.4 16.5 A6.6 6.6 0 1 0 14.6 27 A6 6 0 0 1 8.4 16.5 Z" fill="#ffe08a"/>' + STAR(13, 19, 2.4, '#fff') },
+  robin: { rib: '#ea580c', w: 36, pat: '<path d="M9 8 Q15 10 18 17 M27 8 Q22 10 18 17" stroke="#5d2c06" stroke-width="1.5" fill="none"/><path d="M18 17 C18 10 25 8 31 11 C28 17 23 19 18 17 Z" fill="#ffd9a0"/><circle cx="9" cy="12" r="4.4" fill="#b3160c"/><circle cx="14" cy="22" r="4.4" fill="#b3160c"/><circle cx="7.8" cy="10.6" r="1.2" fill="#ffc9b8"/><circle cx="12.8" cy="20.6" r="1.2" fill="#ffc9b8"/>', mark: '<path d="M6.5 24 Q8 18 12 16 Q12.6 19 12 22" stroke="#5d2c06" stroke-width="1.2" fill="none"/><path d="M12 16 C9 13.6 6 14 4.4 16 C7 18 10 18 12 16 Z" fill="#ffd9a0"/><circle cx="6.4" cy="25" r="2.9" fill="#b3160c"/><circle cx="12" cy="23.4" r="2.9" fill="#b3160c"/>' },
+  flamingo: { rib: '#db2777', w: 32, pat: '<path d="M0 11 Q8 4 16 11 T32 11 M0 19 Q8 12 16 19 T32 19 M0 27 Q8 20 16 27 T32 27" stroke="#ffd3e6" stroke-width="2.3" fill="none" stroke-opacity=".85"/>', mark: '<path d="M2.6 18 Q5.8 14.6 9 18 T15.4 18 M2.6 22.6 Q5.8 19.2 9 22.6 T15.4 22.6 M2.6 27.2 Q5.8 23.8 9 27.2 T15.4 27.2" stroke="#ffe3ef" stroke-width="1.9" fill="none" stroke-linecap="round"/>' },
+};
+const art = (w, h, body) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`)}")`;
+// { rib, pat, banner } as CSS values, made the first time they're asked for.
+const looks = {};
+export function teamLook(team) {
+  const l = LOOK[team]; if (!l) return null;
+  return (looks[team] ||= { rib: l.rib, pat: art(l.w, 34, l.pat), banner: art(18, 46, `<path d="M1.5 7 H16.5 V43 L9 36.5 L1.5 43 Z" fill="${l.rib}" stroke="#3a2110" stroke-width="1.5" stroke-linejoin="round"/><path d="M3.6 10.6 H14.4" stroke="#fffaf0" stroke-opacity=".7" stroke-width="1.3"/>${l.mark}<rect x="0" y="4.4" width="18" height="4.2" rx="2.1" fill="#8a5a2b" stroke="#3a2110" stroke-width="1"/><circle cx="9" cy="5" r="4.2" fill="#e0a43a" stroke="#6b4410" stroke-width=".8"/><circle cx="7.8" cy="3.8" r="1.3" fill="#fff0b8"/>`) });
+}
