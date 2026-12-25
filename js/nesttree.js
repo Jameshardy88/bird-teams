@@ -1,7 +1,7 @@
 // Your nest: a great old tree holding a huge nest of sticks. It grows with every level, and each level adds
 // something you can point at (see NEST_LOOKS), so level 10 looks nothing like level 1.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part, win, shadow, hung, birdModel } from './models.js?v=224';
+import { GEOM as g, mat, part, win, shadow, hung, birdModel } from './models.js?v=225';
 
 // What each level adds to the tree, for the nest card.
 export const NEST_LOOKS = ['', 'a young tree with a small nest', 'a bigger nest and a rope ladder', 'a wooden deck round the trunk', 'the first tree house',
