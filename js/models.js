@@ -1597,6 +1597,28 @@ export class PersonView {
   destroy() { this.running = false; this.r.dispose(); this.r.forceContextLoss?.(); }
 }
 
+// Small pictures of players' characters, drawn once from the real 3D models and kept. '' means it couldn't be drawn.
+const personCache = new Map(), personKey = (color, look) => color + JSON.stringify(Object.entries(look || {}).sort());
+export const personThumb = (color, look) => personCache.get(personKey(color, look));
+export async function personThumbs(color, looks) {
+  const W = 168, H = 210, r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+  r.setPixelRatio(1); r.setSize(W, H);
+  const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xfff3dc, 0x8a8a5a, 1.8));
+  const sun = new THREE.DirectionalLight(0xfff4e0, 1.9); sun.position.set(-0.6, 1, 0.9); scene.add(sun);
+  const cam = new THREE.PerspectiveCamera(22, W / H, 1, 1000); cam.position.set(0, 36, 160); cam.lookAt(0, 30, 0);
+  for (const look of looks) {
+    const key = personKey(color, look); if (personCache.has(key)) continue;
+    let group = null;
+    try {
+      const ch = await buildCharacter(color, look); group = ch.group; animateCharacter(ch, 0.1, 0);
+      group.rotation.y = 0.3; scene.add(group); r.render(scene, cam);
+      personCache.set(key, r.domElement.toDataURL('image/png'));
+    } catch { personCache.set(key, ''); setTimeout(() => personCache.delete(key), 60e3); } // the files didn't load: try again later
+    if (group) scene.remove(group);
+  }
+  r.dispose(); r.forceContextLoss?.();
+}
+
 // Small pictures of structures for menus, drawn once from the real 3D models and kept.
 const thumbCache = new Map();
 // Pictures already drawn (or null if some still need drawing).

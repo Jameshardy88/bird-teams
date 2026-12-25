@@ -33,7 +33,7 @@ import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from
 import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=213';
 import { makeLink } from './link.js?v=213';
 import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=213';
-import { strengthOf, structThumbs, structThumbsReady, PersonView, LOOKS } from './models.js?v=213';
+import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, PersonView, LOOKS } from './models.js?v=213';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c));
 // Could this player do a daily challenge yet? New players only get ones they can.
 const canChallenge = (p, c) => !(c.needs && lockedAt(c.needs, p)) && levelOf(p.xp) >= (c.level || 1) && !(c.days && p.created && now() - p.created < c.days * DAY);
@@ -772,7 +772,7 @@ function oldSheet() {
   const o = explored?.get(S.sheet.id); if (!o) return '<div class="head"><h2>Gone</h2></div>';
   const p = me(), here = S.pos ? distance(S.pos, o) : null, nest = Math.min(...realNests(p).map((n) => distance(n, o))), wild = o.name === 'Wild spot';
   return `${resHead(o, '#6b6455', esc(wild ? `${RES_NAME[o.res]} spot` : o.name), 'You found this before')}
-  <div class="stats"><div><b>${RES_NAME[o.res] || 'Grain'}</b><small>mine</small></div><div><b>${here == null ? '?' : metres(here)}</b><small>from you</small></div><div><b>${metres(nest)}</b><small>from your nest</small></div></div>${guideRow({ type: 'outpost', id: o.id, name: o.name, lat: o.lat, lng: o.lng })}
+  <div class="stats"><div><b>${here == null ? '?' : metres(here)}</b><small>from you</small></div><div><b>${metres(nest)}</b><small>from your nest</small></div>${rateStat(p, o)}</div>${guideRow({ type: 'outpost', id: o.id, name: o.name, lat: o.lat, lng: o.lng })}
   <p class="note">It's too far off to see who holds it now. Go back, or fly a scout over, to find out.</p>
   <button class="go" data-act="plan-old">Plan waystations to here</button>
   ${exploreFrom(p, o).plan && !lockedAt('scouts') ? '<button class="go alt" data-act="fog-old">Send a scout over</button>' : ''}`;
@@ -1180,7 +1180,17 @@ function savePlayer(now_ = false) {
 }
 // What other players can see about you: never your nests or resources. seen: the day you last played, so NPCs know to
 // make room for you.
-function publicCard(p) { return { name: p.name, team: p.team, ...(titleOf(p) ? { title: titleOf(p) } : {}), level: levelOf(p.xp), str: Math.round(birdStrength(p) * 100) / 100, seen: Math.floor(now() / DAY) }; }
+// Only looks the game offers: this can come from another player's phone.
+const cleanLook = (look) => Object.fromEntries(Object.entries(LOOKS).filter(([k, list]) => list.includes(look?.[k])).map(([k]) => [k, look[k]]));
+// How a player looks. NPCs get a look of their own that never changes, picked from their id.
+function lookOf(id) {
+  if (!isNpc(id)) return cleanLook(S.players[id]?.look);
+  let h = 2166136261; const pick = (list) => { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; h = (h ^ (h >>> 13)) >>> 0; return list[h % list.length]; };
+  for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  const body = pick(LOOKS.body);
+  return { body, skin: pick(LOOKS.skin), hair: pick(LOOKS.hair), legs: pick(LOOKS.legs), hairStyle: pick(body === 'f' ? ['long', 'buns', 'short'] : ['short', 'buzzed', 'long']), hood: pick(['down', 'down', 'up']), beard: body === 'm' && pick([false, false, true]), pack: pick(['brown', 'none', 'green', 'red']) };
+}
+function publicCard(p) { return { name: p.name, team: p.team, ...(titleOf(p) ? { title: titleOf(p) } : {}), level: levelOf(p.xp), str: Math.round(birdStrength(p) * 100) / 100, ...(Object.keys(p.look || {}).length ? { look: cleanLook(p.look) } : {}), seen: Math.floor(now() / DAY) }; }
 // fight: how many birds each side lost, { they, you }.
 function log(text, quiet = false, about = null, fight = null) { // quiet: keep it in the log without the pop-up message (a reward pop-up shows it instead)
   const p = me(); if (!p) return;
@@ -1999,10 +2009,17 @@ const fogBox = () => `<div class="fog-box"><b>Not scouted yet</b><small>You'll s
 // What an outpost gives shows at a glance: its card has a picture of it by the name, and a background to match (style.css).
 const resOf = (o) => (RES_NAME[o?.res] ? o.res : 'grain');
 const resHead = (o, color, name, sub) => `<div class="head res-head" style="--c:${color}"><span class="res-mark">${resIcon(resOf(o), 34)}<small>${RES_NAME[resOf(o)]}</small></span><div><h2>${name}</h2><p>${sub}</p></div></div>`;
+// What a place pays you an hour, or would if your birds held it (from the nest they'd fly from).
+const earnHere = (p, o) => mineRate(p, o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich();
+function rateStat(p, o, from) {
+  const mine = earnsAt(p, o), nest = from || nearestNest(p, o).nest;
+  const rate = mine ? earnHere(p, o) : nest ? outpostRate(distance(nest, o), o) * badgeBoost(p, o) * placeBoost(p, o) * rich() : 0;
+  return `<div class="rate"><b>${resIcon(resOf(o), 18)}${rateText(rate)}</b><small>${mine ? 'an hour' : o.owner && o.team === p.team ? 'an hour if you join' : 'an hour if yours'}</small></div>`;
+}
 function fogOutpostCard(p, o) {
   const here = S.pos ? distance(S.pos, o) : Infinity;
   return `<div class="op-nav">${backBtn()}</div>${photoBlock(o)}${resHead(o, TEAMS[o.team].color, esc(o.name), `Held by the ${TEAMS[o.team].name} team`)}
-  <div class="stats"><div><b>?</b><small>birds here</small></div><div><b>${metres(here)}</b><small>from you</small></div><div><b>${RES_NAME[o.res] || 'Grain'}</b><small>mine</small></div></div>${guideRow({ type: 'outpost', id: o.id, name: o.name, lat: o.lat, lng: o.lng })}
+  <div class="stats four"><div><b>?</b><small>birds here</small></div><div><b>${metres(here)}</b><small>from you</small></div><div><b>${mins(flyFrom(p, o).flight)}</b><small>flight from nest</small></div>${rateStat(p, o, flyFrom(p, o).from)}</div>${guideRow({ type: 'outpost', id: o.id, name: o.name, lat: o.lat, lng: o.lng })}
   ${tagRow(p, o)}${afarShare(p, o) ? `${badgeBlock(p, o)}<p class="note">Get a look at it first, then you can attack from afar.</p>` : ''}${fogBox()}${scoutButton(p, o, o.name)}${battlesHere(p, o)}`;
 }
 function fogStructCard(p, st) {
@@ -3395,11 +3412,14 @@ function countPicker(max) {
   return `<div class="picker"><button data-act="less" aria-label="Fewer birds">−</button><b>${s.count}</b><button data-act="more" aria-label="More birds">+</button><small>of ${max} at home</small></div>`;
 }
 
-// Who has birds at a team outpost: a small table, owner marked, your row highlighted, and how the waves stack up.
+// Who has birds at a team outpost: each player's character, name and birds, and how the waves stack up.
+let peopleBusy = false;
 function holdersTable(o, p) {
   const rows = Object.entries(o.birds || {}).filter(([, n]) => n > 0).sort((a, b) => (b[0] === o.owner) - (a[0] === o.owner) || b[1] - a[1]);
   const total = stationedTotal(o), waves = Math.max(1, Math.ceil(total / SHARE.wave)), helping = (q) => (S.players[q]?.helping || []).some((h) => h.tid === o.id);
-  return `<table class="holders"><tr><th>Player</th><th>Birds</th></tr>${rows.map(([q, n]) => `<tr class="${q === p.id ? 'me' : ''}"><td>${esc(S.players[q]?.name || 'someone')}${npcTag(q)}${q === o.owner ? ' <span class="tag">owner</span>' : ''}${q === p.id ? ' <span class="tag">you</span>' : ''}</td><td>${n}${n > SHARE.perPlayer ? ' <small>(helping)</small>' : ''}</td></tr>`).join('')}</table>
+  const color = TEAMS[o.team].color, people = rows.map(([q, n]) => ({ q, n, look: lookOf(q) })), missing = people.filter((x) => personThumb(color, x.look) == null);
+  if (missing.length && !peopleBusy) { peopleBusy = true; personThumbs(color, missing.map((x) => x.look)).then(() => { if (S.sheet?.kind === 'outpost') refreshSheet(true); }).catch(() => {}).finally(() => { peopleBusy = false; }); }
+  return `<ul class="holders" style="--c:${color}">${people.map(({ q, n, look }) => { const pic = personThumb(color, look); return `<li class="${q === p.id ? 'me' : ''}"><span class="who-pic">${pic ? `<img src="${pic}" alt="">` : faceSvg(color, 62, look)}</span><b>${esc(S.players[q]?.name || 'someone')}${npcTag(q)}</b><span class="who-birds" aria-label="${n} birds">${emblemSvg(o.team, 20)}${n}</span>${q === o.owner || q === p.id || n > SHARE.perPlayer ? `<small>${[q === o.owner ? 'owner' : '', q === p.id ? 'you' : '', n > SHARE.perPlayer ? 'helping' : ''].filter(Boolean).join(' · ')}</small>` : ''}</li>`; }).join('')}</ul>
   <p class="note">${rows.length} of ${SHARE.seats} places taken, up to ${SHARE.perPlayer} birds each. ${total > SHARE.wave ? `Attackers face ${waves} waves of up to ${SHARE.wave} birds: the rest wait as reserves.` : `Up to ${SHARE.wave} birds defend at once.`}</p>`;
 }
 // ---------- attacking from afar ----------
@@ -3452,7 +3472,10 @@ function outpostSheet() {
         : `<div class="bld"><span class="lv">+</span><span class="txt"><b>${u.name}</b><small>${u.does}</small></span><button data-act="oup-${k}" ${afford(p.res, u.cost) ? '' : 'disabled'}>Build<small>${costText(u.cost)}</small></button></div>`;
     }
   }
-  if (o.owner && mineHere > 0) actions += `<p class="note">You earn about ${rateText(mineRate(p, o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich())} ${o.res} an hour here.${placeBoost(p, o) > 1 ? ` That includes +${Math.round((placeBoost(p, o) - 1) * 100)}% from your team's territory.` : ''}${postShares(p, o).length > 1 ? ' Your birds here flew from different nests, and each earns for the distance from its own, so this is the average.' : ''}${mineCut(p, o) ? ' <b>Cut off:</b> none of your nests has a route here any more, so it pays half until one does (fix or rebuild the waystations on the way).' : ''}</p>`;
+  if (o.owner && mineHere > 0) {
+    const why = [placeBoost(p, o) > 1 ? `What you earn here includes +${Math.round((placeBoost(p, o) - 1) * 100)}% from your team's territory.` : '', postShares(p, o).length > 1 ? 'Your birds here flew from different nests, and each earns for the distance from its own, so the hourly rate is the average.' : '', mineCut(p, o) ? '<b>Cut off:</b> none of your nests has a route here any more, so it pays half until one does (fix or rebuild the waystations on the way).' : ''].filter(Boolean);
+    if (why.length) actions += `<p class="note">${why.join(' ')}</p>`;
+  }
   if (homeBirds(p) > 0 && !canReach(p, o)) actions += `<h3>${friendly ? 'Send birds here' : 'Attack'}</h3><p class="note">${tooFarNote}</p>${campOffer(p)}`;
   else if (homeBirds(p) > 0) {
     if (friendly) {
@@ -3493,7 +3516,7 @@ function outpostSheet() {
   const ids = myOutposts(p).map((x) => x.o.id), pos = ids.indexOf(o.id);
   const nav = `<div class="op-nav">${backBtn()}${pos >= 0 && ids.length > 1 ? `<span class="op-step"><button data-act="op-prev" aria-label="Previous outpost">‹</button><small>${pos + 1} of ${ids.length}</small><button data-act="op-next" aria-label="Next outpost">›</button></span>` : ''}</div>`;
   return `${nav}${photoBlock(o)}${resHead(o, color, esc(o.name), held)}${seenNote}
-  <div class="stats"><div><b>${o.owner ? stationedTotal(o) : o.pigeons}</b><small>${o.owner ? 'birds here' : 'pigeons (half strength)'}</small></div><div><b>${here === Infinity ? '?' : here < 1000 ? Math.round(here) + ' m' : (here / MILE).toFixed(1) + ' mi'}</b><small>from you</small></div><div><b>${mins(flight)}</b><small>flight from nest</small></div></div>${guideRow({ type: 'outpost', id: o.id, name: o.name, lat: o.lat, lng: o.lng })}
+  <div class="stats four"><div><b>${o.owner ? stationedTotal(o) : o.pigeons}</b><small>${o.owner ? 'birds here' : 'pigeons (half strength)'}</small></div><div><b>${here === Infinity ? '?' : here < 1000 ? Math.round(here) + ' m' : (here / MILE).toFixed(1) + ' mi'}</b><small>from you</small></div><div><b>${mins(flight)}</b><small>flight from nest</small></div>${rateStat(p, o, fly.from)}</div>${guideRow({ type: 'outpost', id: o.id, name: o.name, lat: o.lat, lng: o.lng })}
   ${badgeBlock(p, o)}
   ${tagRow(p, o)}
   ${o.owner ? holdersTable(o, p) : ''}
@@ -3505,8 +3528,8 @@ function badgeBlock(p, o) {
   const title = b.tier ? `${b.tier.name} badge` : 'No badge yet';
   const sub = b.next ? `${Math.floor(pts)} of ${b.next.at} points to ${b.next.name}` : 'Top badge!';
   const perk = b.tier ? ` Mines here pay you ${Math.round(b.tier.bonus * 100)}% more, and your birds can attack it from afar at ${Math.round(b.tier.afar * 100)}% strength.` : '';
-  return `<div class="badge-box">${badgeSvg(b.i, 40)}<span><b>${title}</b><small>${sub}.${perk}</small><span class="bar"><i style="width:${Math.round(b.pct * 100)}%;background:${(b.next || b.tier).colour}"></i></span>
-    <small>Earn points by attacking here, taking it, sending birds and fighting off pigeons, and for every hour your birds hold it.</small></span></div>`;
+  return `<div class="badge-box">${badgeSvg(b.i, 40)}<span><b>${title}</b><span class="bar"><i style="width:${Math.round(b.pct * 100)}%;background:${(b.next || b.tier).colour}"></i></span>
+    ${S.badgeInfo ? `<small>${sub}.${perk}</small><small>Earn points by attacking here, taking it, sending birds and fighting off pigeons, and for every hour your birds hold it.</small>` : ''}</span><button class="info-i" data-act="badge-info" aria-label="About this badge" aria-expanded="${!!S.badgeInfo}">i</button></div>`;
 }
 // A nest's name: the one you gave it, or a plain default.
 function nestName(n, i) { return n.camp ? 'Travel camp' : n.name || (n.main ? 'Home nest' : `Nest ${i + 1}`); }
@@ -3812,6 +3835,8 @@ const daysAgo = (n) => new Date(now() - n * DAY).toISOString().slice(0, 10);
 function noteRaid(x) {
   const p = me(); if (!p || !x) return;
   const b = JSON.parse(JSON.stringify({ at: now(), ...x }));
+  b.name = String(b.name || 'Somewhere').replace(/ (near|at) that spot$/, '').slice(0, 80); b.who = String(b.who || '').slice(0, 60);
+  for (const k of ['count', 'lost', 'kill', 'back']) if (b[k] != null) b[k] = Math.min(1e5, Math.max(0, Math.round(Number(b[k]) || 0))); // it can come from another player's phone
   p.raids = [b, ...(p.raids || [])].slice(0, BATTLES.keep);
   const day = new Date(b.at).toISOString().slice(0, 10), first = daysAgo(BATTLES.days - 1), t = p.fights?.[day] || [0, 0, 0, 0];
   p.fights = { ...Object.fromEntries(Object.entries(p.fights || {}).filter(([d]) => d >= first)), [day]: [t[0] + (battleWon(b) ? 1 : 0), t[1] + (battleWon(b) ? 0 : 1), t[2] + (b.kill || 0), t[3] + (b.lost || 0)] };
@@ -4937,6 +4962,7 @@ async function onAct(e) {
     log(`You planted a great tree! Tend it each day, and get teammates to help it grow.`);
     return openSheet('struct', { id });
   }
+  if (act === 'badge-info') { S.badgeInfo = !S.badgeInfo; return refreshSheet(); }
   if (act === 'ph-info') { btn.closest('.photo')?.classList.toggle('show-credit'); return; } // photo credit, folded behind a small i
   if (act === 'hunt-start') { S.hunt = {}; huntTick(); overview.close(); closeSheet(); toast('🌳 The hunt is on! Follow the green leaf on your compass.'); return; }
   if (act === 'plan-old') { const o = explored?.get(S.sheet?.id); if (!o) return; S.settings.planKind = 'way'; if (S.settings.plan?.grow) S.settings.plan = null; saveSettings(); closeSheet(); overview.setView('plan'); return planTo(o); }
@@ -5422,7 +5448,7 @@ const guidingTo = (x) => { const g = S.settings.guide; return !!g && g.kind === 
 function guideRow(x) {
   if (guidingTo(x)) return '<button class="ghost guide-row" data-act="guide-stop">Stop guiding me</button>';
   if (S.pos && distance(S.pos, x) <= placeNear(x)) return '';
-  return `<button class="ghost guide-row" data-act="guide-to" data-ref="${esc(JSON.stringify({ type: x.type, id: x.id, name: x.name, lat: x.lat, lng: x.lng }))}">🚩 Guide me there</button>`;
+  return `<button class="ghost guide-row" data-act="guide-to" data-ref="${esc(JSON.stringify({ type: x.type, id: x.id, name: x.name, lat: x.lat, lng: x.lng }))}"><span class="guide-pin">${viewIcon('plan', 22)}</span>Guide me there</button>`;
 }
 // Any spot on the town map you've held your finger on, or the flag you're being guided to.
 function flagSheet() {
