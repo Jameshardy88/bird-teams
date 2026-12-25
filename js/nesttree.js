@@ -1,8 +1,8 @@
 // Your nest: a great old tree holding a huge nest of sticks. It grows with every level, and each level adds
 // something you can point at (see NEST_LOOKS), so level 10 looks nothing like level 1.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part, boards, win, shadow, hung, birdModel, leafy } from './models.js?v=261';
-import { crown, crownReach, mound, tuft, noise, smooth, PAINTED } from './scenery.js?v=261';
+import { GEOM as g, mat, part, boards, win, shadow, hung, birdModel, leafy } from './models.js?v=262';
+import { crown, crownReach, mound, tuft, noise, smooth, MOUND } from './scenery.js?v=262';
 
 // What each level adds to the tree, for the nest card.
 export const NEST_LOOKS = ['', 'a young tree with a small nest', 'a bigger nest and a rope ladder', 'a wooden deck round the trunk', 'the first tree house',
@@ -87,7 +87,7 @@ export function nestTreeModel({ team, color, level = 1 }) {
   const H = 30 + 46 * t, R = 4.2 + 6.8 * t, NR = 11 + 12 * t, ground = 24 + 14 * t, fork = H * 0.55;
   shadow(o, ground + 5);
   // a grassy mound, worn to earth round the trunk, with tufts and a few flowers
-  part(mound('#c9a872', '#a6d27a'), PAINTED, [ground * 1.06, 2.6, ground * 1.06], [0, 0, 0], s);
+  part(mound('#c9a872', '#a6d27a'), MOUND, [ground * 1.1, 2.6, ground * 1.1], [0, 0, 0], s);
   for (let i = 0; i < 9 + L; i++) { const a = i * 2.4 + 0.5, r = ground * (0.72 + 0.2 * rnd(i, 7)); tuft(s, Math.cos(a) * r, Math.sin(a) * r, 0.8 + 0.5 * rnd(i, 8)); if (i % 3 === 0) for (const d of [0, 1.9, 3.6]) part(g.ball, mat(['#fff6df', '#fde047', '#f9a8d4'][(i / 3) % 3]), [0.7, 0.7, 0.7], [Math.cos(a + 0.2) * r + Math.cos(d * 2) * 1.6, 2.4, Math.sin(a + 0.2) * r + Math.sin(d * 2) * 1.6], s); }
   // trunk and roots
   const lean = 2 + 2 * t;

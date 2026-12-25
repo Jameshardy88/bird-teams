@@ -112,8 +112,15 @@ const sack = once(() => {
 // The patch of ground an outpost stands on: a low grassy mound with worn earth in the middle.
 export const mound = once((earth, grass) => {
   const pts = [[0, 1], [.3, 1], [.55, .92], [.78, .66], [.93, .28], [1, 0]].map(([x, y]) => new THREE.Vector2(x, y)).reverse(), E = C(earth), G = C(grass), D = C(grass).multiplyScalar(.8);
-  return paint(smooth(reshape(new THREE.LatheGeometry(pts, 24), (p) => { const a = Math.atan2(p.z, p.x), k = .93 + .12 * noise(Math.cos(a) * 2 + 5, Math.sin(a) * 2 + 5, 1); p.x *= k; p.z *= k; }).toNonIndexed()), (p, n, c) => { const r = Math.hypot(p.x, p.z), q = noise(p.x * 5, 1, p.z * 5); c.copy(D).lerp(G, .4 + .6 * q).lerp(E, step(.62, .4, r + .25 * (q - .5))); });
+  return seeThrough(paint(smooth(reshape(new THREE.LatheGeometry(pts, 24), (p) => { const a = Math.atan2(p.z, p.x), k = .93 + .12 * noise(Math.cos(a) * 2 + 5, Math.sin(a) * 2 + 5, 1); p.x *= k; p.z *= k; }).toNonIndexed()), (p, n, c) => { const r = Math.hypot(p.x, p.z), q = noise(p.x * 5, 1, p.z * 5); c.copy(D).lerp(G, .4 + .6 * q).lerp(E, step(.62, .4, r + .25 * (q - .5))); }));
 });
+// A mound thins out towards its rim, so it melts into the land instead of ending in a line.
+function seeThrough(geo) {
+  const P = geo.attributes.position, K = geo.attributes.color, a = new Float32Array(P.count * 4);
+  for (let i = 0; i < P.count; i++) a.set([K.getX(i), K.getY(i), K.getZ(i), step(.02, .62, P.getY(i))], i * 4);
+  geo.setAttribute('color', new THREE.BufferAttribute(a, 4)); return geo;
+}
+export const MOUND = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, userData: { flat: true } });
 
 export const PAINTED = new THREE.MeshLambertMaterial({ vertexColors: true });
 const plain = once((c) => new THREE.MeshLambertMaterial({ color: c }));
@@ -162,7 +169,7 @@ const SCENES = {
 // The whole scene round an outpost's banner. Everything is about 27 across from the middle and stays below the cloth.
 export function outpostScene(o, res) {
   const kind = SCENES[res] ? res : 'grain', [earth, grass] = LAND[kind];
-  put(o, mound(earth, grass), [27, 3, 27], [0, 0, 0]);
+  put(o, mound(earth, grass), [29, 3, 29], [0, 0, 0], [0, 0, 0], MOUND);
   const top = new THREE.Group(); top.position.y = 1.6; o.add(top);
   SCENES[kind](top);
   for (let i = 0; i < 9; i++) { const a = i * .698 + .3, r = 23.4 + (i % 3) * .7; if (i % 3 === 1) put(o, pebble(7 + (i % 4)), 2.6 + (i % 2), [Math.cos(a) * r, .8, Math.sin(a) * r]); else tuft(o, Math.cos(a) * r, Math.sin(a) * r, 1); }

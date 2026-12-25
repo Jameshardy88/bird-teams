@@ -1,18 +1,18 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { towerPatrol, ambushPatrol } from './patrols.js?v=261';
-import { buildCharacter, animateCharacter } from './character.js?v=261';
-import { teamCloth } from './art.js?v=261';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=261';
-import { birdModel, canLand, settle } from './birdshapes.js?v=261';
+import { towerPatrol, ambushPatrol } from './patrols.js?v=262';
+import { buildCharacter, animateCharacter } from './character.js?v=262';
+import { teamCloth } from './art.js?v=262';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=262';
+import { birdModel, canLand, settle } from './birdshapes.js?v=262';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=261';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=261';
-import { TEAMS } from './rules.js?v=261';
-import { ReachRipples } from './reach.js?v=261';
-import { nestTreeModel } from './nesttree.js?v=261';
-import { campMapModel } from './campscene.js?v=261';
+import { buildHouses, setHouseNight } from './houses.js?v=262';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=262';
+import { TEAMS } from './rules.js?v=262';
+import { ReachRipples } from './reach.js?v=262';
+import { nestTreeModel } from './nesttree.js?v=262';
+import { campMapModel } from './campscene.js?v=262';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -50,7 +50,36 @@ const leafMats = new Map(); // leaves shaded by the colours painted on the shape
 const leafy = (c, fine = false) => { const k = c + fine; if (!leafMats.has(k)) leafMats.set(k, new THREE.MeshLambertMaterial({ color: c, vertexColors: true, map: fine ? leafMap() : null, userData: { join: true } })); return leafMats.get(k); };
 // Window glass: dark by day, lit from inside whenever the floodlights are on.
 const win = (color) => mat(color, { name: 'window' });
-const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false });
+// Round pictures for the ground under things. They fade away at the rim, so nothing ends in a hard edge.
+function roundPic(draw, size = 256) {
+  const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'); let k = 7;
+  draw(x, size / 2, () => ((k = (k * 16807) % 2147483647) / 2147483647));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const fade = (x, m, r, stops) => { const f = x.createRadialGradient(m, m, 0, m, m, r); for (const [at, c] of stops) f.addColorStop(at, c); x.fillStyle = f; x.fillRect(0, 0, m * 2, m * 2); };
+const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false,
+  map: roundPic((x, m) => fade(x, m, m, [[0, 'rgba(255,255,255,1)'], [0.45, 'rgba(255,255,255,.85)'], [0.75, 'rgba(255,255,255,.32)'], [1, 'rgba(255,255,255,0)']]), 128) });
+// Grass that thins out into the land around: solid under the model, then patches, then loose tufts.
+const skirtMat = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false, userData: { flat: true }, map: roundPic((x, m, q) => {
+  fade(x, m, m * 0.86, [[0, 'rgba(158,200,108,.95)'], [0.5, 'rgba(158,200,108,.85)'], [0.78, 'rgba(164,200,112,.4)'], [1, 'rgba(170,200,116,0)']]);
+  for (let i = 0; i < 60; i++) { const a = q() * 6.283, d = m * (0.5 + q() * 0.3), r = m * (0.06 + q() * 0.1), X = m + Math.cos(a) * d, Y = m + Math.sin(a) * d, f = x.createRadialGradient(X, Y, 0, X, Y, r); f.addColorStop(0, 'rgba(146,192,96,.5)'); f.addColorStop(1, 'rgba(146,192,96,0)'); x.fillStyle = f; x.fillRect(X - r, Y - r, r * 2, r * 2); }
+  x.lineCap = 'round'; x.lineWidth = m * 0.014;
+  for (let i = 0; i < 230; i++) { const a = q() * 6.283, d = m * (0.5 + Math.sqrt(q()) * 0.42), X = m + Math.cos(a) * d, Y = m + Math.sin(a) * d; x.strokeStyle = ['rgba(116,170,74,.8)', 'rgba(136,186,88,.8)', 'rgba(186,220,134,.8)'][i % 3]; for (const b of [-0.5, 0, 0.5]) { const l = m * (0.03 + q() * 0.03); x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.cos(a + b) * l, Y + Math.sin(a + b) * l); x.stroke(); } }
+}) });
+const SNOW_K = { value: 0 }; // it goes white with the land when it snows
+skirtMat.onBeforeCompile = (sh) => { sh.uniforms.uSnowK = SNOW_K; sh.fragmentShader = 'uniform float uSnowK;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.94, 1.0), uSnowK * 0.85);'); };
+skirtMat.customProgramCacheKey = () => 'skirt';
+// A patch of paving, sand or lawn round a landmark, with a worn, uneven rim.
+let patchPic = null; const patches = new Map();
+function patchMat(color) {
+  patchPic ||= roundPic((x, m, q) => {
+    x.fillStyle = '#000'; x.fillRect(0, 0, m * 2, m * 2);
+    fade(x, m, m, [[0, 'rgba(255,255,255,1)'], [0.7, 'rgba(255,255,255,1)'], [0.84, 'rgba(255,255,255,.5)'], [0.97, 'rgba(255,255,255,0)']]);
+    for (let i = 0; i < 90; i++) { const a = q() * 6.283, d = m * (0.74 + q() * 0.16), r = m * (0.03 + q() * 0.06); x.fillStyle = i % 2 ? 'rgba(255,255,255,.3)' : 'rgba(0,0,0,.3)'; x.beginPath(); x.arc(m + Math.cos(a) * d, m + Math.sin(a) * d, r, 0, 6.283); x.fill(); }
+  });
+  if (!patches.has(color)) patches.set(color, new THREE.MeshLambertMaterial({ color: grade(color), alphaMap: patchPic, transparent: true, depthWrite: false, userData: { flat: true } }));
+  return patches.get(color);
+}
 
 function part(geom, material, [sx, sy, sz], [x, y, z] = [0, 0, 0], parent) {
   const m = new THREE.Mesh(geom, material);
@@ -59,8 +88,13 @@ function part(geom, material, [sx, sy, sz], [x, y, z] = [0, 0, 0], parent) {
   return m;
 }
 function shadow(parent, r) {
+  const big = r >= 22 && parent.userData.shade; if (big) { const k = Math.max(r, big.scale.x); big.scale.set(k, k, 1); return big; } // one is enough
   const m = part(g.disc, shadowMat, [r, r, 1], [0, 0.3, 0], parent);
   m.rotation.x = -Math.PI / 2; m.renderOrder = -1;
+  if (r >= 22) { // big things stand on a patch of grass too
+    parent.userData.shade = m;
+    const k = part(g.disc, skirtMat, [r * 1.45, r * 1.45, 1], [0, 0.2, 0], parent); k.rotation.x = -Math.PI / 2; k.rotation.z = r; k.renderOrder = -3;
+  }
   return m;
 }
 
@@ -207,16 +241,16 @@ function landmarkModel({ look, team, color, res, kind, strength }) {
     banner(o, team, color, strength, { x: 26, z: 26 });
     tokenY = 70;
   } else if (['fountain', 'library', 'windmill', 'war', 'bench', 'pond', 'pub'].includes(look)) {
-    const ground = (c, r, y = 0.5) => { const d = part(g.disc, mat(c), [r, r, 1], [0, y, 0], o); d.rotation.x = -Math.PI / 2; return d; };
+    const ground = (c, r, y = 0.5) => { const d = part(g.disc, patchMat(c), [r * 1.12, r * 1.12, 1], [0, y, 0], o); d.rotation.x = -Math.PI / 2; return d; };
     const wood = mat('#8a5a2b'), water = mat('#5fb4e0', { emissive: '#2a7fb0', emissiveIntensity: 0.25 });
     shadow(o, 32);
     if (look === 'fountain') {
       ground('#d9cdb6', 24);
       part(g.cyl, stone, [17, 5, 17], [0, 2.5, 0], o);
-      const w1 = ground('#5fb4e0', 15.5, 5.2); w1.material = water;
+      const w1 = ground('#5fb4e0', 13.8, 5.2); w1.material = water;
       part(g.cyl, stone, [2.5, 18, 2.5], [0, 13, 0], o);
       part(g.cyl, stone, [7, 2, 7], [0, 22, 0], o);
-      const w2 = ground('#5fb4e0', 6, 23.1); w2.material = water;
+      const w2 = ground('#5fb4e0', 5.4, 23.1); w2.material = water;
       part(g.cyl, stone, [1.2, 7, 1.2], [0, 26, 0], o);
       part(g.ball, water, [2.4, 4, 2.4], [0, 31, 0], o);
       tokenY = 50;
@@ -300,7 +334,7 @@ function landmarkModel({ look, team, color, res, kind, strength }) {
   } else if (EXTRA_LOOKS.includes(look)) {
     // Newer landmark types: post boxes, phone boxes, plaques, boards, viewpoints, museums, clocks, wells,
     // crosses, notable trees, murals, halls and grand old buildings.
-    const ground = (c, r, y = 0.5) => { const d = part(g.disc, mat(c), [r, r, 1], [0, y, 0], o); d.rotation.x = -Math.PI / 2; return d; };
+    const ground = (c, r, y = 0.5) => { const d = part(g.disc, patchMat(c), [r * 1.12, r * 1.12, 1], [0, y, 0], o); d.rotation.x = -Math.PI / 2; return d; };
     const wood = mat('#8a5a2b'), red = mat('#c8312a'), black = mat('#2b2b2b'), gold = mat('#e0a43a'), white = mat('#f3ecdf');
     const brick = mat('#b5653f'), leaf = mat('#4f9a3a'), leaf2 = mat('#3f8530');
     shadow(o, 30);
@@ -446,7 +480,7 @@ function landmarkModel({ look, team, color, res, kind, strength }) {
     }
     banner(o, team, color, strength);
   } else if (['playground', 'allotment', 'park'].includes(look)) {
-    const ground = (c, r) => { const d = part(g.disc, mat(c), [r, r, 1], [0, 0.5, 0], o); d.rotation.x = -Math.PI / 2; };
+    const ground = (c, r) => { const d = part(g.disc, patchMat(c), [r * 1.12, r * 1.12, 1], [0, 0.5, 0], o); d.rotation.x = -Math.PI / 2; };
     const wood = mat('#8a5a2b'), leaf = mat('#4f9a3a'), leaf2 = mat('#3f8530');
     const tree = (x, z, k = 1) => {
       part(g.cyl6, wood, [2 * k, 18 * k, 2 * k], [x, 9 * k, z], o);
@@ -1158,7 +1192,7 @@ export class World3D {
     if (Math.abs((this.snow ?? -1) - snow) > 0.01) { this.snow = snow; this.applySnow(); }
   }
   applySnow() {
-    const k = this.snow || 0;
+    const k = this.snow || 0; SNOW_K.value = k;
     const roof = (this.houses || []).find((m) => m.userData.roof)?.geometry.getAttribute('color');
     if (roof && this.roofBase) {
       const a = roof.array, b = this.roofBase;
@@ -1362,7 +1396,7 @@ export class World3D {
       unjoin = joinUp(model.group, kind + JSON.stringify(opts), (m) => m.material === shadowMat || (m.material.map && !m.material.userData.join) || m.material.transparent);
     }
     const root = new THREE.Group(); root.add(model.group); this.scene.add(root);
-    root.traverse((o) => { if (o.isMesh && o.material !== shadowMat && o.material !== FOOT_MIST) o.castShadow = true; });
+    root.traverse((o) => { if (o.isMesh && o.material !== shadowMat && !o.material.userData.flat && o.material !== FOOT_MIST) o.castShadow = true; });
     // Places light up; people, flying birds, the glowing tree spots and secret rookeries don't.
     const how = kind === 'struct' ? STRUCT_LIGHT[opts.kind] : kind === 'person' || kind === 'birds' ? null : { spots: 4 };
     const lights = how ? addFloodlights(model, how) : null;
