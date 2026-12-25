@@ -1,17 +1,17 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=245';
-import { teamCloth } from './art.js?v=245';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=245';
-import { birdModel, canLand, settle } from './birdshapes.js?v=245';
+import { buildCharacter, animateCharacter } from './character.js?v=246';
+import { teamCloth } from './art.js?v=246';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=246';
+import { birdModel, canLand, settle } from './birdshapes.js?v=246';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=245';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=245';
-import { TEAMS } from './rules.js?v=245';
-import { ReachRipples } from './reach.js?v=245';
-import { nestTreeModel } from './nesttree.js?v=245';
-import { campMapModel } from './campscene.js?v=245';
+import { buildHouses, setHouseNight } from './houses.js?v=246';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=246';
+import { TEAMS } from './rules.js?v=246';
+import { ReachRipples } from './reach.js?v=246';
+import { nestTreeModel } from './nesttree.js?v=246';
+import { campMapModel } from './campscene.js?v=246';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1552,6 +1552,26 @@ export async function personThumbs(color, looks) {
     if (group) scene.remove(group);
   }
   r.dispose(); r.forceContextLoss?.();
+}
+
+// Your own face for the badge by your name, drawn once from your real character and kept on this phone, so it's there at once next time.
+// facePic gives the picture, '' if it couldn't be drawn, or null if it still needs drawing with drawFace.
+const FACE = 'bt-face', faceKey = (color, look = {}) => new URL(import.meta.url).search + color + ['body', 'skin', 'hair', 'hairStyle', 'beard', 'hood'].map((k) => look?.[k] ?? '').join();
+let face = null; try { face = JSON.parse(localStorage.getItem(FACE)); } catch { /* no saved picture */ }
+export const facePic = (color, look) => (face?.key === faceKey(color, look) ? face.pic : null);
+export async function drawFace(color, look) {
+  const key = faceKey(color, look); let r = null;
+  try {
+    const ch = await buildCharacter(color, look || {}); animateCharacter(ch, 0, 0); ch.pet.visible = false; ch.bones.head.rotation.set(0, 0, 0);
+    r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(168, 168);
+    const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight('#ffffff', DAY.grass, DAY.fill * 1.25));
+    const sun = new THREE.DirectionalLight(DAY.sun, DAY.power); sun.position.set(-0.35, 0.7, 1); scene.add(sun);
+    const cam = new THREE.PerspectiveCamera(10.6, 1, 1, 1000); cam.position.set(1.4, 45, 150); cam.lookAt(1.4, 43, 0); // a little up and left, clear of the team badge
+    ch.group.rotation.y = 0.3; scene.add(ch.group); r.render(scene, cam);
+    face = { key, pic: r.domElement.toDataURL('image/png') };
+    try { localStorage.setItem(FACE, JSON.stringify(face)); } catch { /* no room: it's drawn again next time */ }
+  } catch { const f = (face = { key, pic: '' }); setTimeout(() => { if (face === f) face = null; }, 60e3); } // the file didn't load: try again later
+  finally { r?.dispose(); r?.forceContextLoss?.(); }
 }
 
 // Small pictures of structures for menus, drawn once from the real 3D models and kept.

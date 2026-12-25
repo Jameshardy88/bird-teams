@@ -31,8 +31,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid #f59e0b; outline-
 .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .who { display: flex; align-items: center; gap: 8px; background: linear-gradient(var(--bark2), var(--bark)); border: 2px solid var(--amber); border-radius: 999px; padding: 3px 14px 3px 3px; color: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.3); min-width: 0; }
 .who:empty { display: none; }
-.who .face { position: relative; width: 50px; height: 50px; border-radius: 50%; border: 3px solid; flex: none; }
-.who .face svg { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.who .face { position: relative; width: 50px; height: 50px; border-radius: 50%; border: 3px solid; flex: none; background: radial-gradient(circle at 50% 35%, #fff3cf, #a9d8ee 75%); }
+.who .face > svg, .who .face > img { display: block; width: 100%; height: 100%; border-radius: 50%; }
 .who .face i { position: absolute; right: -6px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #fff; }
 .who-txt { display: flex; flex-direction: column; min-width: 0; }
 .who-txt b { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
