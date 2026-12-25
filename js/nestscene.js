@@ -1,9 +1,9 @@
 // Your nest as its own little place: a 3D clearing with the nest in the middle and each building
 // around it. Buildings change look as they level up (levels 1, 4, 7 and 10), and your birds sit on the roost.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part, birdModel } from './models.js?v=220';
-import { nestTreeModel } from './nesttree.js?v=220';
-import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=220';
+import { GEOM as g, mat, part, birdModel } from './models.js?v=221';
+import { nestTreeModel } from './nesttree.js?v=221';
+import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=221';
 
 // Which look a level gets: 0 for levels 1 to 3, 1 for 4 to 6, 2 for 7 to 9, 3 for level 10.
 export const stageOf = (lvl) => (lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0);

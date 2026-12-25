@@ -1070,7 +1070,7 @@ button.tag { min-height: 38px; padding: 0 13px; font-size: 13px; }
 .res-head > div { min-width: 0; overflow-wrap: anywhere; }
 .res-mark { flex: none; display: grid; justify-items: center; min-width: 56px; }
 .res-mark small { font: 900 12px Nunito, sans-serif; color: var(--ink); }
-.panel[data-res]:not([data-res=""]) :is(.stats div, .badge-box, .op-back), .panel[data-res]:not([data-res=""]) #sheetBody > .ghost, .panel[data-res]:not([data-res=""]) .holders li { background: rgba(255, 252, 245, .8); }
+.panel[data-res]:not([data-res=""]) :is(.stats div, .badge-box, .op-back), .panel[data-res]:not([data-res=""]) .holders li { background: rgba(255, 252, 245, .8); }
 .panel[data-res]:not([data-res=""]) .badge-box { box-shadow: none; }
 .panel[data-res]:not([data-res=""]) .op-step small { color: var(--soft); }
 .res-head:first-child { margin-right: 46px; } /* room for the close button */

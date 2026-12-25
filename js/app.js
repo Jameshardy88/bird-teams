@@ -1,41 +1,41 @@
-import { ADMIN_IDS } from '../config.js?v=220';
+import { ADMIN_IDS } from '../config.js?v=221';
 import {
   SHARE, waveOf, TEAMS, PIGEON_COLOR, MILE, dist, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
   CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, UNLOCK, UNLOCK_NAME, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=220';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=220';
-import { makeStore, cellOf } from './store.js?v=220';
-import { placesAround, wildIn, realIn } from './places.js?v=220';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=220';
-import { photoFor } from './photos.js?v=220';
-import { GameMap } from './gamemap.js?v=220';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=220';
-import { Overview, OV_RADIUS } from './overview.js?v=220';
-import { Explored, EXPLORE_R } from './explore.js?v=220';
-import { makeViews, BEEN } from './mapviews.js?v=220';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=220';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=220';
-import { NestScene, stageOf } from './nestscene.js?v=220';
-import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=220';
-import { NEST_LOOKS } from './nesttree.js?v=220';
-import { CAMP_LOOKS } from './campscene.js?v=220';
-import { drawEmoji } from './icons.js?v=220';
-import { sound, startSounds } from './sound.js?v=220';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=220';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=220';
+} from './rules.js?v=221';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=221';
+import { makeStore, cellOf } from './store.js?v=221';
+import { placesAround, wildIn, realIn } from './places.js?v=221';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=221';
+import { photoFor } from './photos.js?v=221';
+import { GameMap } from './gamemap.js?v=221';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=221';
+import { Overview, OV_RADIUS } from './overview.js?v=221';
+import { Explored, EXPLORE_R } from './explore.js?v=221';
+import { makeViews, BEEN } from './mapviews.js?v=221';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=221';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=221';
+import { NestScene, stageOf } from './nestscene.js?v=221';
+import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=221';
+import { NEST_LOOKS } from './nesttree.js?v=221';
+import { CAMP_LOOKS } from './campscene.js?v=221';
+import { drawEmoji } from './icons.js?v=221';
+import { sound, startSounds } from './sound.js?v=221';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon } from './art.js?v=221';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=221';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=220';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=220';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=220';
-import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=220';
-import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=220';
-import { makeLink } from './link.js?v=220';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=220';
-import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, PersonView, LOOKS } from './models.js?v=220';
+} from './structures.js?v=221';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=221';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=221';
+import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=221';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=221';
+import { makeLink } from './link.js?v=221';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagColour, editTag, pickTags } from './tags.js?v=221';
+import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, PersonView, LOOKS } from './models.js?v=221';
 const dailyFor = (p) => dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c));
 // Could this player do a daily challenge yet? New players only get ones they can.
 const canChallenge = (p, c) => !(c.needs && lockedAt(c.needs, p)) && levelOf(p.xp) >= (c.level || 1) && !(c.days && p.created && now() - p.created < c.days * DAY);
@@ -2817,29 +2817,29 @@ function closeSheet() { S.sheet = null; overview?.setTrip(null); overview?.setFl
 $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
 // Pull a page down from the top to close it.
 {
-  const panel = $('#sheet .panel'); let pull = null;
+  const panel = $('#sheet .panel'), frame = $('#sheetFrame'); let pull = null; // the sign pulls too, however far down you've scrolled
   let side = null; // swiping sideways between your outposts
-  panel.addEventListener('touchstart', (e) => {
+  frame.addEventListener('touchstart', (e) => {
     side = S.sheet?.kind === 'outpost' && e.touches.length === 1 && !e.target.closest('input, textarea, .picker') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
-    pull = panel.scrollTop <= 0 && e.touches.length === 1 && !e.target.closest('input, textarea, .picker') ? { y: e.touches[0].clientY, dy: 0 } : null;
+    const sign = e.target.closest('.tw-sign'); pull = (sign || panel.scrollTop <= 0) && e.touches.length === 1 && !e.target.closest('input, textarea, .picker') ? { y: e.touches[0].clientY, dy: 0, sign } : null;
   }, { passive: true });
-  panel.addEventListener('touchend', (e) => {
+  frame.addEventListener('touchend', (e) => {
     if (!side) return; const t = e.changedTouches[0], dx = t.clientX - side.x, dy = t.clientY - side.y; side = null;
-    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) { pull = null; panel.style.transform = ''; stepOutpost(dx < 0 ? 1 : -1); }
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) { pull = null; frame.style.transform = ''; stepOutpost(dx < 0 ? 1 : -1); }
   });
-  panel.addEventListener('touchmove', (e) => {
+  frame.addEventListener('touchmove', (e) => {
     if (!pull) return;
-    if (side && Math.abs(e.touches[0].clientX - side.x) > Math.abs(e.touches[0].clientY - side.y)) { panel.style.transform = ''; return; } // sideways, not a pull
+    if (side && Math.abs(e.touches[0].clientX - side.x) > Math.abs(e.touches[0].clientY - side.y)) { frame.style.transform = ''; return; } // sideways, not a pull
     pull.dy = e.touches[0].clientY - pull.y;
-    if (pull.dy < 0 || panel.scrollTop > 0) { pull = null; panel.style.transform = ''; return; }
-    panel.style.transition = 'none'; panel.style.transform = `translateY(${Math.min(pull.dy, 400) * 0.8}px)`;
+    if (pull.dy < 0 || (!pull.sign && panel.scrollTop > 0)) { pull = null; frame.style.transform = ''; return; }
+    frame.style.transition = 'none'; frame.style.transform = `translateY(${Math.min(pull.dy, 400) * 0.8}px)`;
   }, { passive: true });
-  panel.addEventListener('touchend', () => {
+  frame.addEventListener('touchend', () => {
     if (!pull) return;
     const go = pull.dy > 90; pull = null;
-    panel.style.transition = 'transform .18s ease-out';
-    if (go) { panel.style.transform = 'translateY(100%)'; setTimeout(() => { closeSheet(); panel.style.transition = ''; panel.style.transform = ''; }, 170); }
-    else panel.style.transform = '';
+    frame.style.transition = 'transform .18s ease-out';
+    if (go) { frame.style.transform = 'translateY(100%)'; setTimeout(() => { closeSheet(); frame.style.transition = ''; frame.style.transform = ''; }, 170); }
+    else frame.style.transform = '';
   });
 }
 
@@ -2851,11 +2851,22 @@ function refreshSheet(fromTick = false) {
   const html = { camp: campSheet, ambush: ambushSheet, scout: scoutSheet, outpost: outpostSheet, old: oldSheet, explore: () => exploreSheet() + guideRow({ lat: S.sheet.lat, lng: S.sheet.lng }), flag: flagSheet, finds: findsSheet, nest: nestSheet, birds: birdsSheet, dir: dirSheet, defence: defenceSheet, settings: settingsSheet, journal: journalSheet, teams: teamsSheet, build: buildSheet, struct: () => (S.sheet.back ? `<div class="op-nav">${backBtn()}</div>` : "") + structSheet(), seed: seedSheet }[s.kind]();
   const body = $('#sheetBody'), spot = s.kind === 'outpost' ? outpostView(s.id) : s.kind === 'old' ? explored?.get(s.id) : null;
   body.parentElement.dataset.res = spot ? resOf(spot) : '';
-  if (body._html === html) return;
+  if (body._html === html) return signTitle();
   // Anything you'd opened with More stays open when the page updates itself.
   const page = `${s.kind}:${s.id || ''}:${s.tab || ''}`, open = body._page === page ? [...body.querySelectorAll('details')].map((d) => d.open) : [];
   body._html = html; body._page = page; body.innerHTML = html;
   if (open.some(Boolean)) body.querySelectorAll('details').forEach((d, i) => { d.open = !!open[i]; });
+  signTitle();
+}
+// The page's own heading goes up on the carved sign, on a ribbon in its colour, with your team's bird beside it:
+// jumping if an attack is coming, asleep on Defence when all's quiet.
+function signTitle() {
+  const head = $('#sheetBody .head'), h = head?.querySelector('h2'), sign = $('#sheetTitle'), bird = $('#sheetBird'), p = me(), html = h?.innerHTML || '', n = h?.textContent.trim().length || 0;
+  $('#sheet').dataset.kind = S.sheet?.kind || '';
+  if (sign._html !== html) { sign._html = html; sign.innerHTML = html; sign.className = 'tw-sign' + (n > 30 ? ' longer' : n > 15 ? ' long' : ''); }
+  $('#sheetFrame').style.setProperty('--c', head?.style.getPropertyValue('--c') || '');
+  const mood = !p ? '' : incoming().length ? 'alarm' : S.sheet?.kind === 'defence' ? 'asleep' : '', key = (p?.team || '') + mood;
+  if (bird._key !== key) { bird._key = key; bird.className = 'tw-bird ' + mood; bird.innerHTML = p ? emblemSvg(p.team, 56) + (mood === 'alarm' ? '<i>!</i>' : mood === 'asleep' ? '<i>z z</i>' : '') : ''; }
 }
 const photos = {}; // id -> undefined (not asked), 'loading', null (none) or a photo
 const photoWhy = {};
@@ -5748,7 +5759,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 220;
+const APP_VERSION = 221;
 async function checkForUpdate() {
   if (S.taken) return; // opening the game again here would take over from the other device
   try {
