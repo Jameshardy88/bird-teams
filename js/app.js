@@ -2376,7 +2376,7 @@ async function landFlight(f) {
       const lost = (outcome.defenders?.[pid] || n) - n;
       notify(pid, { birds: Math.max(0, n), lat: place.lat, lng: place.lng, pop: 'warn', icon: '🚩', title: `You lost ${place.name}`, oid: id, def: { res: 'lost', name: place.name, who: p.name, count: f.count, lost, back: n, kill: f.count - outcome.survivors }, text: `${p.name} took ${place.name}. ` + (loot?.by?.[pid] >= 1 ? `They took ${Math.round(loot.by[pid])} ${place.res} from your stash. ` : '') + (n > 0 ? `${n} of your birds there flew home.` : `Your birds there were beaten${lost > 0 ? ` (${lost} lost)` : ''}.`) });
     }
-    openOutpost(id);
+    if (!pageOpen() || (S.sheet?.kind === 'outpost' && S.sheet.id === id)) openOutpost(id); // never over something else you're doing
   } else {
     returnHome(outcome.home, f.toPos, f.fromId);
     gainXp(10);
