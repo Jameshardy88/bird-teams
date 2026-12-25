@@ -1,12 +1,13 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=238';
-import { trailLayers, trailFeatures } from './trails.js?v=238';
+import { World3D, REF_ZOOM } from './models.js?v=239';
+import { GROUND_TILES, groundTile, townLayers, fieldEdge, roadLayers, snowGround, plainGround } from './ground.js?v=239';
+import { trailLayers, trailFeatures } from './trails.js?v=239';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A bright, cheery pastel palette: fresh green grass, sunny paths, buttery fields and clear turquoise water.
 const C = {
   ground: '#b8de8e', grass: '#aadc86', wood: '#86c46e', park: '#9fd97f', farm: '#f6d88e',
-  water: '#7fd0e0', waterEdge: '#effbf9', road: '#fff1c4', roadEdge: '#f1cd8c', path: '#ffe7aa',
+  water: '#7fd0e0', waterEdge: '#effbf9', road: '#f6e3b6', roadEdge: '#dcb67a', path: '#f7dfa6', pathEdge: '#d9b478',
   building: '#fff4e2', buildingTop: '#fdebd0', rail: '#c9a684', sand: '#fde9b2',
 };
 
@@ -34,12 +35,13 @@ const STYLE = {
   },
   layers: [
     { id: 'bg', type: 'background', paint: { 'background-pattern': 'grass' } },
-    { id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover',
+    { id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['!', ['in', ['get', 'class'], ['literal', ['grass', 'wood', 'farmland']]]], // the rest have a picture (below)
       paint: { 'fill-color': ['match', ['get', 'class'], 'wood', C.wood, 'grass', C.grass, 'farmland', C.farm, 'sand', C.sand, 'wetland', '#a3d9c0', C.grass] } },
     { id: 'landcover-grass', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', ['grass', 'wood', 'farmland']]],
       paint: { 'fill-pattern': ['match', ['get', 'class'], 'wood', 'forest', 'farmland', 'wheat', 'grass'] } },
     { id: 'landuse', type: 'fill', source: 'omt', 'source-layer': 'landuse',
       paint: { 'fill-color': ['match', ['get', 'class'], 'residential', '#f9e3b2', 'commercial', '#f8dcbc', 'retail', '#f8dcbc', 'industrial', '#e9ddc6', 'cemetery', '#a6d68a', 'pitch', '#a8de7c', 'school', '#fbe4ba', '#bde09a'], 'fill-opacity': 0.7 } },
+    fieldEdge, ...townLayers,
     { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-pattern': 'lawn' } },
     // Snow lying on the grass and parks (set by sky.js).
     { id: 'snow', type: 'background', paint: { 'background-color': '#f3f6f9', 'background-opacity': 0 } },
@@ -49,17 +51,7 @@ const STYLE = {
     // a pale band of foam where water meets land
     { id: 'water-foam', type: 'line', source: 'water-soft-edge', minzoom: SOFT_ZOOM, layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': C.waterEdge, 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 1, 16, 3, 18, 7], 'line-blur': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 18, 2.5], 'line-opacity': 0.85 } },
     { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway', paint: { 'line-pattern': 'water-anim', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1, 18, 8] } },
-    { id: 'road-edge', type: 'line', source: 'omt', 'source-layer': 'transportation',
-      filter: ['all', ['==', ['geometry-type'], 'LineString'], ['!', ['in', ['get', 'class'], ['literal', ['rail', 'transit', 'path', 'ferry']]]]],
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': C.roadEdge, 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 12, 1.5, 15, 7, 18, 30] } },
-    { id: 'road', type: 'line', source: 'omt', 'source-layer': 'transportation',
-      filter: ['all', ['==', ['geometry-type'], 'LineString'], ['!', ['in', ['get', 'class'], ['literal', ['rail', 'transit', 'path', 'ferry']]]]],
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': C.road, 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 12, 0.8, 15, 5, 18, 24] } },
-    { id: 'path', type: 'line', source: 'omt', 'source-layer': 'transportation',
-      filter: ['==', ['get', 'class'], 'path'], layout: { 'line-cap': 'round' },
-      paint: { 'line-color': C.path, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1, 18, 5], 'line-dasharray': [2, 1.5] } },
+    ...roadLayers(C),
     { id: 'rail', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', ['rail', 'transit']]],
       paint: { 'line-color': C.rail, 'line-width': 2, 'line-dasharray': [3, 2] } },
     { id: 'buildings', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 14, maxzoom: HOUSE_ZOOM,
@@ -150,9 +142,9 @@ function waterFrame(f) {
 }
 
 function pattern(name) {
-  const size = name === 'wall' ? 32 : 64;
+  const size = 32;
   const c = document.createElement('canvas'); c.width = c.height = size;
-  const g = c.getContext('2d'), r = rand(name.length * 977 + 13);
+  const g = c.getContext('2d');
   if (name === 'wall') {
     g.fillStyle = '#f3e8d2'; g.fillRect(0, 0, 32, 32);
     g.fillStyle = '#dccaa6'; g.fillRect(0, 30, 32, 2);
@@ -161,28 +153,6 @@ function pattern(name) {
       g.fillStyle = '#9fd0ea'; g.fillRect(x, 9, 8, 12);
       g.fillStyle = '#d8eef8'; g.fillRect(x, 9, 3, 12);
       g.fillStyle = '#8a6a4a'; g.fillRect(x, 14.5, 8, 1);
-    }
-  } else if (name === 'wheat') {
-    // rows of ripe wheat
-    g.fillStyle = C.farm; g.fillRect(0, 0, 64, 64);
-    for (let y = 0; y < 64; y += 8) {
-      g.fillStyle = '#c69e58'; g.fillRect(0, y + 5, 64, 2);
-      g.fillStyle = '#e6c888'; g.fillRect(0, y, 64, 2);
-      for (let x = 0; x < 64; x += 3) { g.fillStyle = r() < 0.5 ? '#ecd296' : '#c9a35f'; g.fillRect(x + r() * 2, y + 2 + r() * 2, 1, 2); }
-    }
-  } else {
-    const base = { grass: C.ground, lawn: C.park, forest: C.wood }[name];
-    g.fillStyle = base; g.fillRect(0, 0, 64, 64);
-    const tuft = name === 'forest' ? ['#6fb35c', '#8ccc72'] : ['#93cf76', '#c3e8a0'];
-    for (let i = 0; i < 46; i++) {
-      const x = r() * 64, y = r() * 64;
-      g.strokeStyle = tuft[i % 2]; g.lineWidth = 1.3; g.beginPath();
-      g.moveTo(x, y); g.lineTo(x - 1.5, y - 3.5); g.moveTo(x, y); g.lineTo(x + 0.3, y - 4); g.moveTo(x, y); g.lineTo(x + 2, y - 3); g.stroke();
-    }
-    if (name !== 'forest') for (let i = 0; i < 5; i++) {
-      const x = r() * 64, y = r() * 64;
-      g.fillStyle = ['#f6ecc4', '#e8b4b0', '#efd27a', '#faf6ea'][i % 4];
-      g.beginPath(); g.arc(x, y, 1.4, 0, Math.PI * 2); g.fill();
     }
   }
   return g.getImageData(0, 0, size, size);
@@ -258,6 +228,7 @@ export class GameMap {
         if (slow > 24 && step < 3) {
           step++; coolUntil = now + 3000;
           if (step === 1) this.onSlow?.('shadows');
+          if (step === 2) plainGround(this.map);
           if (step === 2) this.map.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
           if (step === 3) this.map.setPixelRatio(1);
         }
@@ -265,7 +236,9 @@ export class GameMap {
       });
     }
     this.map.on('styleimagemissing', (e) => {
-      if (['grass', 'lawn', 'forest', 'wall', 'wheat'].includes(e.id) && !this.map.hasImage(e.id)) this.map.addImage(e.id, pattern(e.id));
+      if (this.map.hasImage(e.id)) return;
+      if (e.id === 'wall') this.map.addImage(e.id, pattern(e.id));
+      else if (GROUND_TILES.includes(e.id)) this.map.addImage(e.id, groundTile(e.id), { pixelRatio: 2 });
     });
     this.ready = new Promise((r) => this.map.once('load', r));
     // Animate the water by swapping its pattern a few times a second.
@@ -337,6 +310,8 @@ export class GameMap {
     m.setPaintProperty('road', 'line-color', mix(mix(C.road, '#8f8a80', wet * 0.55), '#e9edf1', snow * 0.75));
     m.setPaintProperty('road-edge', 'line-color', mix(mix(C.roadEdge, '#6f6a60', wet * 0.5), '#c9d2da', snow * 0.7));
     m.setPaintProperty('path', 'line-color', mix(mix(C.path, '#9a8f78', wet * 0.5), '#ffffff', snow * 0.8));
+    m.setPaintProperty('path-edge', 'line-color', mix(mix(C.pathEdge, '#7d7058', wet * 0.5), '#dfe5ea', snow * 0.8));
+    snowGround(m, snow);
     if (snow > 0.5) m.setPaintProperty('roofs', 'fill-extrusion-color', '#f1f4f7');
     else m.setPaintProperty('roofs', 'fill-extrusion-color', ['match', ['%', ['floor', ['/', ['to-number', ['id'], 0], 10]], 6],
       0, '#dc866a', 1, '#cf9a6a', 2, '#c97a5e', 3, '#e09c74', 4, '#94a7b5', '#abae86']);

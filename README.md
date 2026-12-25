@@ -133,6 +133,7 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - `js/gamemap.js`: the tilted game map (MapLibre with OpenFreeMap tiles).
 - `js/models.js`: the 3D models on the map (you, outposts, nests), built with three.js.
 - `js/birdshapes.js`: the team birds and pigeons on the map, flying or perched.
+- `js/ground.js`: the ground pictures (grass, woods, wheat, earth, cobbles, verges) and the road and path layers.
 - `js/scenery.js`: the leafy trees, rocks, logs, wheat, crystals and roof tiles, the scene round each outpost, and `joinUp`, which merges a model's still pieces so the phone has less to draw. Mark anything that moves with `userData.move`.
 - `js/art.js`: flat drawings: team emblems, flags and icons.
 - `vendor/`: copies of MapLibre GL 4.7.1 (BSD licence, `vendor/LICENSE.txt`; one change of ours: the sky's `u_horizon` takes the map's padding into account, so the sky meets the ground) and three.js r170 (MIT licence, `vendor/THREE-LICENSE.txt`).
