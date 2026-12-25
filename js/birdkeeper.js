@@ -1,11 +1,11 @@
 // The Birdkeepers: the game's own characters, a man and a woman. Falconers in capes of your team's feathers, with your team's bird on their glove.
 // They're sculpted by tools/birdkeeper.py into assets/chars/keeper.bin and keeper_f.bin; here they're dressed in your choices and made to move.
 import * as THREE from '../vendor/three.module.min.js';
-import { birdModel } from './birdshapes.js?v=247';
-import { TEAMS } from './rules.js?v=247';
+import { birdModel } from './birdshapes.js?v=248';
+import { TEAMS } from './rules.js?v=248';
 
 const files = {};
-export const preloadKeeper = (body) => { const f = body === 'f' ? 'keeper_f' : 'keeper'; return (files[f] ||= fetch(`assets/chars/${f}.bin?v=247`).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); })
+export const preloadKeeper = (body) => { const f = body === 'f' ? 'keeper_f' : 'keeper'; return (files[f] ||= fetch(`assets/chars/${f}.bin?v=248`).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); })
   .then((b) => { const n = new DataView(b).getUint32(0, true); return { b, at: 4 + n, meta: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) }; })
   .catch((e) => { delete files[f]; throw e; })); };
 
@@ -71,9 +71,9 @@ export async function buildKeeper(color, look = {}) {
   const group = new THREE.Group(), body = new THREE.SkinnedMesh(dress(data, color, look), m), bones = {};
   const list = meta.bones.map(([name, parent, p]) => { const q = new THREE.Bone(); q.name = name; const up = meta.bones[parent]?.[2] || [0, 0, 0]; q.position.set(p[0] - up[0], p[1] - up[1], p[2] - up[2]); (bones[meta.bones[parent]?.[0]] || body).add(q); bones[name] = q; return q; });
   body.updateMatrixWorld(true); body.bind(new THREE.Skeleton(list)); body.castShadow = true; body.frustumCulled = false; group.add(body);
-  // your team's bird, holding on to his glove
+  // your team's bird, standing on the glove (birds are placed by their middle, so it's lifted to stand on its feet)
   const team = teamOf(color), pet = new THREE.Group(), bird = birdModel(team || 'robin', color, true), f = meta.bones.find((x) => x[0] === 'foreL')[2], size = { flamingo: 0.55, robin: 0.85, eagle: 0.66, owl: 0.74 }[team] || 0.9;
-  pet.position.set(meta.perch[0] - f[0], meta.perch[1] - f[1], meta.perch[2] - f[2]); pet.scale.setScalar(size); pet.add(bird.group); bones.foreL.add(pet);
+  pet.position.set(meta.perch[0] - f[0], meta.perch[1] - f[1], meta.perch[2] - f[2]); pet.scale.setScalar(size); bird.group.position.y = team === 'flamingo' ? 6.2 : 5.8; pet.add(bird.group); bones.foreL.add(pet);
   pet.traverse((q) => { if (q.isMesh) { q.castShadow = true; q.material = nightLight(q.material.clone(), glow, q.material); } });
   return { group, keeper: true, bones, pet, t: Math.random() * 9, step: 0, walk: { timeScale: 1 }, glow };
 }

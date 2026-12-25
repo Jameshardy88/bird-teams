@@ -1,7 +1,7 @@
 // The team birds (and pigeons) on the map: a smooth feathered body and two wings, painted to match the birds on your pages.
 // Everything faces +z. Each shape is made once and shared, so a flock costs very little: 3 pieces for a flying bird, 1 for a perched one.
 import * as THREE from '../vendor/three.module.min.js';
-import { smooth, paint, noise, step } from './scenery.js?v=247';
+import { smooth, paint, noise, step } from './scenery.js?v=248';
 
 const C = (c) => new THREE.Color(c), lerp = (a, b, k) => a + (b - a) * k;
 const PLAIN = [0.5, 0.42]; // a clean spot in the feather picture, for beaks, eyes and legs
@@ -44,6 +44,12 @@ function ball(r, [x, y, z], color, [dx, dy] = [10, 7]) {
   const [a, b, c] = Array.isArray(r) ? r : [r, r, r], g = new THREE.SphereGeometry(1, dx, dy).scale(a, b, c).translate(x, y, z), u = g.attributes.uv, k = C(color);
   for (let i = 0; i < u.count; i++) u.setXY(i, ...PLAIN);
   g.computeVertexNormals(); return paint(smooth(g), (p, n, o) => o.copy(k));
+}
+// An owl's ear tuft: broad where it's rooted in the head, up to a point that leans outwards.
+function tuft(x, y, z, h, r, lean, color) {
+  const g = ball([r, h, r * 0.8], [0, 0, 0], color, [9, 8]), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const t = Math.max(0, p.getY(i) / h), k = 1 + t * 0.35 - t * t * 0.6; p.setXYZ(i, p.getX(i) * k + x + lean * t * t, p.getY(i) + y, p.getZ(i) * k + z - t * 0.8); }
+  g.computeVertexNormals(); return g;
 }
 const flat = (c) => { const k = C(c); return (p, n, o) => o.copy(k); };
 // A fan of flat feathers lying along y: each one runs from its root to its tip. list: [root x, root z, tip x, tip z, width, colour, tip colour, y]
@@ -108,7 +114,7 @@ const KINDS = {
       const B = C('#a06c3a'), W = C('#f1dcb4'), D = C('#6d4522');
       return [
         loft([...(sit ? [[-14.5, 0.6, 0.2, 0.2], [-12.5, 0.4, 3.6, 3], [-8, 0, 5.7, 5.2], [-3, 0, 6, 5.5]] : [[-10, 0.6, 0.2, 0.2], [-7.5, 0.5, 3, 2.4], [-3, 0, 5.9, 5.4]]), [1, 0.4, 6.2, 5.8], [3.6, 1.6, 6, 5.6], [6.4, 2.2, 5.6, 5.3], [8.2, 2.3, 3.8, 3.6], [8.9, 2.3, 0.2, 0.2]], (p, n, o) => { o.copy(B).lerp(W, step(0.1, -0.45, n.y) * step(5, 3, p.z)); mottle(o, p); if (n.y < 0 && p.z < 4 && noise(p.x * 1.3, p.y, p.z * 1.6) > 0.72) o.lerp(D, 0.5); }, { sides: 14, tiles: 6 }),
-        ...[-1, 1].flatMap((s) => [ball([3.1, 3.3, 1], [s * 2.7, 2.7, 7.6], '#8a5a30', [12, 7]), ball([2.75, 2.95, 1.1], [s * 2.7, 2.7, 7.9], '#f6e6c6', [12, 7]), loft([[3.6, 6.2, 1.5, 1.6], [3.2, 8.6, 0.9, 1], [2.6, 10.8, 0.05, 0.05]], flat('#87572c'), { sides: 6, steps: 2, x: s * 4 })]),
+        ...[-1, 1].flatMap((s) => [ball([3.1, 3.3, 1], [s * 2.7, 2.7, 7.6], '#8a5a30', [12, 7]), ball([2.75, 2.95, 1.1], [s * 2.7, 2.7, 7.9], '#f6e6c6', [12, 7]), tuft(s * 3.7, 4.6, 3.4, 6.4, 1.75, s * 0.9, '#87572c')]),
         ...eyes(2.55, 2.8, 8.3, 1.75, '#ffb01f', 0.64, [0.06, 0.02, 1]), loft([[8.6, 2.4, 0.8, 0.9], [10, 1.6, 0.6, 0.8], [10.2, 0.2, 0.05, 0.05]], flat('#ffc21f'), { sides: 6, steps: 2 }),
         tail(5, sit ? -12 : -7.5, 6.5, 0.9, 1.8, '#9a6838', '#66421f'), ...(sit ? [...folded(5.4, 0.8, -15, 0, 3.8, '#a87443', '#66421f')] : []),
       ];
