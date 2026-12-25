@@ -34,22 +34,22 @@ body.in-town #sheet .panel { max-height: 52vh; }
 #sheet .res-head { text-align: left; margin-right: 0; padding: 8px 12px; } #sheet .res-head p { font-size: 16px; margin: 0; color: var(--ink); }
 
 /* Words */
-:is(#sheet, .ask) .note { color: #634a30; }
+:is(#sheet, .ask, .exp) .note { color: #634a30; }
 #sheet .panel[data-res]:not([data-res=""]) .note { color: #3b3024; }
 #sheet h3 { display: flex; align-items: center; gap: 10px; font: 18px/1.15 var(--fun); color: #5b3416; letter-spacing: .3px; margin: 18px 0 9px; } #sheet h3.warn-h { color: #a12b1f; }
 #sheet h3::after { content: ''; flex: 1; min-width: 20px; height: 5px; background: repeating-linear-gradient(115deg, #a97a42 0 5px, #6f4a22 5px 7px, #d6ab6b 7px 10px); border-radius: 3px; box-shadow: 0 1px 1px #0004; } /* a bit of rope */
 
 /* Raised buttons: a lip along the top and a thick edge underneath, which they sink into when pressed.
    Green for go, red for attacks and anything you can't undo, wood for the rest. */
-:is(#sheet, .ask) :where(.go, .ghost, .mini, .danger, .bld button:not(.link)) { --a: #86bf3a; --b: #548a1e; --e: #2f560d; border: 2px solid var(--e); border-radius: 14px; color: #fff; text-shadow: 0 1px 0 var(--e), 0 0 3px var(--e); font: 17px/1.15 var(--fun); letter-spacing: .3px;
+:is(#sheet, .ask, .exp) :where(.go, .ghost, .mini, .danger, .bld button:not(.link)) { --a: #86bf3a; --b: #548a1e; --e: #2f560d; border: 2px solid var(--e); border-radius: 14px; color: #fff; text-shadow: 0 1px 0 var(--e), 0 0 3px var(--e); font: 17px/1.15 var(--fun); letter-spacing: .3px;
   background: linear-gradient(#ffffff4d, #ffffff0d 46%, #0000 47%), linear-gradient(var(--a), var(--b)); box-shadow: inset 0 2px 0 #ffffff80, 0 4px 0 var(--e), 0 7px 8px rgba(40,20,0,.3); margin-bottom: 6px; touch-action: manipulation; }
-:is(#sheet, .ask) :is(.go, .ghost, .mini, .danger, .bld button) small { font-family: Nunito, sans-serif; font-weight: 800; letter-spacing: 0; opacity: 1; }
-:is(#sheet, .ask) :where(.go, .ghost, .mini, .danger, .bld button:not(.link)):active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 2px 0 #ffffff50, 0 1px 0 var(--e); }
-:is(#sheet, .ask) :is(.go.danger, .mini.hot, .danger, .ghost.warn, .ghost.danger) { --a: #ea6446; --b: #b82a19; --e: #6b140a; }
-:is(#sheet, .ask) :is(.ghost, .mini.plain, .go.alt):where(:not(.danger, .warn)):where(:not(:disabled)) { --e: #45260f; color: #fff3d2; background: linear-gradient(#ffe0a833, #0000 45%), #985f36 url("assets/ui/wood-mid.webp") 0 0 / 340px 230px; }
-:is(#sheet, .ask) .mini { font-size: 14.5px; padding: 7px 12px; min-height: 42px; border-radius: 12px; }
-:is(#sheet, .ask) .bld button:not(.link) { font-size: 15px; } #sheet .build-row button:not(.link) { font-size: 17px; }
-:is(#sheet, .ask) :where(.go, .ghost, .mini, .danger, .bld button:not(.link)):disabled { opacity: 1; border-color: #b39d78; color: #5a4a35; text-shadow: none; background: #ddcfb2; box-shadow: inset 0 2px 5px #0002; }
+:is(#sheet, .ask, .exp) :is(.go, .ghost, .mini, .danger, .bld button) small { font-family: Nunito, sans-serif; font-weight: 800; letter-spacing: 0; opacity: 1; }
+:is(#sheet, .ask, .exp) :where(.go, .ghost, .mini, .danger, .bld button:not(.link)):active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 2px 0 #ffffff50, 0 1px 0 var(--e); }
+:is(#sheet, .ask, .exp) :is(.go.danger, .mini.hot, .danger, .ghost.warn, .ghost.danger) { --a: #ea6446; --b: #b82a19; --e: #6b140a; }
+:is(#sheet, .ask, .exp) :is(.ghost, .mini.plain, .go.alt):where(:not(.danger, .warn)):where(:not(:disabled)) { --e: #45260f; color: #fff3d2; background: linear-gradient(#ffe0a833, #0000 45%), #985f36 url("assets/ui/wood-mid.webp") 0 0 / 340px 230px; }
+:is(#sheet, .ask, .exp) .mini { font-size: 14.5px; padding: 7px 12px; min-height: 42px; border-radius: 12px; }
+:is(#sheet, .ask, .exp) .bld button:not(.link) { font-size: 15px; } #sheet .build-row button:not(.link) { font-size: 17px; }
+:is(#sheet, .ask, .exp) :where(.go, .ghost, .mini, .danger, .bld button:not(.link)):disabled { opacity: 1; border-color: #b39d78; color: #5a4a35; text-shadow: none; background: #ddcfb2; box-shadow: inset 0 2px 5px #0002; }
 #sheet [data-act="feather-bird"]:not(:disabled) { --a: #86bf3a; --b: #548a1e; --e: #2f560d; }
 #sheet .link { color: #3d6b16; }
 /* room for the thick edge between one button and the next */
@@ -125,13 +125,13 @@ body.in-town #sheet .panel { max-height: 52vh; }
 
 /* The town map: a plank frame round the map, a parchment strip for what the view says, and wooden tags for the views.
    The strip of views stays 69px tall: cards (style.css, body.in-town .sheet) and the More list sit just above it. */
-#overview { background: #62401f url("assets/ui/wood-dark.webp") 0 0 / 360px 240px; }
-#overview .ov-top { position: relative; z-index: 2; gap: 9px; padding: calc(env(safe-area-inset-top) + 8px) 10px 11px; background: none; box-shadow: inset 0 3px 0 #b87c46; }
-#overview .ov-top b { position: relative; padding: 7px 21px 9px; font: 21px/1.1 var(--fun); letter-spacing: .4px; color: #fff3d2; text-shadow: 0 2px 0 #3a1f0c, 0 0 6px rgba(40,18,2,.7); border-radius: 11px; border: 3px solid #3e2310; background: #985f36 url("assets/ui/wood-mid.webp") 30px 0 / 340px 230px; box-shadow: inset 0 2px 0 rgba(255,220,160,.5), inset 0 -4px 0 rgba(50,22,5,.4), 0 3px 0 #2c1809; }
-#overview .ov-top b::before, #overview .ov-top b::after { content: ''; position: absolute; top: 50%; width: 8px; height: 8px; margin-top: -5px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff0b8, #e0a43a 45%, #7a4d10); box-shadow: 0 1px 2px #000a; }
-#overview .ov-top b::before { left: 6px; } #overview .ov-top b::after { right: 6px; }
-#overview .ov-count { color: #ffeccb; opacity: 1; font-weight: 800; text-shadow: 0 1px 2px #2c1809; }
-#overview .ov-top .close { flex: none; width: 44px; height: 44px; color: #fff; border: 3px solid #4d120b; background: radial-gradient(circle at 40% 25%, #f08a6a, #c93a26 55%, #97200f) !important; box-shadow: inset 0 2px 0 #ffffff66, 0 3px 0 #4d120b; }
+:is(#overview, .exp) { background: #62401f url("assets/ui/wood-dark.webp") 0 0 / 360px 240px; }
+:is(#overview, .exp) .ov-top { position: relative; z-index: 2; gap: 9px; padding: calc(env(safe-area-inset-top) + 8px) 10px 11px; background: none; box-shadow: inset 0 3px 0 #b87c46; }
+:is(#overview, .exp) .ov-top b { position: relative; padding: 7px 21px 9px; font: 21px/1.1 var(--fun); letter-spacing: .4px; color: #fff3d2; text-shadow: 0 2px 0 #3a1f0c, 0 0 6px rgba(40,18,2,.7); border-radius: 11px; border: 3px solid #3e2310; background: #985f36 url("assets/ui/wood-mid.webp") 30px 0 / 340px 230px; box-shadow: inset 0 2px 0 rgba(255,220,160,.5), inset 0 -4px 0 rgba(50,22,5,.4), 0 3px 0 #2c1809; }
+:is(#overview, .exp) .ov-top b::before, :is(#overview, .exp) .ov-top b::after { content: ''; position: absolute; top: 50%; width: 8px; height: 8px; margin-top: -5px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff0b8, #e0a43a 45%, #7a4d10); box-shadow: 0 1px 2px #000a; }
+:is(#overview, .exp) .ov-top b::before { left: 6px; } :is(#overview, .exp) .ov-top b::after { right: 6px; }
+:is(#overview, .exp) .ov-count { color: #ffeccb; opacity: 1; font-weight: 800; text-shadow: 0 1px 2px #2c1809; }
+:is(#overview, .exp) .ov-top .close { flex: none; width: 44px; height: 44px; color: #fff; border: 3px solid #4d120b; background: radial-gradient(circle at 40% 25%, #f08a6a, #c93a26 55%, #97200f) !important; box-shadow: inset 0 2px 0 #ffffff66, 0 3px 0 #4d120b; }
 #overview .ov-map { margin: 0 8px; border: 2px solid #3a2110; border-radius: 10px 10px 0 0; overflow: hidden; }
 #overview .ov-map::after { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; box-shadow: inset 0 4px 10px rgba(40,20,5,.4), inset 5px 0 9px -5px rgba(40,20,5,.45), inset -5px 0 9px -5px rgba(40,20,5,.45); }
 #overview :is(.ov-ground:not(:empty), .ov-fog, .ov-chips, .ov-note) { margin: 0 8px; border: solid #3a2110; border-width: 0 2px; color: #4a2f1b; background: #f7e9cb url("assets/ui/paper.webp") 0 0 / 360px; }
@@ -145,7 +145,8 @@ body.in-town #sheet .panel { max-height: 52vh; }
 #overview :is(.ov-show, .ov-group button, .ov-acts button:not(.go-act), .ov-dirs button, .ov-menu button, .ov-toggle, .ov-views button) { border: 2px solid var(--edge); border-radius: 11px; color: #5b3416; background: linear-gradient(#fff6, #0000 50%), #e2be8a url("assets/ui/wood-light.webp") 0 0 / 300px 200px; box-shadow: inset 0 2px 0 #fff9, 0 3px 0 var(--edge); }
 #overview :is(.ov-show, .ov-group button, .ov-acts button:not(.go-act), .ov-dirs button) { font: 14px/1.15 var(--fun); }
 #overview :is(.ov-show[aria-expanded="true"], .ov-group button.on, .ov-acts button.on, .ov-dirs button.on, .ov-views button.on) { opacity: 1; color: var(--carve); border-color: #8a5607; background: linear-gradient(#ffe88a, #f3b52e 55%, #d98f13); box-shadow: inset 0 2px 0 #fff9, 0 3px 0 #8a5607; }
-#overview :is(.ov-top button, .ov-say button, .ov-acts button, .ov-dirs button, .ov-menu button, .ov-group button, .ov-toggle, .ov-views button):active { transform: translateY(2px); box-shadow: inset 0 2px 0 #fff7, 0 1px 0 #3a2110; }
+:is(.exp .ov-top button, #overview .ov-top button):active { transform: translateY(2px); }
+#overview :is( .ov-say button, .ov-acts button, .ov-dirs button, .ov-menu button, .ov-group button, .ov-toggle, .ov-views button):active { transform: translateY(2px); box-shadow: inset 0 2px 0 #fff7, 0 1px 0 #3a2110; }
 #overview .ov-group { gap: 7px 6px; } #overview .ov-group button { min-height: 36px; } #overview .ov-group button svg { filter: drop-shadow(0 0 1px #4a2508) drop-shadow(0 0 1px #4a2508); }
 #overview .ov-chips { border-top: 2px solid #3a2110; gap: 9px; padding-bottom: 12px; }
 #overview .ov-acts { gap: 8px 6px; margin: 9px 0 3px; } #overview .ov-dirs { margin-bottom: 4px; }
@@ -163,7 +164,53 @@ body.in-town #sheet .panel { max-height: 52vh; }
 #overview .ov-list button { min-height: 54px; border: 2px solid var(--edge); border-radius: 11px; color: #5b3f20; background: linear-gradient(#fff6, #0000 50%), #e2be8a url("assets/ui/wood-light.webp") 0 0 / 330px 220px; box-shadow: inset 0 2px 0 #fff9, 0 3px 0 var(--edge); }
 #overview .ov-list button.on { border-color: #8a5607; background: linear-gradient(#ffe88a, #f3b52e 55%, #d98f13); } #overview .ov-list b { color: var(--carve); }
 #overview .ov-home-btn { border: 3px solid #3e2310; color: #fff3d2; background: #985f36 url("assets/ui/wood-mid.webp") 0 0 / 340px 230px; box-shadow: inset 0 2px 0 #ffffff50, 0 3px 0 #3e2310, 0 6px 8px #0005; }
-@media (max-width: 360px) { #overview .ov-top { gap: 6px; padding-left: 7px; padding-right: 7px; } #overview .ov-top b { font-size: 16.5px; padding-left: 16px; padding-right: 16px; } #overview .ov-top b::before { left: 4px; } #overview .ov-top b::after { right: 4px; } #overview .ov-count { font-size: 11px; } #overview .ov-views { gap: 3px; padding-left: 4px; padding-right: 4px; } #overview .ov-views button { font-size: 12px; } #overview .ov-show { padding: 0 9px; } }
+@media (max-width: 360px) { :is(#overview, .exp) .ov-top { gap: 6px; padding-left: 7px; padding-right: 7px; } :is(#overview, .exp) .ov-top b { font-size: 16.5px; padding-left: 16px; padding-right: 16px; } :is(#overview, .exp) .ov-top b::before { left: 4px; } :is(#overview, .exp) .ov-top b::after { right: 4px; } :is(#overview, .exp) .ov-count { font-size: 11px; } #overview .ov-views { gap: 3px; padding-left: 4px; padding-right: 4px; } #overview .ov-views button { font-size: 12px; } #overview .ov-show { padding: 0 9px; } }
 @media (max-height: 700px) { /* short screens: leave the map some room */
   #overview .ov-menu button { display: grid; grid-template-columns: 44px 1fr; column-gap: 4px; text-align: left; justify-items: start; align-content: center; padding: 4px 5px; } #overview .ov-menu button > :first-child { grid-row: 1 / 3; width: 44px; height: 44px; align-self: center; } #overview .ov-menu b { font-size: 13px; align-self: end; } #overview .ov-menu small { font-size: 11px; line-height: 1.15; } #overview .ov-menu { gap: 8px 6px; }
 }
+
+/* Your profile and Expeditions: the same plank frame and sign, with a parchment page below the picture */
+.exp :is(.prof-body, .exp-panel) { margin: 0 8px; border: solid #3a2110; border-width: 0 2px; background: #f7e9cb url("assets/ui/paper.webp") 0 0 / 360px local; }
+.exp.prof .prof-body { border-top-width: 2px; border-radius: 10px 10px 0 0; }
+.exp .exp-map { margin: 0 8px; border: 2px solid #3a2110; border-radius: 10px 10px 0 0; position: relative; }
+.exp .exp-map::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 4px 10px rgba(40,20,5,.4), inset 5px 0 9px -5px rgba(40,20,5,.45), inset -5px 0 9px -5px rgba(40,20,5,.45); }
+.exp .exp-panel { padding: 12px 12px calc(env(safe-area-inset-bottom) + 20px); }
+.exp h3 { font: 19px/1.2 var(--fun); color: #5b3416; letter-spacing: .3px; } .exp .prof-panel > h3 { margin: 18px 0 9px; }
+/* tabs */
+.exp .prof-tabs { gap: 6px; padding: 11px 10px 10px; background: #f7e9cb url("assets/ui/paper.webp") 0 0 / 360px; box-shadow: 0 6px 6px -5px #5b341680; z-index: 2; }
+.exp .exp-tabs { gap: 7px; margin-bottom: 13px; }
+.exp :is(.prof-tabs button, .exp-tabs button, .lopts button.word, .prof-link) { border: 2px solid var(--edge); border-radius: 11px; color: #5b3416; background: linear-gradient(#fff6, #0000 50%), #e2be8a url("assets/ui/wood-light.webp") 0 0 / 300px 200px; box-shadow: inset 0 2px 0 #fff9, 0 3px 0 var(--edge); font: 15px/1.15 var(--fun); }
+.exp :is(.prof-tabs button, .exp-tabs button) { min-height: 42px; }
+#profile .prof-tabs button { padding: 5px 1px; font-size: 14.5px; }
+.exp :is(.prof-tabs button.on, .exp-tabs button.on, .lopts button.word.on) { color: var(--carve); border-color: #8a5607; background: linear-gradient(#ffe88a, #f3b52e 55%, #d98f13); box-shadow: inset 0 2px 0 #fff9, 0 3px 0 #8a5607; }
+.exp :is(.prof-tabs button, .exp-tabs button, .lopts button.word):active { transform: translateY(2px); }
+.exp .prof-link { margin: 0 0 0 auto; padding: 0 10px; min-height: 40px; font-size: 14px; }
+/* notes */
+.exp :is(.pt, .pr, .badges li, .olist li, .inv-t, .acct, .exp-row, .exp-dest, .exp-shelf, .exp-result, .exp-found) { border: 2px solid var(--edge); border-radius: 12px; background-color: var(--paper); box-shadow: 0 3px 0 var(--edge), 0 6px 7px #0002; }
+.exp .pgrid { gap: 11px 8px; } .exp :is(.prog, .badges, .olist, .inv-tiers) { gap: 11px; }
+.exp .pt { padding: 9px 5px 10px; } .exp .pt span { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 3px; border-radius: 50%; border: 2px solid var(--amber); background: radial-gradient(circle at 40% 30%, #6b4423, #3a2110); box-shadow: 0 0 0 1.5px #5a3410; } .exp .pt b { font: 20px/1.15 var(--fun); color: var(--carve); }
+.exp :is(.pt, .pr, .badges, .exp-row, .exp-missions, .exp-shelf h4, .exp-items, .exp-found, .inv-t, .olist, .acct) small, .exp .exp-items i { color: #5b3f20; }
+.exp :is(.pr > b, .exp-shelf h4, .exp-dest h3, .inv-t > div > b) { font: 17px/1.2 var(--fun); color: var(--carve); } .exp .exp-dest h3 { font-size: 20px; } .exp :is(.exp-shelf h4, .exp-dest h3) small { font-family: Nunito, sans-serif; letter-spacing: 0; color: #5b3f20; }
+.exp .pbar { height: 12px; padding: 2px; border-radius: 7px; background: linear-gradient(#2d180a, #5a3618); box-shadow: inset 0 2px 3px #0009, 0 1px 0 #fff9; } .exp .pbar i { border-radius: 4px; background: linear-gradient(#ffd95a, #dd9a1c); box-shadow: inset 0 2px 0 #ffffff70; }
+/* your character stands on a stage in the frame */
+.exp .prof-hero { box-shadow: inset 0 5px 12px rgba(50,25,5,.45), inset 0 -4px 0 #3a2110; padding-bottom: 4px; box-sizing: border-box; } .exp .prof-id { bottom: 14px; }
+.exp .prof-id em { border: 2px solid var(--amber); } .exp .prof-id span { border: 2px solid #fff8; }
+.exp .lrow { margin-bottom: 15px; } .exp .lrow > b { font: 17px var(--fun); color: #5b3416; } .exp .lopts { gap: 10px 9px; }
+.exp .lopts button:not(.word) { border: 3px solid #fff3d2; box-shadow: 0 0 0 2px var(--edge), 0 4px 0 1px #5a3410; } .exp .lopts button:not(.word).on { border-color: #fff; box-shadow: 0 0 0 4px #f3b52e, 0 0 0 6px #8a5607; } .exp .lopts button.word { min-height: 40px; }
+/* friends */
+.exp :is(.inv-card, .inv-track) { border: 3px solid #3e2310; border-radius: 14px; background: #62401f url("assets/ui/wood-dark.webp") 0 0 / 360px 240px; box-shadow: inset 0 2px 0 #b87c46, 0 3px 0 #2c1809; text-shadow: 0 1px 2px #2c1809; } .exp .inv-card h3 { color: #ffd36b; font-size: 24px; }
+.exp .inv-ways > * { border: 2px solid #45260f; border-radius: 12px; color: #fff3d2; background: linear-gradient(#ffe0a833, #0000 45%), #985f36 url("assets/ui/wood-mid.webp") 0 0 / 340px 230px; box-shadow: inset 0 2px 0 #ffffff50, 0 3px 0 #2c1809; } .exp .inv-ways > *:active { transform: translateY(2px); }
+.exp .inv-t.can { box-shadow: 0 3px 0 var(--edge), 0 0 0 3px #f3b52e; } .exp .inv-t.got { background-color: #eef6e2; }
+.exp :is(input, .inv-type input) { border: 2px solid var(--edge); border-radius: 11px; background-color: #fff; box-shadow: inset 0 2px 4px #0002; }
+.exp .prof-panel > .acct { margin-top: 16px; }
+/* expeditions: a coloured edge says which region */
+.exp .exp-panel :is(.exp-row, .exp-shelf) { box-shadow: 0 3px 0 var(--edge), 0 6px 7px #0002, inset 7px 0 0 var(--c); padding-left: 17px; margin-bottom: 12px; }
+.exp .exp-panel .exp-dest { box-shadow: 0 3px 0 var(--edge), 0 6px 7px #0002, inset 0 7px 0 var(--c); padding-top: 17px; }
+.exp .exp-slots { font: 16px var(--fun); color: #5b3416; text-transform: none; letter-spacing: .3px; margin-bottom: 9px; } .exp .exp-left { font: 15px var(--fun); color: var(--carve); }
+.exp .exp-missions { gap: 9px; } .exp .exp-missions button { min-height: 44px; border: 2px solid var(--edge); border-radius: 11px; background: linear-gradient(#fff6, #0000 50%), #e2be8a url("assets/ui/wood-light.webp") 0 0 / 330px 220px; box-shadow: inset 0 2px 0 #fff9, 0 3px 0 var(--edge); }
+.exp .exp-missions b { font: 15.5px/1.15 var(--fun); color: var(--carve); } .exp .exp-missions button.on { border-color: #8a5607; background: linear-gradient(#ffe88a, #f3b52e 55%, #d98f13); box-shadow: inset 0 2px 0 #fff9, 0 3px 0 #8a5607; }
+.exp .picker button { color: #fff3d2; border: 2px solid #45260f; background: linear-gradient(#ffe0a840, #0000 50%), #985f36 url("assets/ui/wood-mid.webp") 0 0 / 340px 230px !important; box-shadow: inset 0 2px 0 #ffffff50, 0 3px 0 #45260f; } .exp .picker b { font: 30px var(--fun); color: var(--carve); }
+.exp .exp-items .got { background: #fff; border: 1.5px solid var(--edge); box-shadow: 0 2px 0 var(--edge); } .exp .exp-items .gap { background: #e6d3a9; box-shadow: inset 0 2px 5px #5a341040; color: #7a5a30; }
+.exp .exp-panel .exp-result { background-color: #f3f8e4; } .exp .exp-panel .exp-result.bad { background-color: #fff0ea; border-color: #8b1f12; box-shadow: 0 3px 0 #8b1f12; } .exp .exp-result h3 { font-size: 22px; color: var(--carve); }
+.exp .exp-loot span { border: 2px solid var(--edge); background: #fff; box-shadow: 0 2px 0 var(--edge); } .exp .exp-panel .exp-found { border-color: #8a5607; background-color: #fff0b8; }
+@media (max-width: 375px) { #profile .prof-tabs button { font-size: 12.5px; } .exp .exp-tabs button { font-size: 13.5px; } }

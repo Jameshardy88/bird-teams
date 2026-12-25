@@ -1,7 +1,7 @@
 // The game's own drawings in place of the phone's emoji. Write an emoji anywhere on the page as usual ('🌩 Ambushes') and
 // it's drawn from this table instead, so everything matches and looks the same on every phone. Anything not listed stays
 // as it is. All drawn in a 24 x 24 box.
-import { TAB_ICON, VIEW_ICON, RES_ICON } from './art.js?v=222';
+import { TAB_ICON, VIEW_ICON, RES_ICON } from './art.js?v=223';
 
 const G = '#f5c400', B = '#92400e', D = '#4a2f1b', C = '#c77d12', L = '#ffe9a3', P = '#8fbf5a', M = '#b6c0cc', R = '#d9473a', W = '#fffaf0';
 const p = (d, fill, more = '') => `<path d="${d}" fill="${fill}" ${more}/>`;
