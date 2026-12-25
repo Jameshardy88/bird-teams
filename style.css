@@ -633,10 +633,7 @@ body.in-nest .compass { display: none; }
 .acct { display: flex; flex-direction: column; gap: 6px; background: #fff; border-radius: 16px; padding: 12px; margin-bottom: 10px; }
 .acct small { color: var(--soft); font-weight: 700; }
 /* Birds page: tabs and a quick summary of where your birds are */
-.btabs { top: -22px; /* past the panel's own padding, so the list can't show above it */ margin: 0 -18px 6px; padding: 18px 14px 6px; background: var(--card); gap: 6px; }
-.btabs button { padding: 7px 4px; font-size: 13px; }
-.btabs button small { opacity: .75; font-weight: 800; }
-.bsum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 4px; }
+.bsum { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 8px; margin: 8px 0 4px; }
 .bsum button { display: flex; flex-direction: column; align-items: center; gap: 2px; background: #fff; border: 0; border-radius: 14px; padding: 10px 4px; box-shadow: 0 2px 6px rgba(0,0,0,.06); font-family: Nunito, sans-serif; color: var(--ink); }
 .bsum span { font-size: 20px; } .bsum b { font-size: 20px; font-weight: 900; } .bsum small { font-size: 11px; font-weight: 800; color: #6b6255; text-align: center; line-height: 1.15; }
 /* Lookout Tower view: a bar along the bottom while you look around from a nest's tower */
@@ -1092,11 +1089,9 @@ body.in-nest #gps, body.in-nest #mode, body.in-nest #linkChip.fine { display: no
 .nv-arrow, .nv-more { width: 34px; }
 .nv-name { padding: 5px 8px; }
 @media (max-width: 385px) { .res { gap: 3px; } .pill { font-size: 12px; gap: 1px; padding: 2px 5px 2px 2px; } .pill svg { width: 17px; height: 17px; } .nv-bar { gap: 4px; } .nv-arrow { width: 30px; } }
-.btabs .tab-birds { display: flex; align-items: center; justify-content: center; gap: 3px; margin-top: 1px; } /* always under the name, so the tabs match */
 /* The game's gold icons on a round wooden badge, like the menu's buttons. */
 .ui-ic { flex: none; width: 40px; height: 40px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(var(--bark2), var(--bark)); border: 2px solid var(--amber); }
 .ui-ic svg { display: block; }
-.btabs .tab-birds { opacity: 1; }
 .olist .oi:has(.ui-ic) { flex: none; width: 40px; }
 /* The game's drawings in place of emoji (js/icons.js): the size of the words beside them, with a thin dark edge so gold shows on pale cards. */
 .emo { width: 1.25em; height: 1.25em; vertical-align: -.27em; flex: none; pointer-events: none; filter: drop-shadow(0 0 .6px #4a2f1b) drop-shadow(0 0 .4px #4a2f1b); }

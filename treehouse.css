@@ -8,8 +8,10 @@ body.in-town .tw { pointer-events: auto; box-shadow: 0 -8px 26px rgba(0,0,0,.4),
 .sheet:not([hidden]) .tw { animation: tw-open .34s cubic-bezier(.25, 1.35, .45, 1); }
 @keyframes tw-open { from { transform: translateY(60%); } }
 #sheet .panel { width: 100%; max-height: min(76vh, 100vh - 130px); border-radius: 11px 11px 0 0; padding: 36px 12px calc(env(safe-area-inset-bottom) + 24px); box-shadow: none; }
+/* Your flock stays one height, so its cards stay put as you go between them */
+#sheet[data-kind="birds"] .panel { min-height: min(76vh, 100vh - 130px); }
 #sheet .panel:is(:not([data-res]), [data-res=""]) { background: #f7e9cb url("assets/ui/paper.webp") 0 0 / 360px local; }
-body.in-town #sheet .panel { max-height: 52vh; }
+body.in-town #sheet .panel { min-height: 0; max-height: 52vh; }
 #sheet .panel::before { display: none; }
 /* the frame's shadow falls on the paper */
 .tw::after { content: ''; position: absolute; inset: 10px 10px 0; border-radius: 11px 11px 0 0; pointer-events: none; z-index: 3; box-shadow: inset 0 0 0 2px #3a2110, inset 0 5px 12px rgba(50,25,5,.5), inset 6px 0 12px -6px rgba(90,50,10,.5), inset -6px 0 12px -6px rgba(90,50,10,.5); }
@@ -60,9 +62,7 @@ body.in-town #sheet .panel { max-height: 52vh; }
 #sheet .picker b { font: 30px var(--fun); color: var(--carve); }
 
 /* Tabs and choices: wooden tags, gold when picked */
-#sheet .btabs { margin: 0 0 10px; padding: 0 0 6px; background: none; position: static; gap: 5px; }
 #sheet :is(.prof-tabs button, .dir-fs button, .nest-tabs button, .chips button, .fchip, .op-back, .teams button) { border-radius: 11px; color: #5b3416; border: 2px solid var(--edge); background: linear-gradient(#fff6, #0000 50%), #e2be8a url("assets/ui/wood-light.webp") 0 0 / 300px 200px; box-shadow: inset 0 2px 0 #fff9, 0 3px 0 var(--edge); font: 14px/1.15 var(--fun); }
-#sheet .btabs button { min-height: 48px; min-width: 0; padding: 5px 1px; font-size: 13px; }
 #sheet :is(.prof-tabs, .dir-fs, .nest-tabs, .chips, .fchips) button.on { color: var(--carve); border-color: #8a5607; background: linear-gradient(#ffe88a, #f3b52e 55%, #d98f13); box-shadow: inset 0 2px 0 #fff9, 0 3px 0 #8a5607; }
 #sheet .nest-tabs { padding-bottom: 6px; }
 
@@ -88,7 +88,11 @@ body.in-town #sheet .panel { max-height: 52vh; }
 #sheet :is(.cv-bar, .ground-bar) { height: 13px; padding: 2px; border-radius: 7px; background: linear-gradient(#2d180a, #5a3618); box-shadow: inset 0 2px 3px #0009, 0 1px 0 #fff9; } #sheet .cv-bar i { box-shadow: inset 0 2px 0 #ffffff70; }
 
 /* Your flock */
-#sheet .bsum { gap: 7px; margin-top: 4px; } #sheet .bsum button { padding: 0 3px 8px; margin-top: 16px; } #sheet .bsum .ui-ic { margin-top: -16px; width: 46px; height: 46px; } #sheet .bsum b { font: 25px/1.1 var(--fun); color: var(--carve); text-shadow: 0 1px 0 #fff9; }
+#sheet .bsum { gap: 6px; margin: 4px 0 18px; } #sheet .bsum button { position: relative; min-width: 0; padding: 0 1px 7px; margin-top: 16px; gap: 1px; } #sheet .bsum .ui-ic { margin-top: -16px; width: 44px; height: 44px; } #sheet .bsum b { font: 23px/1.1 var(--fun); color: var(--carve); text-shadow: 0 1px 0 #fff9; } #sheet .bsum small { font: 13px/1.15 var(--fun); white-space: nowrap; }
+#sheet .bsum button.on { border-color: #8a5607; background: linear-gradient(#ffe88a, #f3b52e 55%, #d98f13); box-shadow: inset 0 2px 0 #fff9, 0 4px 0 #8a5607, 0 7px 8px #0003; } #sheet .bsum button.on small { color: var(--carve); }
+#sheet .bsum .bs-mark { position: absolute; top: -18px; right: 1px; line-height: 0; filter: drop-shadow(0 1px 1px #0009); }
+#sheet .def-link.todo { margin: 0 0 12px; } #sheet .todo .ui-ic > svg { max-width: 24px; max-height: 26px; }
+#sheet .quiet { display: flex; align-items: center; gap: 11px; margin: 0; padding: 10px 14px; border: 2px solid var(--edge); border-radius: 12px; background: var(--paper); box-shadow: 0 3px 0 var(--edge); } #sheet .quiet b { display: block; font: 18px var(--fun); color: var(--carve); } #sheet .quiet small { color: #5b3f20; font-weight: 700; }
 #sheet .ui-ic { border: 3px solid var(--amber); box-shadow: 0 0 0 2px #5a3410, inset 0 2px 5px #0008, 0 3px 4px #0005; }
 #sheet .def-link { padding: 10px 14px; margin: 16px 0; } #sheet .def-link b { font: 18px var(--fun); color: var(--carve); } #sheet .def-link small { color: #5b3f20; } #sheet .def-link.alarm { border-color: #8b1f12; background: #ffe1d6; box-shadow: 0 4px 0 #8b1f12, 0 7px 8px #0003; }
 #sheet .income { gap: 0; padding: 5px; border-radius: 14px; background: linear-gradient(#2d180a, #4a2b14); box-shadow: inset 0 4px 7px #000a, 0 2px 0 #fff8; }
@@ -117,9 +121,9 @@ body.in-town #sheet .panel { max-height: 52vh; }
 .ask .ask-btns button { min-height: 50px; margin-top: 0; }
 .ask :is(.aw-got span, .aw-row) { border: 2px solid var(--edge); background: var(--paper); box-shadow: 0 3px 0 var(--edge); } .ask .aw-row { margin-bottom: 11px; }
 
-/* Narrow phones: the five tabs and the four figures still fit */
+/* Narrow phones: the five cards and the four figures still fit */
 @media (max-width: 375px) {
-  #sheet .btabs button { font-size: 11px; padding-left: 1px; padding-right: 1px; letter-spacing: 0; }
+  #sheet .bsum { gap: 4px; } #sheet .bsum small { font-size: 11px; } #sheet .bsum b { font-size: 20px; } #sheet .bsum .ui-ic { width: 40px; height: 40px; }
   #sheet .stats b { font-size: 16px; }
 }
 
