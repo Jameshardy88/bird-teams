@@ -203,7 +203,13 @@ body.in-town #sheet .panel { min-height: 0; max-height: 52vh; }
 .exp :is(.pr > b, .exp-shelf h4, .exp-dest h3, .inv-t > div > b) { font: 17px/1.2 var(--fun); color: var(--carve); } .exp .exp-dest h3 { font-size: 20px; } .exp :is(.exp-shelf h4, .exp-dest h3) small { font-family: Nunito, sans-serif; letter-spacing: 0; color: #5b3f20; }
 .exp .pbar { height: 12px; padding: 2px; border-radius: 7px; background: linear-gradient(#2d180a, #5a3618); box-shadow: inset 0 2px 3px #0009, 0 1px 0 #fff9; } .exp .pbar i { border-radius: 4px; background: linear-gradient(#ffd95a, #dd9a1c); box-shadow: inset 0 2px 0 #ffffff70; }
 /* your character stands on a stage in the frame */
-.exp .prof-hero { box-shadow: inset 0 5px 12px rgba(50,25,5,.45), inset 0 -4px 0 #3a2110; padding-bottom: 4px; box-sizing: border-box; } .exp .prof-id { bottom: 14px; }
+.exp .prof-hero { box-shadow: inset 0 5px 12px rgba(50,25,5,.45), inset 0 -4px 0 #3a2110; padding-bottom: 4px; box-sizing: border-box; }
+/* Your name on a carved plaque, with its own space under the character so it never covers their boots */
+.exp .prof-hero { display: flex; flex-direction: column; height: 40vh; min-height: 270px; } .exp .prof-hero canvas { flex: 1 1 0; height: 0; min-height: 0; }
+.exp .prof-id { position: static; flex: none; gap: 5px; padding: 0 12px 11px; }
+.exp .prof-id b { position: relative; box-sizing: border-box; max-width: 100%; padding: 5px 26px 7px; font-size: 24px; line-height: 1.15; text-align: center; overflow-wrap: anywhere; color: #fff3d2; text-shadow: 0 2px 0 #3a1f0c, 0 0 6px rgba(40,18,2,.7); border: 3px solid #3e2310; border-radius: 11px; background: #985f36 url("assets/ui/wood-mid.webp") 30px 0 / 340px 230px; box-shadow: inset 0 2px 0 rgba(255,220,160,.5), inset 0 -4px 0 rgba(50,22,5,.4), 0 3px 0 #2c1809; }
+.exp .prof-id b::before, .exp .prof-id b::after { content: ''; position: absolute; top: 50%; left: 8px; width: 8px; height: 8px; margin-top: -5px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff0b8, #e0a43a 45%, #7a4d10); box-shadow: 0 1px 2px #000a; } .exp .prof-id b::after { left: auto; right: 8px; }
+.exp .prof-id em { margin-bottom: 0; }
 .exp .prof-id em { border: 2px solid var(--amber); } .exp .prof-id span { border: 2px solid #fff8; }
 .exp .lrow { margin-bottom: 15px; } .exp .lrow > b { font: 17px var(--fun); color: #5b3416; } .exp .lopts { gap: 10px 9px; }
 .exp .lopts button:not(.word) { border: 3px solid #fff3d2; box-shadow: 0 0 0 2px var(--edge), 0 4px 0 1px #5a3410; } .exp .lopts button:not(.word).on { border-color: #fff; box-shadow: 0 0 0 4px #f3b52e, 0 0 0 6px #8a5607; } .exp .lopts button.word { min-height: 40px; }
@@ -314,6 +320,7 @@ body.in-look .toast { top: auto; bottom: calc(env(safe-area-inset-bottom) + 100p
 .feat .lvlup-card .go, .feat .lvlup-card .ghost { width: 100%; min-height: 50px; margin-top: 10px; }
 .lvlup-card .feat-where, .howto .feat-where { color: #6d4a26; }
 .howto .ico { align-self: flex-start; }
+#profile .pr-badges > small { display: block; margin-bottom: 8px; }
 #profile .prog > .def-link { width: 100%; margin: 0 0 12px; border: 2px solid var(--edge); border-radius: 12px; background: linear-gradient(#ffffff50, #0000 45%), #e2be8a url("assets/ui/wood-light.webp") 0 0 / 330px 220px; box-shadow: inset 0 2px 0 #fff8, 0 4px 0 var(--edge), 0 7px 8px #0003; }
 #profile .def-link b { font: 18px var(--fun); color: var(--carve); } #profile .def-link small { color: #5b3f20; }
 
