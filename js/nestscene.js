@@ -1,10 +1,11 @@
 // Your nest as its own little place: a 3D clearing with the nest in the middle and each building
 // around it. Buildings change look as they level up (levels 1, 4, 7 and 10), and your birds sit on the roost.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part, birdModel, leafy } from './models.js?v=239';
-import { crown, trunk as trunkShape } from './scenery.js?v=239';
-import { nestTreeModel } from './nesttree.js?v=239';
-import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=239';
+import { GEOM as g, mat, part, birdModel, leafy } from './models.js?v=240';
+import { crown, trunk as trunkShape, joinUp } from './scenery.js?v=240';
+import { groundTile } from './ground.js?v=240';
+import { nestTreeModel } from './nesttree.js?v=240';
+import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=240';
 
 // Which look a level gets: 0 for levels 1 to 3, 1 for 4 to 6, 2 for 7 to 9, 3 for level 10.
 export const stageOf = (lvl) => (lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0);
@@ -193,8 +194,13 @@ export class NestScene {
   }
   buildGround() {
     const s = this.scene;
-    const grass = part(g.cyl, mat('#a6bd78'), [230, 2, 230], [0, -1, 0], s); grass.receiveShadow = true;
-    const clearing = part(g.cyl, mat('#b7c98a'), [150, 1, 150], [0, 0.2, 0], s); clearing.receiveShadow = true;
+    // the same grass as the main map, a little darker outside the fence
+    const pic = groundTile('grass'), cv = document.createElement('canvas'); cv.width = pic.width; cv.height = pic.height; cv.getContext('2d').putImageData(pic, 0, 0);
+    const lawn = (r, y, color) => {
+      const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.set(r / 45, r / 45);
+      const m = new THREE.Mesh(new THREE.CircleGeometry(r, 64).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: t, color })); m.position.y = y; m.receiveShadow = true; s.add(m);
+    };
+    lawn(230, 0, '#d6dcc0'); lawn(136, 0.7, '#f4f2e4');
     const ring = new THREE.Mesh(new THREE.RingGeometry(46, 56, 48).rotateX(-Math.PI / 2), mat('#e9cf92')); ring.position.y = 0.9; ring.receiveShadow = true; s.add(ring);
     // sandy paths out to each building and to the front
     for (const a of [...Object.values(SPOTS), 0]) {
@@ -229,7 +235,7 @@ export class NestScene {
   }
   // Fences round the clearing that get grander with the nest's level.
   wall(stage, color, camp) {
-    if (this.fence) this.scene.remove(this.fence);
+    if (this.fence) { this.scene.remove(this.fence); this.unfence?.(); }
     const o = new THREE.Group(); this.fence = o; this.scene.add(o);
     const R = 132, n = 40;
     if (camp) campRope(o, R, stage, color, LANTERN);
@@ -256,19 +262,22 @@ export class NestScene {
         }
       }
     }
+    this.unfence = joinUp(o, `fence${stage}${color}${!!camp}`, (m) => m.material.transparent);
     o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   }
   // Show a nest, or your travel camp: n has level, birds, buildings (kit for a camp). Only parts whose look changed are rebuilt.
   show(n, { team, color, shelf }) {
     const camp = !!n.camp;
     if (this.camp !== camp) { // swapping between a nest and the camp: clear the old buildings away
-      for (const p of Object.values(this.parts)) this.scene.remove(p.o);
+      for (const p of Object.values(this.parts)) { this.scene.remove(p.o); p.unjoin?.(); }
       this.parts = {}; this.birdSig = null; this.camp = camp;
     }
     const looks = (k, lvl) => (camp ? kitStage(k, lvl) : stageOf(lvl)), key = (k, lvl) => `${k}:${looks(k, lvl)}:${team}`;
     const place = (k, built, pos, rot) => {
       const old = this.parts[k];
-      if (old) this.scene.remove(old.o);
+      if (old) { this.scene.remove(old.o); old.unjoin?.(); }
+      if (built.flame) built.flame.userData.move = true;
+      built.unjoin = joinUp(built.o, 'page' + k + built.key + color, (m) => (m.material.map && !m.material.userData.join) || m.material.transparent); // far less to draw, and real wood
       built.o.position.set(...pos); built.o.rotation.y = rot;
       built.o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
       this.scene.add(built.o);

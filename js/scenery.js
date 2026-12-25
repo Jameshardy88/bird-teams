@@ -110,7 +110,7 @@ const sack = once(() => {
   return paint(smooth(reshape(new THREE.LatheGeometry(pts, 16), (p) => { const k = 1 + .1 * (noise(p.x * 3, p.y * 3, p.z * 3) - .5); p.x *= k; p.z *= k; }).toNonIndexed()), (p, n, c) => c.copy(a).lerp(b, .3 + .5 * p.y + .4 * (noise(p.x * 9, p.y * 9, p.z * 9) - .3)));
 });
 // The patch of ground an outpost stands on: a low grassy mound with worn earth in the middle.
-const mound = once((earth, grass) => {
+export const mound = once((earth, grass) => {
   const pts = [[0, 1], [.3, 1], [.55, .92], [.78, .66], [.93, .28], [1, 0]].map(([x, y]) => new THREE.Vector2(x, y)).reverse(), E = C(earth), G = C(grass), D = C(grass).multiplyScalar(.8);
   return paint(smooth(reshape(new THREE.LatheGeometry(pts, 24), (p) => { const a = Math.atan2(p.z, p.x), k = .93 + .12 * noise(Math.cos(a) * 2 + 5, Math.sin(a) * 2 + 5, 1); p.x *= k; p.z *= k; }).toNonIndexed()), (p, n, c) => { const r = Math.hypot(p.x, p.z), q = noise(p.x * 5, 1, p.z * 5); c.copy(D).lerp(G, .4 + .6 * q).lerp(E, step(.62, .4, r + .25 * (q - .5))); });
 });
@@ -127,7 +127,7 @@ const wheat = (o, x, z, h) => {
   put(o, sheaf(), [h * .42, h, h * .42], [x, 0, z]); put(o, GEO.pole, [h * .125, h * .07, h * .125], [x, h * .445, z], [0, 0, 0], plain('#a5522a'));
   for (let i = 0; i < 14; i++) { const a = i * 2.4, r = h * .062 * Math.sqrt(i), l = .16 + .1 * Math.sqrt(i / 14); put(o, ear(), [h * .04, h * .12, h * .04], [x + Math.cos(a) * r, h * (.98 - .1 * (i / 14)), z + Math.sin(a) * r], [Math.sin(a) * l * 2, 0, -Math.cos(a) * l * 2]); }
 };
-const tuft = (o, x, z, k = 1) => { for (let i = 0; i < 4; i++) { const a = i * 1.7 + x; put(o, GEO.spike, [.55 * k, 4.2 * k, .55 * k], [x + Math.cos(a) * k, 1.6 * k, z + Math.sin(a) * k], [Math.sin(a) * .35, 0, -Math.cos(a) * .35], plain(i % 2 ? '#7fae3f' : '#5f9336')); } };
+export const tuft = (o, x, z, k = 1) => { for (let i = 0; i < 4; i++) { const a = i * 1.7 + x; put(o, GEO.spike, [.55 * k, 4.2 * k, .55 * k], [x + Math.cos(a) * k, 1.6 * k, z + Math.sin(a) * k], [Math.sin(a) * .35, 0, -Math.cos(a) * .35], plain(i % 2 ? '#7fae3f' : '#5f9336')); } };
 const gems = (o, x, z, k, list) => list.forEach(([dx, dz, h, w, tx, tz], i) => put(o, crystal(i), [w * k, h * k, w * k], [x + dx * k, 0, z + dz * k], [tx, i, tz]));
 const CLUSTER = [[0, 0, 25, 3.6, 0, 0], [5, 1, 17, 2.8, .1, -.32], [-5, 1.5, 18, 2.9, .12, .3], [2, 5, 11, 2.2, .4, -.12], [-2.6, 5, 10, 2, .42, .22], [7.5, 4, 9, 1.8, .25, -.6], [-8, 4, 9, 1.8, .25, .6]];
 const HANDLE = '#b5743a', STEEL = '#aab4bd';
@@ -184,24 +184,100 @@ export function outpostToken(o, res) {
   else if (res === 'diamonds') { const g = new THREE.Group(); g.position.y = -9; o.add(g); gems(g, 0, 0, .8, CLUSTER.slice(0, 3)); }
 }
 
+// ---- Wood: bark for trees, grain for beams and sticks, boards for floors and walls. Grey on white, tinted by each piece's own colour. ----
+const tileOf = (w, h, draw) => {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+};
+// Wavy lines running up the picture, which joins up with itself on every side.
+const streaks = (g, w, h, n, seed, x0, x1, look) => {
+  for (let i = 0; i < n; i++) {
+    const x = x0 + hash(i, seed, 1) * (x1 - x0), a = 1 + hash(i, seed, 2) * 3, p = hash(i, seed, 3) * 6.28, k = 1 + Math.floor(hash(i, seed, 4) * 2); look(i);
+    for (const d of x0 === 0 && x1 === w ? [-w, 0, w] : [0]) { g.beginPath(); for (let y = -4; y <= h + 4; y += 8) g.lineTo(x + d + Math.sin((y / h) * 6.2832 * k + p) * a, y); g.stroke(); }
+  }
+};
+const knot = (g, x, y, r) => { for (let i = 4; i > 0; i--) { g.strokeStyle = `rgba(70,45,25,${.16 + .1 * (4 - i)})`; g.lineWidth = 1.6; g.beginPath(); g.ellipse(x, y, r * i * .3, r * i * .55, 0, 0, 6.3); g.stroke(); } g.fillStyle = 'rgba(60,36,18,.55)'; g.beginPath(); g.ellipse(x, y, r * .25, r * .42, 0, 0, 6.3); g.fill(); };
+const WOOD_PICS = {
+  grain: () => tileOf(128, 256, (g, w, h) => {
+    g.fillStyle = '#e6e0d8'; g.fillRect(0, 0, w, h);
+    streaks(g, w, h, 46, 11, 0, w, (i) => { g.strokeStyle = i % 3 ? `rgba(84,54,30,${.14 + .22 * hash(i, 5, 5)})` : 'rgba(255,250,236,.55)'; g.lineWidth = 1 + 2.4 * hash(i, 6, 5); });
+    knot(g, 40, 90, 13); knot(g, 96, 200, 9);
+  }),
+  boards: () => tileOf(256, 256, (g, w, h) => {
+    const n = 4, b = w / n;
+    for (let i = 0; i < n; i++) {
+      const cut = [70, 190, 20, 140][i];
+      for (const [y0, y1, q] of [[cut - h, cut, 0], [cut, cut + h, 1]]) {
+        const v = 206 + Math.round(44 * hash(i, q, 9)); g.save(); g.beginPath(); g.rect(i * b, y0, b, y1 - y0); g.clip();
+        if (q === 0) { g.fillStyle = `rgb(${v},${v - 5},${v - 12})`; g.fillRect(i * b, 0, b, h); streaks(g, w, h, 13, 20 + i, i * b + 3, i * b + b - 3, (j) => { g.strokeStyle = j % 3 ? `rgba(84,54,30,${.12 + .2 * hash(j, i, 5)})` : 'rgba(255,250,236,.45)'; g.lineWidth = 1 + 2 * hash(j, i, 6); }); }
+        else { g.fillStyle = `rgb(${v},${v - 5},${v - 12})`; g.fillRect(i * b, 0, b, h); streaks(g, w, h, 13, 40 + i, i * b + 3, i * b + b - 3, (j) => { g.strokeStyle = j % 3 ? `rgba(84,54,30,${.12 + .2 * hash(j, i, 7)})` : 'rgba(255,250,236,.45)'; g.lineWidth = 1 + 2 * hash(j, i, 8); }); }
+        g.restore();
+      }
+      g.fillStyle = 'rgba(48,28,14,.72)'; g.fillRect(i * b, 0, 4, h); g.fillRect(i * b, cut - 2, b, 4); g.fillStyle = 'rgba(255,248,230,.5)'; g.fillRect(i * b + 4, 0, 2.5, h);
+      g.fillStyle = 'rgba(48,30,18,.7)'; for (const y of [cut - 11, cut + 12]) for (const x of [15, b - 11]) { g.beginPath(); g.arc(i * b + x, y, 2.6, 0, 6.3); g.fill(); }
+    }
+    knot(g, 100, 100, 11); knot(g, 226, 60, 9);
+  }),
+  bark: () => tileOf(256, 256, (g, w, h) => {
+    g.fillStyle = '#aba091'; g.fillRect(0, 0, w, h);
+    // long plates of bark with dark cracks between them, each lit down its left side
+    for (let c = 0; c < 9; c++) for (let r = 0; r < 3; r++) {
+      const W = w / 9, H = h / 3, x = c * W + 2 + 4 * hash(c, r, 3), y = r * H + (c % 2) * H * .5 + 14 * hash(c, r, 4), bw = W - 5 - 5 * hash(c, r, 5), bh = H - 6 - 8 * hash(c, r, 6), v = 205 + Math.round(45 * hash(c, r, 7)), s = 3 * (hash(c, r, 8) - .5);
+      for (const dx of [-w, 0, w]) for (const dy of [-h, 0]) {
+        g.save(); g.translate(x + dx, y + dy);
+        const plate = () => { g.beginPath(); g.moveTo(bw * .45, 0); g.quadraticCurveTo(bw * 1.05, bh * .1, bw + s, bh * .5); g.quadraticCurveTo(bw, bh * .9, bw * .6, bh); g.quadraticCurveTo(-1, bh * .9, s, bh * .5); g.quadraticCurveTo(0, bh * .12, bw * .45, 0); };
+        plate(); g.fillStyle = `rgb(${v},${v - 6},${v - 14})`; g.fill(); g.clip();
+        g.strokeStyle = 'rgba(255,250,235,.7)'; g.lineWidth = 5; g.beginPath(); g.moveTo(3 + s, bh * .15); g.quadraticCurveTo(1 + s, bh * .5, 5, bh * .85); g.stroke();
+        g.strokeStyle = 'rgba(70,46,28,.32)'; g.lineWidth = 2; for (let i = 0; i < 3; i++) { const q = bw * (.35 + .22 * i); g.beginPath(); g.moveTo(q, bh * (.12 + .1 * i)); g.quadraticCurveTo(q + 4, bh * .5, q - 1, bh * (.9 - .08 * i)); g.stroke(); }
+        g.restore();
+      }
+    }
+  }),
+};
+const WOOD_SIZE = { grain: [9, 18], boards: [14, 26], bark: [22, 22] }; // how much of a model one picture covers, across and along
+const wooden = once((kind) => new THREE.MeshLambertMaterial({ vertexColors: true, map: WOOD_PICS[kind](), userData: { join: true, skin: kind } }));
+// A material is marked as wood by the colour list in models.js: 1 for cut wood, 2 for bark. Broad pieces of cut wood get boards.
+const span = (m, out) => { const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const e = m.matrixWorld.elements; g.boundingBox.getSize(out); return out.set(out.x * Math.hypot(e[0], e[1], e[2]), out.y * Math.hypot(e[4], e[5], e[6]), out.z * Math.hypot(e[8], e[9], e[10])); };
+const SPAN = V();
+const woodKind = (m) => { const w = m.material.userData.wood; if (!w || m.material.map || m.material.transparent) return null; if (w === 2) return 'bark'; const s = span(m, SPAN).toArray().sort((a, b) => b - a); return s[1] > 5 ? 'boards' : 'grain'; };
+// Where each corner of a piece falls on the picture, with the grain running along its longest side.
+function woodUv(m, kind) {
+  const g = m.geometry, P = g.attributes.position, Q = g.attributes.normal, uv = g.attributes.uv, [tu, tv] = WOOD_SIZE[kind], s = span(m, SPAN).toArray(), box = g.boundingBox.getSize(V()).toArray().map((x, i) => (x ? s[i] / x : 1));
+  const e = m.matrixWorld.elements, ou = hash(e[12], e[13], e[14]), ov = hash(e[14], e[12], e[13]);
+  if (g.userData.limb) { const { len, r } = g.userData.limb, n = Math.max(1, Math.round((6.283 * r) / tu)); return (j) => [uv.getY(j) * n + ou, (uv.getX(j) * len) / tv + ov]; }
+  const round = /Cylinder|Cone/.test(g.type), L = s.indexOf(Math.max(...s)), a = V();
+  const n = round ? Math.max(1, Math.round((3.1416 * Math.max(s[0], s[2])) / tu)) : 1;
+  return (j) => {
+    a.fromBufferAttribute(Q, j); const d = [Math.abs(a.x) / box[0], Math.abs(a.y) / box[1], Math.abs(a.z) / box[2]], N = d.indexOf(Math.max(...d)), p = [P.getX(j) * box[0], P.getY(j) * box[1], P.getZ(j) * box[2]];
+    if (round && Math.abs(a.y) < .95) return [uv.getX(j) * n + ou, p[1] / tv + ov];
+    const along = N === L ? (L + 1) % 3 : L, over = 3 - N - along; return [p[over] / tu + ou, p[along] / tv + ov];
+  };
+}
+
 // ---- Joining up: hundreds of small pieces become one or two shapes, so the phone has far less to draw. ----
 // Anything that moves (userData.move) stays separate, and is joined up within itself. Cloth, glass and glowing parts keep their own look.
 const WHITE = C('#fff'), JOINED = new Map(); // key -> { n: models using it, geos }
 const canPaint = (m) => m.isMeshLambertMaterial && !m.name && !m.map && !m.transparent && m.side === THREE.FrontSide && m.emissive.getHex() === 0;
-function merge(list, root, colour) {
-  const own = list[0].material, skin = !colour && own.map ? [] : null, K0 = !colour && own.vertexColors; colour ||= K0;
+function merge(list, root, colour, kind) {
+  const own = list[0].material, skin = kind || (!colour && own.map) ? [] : null, K0 = !kind && !colour && own.vertexColors; colour ||= K0 || !!kind;
   let n = 0; const inv = root.matrixWorld.clone().invert(), M = new THREE.Matrix4(), N = new THREE.Matrix3(), a = V(), b = V(), c = V();
   for (const m of list) n += m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count;
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = colour ? new Float32Array(n * 3) : null; let at = 0;
   for (const m of list) {
-    const g = m.geometry, ix = g.index, P = g.attributes.position, Q = g.attributes.normal, K = m.material.vertexColors ? g.attributes.color : null, k = ix ? ix.count : P.count, flat = m.material.flatShading, tint = m.material.color, from = at;
+    const g = m.geometry, ix = g.index, P = g.attributes.position, Q = g.attributes.normal, K = m.material.vertexColors ? g.attributes.color : null, k = ix ? ix.count : P.count, raw = kind && m.material.userData.wood, flat = !raw && m.material.flatShading, tint = m.material.color, from = at, at2 = raw ? woodUv(m, kind) : null, up = raw === 2;
     M.multiplyMatrices(inv, m.matrixWorld); N.getNormalMatrix(M);
     for (let i = 0; i < k; i++, at++) {
       const j = ix ? ix.getX(i) : i;
       a.fromBufferAttribute(P, j).applyMatrix4(M).toArray(pos, at * 3);
       if (!flat) b.fromBufferAttribute(Q, j).applyMatrix3(N).normalize().toArray(nor, at * 3);
-      if (skin) skin.push(g.attributes.uv.getX(j), g.attributes.uv.getY(j));
-      if (col) { const T = K0 ? WHITE : tint; col[at * 3] = T.r * (K ? K.getX(j) : 1); col[at * 3 + 1] = T.g * (K ? K.getY(j) : 1); col[at * 3 + 2] = T.b * (K ? K.getZ(j) : 1); }
+      if (at2) skin.push(...at2(j)); else if (skin) skin.push(g.attributes.uv.getX(j), g.attributes.uv.getY(j));
+      if (col) { const T = K0 ? WHITE : tint; col[at * 3] = T.r * (K ? K.getX(j) : 1); col[at * 3 + 1] = T.g * (K ? K.getY(j) : 1); col[at * 3 + 2] = T.b * (K ? K.getZ(j) : 1);
+        if (raw) { // the pictures darken what they cover, so start lighter; bark gathers moss on top and near the ground
+          const x = pos[at * 3], y = pos[at * 3 + 1], z = pos[at * 3 + 2]; for (let q = 0; q < 3; q++) col[at * 3 + q] *= up ? 1.75 : 1.4;
+          const ms = up ? .8 * step(.4, .62, noise(x * .16 + 4, y * .1, z * .16)) * Math.max(step(.3, .85, nor[at * 3 + 1]), .8 * step(15, 2, y)) : 0;
+          if (ms) { c.set(MOSS.r * 1.5, MOSS.g * 1.5, MOSS.b * 1.5); for (let q = 0; q < 3; q++) col[at * 3 + q] += (c.getComponent(q) - col[at * 3 + q]) * ms; }
+        }
+      }
     }
     if (flat) for (let i = from; i < at; i += 3) { // one direction for each face keeps the crisp edges
       a.fromArray(pos, i * 3); b.fromArray(pos, i * 3 + 3).sub(a); c.fromArray(pos, i * 3 + 6).sub(a); b.cross(c).normalize();
@@ -223,11 +299,11 @@ export function joinUp(group, key, leave) {
   const known = JOINED.get(key), entry = known || { n: 0, geos: [] }; let at = 0;
   const work = (root) => {
     const by = new Map(), next = [];
-    const walk = (o) => { for (const k of o.children) { if (k.userData.move) { next.push(k); continue; } if (k.isMesh && !k.isInstancedMesh && !leave(k)) { const m = canPaint(k.material) ? PAINTED : k.material; if (!by.has(m)) by.set(m, []); by.get(m).push(k); } walk(k); } };
+    const walk = (o) => { for (const k of o.children) { if (k.userData.move) { next.push(k); continue; } if (k.isMesh && !k.isInstancedMesh && !leave(k)) { const w = woodKind(k), m = w ? wooden(w) : canPaint(k.material) ? PAINTED : k.material; if (!by.has(m)) by.set(m, []); by.get(m).push(k); } walk(k); } };
     walk(root);
     for (const [m, list] of by) {
-      if (list.length < 2 && m !== PAINTED) continue;
-      const geo = known ? known.geos[at++] : merge(list, root, m === PAINTED); if (!known) entry.geos.push(geo);
+      if (list.length < 2 && m !== PAINTED && !m.userData.skin) continue;
+      const geo = known ? known.geos[at++] : merge(list, root, m === PAINTED, m.userData.skin); if (!known) entry.geos.push(geo);
       for (const k of list) k.removeFromParent();
       root.add(new THREE.Mesh(geo, m));
     }

@@ -1,17 +1,17 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=239';
-import { teamCloth } from './art.js?v=239';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=239';
-import { birdModel, canLand, settle } from './birdshapes.js?v=239';
+import { buildCharacter, animateCharacter } from './character.js?v=240';
+import { teamCloth } from './art.js?v=240';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=240';
+import { birdModel, canLand, settle } from './birdshapes.js?v=240';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=239';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=239';
-import { TEAMS } from './rules.js?v=239';
-import { ReachRipples } from './reach.js?v=239';
-import { nestTreeModel } from './nesttree.js?v=239';
-import { campMapModel } from './campscene.js?v=239';
+import { buildHouses, setHouseNight } from './houses.js?v=240';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=240';
+import { TEAMS } from './rules.js?v=240';
+import { ReachRipples } from './reach.js?v=240';
+import { nestTreeModel } from './nesttree.js?v=240';
+import { campMapModel } from './campscene.js?v=240';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -32,14 +32,18 @@ function grade(color) {
   c.getHSL(hsl); c.setHSL(hsl.h, hsl.s * 0.72, hsl.l);
   return c.lerp(WARM, 0.12);
 }
+// Colours that mean wood: these pieces get grain, boards or bark when a model is joined up (scenery.js).
+const WOODS = new Set('#8a5a2b #6b4423 #7a5232 #8a6238 #a67c48 #6f4c2a #b98a54 #c79a62 #7a4f2b #9a6a3a #9a6a3c #b07a42 #b07a44 #5b3a24 #a8784a #8a5a35 #b89a6a #c89a62 #e9d3a6'.split(' '));
+const BARKS = new Set(['#7a5636', '#5f4229', '#5b4129', '#6b4a2b']);
+const boards = (color) => mat(color, { userData: { wood: 1 } }); // boards in any colour, for painted roofs
 function mat(color, extra = {}) {
   const key = color + JSON.stringify(extra);
-  if (!mats.has(key)) mats.set(key, new THREE.MeshLambertMaterial({ color: grade(color), flatShading: true, ...extra }));
+  if (!mats.has(key)) { const m = new THREE.MeshLambertMaterial({ color: grade(color), flatShading: true, ...extra }); if (WOODS.has(color)) m.userData.wood = 1; else if (BARKS.has(color)) m.userData.wood = 2; mats.set(key, m); }
   return mats.get(key);
 }
 const leafMats = new Map(); // leaves shaded by the colours painted on the shape
 // fine: with little leaves drawn on, for trees you see up close
-const leafy = (c, fine = false) => { const k = c + fine; if (!leafMats.has(k)) leafMats.set(k, new THREE.MeshLambertMaterial({ color: c, vertexColors: true, map: fine ? leafMap() : null })); return leafMats.get(k); };
+const leafy = (c, fine = false) => { const k = c + fine; if (!leafMats.has(k)) leafMats.set(k, new THREE.MeshLambertMaterial({ color: c, vertexColors: true, map: fine ? leafMap() : null, userData: { join: true } })); return leafMats.get(k); };
 // Window glass: dark by day, lit from inside whenever the floodlights are on.
 const win = (color) => mat(color, { name: 'window' });
 const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false });
@@ -525,7 +529,7 @@ function flockModel({ team, color, count }) {
 // Outpost upgrades shown beside the outpost.
 function scarecrow(parent) {
   const o = new THREE.Group(); o.position.set(-32, 0, 22); o.rotation.y = 0.5; parent.add(o);
-  const wood = mat('#7a4f2b'), straw = mat('#e8c25a'), shirt = mat('#c0392b'), patch = mat('#3b6fb0'), hat = mat('#6b4a2b');
+  const wood = mat('#7a4f2b'), straw = mat('#e8c25a'), shirt = mat('#c0392b'), patch = mat('#3b6fb0'), hat = mat('#6b4a2c');
   part(g.cyl6, wood, [1, 34, 1], [0, 17, 0], o);
   part(g.box, wood, [22, 1.2, 1.2], [0, 25, 0], o);
   part(g.box, shirt, [10, 11, 5], [0, 22, 0], o);
@@ -772,7 +776,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     part(g.box, wood, [15, 1.4, 15], [0, 20.5, 0], o);
     for (const [x, z, w, d] of [[0, 7, 15, 1], [0, -7, 15, 1], [7, 0, 1, 15], [-7, 0, 1, 15]]) part(g.box, dark, [w, 1.6, d], [x, 21.8, z], o);
     for (const [x, z] of [[-6, -6], [6, 6]]) part(g.box, dark, [1, 9, 1], [x, 25.5, z], o);
-    part(prism, tm, [18, 5, 18], [0, 30, 0], o); lantern(o, 0, 27, 8.4);
+    part(prism, boards(color), [18, 5, 18], [0, 30, 0], o); lantern(o, 0, 27, 8.4);
     for (let i = 0; i < 14; i++) part(g.ball, mat(i % 2 ? '#e6c25a' : '#c99a3e'), [0.8, 0.5, 0.8], [((i * 37) % 11) - 5, 21.6, ((i * 53) % 11) - 5], o);
     const b = birdModel(team, color, true).group; b.scale.setScalar(0.32); b.position.set(3, 21.6, -2); b.rotation.y = 2; o.add(b);
   } else if (kind === 'rookery') {
@@ -836,7 +840,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     part(g.box, wood, [18, 2, 18], [0, h, 0], o);
     for (const [x, z, w, d] of [[0, 8.5, 18, 1], [0, -8.5, 18, 1], [8.5, 0, 1, 18], [-8.5, 0, 1, 18]]) part(g.box, wood, [w, 4, d], [x, h + 3, z], o);
     for (const [x, z] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) part(g.box, dark, [1.2, 11, 1.2], [x, h + 6.5, z], o);
-    part(g.cone, tm, [15, 10, 15], [0, h + 17, 0], o).rotation.y = Math.PI / 8;
+    part(g.cone, boards(color), [15, 10, 15], [0, h + 17, 0], o).rotation.y = Math.PI / 8;
     for (let i = 0; i < level; i++) part(g.box, mat('#e0a43a'), [2, 2, 0.6], [-6 + i * 3, h - 3, 8.4], o);
     part(g.cyl, dark, [0.5, 10, 0.5], [0, h + 26, 0], o);
     flag(o, team, color, 7, 5, [0, h + 28, 0.6]);
@@ -901,7 +905,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     shadow(o, 34 * k);
     const bark = mat(stage >= 5 ? '#5b4129' : '#6b4a2b');
     if (stage === 1) {
-      part(g.cone, mat('#7a5232'), [10, 3, 10], [0, 1.5, 0], o);
+      part(g.cone, mat('#7a5233'), [10, 3, 10], [0, 1.5, 0], o);
       part(g.cyl, bark, [0.8, 10, 0.8], [0, 6, 0], o);
       for (const s of [-1, 1]) { const l = part(g.ball, mat('#7fb24f'), [4, 1, 2.2], [s * 3.5, 10, 0], o); l.rotation.z = s * 0.5; }
       spin = part(g.octa, mat('#ffe08a', { emissive: '#ffcf4d', emissiveIntensity: 0.6 }), [1.6, 2.4, 1.6], [0, 17, 0], o);
@@ -1468,7 +1472,7 @@ export class World3D {
     return it;
   }
 }
-export { g as GEOM, mat, leafy, part, prism, flag, shadowMat, win, shadow, hung };
+export { g as GEOM, mat, boards, leafy, part, prism, flag, shadowMat, win, shadow, hung };
 
 // Your character up close, for the profile page: turns slowly, drag to spin it round.
 export class PersonView {
@@ -1565,13 +1569,14 @@ export async function structThumbs(list, team, color) {
     for (const x of want) {
       try {
         const m = x.kind === 'nest' ? nestTreeModel({ team, color, ...x }) : x.kind === 'camp' ? campMapModel({ team, color, ...x }) : structModel({ team, color, ...x });
+        const done = joinUp(m.group, 'thumb' + JSON.stringify({ team, color, ...x }), (q) => q.material === shadowMat || (q.material.map && !q.material.userData.join) || q.material.transparent);
         scene.add(m.group);
         const box = new THREE.Box3().setFromObject(m.group), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
         const rad = Math.max(sz.x, sz.y, sz.z) * 0.62, d = rad / Math.tan((cam.fov * Math.PI) / 360);
         cam.position.set(c.x + d * 0.55, c.y + d * 0.45, c.z + d * 0.7); cam.lookAt(c);
         r.render(scene, cam);
         thumbCache.set(x.kind + team + color, r.domElement.toDataURL('image/png'));
-        scene.remove(m.group);
+        scene.remove(m.group); done();
       } catch { thumbCache.set(x.kind + team + color, ''); }
     }
     r.dispose(); r.forceContextLoss?.();
