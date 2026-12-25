@@ -1,11 +1,12 @@
 // Map buildings drawn in the game's own style: plaster or brick walls with windows, and sloping roofs.
 // Input: outlines in local metres ([x, z] points, outer ring only) with a wall height and a seed.
 import * as THREE from '../vendor/three.module.min.js';
-import { hazy } from './haze.js?v=235';
+import { hazy } from './haze.js?v=241';
+import { tileMap } from './scenery.js?v=241';
 
-// Cream and plaster walls, the odd brick one; mostly terracotta roofs with a few slate ones.
-const WALLS = ['#fff4e2', '#fde8cf', '#fbeed9', '#fff8ee', '#f4a98a', '#fbe0e6', '#e2f0f8'].map((c) => new THREE.Color(c));
-const ROOFS = ['#e0705a', '#d9825e', '#c9614f', '#e8936a', '#7fa8c9', '#e0705a', '#8fbf8a', '#d9825e'].map((c) => new THREE.Color(c));
+// Cream and plaster walls, the odd brick one; mostly soft terracotta roofs with a few slate and mossy ones.
+const WALLS = ['#fdf0da', '#f7e3c4', '#fbeed9', '#f3dcb8', '#e0a884', '#f4e2d0', '#ece4d2'].map((c) => new THREE.Color(c));
+const ROOFS = ['#dc866a', '#cf9a6a', '#c97a5e', '#e09c74', '#94a7b5', '#d48064', '#abae86', '#c08a68'].map((c) => new THREE.Color(c));
 const FLAT = ['#e6dbc5', '#dad4c8', '#d0d8de', '#e8d8bc'].map((c) => new THREE.Color(c));
 const BRICK = new THREE.Color('#8a4a35'), CAP = new THREE.Color('#5b3426');
 
@@ -16,13 +17,13 @@ const TEX = {};
 function makeTex(kind) {
   if (TEX[kind]) return TEX[kind];
   const W = kind === 'ground' ? 128 : 64, Hh = 64;
-  const c = document.createElement('canvas'); c.width = W; c.height = Hh;
+  const c = document.createElement('canvas'); c.width = W * 2; c.height = Hh * 2; // drawn at twice the size, to be crisp up close
   const e = document.createElement('canvas'); e.width = W; e.height = Hh;
-  const g = c.getContext('2d'), ge = e.getContext('2d');
+  const g = c.getContext('2d'), ge = e.getContext('2d'); g.scale(2, 2);
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, Hh);
   ge.fillStyle = '#000000'; ge.fillRect(0, 0, W, Hh);
   const window_ = (x, y, w, h, shutters = true) => {
-    if (shutters) { g.fillStyle = '#8fc79a'; g.fillRect(x - 7, y, 6, h); g.fillRect(x + w + 1, y, 6, h); g.fillStyle = '#78b386'; for (let k = 3; k < h; k += 4) { g.fillRect(x - 7, y + k, 6, 1); g.fillRect(x + w + 1, y + k, 6, 1); } }
+    if (shutters) { g.fillStyle = '#7fa58a'; g.fillRect(x - 7, y, 6, h); g.fillRect(x + w + 1, y, 6, h); g.fillStyle = '#668c72'; for (let k = 3; k < h; k += 4) { g.fillRect(x - 7, y + k, 6, 1); g.fillRect(x + w + 1, y + k, 6, 1); } }
     g.fillStyle = '#f7f1e4'; g.fillRect(x - 2, y - 2, w + 4, h + 4);
     g.fillStyle = '#4f6b80'; g.fillRect(x, y, w, h);
     g.fillStyle = '#86a7bd'; g.fillRect(x, y, w / 2 - 1, h / 2 - 1);
@@ -30,8 +31,12 @@ function makeTex(kind) {
     g.fillStyle = '#d8cbb0'; g.fillRect(x - 3, y + h + 2, w + 6, 3); // sill
     ge.fillStyle = '#ffd890'; ge.fillRect(x, y, w, h);
   };
+  // uneven plaster
+  for (let i = 0; i < W * 1.5; i++) { g.fillStyle = i % 2 ? 'rgba(120,85,45,.07)' : 'rgba(255,255,255,.5)'; g.fillRect((i * 37.7) % W, (i * 23.3) % Hh, 3 + (i % 5), 1 + (i % 2)); }
   if (kind === 'ground') {
-    g.fillStyle = 'rgba(80,60,40,0.18)'; g.fillRect(0, 56, W, 8); // plinth
+    // a stone foot to the wall
+    g.fillStyle = '#a89a84'; g.fillRect(0, 55, W, 9);
+    for (let y = 0; y < 2; y++) for (let x = -1; x < W / 8; x++) { g.fillStyle = ['#cfc2aa', '#bfb197', '#d8ccb6'][(x + y * 2 + 3) % 3]; g.fillRect(x * 8 + y * 4 + .4, 55.4 + y * 4.4, 7.2, 3.7); }
     // door with a frame, a step and a little lamp
     g.fillStyle = '#efe6d2'; g.fillRect(18, 18, 26, 40);
     g.fillStyle = '#7a4a2c'; g.fillRect(21, 21, 20, 37);
@@ -70,7 +75,7 @@ function wallMat(kind) {
   const x = makeTex(kind);
   return (MATS[kind] = hazy(new THREE.MeshLambertMaterial({ vertexColors: true, map: x.t, emissiveMap: x.te, emissive: '#ffffff', emissiveIntensity: nightGlow, side: THREE.DoubleSide }), { merged: true }));
 }
-const ROOF_MAT = hazy(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), { merged: true });
+const ROOF_MAT = hazy(new THREE.MeshLambertMaterial({ vertexColors: true, map: tileMap(), flatShading: true, side: THREE.DoubleSide }), { merged: true });
 // 0 in daylight, 1 at night: windows glow warm yellow.
 export function setHouseNight(k) { nightGlow = Math.max(0, k - 0.25) * 1.1; for (const m of Object.values(MATS)) m.emissiveIntensity = nightGlow; }
 
@@ -132,9 +137,10 @@ function roofShape(r, sign) {
   return { d: 0, q: null };
 }
 
+const PLAIN = [0.3125, 0.625]; // a spot in the middle of one tile, for parts of a roof that aren't tiled
 export function buildHouses(list) {
   const W = { ground: { p: [], u: [], c: [], m: [] }, upper: { p: [], u: [], c: [], m: [] }, timber: { p: [], u: [], c: [], m: [] } };
-  const rp = [], rc = [], rm = []; // rm, and m in each wall: the middle of the house each corner belongs to (for the distance haze)
+  const rp = [], ru = [], rc = [], rm = []; // rm, and m in each wall: the middle of the house each corner belongs to (for the distance haze)
   const tri = (P, C, a, b, c, col) => { P.push(...a, ...b, ...c); for (let k = 0; k < 3; k++) C.push(col.r, col.g, col.b); };
   // one band of wall, from height y0 to y1, using a texture
   const band = (r, y0, y1, kind, col) => {
@@ -156,7 +162,7 @@ export function buildHouses(list) {
     const big = Math.abs(A) > 600;
     // a front door and ground-floor windows below, shuttered windows or half-timbering above
     if (H <= 4.6) band(r, 0, H, big ? 'upper' : 'ground', wall);
-    else { band(r, 0, 3, big ? 'upper' : 'ground', wall); band(r, 3, H, !big && b.seed % 4 === 1 ? 'timber' : 'upper', b.seed % 4 === 1 ? WALLS[3] : wall); }
+    else { band(r, 0, 3, big ? 'upper' : 'ground', wall); band(r, 3, H, !big && b.seed % 5 < 2 ? 'timber' : 'upper', !big && b.seed % 5 < 2 ? WALLS[0] : wall); }
     // roof
     const { d, q } = roofShape(r, sign);
     // steeper or shallower roofs from house to house, with eaves that overhang the walls
@@ -169,6 +175,10 @@ export function buildHouses(list) {
         const j = (i + 1) % r.length;
         const p1 = [eave[i][0], ey, eave[i][1]], p2 = [eave[j][0], ey, eave[j][1]], q1 = [q[i][0], top, q[i][1]], q2 = [q[j][0], top, q[j][1]];
         tri(rp, rc, p1, p2, q2, roof); tri(rp, rc, p1, q2, q1, roof);
+        // tiles run along the eaves and up the slope (one picture covers 4 m)
+        const ex = p2[0] - p1[0], ez = p2[2] - p1[2], el = Math.hypot(ex, ez) || 1, uv = (p) => { const dx = p[0] - p1[0], dz = p[2] - p1[2], a = (dx * ex + dz * ez) / el; return [a / 4, Math.hypot(dx - (a * ex) / el, dz - (a * ez) / el, p[1] - p1[1]) / 4]; };
+        while (ru.length / 2 < rp.length / 3 - 6) ru.push(...PLAIN);
+        ru.push(...uv(p1), ...uv(p2), ...uv(q2), ...uv(p1), ...uv(q2), ...uv(q1));
         // a thin darker edge under the eaves
         const w1 = [r[i][0], H, r[i][1]], w2 = [r[j][0], H, r[j][1]];
         tri(rp, rc, w1, w2, p2, dark); tri(rp, rc, w1, p2, p1, dark);
@@ -187,7 +197,7 @@ export function buildHouses(list) {
     }
     const flat = q || r, fy = q ? top : H;
     if (Math.abs(area(flat)) > 0.5) {
-      const shade = q ? roof : FLAT[b.seed % FLAT.length]; // big flat roofs are pale stone or lead, not tiles
+      const shade = q ? roof.clone().multiplyScalar(0.92) : FLAT[b.seed % FLAT.length]; // big flat roofs are pale stone or lead, not tiles
       for (const [a, bb, c] of THREE.ShapeUtils.triangulateShape(flat.map(([x, z]) => new THREE.Vector2(x, z)), [])) {
         tri(rp, rc, [flat[a][0], fy, flat[a][1]], [flat[bb][0], fy, flat[bb][1]], [flat[c][0], fy, flat[c][1]], shade);
       }
@@ -206,6 +216,7 @@ export function buildHouses(list) {
     return m;
   };
   const out = ['ground', 'upper', 'timber'].filter((k) => W[k].p.length).map((k) => mesh(W[k].p, W[k].c, W[k].u, W[k].m, wallMat(k)));
-  const roofs = mesh(rp, rc, null, rm, ROOF_MAT); roofs.userData.roof = true;
+  while (ru.length / 2 < rp.length / 3) ru.push(...PLAIN);
+  const roofs = mesh(rp, rc, ru, rm, ROOF_MAT); roofs.userData.roof = true;
   return [...out, roofs];
 }

@@ -152,6 +152,8 @@ const LOOK = {
 const art = (w, h, body) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`)}")`;
 // { rib, pat, banner } as CSS values, made the first time they're asked for.
 const looks = {};
+// The same colours and pattern for the 3D banners on the map.
+export const teamCloth = (team) => LOOK[team] || null;
 export function teamLook(team) {
   const l = LOOK[team]; if (!l) return null;
   return (looks[team] ||= { rib: l.rib, pat: art(l.w, 34, l.pat), banner: art(18, 46, `<path d="M1.5 7 H16.5 V43 L9 36.5 L1.5 43 Z" fill="${l.rib}" stroke="#3a2110" stroke-width="1.5" stroke-linejoin="round"/><path d="M3.6 10.6 H14.4" stroke="#fffaf0" stroke-opacity=".7" stroke-width="1.3"/>${l.mark}<rect x="0" y="4.4" width="18" height="4.2" rx="2.1" fill="#8a5a2b" stroke="#3a2110" stroke-width="1"/><circle cx="9" cy="5" r="4.2" fill="#e0a43a" stroke="#6b4410" stroke-width=".8"/><circle cx="7.8" cy="3.8" r="1.3" fill="#fff0b8"/>`) });

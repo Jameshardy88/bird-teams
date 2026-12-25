@@ -1,8 +1,7 @@
 // The travel camp's 3D page: the big tent in the middle and its own buildings around it, drawn by the same scene as
 // a nest (nestscene.js). The tent gains something new at every level; buildings change look as they level up.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part, prism, hung, win, shadow } from './models.js?v=235';
-import { bake } from './nesttree.js?v=235';
+import { GEOM as g, mat, part, prism, hung, win, shadow } from './models.js?v=241';
 
 // What each level adds to the tent, for its card.
 export const CAMP_LOOKS = ['', 'a tent of your own', 'a woven rug at the door', 'a porch to sit under', 'a side tent', 'lanterns by the door',
@@ -184,16 +183,14 @@ export const campBuilding = (k, stage, color, lantern) => (stage < 0 ? plot() : 
 // The camp on the main map: the same tent at the same level, with small versions of the buildings you've built round it.
 const MAP_SPOTS = { bunks: -52, fire: 52, pack: 118, glass: -122, whistle: 180 };
 export function campMapModel({ team, color, level = 1, kit = {} }) {
-  const o = new THREE.Group(), s = new THREE.Group(), lantern = win('#ffd36b'), keep = new Set(); o.add(s);
+  const o = new THREE.Group(), s = new THREE.Group(), lantern = win('#ffd36b'); o.add(s);
   shadow(o, Object.values(kit).some(Boolean) ? 45 : 34); // the floodlights stand just outside this, clear of the buildings
   const t = campTent({ team, color, level, lantern }); t.o.scale.setScalar(0.72); s.add(t.o);
-  for (const b of t.banners) b.traverse((m) => { if (m.isMesh) keep.add(m); }); // these ripple in the wind
   for (const [k, deg] of Object.entries(MAP_SPOTS)) {
     if (!kit[k]) continue;
     const a = (deg * Math.PI) / 180, b = campBuilding(k, kitStage(k, kit[k]), color, lantern).o;
     b.scale.setScalar(0.46); b.position.set(Math.sin(a) * 43, 0, Math.cos(a) * 43); b.rotation.y = a + Math.PI; s.add(b);
   }
-  bake(s, keep);
   return { group: o, spin: null, sway: null };
 }
 

@@ -1,14 +1,17 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=235';
-import { EMBLEM } from './art.js?v=235';
-import { buildHouses, setHouseNight } from './houses.js?v=235';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=235';
-import { TEAMS } from './rules.js?v=235';
-import { ReachRipples } from './reach.js?v=235';
-import { nestTreeModel } from './nesttree.js?v=235';
-import { campMapModel } from './campscene.js?v=235';
+import { buildCharacter, animateCharacter } from './character.js?v=241';
+import { teamCloth } from './art.js?v=241';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=241';
+import { birdModel, canLand, settle } from './birdshapes.js?v=241';
+export { birdModel };
+import { buildHouses, setHouseNight } from './houses.js?v=241';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=241';
+import { TEAMS } from './rules.js?v=241';
+import { ReachRipples } from './reach.js?v=241';
+import { nestTreeModel } from './nesttree.js?v=241';
+import { campMapModel } from './campscene.js?v=241';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -29,11 +32,18 @@ function grade(color) {
   c.getHSL(hsl); c.setHSL(hsl.h, hsl.s * 0.72, hsl.l);
   return c.lerp(WARM, 0.12);
 }
+// Colours that mean wood: these pieces get grain, boards or bark when a model is joined up (scenery.js).
+const WOODS = new Set('#8a5a2b #6b4423 #7a5232 #8a6238 #a67c48 #6f4c2a #b98a54 #c79a62 #7a4f2b #9a6a3a #9a6a3c #b07a42 #b07a44 #5b3a24 #a8784a #8a5a35 #b89a6a #c89a62 #e9d3a6'.split(' '));
+const BARKS = new Set(['#7a5636', '#5f4229', '#5b4129', '#6b4a2b']);
+const boards = (color) => mat(color, { userData: { wood: 1 } }); // boards in any colour, for painted roofs
 function mat(color, extra = {}) {
   const key = color + JSON.stringify(extra);
-  if (!mats.has(key)) mats.set(key, new THREE.MeshLambertMaterial({ color: grade(color), flatShading: true, ...extra }));
+  if (!mats.has(key)) { const m = new THREE.MeshLambertMaterial({ color: grade(color), flatShading: true, ...extra }); if (WOODS.has(color)) m.userData.wood = 1; else if (BARKS.has(color)) m.userData.wood = 2; mats.set(key, m); }
   return mats.get(key);
 }
+const leafMats = new Map(); // leaves shaded by the colours painted on the shape
+// fine: with little leaves drawn on, for trees you see up close
+const leafy = (c, fine = false) => { const k = c + fine; if (!leafMats.has(k)) leafMats.set(k, new THREE.MeshLambertMaterial({ color: c, vertexColors: true, map: fine ? leafMap() : null, userData: { join: true } })); return leafMats.get(k); };
 // Window glass: dark by day, lit from inside whenever the floodlights are on.
 const win = (color) => mat(color, { name: 'window' });
 const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false });
@@ -61,21 +71,25 @@ function shade(hex, f) {
 function flagMaterial(team, color) {
   const key = team + color;
   if (flagMats.has(key)) return flagMats.get(key);
-  const c = document.createElement('canvas'); c.width = 160; c.height = 224;
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const dark = shade(color, 0.72);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="224" viewBox="0 0 160 224">
-    <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="${dark}"/><stop offset=".45" stop-color="${color}"/><stop offset="1" stop-color="${dark}"/></linearGradient></defs>
-    <path d="M8 6 L152 6 L152 216 L80 176 L8 216 Z" fill="url(#g)" stroke="#e0a43a" stroke-width="10" stroke-linejoin="round"/>
-    <path d="M22 20 L138 20 L138 190 L80 158 L22 190 Z" fill="none" stroke="#f6d27a" stroke-width="3" opacity=".8"/>
-    <circle cx="80" cy="84" r="44" fill="#fbf1dc" stroke="#e0a43a" stroke-width="5"/>
-    <g transform="translate(44 48) scale(1.8)">${EMBLEM[team] || EMBLEM.pigeon}</g></svg>`;
-  const img = new Image();
-  let ready; const whenReady = new Promise((r) => (ready = r));
-  img.onload = () => { c.getContext('2d').drawImage(img, 0, 0); tex.needsUpdate = true; ready(); };
-  img.onerror = () => ready();
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  // The same cloth as the ribbon and banners on your pages: the team's colour and pattern, with its bird in the middle.
+  const c = document.createElement('canvas'); c.width = 240; c.height = 336;
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const look = teamCloth(team), cloth = look?.rib || color, dark = shade(cloth, 0.62), k = 1.5;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="336" viewBox="0 0 160 224">
+    <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="${dark}" stop-opacity=".75"/><stop offset=".28" stop-color="${dark}" stop-opacity="0"/><stop offset=".45" stop-color="#fff" stop-opacity=".2"/><stop offset=".68" stop-color="${dark}" stop-opacity="0"/><stop offset="1" stop-color="${dark}" stop-opacity=".75"/></linearGradient>
+    ${look ? `<pattern id="p" width="${look.w}" height="34" patternUnits="userSpaceOnUse" patternTransform="translate(4 8) scale(${k})">${look.pat}</pattern>` : ''}</defs>
+    <path d="M8 6 L152 6 L152 216 L80 176 L8 216 Z" fill="${cloth}" stroke="${dark}" stroke-width="10" stroke-linejoin="round"/>
+    ${look ? '<path d="M8 6 L152 6 L152 216 L80 176 L8 216 Z" fill="url(#p)" opacity=".75"/>' : ''}<path d="M8 6 L152 6 L152 216 L80 176 L8 216 Z" fill="url(#g)"/>
+    <path d="M14 12 L146 12 L146 206 L80 169 L14 206 Z" fill="none" stroke="#fff0c4" stroke-width="3.5" stroke-linejoin="round"/>
+    <circle cx="80" cy="88" r="47" fill="#6b3f12"/><circle cx="80" cy="87" r="46" fill="#e9b04a"/><circle cx="80" cy="87" r="40" fill="#fdf3dc"/></svg>`;
+  const img = new Image(), bird = new Image();
+  let ready; const whenReady = new Promise((r) => (ready = r)), done = (q) => new Promise((r) => { q.onload = () => r(true); q.onerror = () => r(false); });
+  Promise.all([done(img), done(bird)]).then(([a, b]) => {
+    const x = c.getContext('2d'); if (a) x.drawImage(img, 0, 0);
+    if (b) { x.beginPath(); x.arc(120, 130.5, 60, 0, Math.PI * 2); x.clip(); x.drawImage(bird, 0, 0, 300, 300, 52, 66, 134, 134); }
+    tex.needsUpdate = true; ready();
+  });
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); bird.src = `assets/birds/${look ? team : 'pigeon'}.webp`;
   const m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, alphaTest: 0.5 });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uWind = WIND; sh.uniforms.uWindAmp = WIND_AMP;
@@ -100,6 +114,7 @@ function flag(parent, team, color, w, h, [x, y, z]) {
 
 // A flag hung from a crossbar: cream loops go over the bar and are sewn to the top of the cloth.
 // bar: the height of the bar's middle; t: how thick the bar is.
+const clothOf = (team, color) => teamCloth(team)?.rib || color;
 function hung(parent, team, color, w, h, x, bar, t) {
   const z = t / 2 + 0.7, top = bar - t / 2 - t * 0.35, rope = mat('#fff3d6');
   for (const k of [-0.38, 0, 0.38]) part(g.box, rope, [w * 0.13, t * 1.7 + 1.6, z + t / 2 + 0.7], [x + k * w, bar - t * 0.2 - 0.4, (z - t / 2 - 0.1) / 2], parent).userData.loop = true;
@@ -114,20 +129,8 @@ function token(res, kind) {
   if (kind === 'defence') {
     const s = part(g.cyl6, mat('#7c8a99'), [9, 2.4, 9], [0, 0, 0], t); s.rotation.x = Math.PI / 2;
     part(g.cyl6, mat('#e0a43a'), [5, 2.8, 5], [0, 0, 0], t).rotation.x = Math.PI / 2;
-  } else if (res === 'wood') {
-    for (const [y, c] of [[-3.5, '#a0612b'], [3.5, '#c98a4a']]) part(g.cyl, mat(c), [3.6, 16, 3.6], [0, y, 0], t).rotation.z = Math.PI / 2;
-  } else if (res === 'grain') {
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2, x = Math.cos(a) * 2.2, z = Math.sin(a) * 2.2;
-      part(g.cyl, mat('#c9961a'), [0.8, 14, 0.8], [x * 0.5, 0, z * 0.5], t).rotation.set(z * 0.06, 0, -x * 0.06);
-      part(g.ball, mat('#f2c94c'), [2, 4, 2], [x, 7, z], t);
-    }
-  } else if (res === 'stone') {
-    part(g.rock, mat('#b6c0cc'), [7, 6, 7], [0, 0, 0], t);
-    part(g.rock, mat('#94a3b8'), [4, 3.5, 4], [5, -2.5, 3], t);
-  } else if (res === 'diamonds') {
-    part(g.octa, mat('#c9f3ff', { emissive: '#3aa9d6', emissiveIntensity: 0.35 }), [7, 10, 7], [0, 0, 0], t);
-  } else return null;
+  } else if (['wood', 'grain', 'stone', 'diamonds'].includes(res)) outpostToken(t, res);
+  else return null;
   return t;
 }
 
@@ -151,7 +154,7 @@ function banner(o, team, color, strength = 2, { x = 20, z = 18, scale = 1 } = {}
   part(g.cyl, wood, [strength === 4 ? 1.5 : 1.1, top, strength === 4 ? 1.5 : 1.1], [0, top / 2, 0], b);
   part(g.box, wood, [beam, 2, 2], [0, top - 1, 0], b);
   if (strength === 0) {
-    part(g.cyl, mat(color), [2.6, 19, 2.6], [0, top - 4.5, 1.8], b).rotation.z = Math.PI / 2;
+    part(g.cyl, mat(clothOf(team, color)), [2.6, 19, 2.6], [0, top - 4.5, 1.8], b).rotation.z = Math.PI / 2;
     for (const k of [-6, 6]) part(g.box, gold, [1.2, 6, 6], [k, top - 4.5, 1.8], b);
   } else hung(b, team, color, ...(strength === 1 ? [11, 14] : [18, 25]), 0, top - 1, 2);
   if (strength >= 3) for (const k of [-16, 16]) hung(b, team, color, 11, 17, k, top - 1, 2);
@@ -438,7 +441,7 @@ function landmarkModel({ look, team, color, res, kind, strength }) {
       tokenY = 46;
     }
     banner(o, team, color, strength);
-  } else if (['playground', 'allotment', 'park', 'wild'].includes(look)) {
+  } else if (['playground', 'allotment', 'park'].includes(look)) {
     const ground = (c, r) => { const d = part(g.disc, mat(c), [r, r, 1], [0, 0.5, 0], o); d.rotation.x = -Math.PI / 2; };
     const wood = mat('#8a5a2b'), leaf = mat('#4f9a3a'), leaf2 = mat('#3f8530');
     const tree = (x, z, k = 1) => {
@@ -482,22 +485,6 @@ function landmarkModel({ look, team, color, res, kind, strength }) {
       // flowers and a path
       for (let i = 0; i < 8; i++) part(g.ball, mat(['#f9a8d4', '#fde047', '#ffffff', '#f87171'][i % 4]), [1.4, 1.4, 1.4], [-18 + (i % 4) * 3, 1.5, 12 + Math.floor(i / 4) * 3], o);
       const path = part(g.box, mat('#e8d6a8'), [6, 0.4, 30], [-2, 0.8, 10], o); path.rotation.y = 0.5;
-    } else {
-      ground('#a8c96a', 24);
-      if (res === 'wood') {
-        for (const [y, z] of [[3, -3], [3, 3], [8.5, 0]]) { const l = part(g.cyl6, wood, [3, 20, 3], [-4, y, z], o); l.rotation.z = Math.PI / 2; part(g.disc, mat('#e2b77a'), [3, 3, 1], [6.05, y, z], o).rotation.y = Math.PI / 2; }
-        tree(12, -10, 0.9);
-      } else if (res === 'grain') {
-        for (const [x, z] of [[-6, -2], [6, 4]]) { part(g.cyl, mat('#e6c25a'), [6, 10, 6], [x, 5, z], o); part(g.cone, mat('#d4a93a'), [6.6, 6, 6.6], [x, 13, z], o); }
-        for (let i = 0; i < 6; i++) part(g.cyl, mat('#e0b84a'), [0.5, 9, 0.5], [-14 + i * 1.5, 4.5, 14], o);
-      } else if (res === 'stone') {
-        for (const [x, z, k] of [[0, 0, 9], [-9, 6, 5], [8, 7, 6], [5, -9, 4]]) part(g.rock, mat(k > 6 ? '#a3aebb' : '#8794a3'), [k, k * 0.8, k], [x, k * 0.6, z], o);
-      } else {
-        part(g.rock, mat('#8794a3'), [10, 6, 10], [0, 3, 0], o);
-        for (const [x, z, h, a] of [[0, 0, 14, 0], [4, 2, 10, 0.4], [-4, 1, 9, -0.4], [1, -4, 8, 0.3]]) {
-          const c = part(g.octa, mat('#c9f3ff', { emissive: '#3aa9d6', emissiveIntensity: 0.35 }), [2.6, h / 2, 2.6], [x, 5 + h / 2, z], o); c.rotation.z = a;
-        }
-      }
     }
     banner(o, team, color, strength);
     tokenY = look === 'park' ? 62 : 52;
@@ -520,78 +507,21 @@ function landmarkModel({ look, team, color, res, kind, strength }) {
     }
     banner(o, team, color, strength);
   }
+  outpostPile(o, res, look === 'church' ? -27 : -26, look === 'church' ? 30 : 25);
   const t = token(res, kind);
   if (t) { t.position.set(0, tokenY, 0); o.add(t); }
   return { group: o, spin: t, sway: null, sails: o.userData.sails || null };
 }
 
-// Team birds in flight, facing +z, with wings that flap.
-export function birdModel(team, color) {
-  const o = new THREE.Group();
-  const body = new THREE.Group(); o.add(body);
-  const S = (c) => soft(c);
-  const wings = [];
-  const wing = (span, chord, c, tip, y = 0, z = 0) => {
-    for (const side of [-1, 1]) {
-      const w = new THREE.Group(); w.position.set(side * 3, y, z); body.add(w);
-      bit(pg.ball, S(c), [span / 2, 0.9, chord / 2], [side * span / 2, 0, 0], w);
-      if (tip) bit(pg.ball, S(tip), [span / 5, 0.95, chord / 2.6], [side * span * 0.92, 0, -0.5], w);
-      w.userData.side = side; wings.push(w);
-    }
-  };
-  let flap = 7, amp = 0.6;
-  if (team === 'eagle') {
-    bit(pg.ball, S('#5b3a1e'), [5, 4.6, 11], [0, 0, 0], body);
-    bit(pg.ball, S('#ffffff'), 4.2, [0, 1.8, 10], body);
-    bit(pg.ball, S('#f5c400'), [1.6, 1.5, 3], [0, 1, 14.4], body);
-    for (const x of [-1.9, 1.9]) bit(pg.ball, S('#1f2937'), 0.8, [x, 2.8, 13], body);
-    bit(pg.ball, S('#ffffff'), [4, 0.9, 5], [0, 0.4, -12], body);
-    wing(30, 10, '#6b4423', '#3b2412', 1, 1); flap = 3.2; amp = 0.45;
-  } else if (team === 'owl') {
-    bit(pg.ball, S('#8a6a4a'), [7, 7.5, 7.5], [0, 0, 0], body);
-    bit(pg.ball, S('#e9d8b8'), [5.5, 5.5, 2], [0, 2, 6.2], body);
-    for (const x of [-2.5, 2.5]) { bit(pg.ball, S('#f5c400'), 2, [x, 2.6, 7.6], body); bit(pg.ball, S('#1f2937'), 1, [x, 2.6, 9.2], body); }
-    bit(pg.ball, S('#e0a43a'), [0.9, 1.3, 1.2], [0, 0.6, 8.6], body);
-    for (const x of [-4, 4]) bit(pg.ball, S('#6b4c30'), [1.3, 3, 1.3], [x, 7, 2], body);
-    wing(18, 10, '#7a5a3a', '#5b4128', 0.5, -1); flap = 5; amp = 0.55;
-  } else if (team === 'flamingo') {
-    bit(pg.ball, S('#f472b6'), [5, 4.6, 9], [0, 0, 0], body);
-    const n1 = bit(pg.neck, S('#f472b6'), [1.1, 12, 1.1], [0, 1.5, 12], body); n1.rotation.x = Math.PI / 2 - 0.25;
-    bit(pg.ball, S('#f472b6'), 2.6, [0, 3, 18.5], body);
-    const bk = bit(pg.ball, S('#1f2937'), [0.9, 0.9, 2.6], [0, 1.6, 21.4], body); bk.rotation.x = 0.5;
-    for (const x of [-1.2, 1.2]) bit(pg.neck, S('#f9a8d4'), [0.5, 16, 0.5], [x, -0.5, -15], body).rotation.x = Math.PI / 2;
-    wing(24, 9, '#f9a8d4', '#1f2937', 0.8, 1); flap = 4; amp = 0.5;
-  } else if (team === 'pigeon') {
-    // A feral pigeon: grey body, a shiny green and purple neck, dark bars on the wings, red-orange eyes.
-    bit(pg.ball, S('#8b96a3'), [5, 4.6, 8], [0, 0, 0], body);
-    bit(pg.ball, S('#5f8a6a'), [3.6, 3.6, 3], [0, 1.6, 5.6], body);
-    bit(pg.ball, S('#7a5a8c'), [3.2, 2, 2.4], [0, 0.4, 6.4], body);
-    bit(pg.ball, S('#5f6b78'), 3, [0, 3, 8.4], body);
-    bit(pg.ball, S('#2b2f36'), [0.7, 0.7, 1.8], [0, 2.6, 11.6], body);
-    bit(pg.ball, S('#e9edf1'), [0.9, 0.5, 0.8], [0, 3.4, 10.8], body);
-    for (const x of [-1.6, 1.6]) bit(pg.ball, S('#e4572e'), 0.7, [x, 3.6, 10], body);
-    bit(pg.ball, S('#4b5563'), [3.6, 0.9, 5], [0, 0.3, -9.5], body);
-    wing(22, 9, '#a7b1bc', '#4b5563', 0.6, 0); flap = 8.5; amp = 0.6;
-    for (const side of [-1, 1]) bit(pg.ball, S('#3b424c'), [3.2, 1, 1.1], [side * 7, 1.3, -1], body);
-  } else {
-    bit(pg.ball, S('#7c4a26'), [5, 5, 6.2], [0, 0, 0], body);
-    bit(pg.ball, S('#e2452f'), [4, 4.2, 3], [0, -0.6, 3.8], body);
-    bit(pg.ball, S('#7c4a26'), 3.6, [0, 2.6, 5.2], body);
-    bit(pg.ball, S('#f5c400'), [0.7, 0.7, 1.6], [0, 2.3, 9.2], body);
-    for (const x of [-1.8, 1.8]) bit(pg.ball, S('#1f2937'), 0.7, [x, 3.4, 7.8], body);
-    bit(pg.ball, S('#5b3418'), [2.4, 0.7, 4], [0, 1, -6.4], body);
-    wing(14, 7, '#6b3f20', '#4a2a14', 0.8, 0); flap = 11; amp = 0.7;
-  }
-  return { group: o, body, wings, flap, amp };
-}
-
+// Bits that move by themselves, so joining up (scenery.js) leaves them separate.
+const moves = (b) => { for (const q of [b.group, b.body, ...b.wings]) q.userData.move = true; return b; };
 function flockModel({ team, color, count }) {
   const o = new THREE.Group(), flock = [];
   // Pigeon raids show every pigeon (up to 6) in a loose, untidy bunch so you can see how many are coming.
   const spots = team === 'pigeon' ? [[0, 0, 0], [-14, -3, -12], [14, 4, -10], [-6, 6, -24], [9, -5, -26], [-20, 2, -30]] : [[0, 0, 0], [-16, -4, -14], [16, 3, -12]];
   const n = Math.min(spots.length, count || 1);
   for (let i = 0; i < n; i++) {
-    const b = birdModel(team, color); b.group.position.set(...spots[i]); b.ph = i * 1.7; o.add(b.group); flock.push(b);
+    const b = canLand(birdModel(team, color), team); b.up = spots[i][1]; b.group.position.set(...spots[i]); b.ph = i * 1.7; o.add(b.group); flock.push(b);
   }
   return { group: o, flock };
 }
@@ -599,7 +529,7 @@ function flockModel({ team, color, count }) {
 // Outpost upgrades shown beside the outpost.
 function scarecrow(parent) {
   const o = new THREE.Group(); o.position.set(-32, 0, 22); o.rotation.y = 0.5; parent.add(o);
-  const wood = mat('#7a4f2b'), straw = mat('#e8c25a'), shirt = mat('#c0392b'), patch = mat('#3b6fb0'), hat = mat('#6b4a2b');
+  const wood = mat('#7a4f2b'), straw = mat('#e8c25a'), shirt = mat('#c0392b'), patch = mat('#3b6fb0'), hat = mat('#6b4a2c');
   part(g.cyl6, wood, [1, 34, 1], [0, 17, 0], o);
   part(g.box, wood, [22, 1.2, 1.2], [0, 25, 0], o);
   part(g.box, shirt, [10, 11, 5], [0, 22, 0], o);
@@ -653,12 +583,11 @@ export function bannerModel(opts) {
   return m;
 }
 function bannerModelBase(opts) {
-  if (opts.look && opts.look !== 'banner') return landmarkModel(opts);
+  if (opts.look && opts.look !== 'banner' && opts.look !== 'wild') return landmarkModel(opts);
   const { team, color, res, kind, strength } = opts;
   const o = new THREE.Group();
   shadow(o, 26);
-  part(g.cyl, mat('#9c958c'), [22, 8, 22], [0, 4, 0], o);
-  part(g.cyl, mat('#cfc9bf'), [17, 6, 17], [0, 11, 0], o);
+  outpostScene(o, res);
   banner(o, team, color, strength, { x: 0, z: 0, scale: 1.7 });
   const f = null;
   const t = token(res, kind);
@@ -769,12 +698,20 @@ export function personModel(color, look = {}) {
 
 export const REF_ZOOM = 17;
 
-// Trees and bushes: two shared shapes drawn many times at once (instancing), so hundreds stay cheap.
-const TREE = {
-  trunk: new THREE.CylinderGeometry(0.35, 0.5, 1, 6).translate(0, 0.5, 0),
-  crown: new THREE.IcosahedronGeometry(1, 1),
-  pine: new THREE.ConeGeometry(1, 1, 7).translate(0, 0.5, 0),
-};
+// Trees and bushes: a few shared shapes (scenery.js) drawn many times at once (instancing), so hundreds stay cheap.
+// They sway in the shader, which costs the phone nothing as they never have to be placed again.
+const SWAY = { value: 0.05 };
+const LEAF_MAT = hazy(new THREE.MeshLambertMaterial({ vertexColors: true })), TRUNK_MAT = hazy(new THREE.MeshLambertMaterial({ color: '#8a5c36', vertexColors: true }));
+{
+  const haze = LEAF_MAT.onBeforeCompile; LEAF_MAT.map = leafMap();
+  LEAF_MAT.onBeforeCompile = (sh) => {
+    haze(sh); sh.uniforms.uWind = WIND; sh.uniforms.uSway = SWAY;
+    sh.vertexShader = 'uniform float uWind;\nuniform float uSway;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      float swayAt = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.23;
+      transformed.xz += vec2(cos(uWind * 0.9 + swayAt), sin(uWind * 1.1 + swayAt)) * uSway * (position.y + 0.9);`);
+  };
+  LEAF_MAT.customProgramCacheKey = () => 'leaves';
+}
 const PROP = {
   pole: new THREE.CylinderGeometry(0.12, 0.16, 5.6, 6).translate(0, 2.8, 0),
   head: new THREE.CylinderGeometry(0.28, 0.42, 0.7, 6),
@@ -789,7 +726,7 @@ const SNOW = new THREE.Color('#f2f6fa');
 const CRIT = { ball: new THREE.SphereGeometry(1, 10, 7), box: new THREE.BoxGeometry(1, 1, 1) };
 function hash1(n) { let h = Math.imul(n ^ 0x5bd1e995, 2654435761); h ^= h >>> 15; return (h >>> 0) / 4294967296; }
 const BLOOMS = ['#f9a8d4', '#fde047', '#ffffff', '#f87171', '#c4b5fd', '#fb923c'].map((c) => new THREE.Color(c));
-const LEAVES = ['#7cc46a', '#8fd273', '#68b25c', '#9edb7e', '#5aa453'].map((c) => new THREE.Color(c));
+const LEAVES = ['#79bd4a', '#94cc55', '#62a844', '#a9cf58', '#559a48'].map((c) => new THREE.Color(c)), PINES = ['#4f9457', '#5fa05a', '#44865a'].map((c) => new THREE.Color(c));
 
 // A little lantern: a dark frame round glass that lights up when the floodlights would be on.
 function lantern(o, x, y, z, k = 1) {
@@ -817,7 +754,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     part(g.box, wood, [20, 2, 20], [0, 22, 0], o);
     part(prism, mat('#7a5232'), [24, 9, 24], [0, 34, 0], o);
     for (const z of [-5, 0, 5]) part(g.cyl, mat('#b07a42'), [0.7, 16, 0.7], [0, 25, z], o).rotation.z = Math.PI / 2;
-    for (const [x, z] of [[-4, -5], [3, 0], [-1, 5]]) { const b = birdModel(team, color).group; b.scale.setScalar(0.32); b.position.set(x, 25.5, z); b.rotation.y = x; o.add(b); }
+    for (const [x, z] of [[-4, -5], [3, 0], [-1, 5]]) { const b = birdModel(team, color, true).group; b.scale.setScalar(0.32); b.position.set(x, 25.5, z); b.rotation.y = x; o.add(b); }
     part(g.cyl, dark, [0.6, 18, 0.6], [9, 46, 9], o);
     flag(o, team, color, 8, 6, [9, 52, 9.6]);
     part(g.cyl, dark, [0.25, 4, 0.25], [0, 19.5, 9], o); lantern(o, 0, 15.5, 9, 1.5);
@@ -831,7 +768,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     for (const [x, z] of [[-11, 7], [12, 5], [8, -11]]) part(g.ball, moss, [3.4, 2.4, 3.4], [x, 1.4, z], o);
     const gem = new THREE.Mesh(new THREE.OctahedronGeometry(1), new THREE.MeshStandardMaterial({ color: '#bdefff', emissive: '#6fd3f2', emissiveIntensity: 0.5, flatShading: true }));
     gem.scale.set(3, 4.2, 3); gem.position.y = 25; o.add(gem);
-    const b = birdModel(team, color).group; b.scale.setScalar(0.32); b.position.set(0, 1, 11); o.add(b);
+    const b = birdModel(team, color, true).group; b.scale.setScalar(0.32); b.position.set(0, 1, 11); o.add(b);
   } else if (kind === 'table') {
     shadow(o, 9);
     part(g.box, dark, [2, 20, 2], [0, 10, 0], o);
@@ -839,9 +776,9 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     part(g.box, wood, [15, 1.4, 15], [0, 20.5, 0], o);
     for (const [x, z, w, d] of [[0, 7, 15, 1], [0, -7, 15, 1], [7, 0, 1, 15], [-7, 0, 1, 15]]) part(g.box, dark, [w, 1.6, d], [x, 21.8, z], o);
     for (const [x, z] of [[-6, -6], [6, 6]]) part(g.box, dark, [1, 9, 1], [x, 25.5, z], o);
-    part(prism, tm, [18, 5, 18], [0, 30, 0], o); lantern(o, 0, 27, 8.4);
+    part(prism, boards(color), [18, 5, 18], [0, 30, 0], o); lantern(o, 0, 27, 8.4);
     for (let i = 0; i < 14; i++) part(g.ball, mat(i % 2 ? '#e6c25a' : '#c99a3e'), [0.8, 0.5, 0.8], [((i * 37) % 11) - 5, 21.6, ((i * 53) % 11) - 5], o);
-    const b = birdModel(team, color).group; b.scale.setScalar(0.32); b.position.set(3, 21.6, -2); b.rotation.y = 2; o.add(b);
+    const b = birdModel(team, color, true).group; b.scale.setScalar(0.32); b.position.set(3, 21.6, -2); b.rotation.y = 2; o.add(b);
   } else if (kind === 'rookery') {
     // A rookery: a big untidy nest of sticks on an old stump, with a team flag and a few birds perched round the rim.
     shadow(o, 16);
@@ -855,7 +792,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     part(g.cyl6, mat('#5b3a24'), [15 + 2 * level, 1.2, 15 + 2 * level], [0, 10.4, 0], o);
     part(g.cyl, dark, [0.7, 22, 0.7], [-6, 19, -6], o);
     const fl = part(g.box, tm, [7, 4.5, 0.4], [-2.4, 27.5, -6], o); fl.userData.flag = true;
-    for (let i = 0; i < 2 + level; i++) { const a = (i / (2 + level)) * Math.PI * 2 + 0.4, b = birdModel(team, color).group; b.scale.setScalar(0.28); b.position.set(Math.cos(a) * (8 + level), 11.5, Math.sin(a) * (8 + level)); b.rotation.y = -a; o.add(b); }
+    for (let i = 0; i < 2 + level; i++) { const a = (i / (2 + level)) * Math.PI * 2 + 0.4, b = birdModel(team, color, true).group; b.scale.setScalar(0.28); b.position.set(Math.cos(a) * (8 + level), 11.5, Math.sin(a) * (8 + level)); b.rotation.y = -a; o.add(b); }
   } else if (kind === 'fire') {
     // A signal fire: a ring of stones, a stack of logs and tall flames, with a team pennant beside it.
     shadow(o, 9);
@@ -903,7 +840,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     part(g.box, wood, [18, 2, 18], [0, h, 0], o);
     for (const [x, z, w, d] of [[0, 8.5, 18, 1], [0, -8.5, 18, 1], [8.5, 0, 1, 18], [-8.5, 0, 1, 18]]) part(g.box, wood, [w, 4, d], [x, h + 3, z], o);
     for (const [x, z] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) part(g.box, dark, [1.2, 11, 1.2], [x, h + 6.5, z], o);
-    part(g.cone, tm, [15, 10, 15], [0, h + 17, 0], o).rotation.y = Math.PI / 8;
+    part(g.cone, boards(color), [15, 10, 15], [0, h + 17, 0], o).rotation.y = Math.PI / 8;
     for (let i = 0; i < level; i++) part(g.box, mat('#e0a43a'), [2, 2, 0.6], [-6 + i * 3, h - 3, 8.4], o);
     part(g.cyl, dark, [0.5, 10, 0.5], [0, h + 26, 0], o);
     flag(o, team, color, 7, 5, [0, h + 28, 0.6]);
@@ -912,7 +849,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     // come back to land on the platform for a rest before taking off again.
     const patrol = [];
     for (let i = 0; i < Math.min(8, birds); i++) {
-      const b = birdModel(team, color); b.group.scale.setScalar(0.9); o.add(b.group);
+      const b = canLand(moves(birdModel(team, color)), team); b.group.scale.setScalar(0.9); o.add(b.group);
       const rnd = (k) => { const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
       const perch = [(rnd(1) - 0.5) * 11, h + 3, (rnd(2) - 0.5) * 11];
       const P = 46 + rnd(3) * 30, off = rnd(4) * P, rFrac = 0.35 + rnd(5) * 0.65, dir = rnd(6) < 0.5 ? 1 : -1, alt = 55 + rnd(7) * 45, a0 = rnd(8) * Math.PI * 2;
@@ -930,7 +867,8 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
         if (k < 0.98 && Math.hypot(dx, dz) > 0.01) b.group.rotation.y = Math.atan2(dx, dz);
         prev.set(x, y, z);
         const resting = k >= 0.98;
-        for (const wg of b.wings) wg.rotation.z = resting ? wg.userData.side * -0.15 : wg.userData.side * Math.sin(t * b.flap + i) * b.amp;
+        for (const wg of b.wings) wg.rotation.z = wg.userData.side * Math.sin(t * b.flap + i) * b.amp;
+        settle(b, resting);
         b.body.rotation.z = resting ? 0 : -dir * 0.25 * (1 - k); // lean into the turn
       });
     }
@@ -939,7 +877,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     // A flock circling high in the clouds: no base, just birds wheeling round, now and then dipping lower.
     const patrol = [];
     for (let i = 0; i < Math.min(10, Math.max(3, birds)); i++) {
-      const b = birdModel(team, color); b.group.scale.setScalar(0.45); o.add(b.group);
+      const b = moves(birdModel(team, color)); b.group.scale.setScalar(0.45); o.add(b.group);
       const rnd = (k) => { const x = Math.sin((i + 3) * 17.13 + k * 41.7) * 24634.6345; return x - Math.floor(x); };
       const rFrac = 0.08 + rnd(1) * 0.22, dir = rnd(2) < 0.5 ? 1 : -1, alt = 150 + rnd(3) * 70, a0 = rnd(4) * Math.PI * 2, prev = new THREE.Vector3();
       patrol.push((t, R) => {
@@ -967,7 +905,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     shadow(o, 34 * k);
     const bark = mat(stage >= 5 ? '#5b4129' : '#6b4a2b');
     if (stage === 1) {
-      part(g.cone, mat('#7a5232'), [10, 3, 10], [0, 1.5, 0], o);
+      part(g.cone, mat('#7a5233'), [10, 3, 10], [0, 1.5, 0], o);
       part(g.cyl, bark, [0.8, 10, 0.8], [0, 6, 0], o);
       for (const s of [-1, 1]) { const l = part(g.ball, mat('#7fb24f'), [4, 1, 2.2], [s * 3.5, 10, 0], o); l.rotation.z = s * 0.5; }
       spin = part(g.octa, mat('#ffe08a', { emissive: '#ffcf4d', emissiveIntensity: 0.6 }), [1.6, 2.4, 1.6], [0, 17, 0], o);
@@ -975,9 +913,9 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
       const trunk = 40 * k;
       part(g.cyl6, bark, [7 * k, trunk, 7 * k], [0, trunk / 2, 0], o);
       for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2, r = part(g.cone, bark, [4 * k, 10 * k, 4 * k], [Math.cos(a) * 6 * k, 3 * k, Math.sin(a) * 6 * k], o); r.rotation.z = Math.cos(a) * 0.9; r.rotation.x = -Math.sin(a) * 0.9; }
-      const leaf = [mat('#6fbf5e'), mat('#86cf6c'), mat('#97d97a')];
+      const leaf = ['#74b84a', '#88c755', '#9bd463'].map((c) => leafy(c));
       const blobs = [[0, 1.05, 0, 1], [0.6, 0.9, 0.2, 0.75], [-0.55, 0.92, -0.25, 0.78], [0.15, 0.88, -0.65, 0.7], [-0.2, 0.86, 0.62, 0.72], [0, 1.4, 0, 0.7]];
-      blobs.forEach(([x, y, z, r], i) => part(g.ball, leaf[i % 3], [26 * k * r, 22 * k * r, 26 * k * r], [x * 26 * k, trunk * y + 10 * k, z * 26 * k], o));
+      blobs.forEach(([x, y, z, r], i) => part(crown('puff'), leaf[i % 3], [26 * k * r, 22 * k * r, 26 * k * r], [x * 26 * k, trunk * y + 10 * k, z * 26 * k], o));
       // where the fairy lights hang: spread over the outside of the leaves
       fairy = [];
       blobs.forEach(([x, y, z, q], i) => {
@@ -1122,12 +1060,13 @@ function addFloodlights(model, how = { spots: 4 }) {
     });
   }
   if (how.spots) part(BEAMS[how.spots], BEAM_MAT, [r, h, r], [0, 1, 0], lights).renderOrder = 2;
-  const k = Math.min(1.4, 0.6 + r / 50);
+  const k = Math.min(1.4, 0.6 + r / 50), lamps = new THREE.Group(); lights.add(lamps);
   for (const a of LAMP_AT.slice(0, how.spots || 0)) {
-    const l = new THREE.Group(); l.position.set(Math.cos(a) * r, 1.6 * k, Math.sin(a) * r); l.scale.setScalar(k); lights.add(l);
+    const l = new THREE.Group(); l.position.set(Math.cos(a) * r, 1.6 * k, Math.sin(a) * r); l.scale.setScalar(k); lamps.add(l);
     l.lookAt(0, h * AIM, 0); // looks along +z
     part(g.box, CASE_MAT, [3.6, 3, 2.6], [0, 0, -1.2], l); part(g.box, LENS_MAT, [2.8, 2.2, 0.4], [0, 0, 0.2], l);
   }
+  if (how.spots) joinSame(lamps);
   // The soft dark patch under a model would dull its pool of light, so it's one or the other.
   return {
     show(on) { lights.visible = on; for (const m of shades) m.visible = !on; },
@@ -1201,7 +1140,7 @@ export class World3D {
         self.windT += (t - self.lastT) * self.wind; self.lastT = t;
         WIND.value = self.windT; twinkle(t);
         for (const it of self.items) it.frame(px, t);
-        self.swayFoliage(self.windT); self.moveCritters(t); self.ripplePuddles(t);
+        SWAY.value = 0.05 * Math.sqrt(self.wind); self.moveCritters(t); self.ripplePuddles(t);
         self.aimShadows();
         self.renderer.resetState();
         self.renderer.render(self.scene, self.camera);
@@ -1240,12 +1179,8 @@ export class World3D {
       for (let i = 0; i < a.length; i += 3) { a[i] = b[i] + (SNOW.r - b[i]) * k * 0.9; a[i + 1] = b[i + 1] + (SNOW.g - b[i + 1]) * k * 0.9; a[i + 2] = b[i + 2] + (SNOW.b - b[i + 2]) * k * 0.9; }
       roof.needsUpdate = true;
     }
-    const s = this.sway;
-    if (s?.base) {
-      const c = new THREE.Color();
-      s.base.forEach((col, i) => s.crowns.setColorAt(i, c.copy(col).lerp(SNOW, k * 0.65)));
-      if (s.crowns.instanceColor) s.crowns.instanceColor.needsUpdate = true;
-    }
+    const c = new THREE.Color();
+    for (const { m, base } of this.sway?.crowns || []) { base.forEach((col, i) => m.setColorAt(i, c.copy(col).lerp(SNOW, k * 0.65))); if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
   setFoliage(pts) {
     for (const m of this.foliage || []) { this.scene.remove(m); m.dispose?.(); }
@@ -1254,27 +1189,26 @@ export class World3D {
     if (!pts.length) return;
     this.setProps(pts);
     const trees = pts.filter((p) => p.kind === 'tree'), bushes = pts.filter((p) => p.kind === 'bush');
-    const wood = hazy(new THREE.MeshLambertMaterial({ color: '#7a4f2b', flatShading: true }));
-    const leaf = hazy(new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true }));
     const mk = (geom, mat, n) => { const m = new THREE.InstancedMesh(geom, mat, n); m.frustumCulled = false; m.castShadow = true; this.scene.add(m); this.foliage.push(m); return m; };
-    const trunks = mk(TREE.trunk, wood, trees.length), crowns = mk(TREE.crown, leaf, trees.length + bushes.length);
-    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
-    const sway = [];
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    const lists = { round: [], wide: [], tall: [], pine: [], bush: bushes }, trunks = trees.length ? mk(trunk(), TRUNK_MAT, trees.length) : null;
     trees.forEach((p, i) => {
-      const [x, z] = this.local(p.lat, p.lng), h = 7 + p.r * 6, w = 4.2 + p.r * 2.6;
-      M.compose(v.set(x, 0, z), q.identity(), sc.set(1.6 + p.r, h * 0.55, 1.6 + p.r)); trunks.setMatrixAt(i, M);
-      sway.push({ i, x, z, y: h * 0.55 + w * 0.7, w, hgt: w * 0.95, ph: p.r * 6 });
-      crowns.setColorAt(i, LEAVES[Math.floor(p.r * 977) % LEAVES.length]);
+      const [x, z] = this.local(p.lat, p.lng), h = 7 + p.r * 6, f = (p.r * 613) % 1;
+      M.compose(v.set(x, 0, z), q.setFromAxisAngle(up, p.r * 40), sc.set(1.7 + p.r, h * 0.62, 1.7 + p.r)); trunks.setMatrixAt(i, M);
+      lists[f < 0.45 ? 'round' : f < 0.74 ? 'wide' : f < 0.9 ? 'tall' : 'pine'].push(p);
     });
-    bushes.forEach((p, j) => {
-      const i = trees.length + j, [x, z] = this.local(p.lat, p.lng), w = 1.8 + p.r * 1.6;
-      sway.push({ i, x, z, y: w * 0.55, w, hgt: w * 0.7, ph: p.r * 6 });
-      crowns.setColorAt(i, LEAVES[(Math.floor(p.r * 571) + 2) % LEAVES.length]);
-    });
-    if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
-    const base = [];
-    for (let i = 0; i < trees.length + bushes.length; i++) { const c = new THREE.Color(); crowns.getColorAt(i, c); base.push(c); }
-    this.sway = { crowns, sway, base };
+    this.sway = { crowns: [] };
+    for (const [kind, list] of Object.entries(lists)) {
+      if (!list.length) continue;
+      const m = mk(crown(kind), LEAF_MAT, list.length), base = [];
+      list.forEach((p, i) => {
+        const [x, z] = this.local(p.lat, p.lng), h = 7 + p.r * 6, w = kind === 'bush' ? 1.9 + p.r * 1.7 : 4.4 + p.r * 2.7;
+        const [sx, sy, y] = kind === 'bush' ? [w, w * 0.8, w * 0.5] : kind === 'pine' ? [w * 0.78, w * 1.05, h * 0.3 + w * 0.9] : kind === 'tall' ? [w * 0.86, w * 0.92, h * 0.55 + w * 0.62] : [w, w * 0.92, h * 0.55 + w * 0.66];
+        M.compose(v.set(x, y, z), q.setFromAxisAngle(up, p.r * 57), sc.set(sx, sy, sx)); m.setMatrixAt(i, M);
+        const c = (kind === 'pine' ? PINES : LEAVES)[(Math.floor(p.r * 977) + (kind === 'bush' ? 2 : 0)) % (kind === 'pine' ? PINES : LEAVES).length]; m.setColorAt(i, c); base.push(c);
+      });
+      this.sway.crowns.push({ m, base });
+    }
     this.applySnow();
   }
   // Keep the shadow area centred on the part of the map you're looking at.
@@ -1413,16 +1347,6 @@ export class World3D {
     });
     p.rings.instanceMatrix.needsUpdate = true;
   }
-  swayFoliage(t) {
-    const s = this.sway; if (!s) return;
-    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), e = new THREE.Euler();
-    for (const p of s.sway) {
-      const amp = 0.05 * Math.sqrt(this.wind); e.set(Math.sin(t * 1.1 + p.ph) * amp, 0, Math.cos(t * 0.9 + p.ph) * amp);
-      M.compose(v.set(p.x, p.y, p.z), q.setFromEuler(e), sc.set(p.w, p.hgt, p.w));
-      s.crowns.setMatrixAt(p.i, M);
-    }
-    s.crowns.instanceMatrix.needsUpdate = true;
-  }
   setReach(lat, lng, metres) { const [x, z] = this.local(lat, lng); this.reach.show(x, z, metres); }
   hideReach() { this.reach.hide(); }
   local(lat, lng) {
@@ -1444,6 +1368,12 @@ export class World3D {
     const self = this;
     const model = kind === 'person' ? personModel(opts.color, opts.look) : kind === 'camp' ? campMapModel(opts) : kind === 'nest' ? nestTreeModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
     if (opts.alarm) alarmMark(model);
+    let unjoin = null;
+    if (kind !== 'person') {
+      for (const q of [model.spin, model.sway, model.sails]) if (q) q.userData.move = true;
+      for (const b of model.flock || []) for (const q of [b.body, ...b.wings]) q.userData.move = true;
+      unjoin = joinUp(model.group, kind + JSON.stringify(opts), (m) => m.material === shadowMat || (m.material.map && !m.material.userData.join) || m.material.transparent);
+    }
     const root = new THREE.Group(); root.add(model.group); this.scene.add(root);
     root.traverse((o) => { if (o.isMesh && o.material !== shadowMat && o.material !== FOOT_MIST) o.castShadow = true; });
     // Places light up; people, flying birds, the glowing tree spots and secret rookeries don't.
@@ -1480,7 +1410,7 @@ export class World3D {
         root.position.x = X(root.position.x); root.position.z = Z(root.position.z);
         for (const l of model.route?.legs || []) { l.a = [X(l.a[0]), Z(l.a[1])]; l.b = [X(l.b[0]), Z(l.b[1])]; }
       },
-      remove() { gone = true; self.scene.remove(root); self.items.delete(it); },
+      remove() { gone = true; self.scene.remove(root); self.items.delete(it); unjoin?.(); unjoin = null; },
       frame(px, t) {
         root.scale.setScalar(px * size);
         if (lights) { lights.show(FLOOD.value > 0.02); lights.place(root.position, px * size, t); }
@@ -1502,8 +1432,9 @@ export class World3D {
           model.resting = rest;
         }
         if (model.flock) for (const bd of model.flock) {
-          for (const w of bd.wings) w.rotation.z = model.resting ? w.userData.side * 0.15 : w.userData.side * Math.sin(t * bd.flap + bd.ph) * bd.amp;
-          bd.body.position.y = Math.sin(t * bd.flap + bd.ph) * -1.2;
+          for (const w of bd.wings) w.rotation.z = w.userData.side * Math.sin(t * bd.flap + bd.ph) * bd.amp;
+          const f = settle(bd, !!model.resting); // resting on the way: everyone down on the ground, wings in
+          bd.body.position.y = Math.sin(t * bd.flap + bd.ph) * -1.2 * (1 - f); bd.group.position.y = bd.up * (1 - f);
         }
         if (model.spin) { model.spin.userData.y ??= model.spin.position.y; model.spin.rotation.y = t * 1.4 + phase; model.spin.position.y = model.spin.userData.y + Math.sin(t * 2 + phase) * 2; }
         if (model.sway) model.sway.rotation.y = Math.sin(t * 1.3 + phase) * 0.18;
@@ -1541,7 +1472,7 @@ export class World3D {
     return it;
   }
 }
-export { g as GEOM, mat, part, prism, flag, shadowMat, win, shadow, hung };
+export { g as GEOM, mat, boards, leafy, part, prism, flag, shadowMat, win, shadow, hung };
 
 // Your character up close, for the profile page: turns slowly, drag to spin it round.
 export class PersonView {
@@ -1638,13 +1569,14 @@ export async function structThumbs(list, team, color) {
     for (const x of want) {
       try {
         const m = x.kind === 'nest' ? nestTreeModel({ team, color, ...x }) : x.kind === 'camp' ? campMapModel({ team, color, ...x }) : structModel({ team, color, ...x });
+        const done = joinUp(m.group, 'thumb' + JSON.stringify({ team, color, ...x }), (q) => q.material === shadowMat || (q.material.map && !q.material.userData.join) || q.material.transparent);
         scene.add(m.group);
         const box = new THREE.Box3().setFromObject(m.group), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
         const rad = Math.max(sz.x, sz.y, sz.z) * 0.62, d = rad / Math.tan((cam.fov * Math.PI) / 360);
         cam.position.set(c.x + d * 0.55, c.y + d * 0.45, c.z + d * 0.7); cam.lookAt(c);
         r.render(scene, cam);
         thumbCache.set(x.kind + team + color, r.domElement.toDataURL('image/png'));
-        scene.remove(m.group);
+        scene.remove(m.group); done();
       } catch { thumbCache.set(x.kind + team + color, ''); }
     }
     r.dispose(); r.forceContextLoss?.();
