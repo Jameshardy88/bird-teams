@@ -67,8 +67,8 @@ body.in-town #sheet .panel { max-height: 52vh; }
 #sheet .nest-tabs { padding-bottom: 6px; }
 
 /* Planks: things you can tap */
-#sheet :is(.bsum button, .def-link, .now-tiles button) { border: 2px solid var(--edge); border-radius: 12px; background: linear-gradient(#ffffff50, #0000 45%), #e2be8a url("assets/ui/wood-light.webp") 0 0 / 330px 220px; box-shadow: inset 0 2px 0 #fff8, 0 4px 0 var(--edge), 0 7px 8px #0003; }
-#sheet :is(.bsum button, .def-link, .now-tiles button):active { transform: translateY(3px); box-shadow: inset 0 2px 0 #fff8, 0 1px 0 var(--edge); }
+#sheet :is(.bsum button, .def-link, .now-tiles > button) { border: 2px solid var(--edge); border-radius: 12px; background: linear-gradient(#ffffff50, #0000 45%), #e2be8a url("assets/ui/wood-light.webp") 0 0 / 330px 220px; box-shadow: inset 0 2px 0 #fff8, 0 4px 0 var(--edge), 0 7px 8px #0003; }
+#sheet :is(.bsum button, .def-link, .now-tiles > button):active { transform: translateY(3px); box-shadow: inset 0 2px 0 #fff8, 0 1px 0 var(--edge); }
 /* Notes: things to read */
 #sheet :is(.bld, .toggle, .journal li, .team-row, .feather-row, .daily li, .badge-box, .badges li, .nest-birds, .streak li, .stats div, .olist li, .raid, .holders li, .next-up, .res-head, .acct, .camp-list li, .scout-row, .inv-box) { border: 2px solid var(--edge); border-radius: 12px; background-color: var(--paper); box-shadow: 0 3px 0 var(--edge), 0 6px 7px #0002; }
 #sheet :is(.olist, .raids, .journal, .daily, .badges) { gap: 11px; } #sheet :is(.bld, .team-row) { margin-bottom: 12px; }
@@ -95,10 +95,10 @@ body.in-town #sheet .panel { max-height: 52vh; }
 #sheet .income span { background: none; box-shadow: none; border-radius: 0; border-right: 1px solid #0006; } #sheet .income span:last-child { border: 0; }
 #sheet .income b { font: 20px var(--fun); color: #b6e36a; } #sheet .income span.none b { color: #bda988; } #sheet .income small { color: #cdb68f; }
 /* Build: each thing on its own board, with a paper price tag */
-#sheet .now-tiles { gap: 11px 8px; } #sheet .now-tiles button { padding: 0; min-height: 138px; overflow: hidden; background: radial-gradient(circle at 50% 30%, #fff6d8 0, #fff6d800 58%), #e2be8a url("assets/ui/wood-light.webp") 0 0 / 330px 220px; }
-#sheet .now-tiles button:nth-child(3n+2) { background-position: 0 0, 90px 60px; } #sheet .now-tiles button:nth-child(3n) { background-position: 0 0, 200px 130px; }
-#sheet .now-tiles img { width: 68px; height: 64px; margin-top: 4px; filter: drop-shadow(0 4px 2px rgba(60,30,5,.4)); } #sheet .now-tiles b { font: 14.5px/1.05 var(--fun); color: var(--carve); min-height: 31px; display: grid; place-items: center; padding: 0 3px; }
-#sheet .now-tiles small { margin-top: auto; width: 100%; box-sizing: border-box; padding: 5px 3px 6px; background: var(--paper); border-top: 2px dashed #b48a55; color: var(--carve); font-size: 12px; min-height: 40px; display: flex; flex-wrap: wrap; gap: 1px 6px; justify-content: center; align-content: center; }
+#sheet .now-tiles { gap: 11px 8px; } #sheet .now-tiles > button { padding: 0; min-height: 138px; overflow: hidden; background: radial-gradient(circle at 50% 30%, #fff6d8 0, #fff6d800 58%), #e2be8a url("assets/ui/wood-light.webp") 0 0 / 330px 220px; }
+#sheet .now-tiles > button:nth-child(3n+2) { background-position: 0 0, 90px 60px; } #sheet .now-tiles > button:nth-child(3n) { background-position: 0 0, 200px 130px; }
+#sheet .now-tiles > button img { width: 68px; height: 64px; margin-top: 4px; filter: drop-shadow(0 4px 2px rgba(60,30,5,.4)); } #sheet .now-tiles > button b { font: 14.5px/1.05 var(--fun); color: var(--carve); min-height: 31px; display: grid; place-items: center; padding: 0 3px; }
+#sheet .now-tiles > button small { margin-top: auto; width: 100%; box-sizing: border-box; padding: 5px 3px 6px; background: var(--paper); border-top: 2px dashed #b48a55; color: var(--carve); font-size: 12px; min-height: 40px; display: flex; flex-wrap: wrap; gap: 1px 6px; justify-content: center; align-content: center; }
 #sheet .build-row .ico { background: radial-gradient(circle, #fff6d8aa, #0000 70%), #e2be8a url("assets/ui/wood-light.webp") 0 0 / 200px; border: 2px solid var(--edge); box-sizing: border-box; }
 /* Defence: notes pinned to a war map */
 #sheet[data-kind="defence"] .panel { background: linear-gradient(90deg, #7a4d1a22 1px, #0000 1px) 0 0 / 58px 58px local, linear-gradient(#7a4d1a22 1px, #0000 1px) 0 0 / 58px 58px local, #f3e0b4 url("assets/ui/paper.webp") 0 0 / 360px local; }
@@ -289,3 +289,27 @@ body.in-look .toast { top: auto; bottom: calc(env(safe-area-inset-bottom) + 100p
 .onboard :is(.inv-box, .toggle) { border: 2px solid var(--edge); border-radius: 12px; background: var(--paper); box-shadow: 0 3px 0 var(--edge); margin-bottom: 4px; } .onboard .inv-box { background: #fff0b8; } .onboard :is(.inv-box, .toggle) small { color: #5b3f20; }
 .onboard .inv-type .ghost { margin: 0; }
 @media (max-width: 375px) { .onboard .teams { gap: 6px; } .onboard .teams button { font-size: 12px; } }
+
+/* First steps (one goal at a time, under the top bar), new feature cards and How to play */
+.steps { padding: 0; border: 7px solid #6b4423; border-radius: 16px; background: #f7e9cb url("assets/ui/paper.webp") 0 0 / 360px; box-shadow: 0 0 0 2px #3a2110, inset 0 0 0 2px #3a2110, 0 8px 14px #0006; }
+.steps .st-go { padding: 7px 0 8px 9px; touch-action: manipulation; }
+.steps .st-ic { width: 42px; height: 42px; box-sizing: border-box; border: 2px solid #c9963a; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #7a4d26, #43260f); }
+.steps .st-ic svg { max-width: 26px; max-height: 26px; }
+.steps em { font-style: normal; color: #7a4a10; } .steps b { font: 19px/1.15 var(--fun); color: var(--carve); } .steps small { color: #5b3f20; }
+.steps .st-x { color: #5b3416; }
+.steps.won { border-color: #55762f; background: #e9f3cf; }
+.feat .lvlup-burst { border: 4px solid #c9963a; background: radial-gradient(circle at 40% 30%, #fff6d8, #e8c988); box-shadow: 0 0 0 3px #3a2110, 0 6px 12px #0006; }
+.feat .lvlup-card .go, .feat .lvlup-card .ghost { width: 100%; min-height: 50px; margin-top: 10px; }
+.lvlup-card .feat-where, .howto .feat-where { color: #6d4a26; }
+.howto .ico { align-self: flex-start; }
+#profile .prog > .def-link { width: 100%; margin: 0 0 12px; border: 2px solid var(--edge); border-radius: 12px; background: linear-gradient(#ffffff50, #0000 45%), #e2be8a url("assets/ui/wood-light.webp") 0 0 / 330px 220px; box-shadow: inset 0 2px 0 #fff8, 0 4px 0 var(--edge), 0 7px 8px #0003; }
+#profile .def-link b { font: 18px var(--fun); color: var(--carve); } #profile .def-link small { color: #5b3f20; }
+
+/* Build page: everything is a tile. The ones that can't go here are faded, and a tapped tile's details open under its row. */
+#sheet .now-tiles > .cant > :is(img, i) { filter: grayscale(.75) opacity(.6); } #sheet .now-tiles > .cant { box-shadow: inset 0 2px 0 #fff8, 0 2px 0 var(--edge); }
+#sheet .now-tiles > .cant b { color: #6d4a26; }
+#sheet .now-tiles > button em { flex-basis: 100%; font-style: normal; font-weight: 800; font-size: 11.5px; line-height: 1.2; color: #9a3412; }
+#sheet .now-tiles > .on { outline: 3px solid #f5c400; outline-offset: 1px; }
+#sheet .now-tiles .tile-more { grid-column: 1 / -1; min-width: 0; } #sheet .tile-more .bld { margin: 0; border-color: #c9963a; }
+#sheet .tile-more .bld button:not(.link) { display: block; width: 100%; min-height: 46px; padding: 8px 12px; border-radius: 14px; text-align: center; overflow: visible; }
+#sheet .tile-more .bld .link { display: inline; width: auto; min-height: 0; margin: 0; padding: 0; background: none; box-shadow: none; color: #3d6b16; font-size: 14px; }

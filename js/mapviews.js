@@ -7,11 +7,11 @@
 //   toggle { label, sub, on, do } a switch under the note   reach  how far to show birds reaching, if not as far as they really can
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=225';
-import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=225';
-import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=225';
-import { birdsAt, wayOut, secretCost } from './structures.js?v=225';
-import { inWindow } from './planner.js?v=225';
+import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=226';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=226';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=226';
+import { birdsAt, wayOut, secretCost } from './structures.js?v=226';
+import { inWindow } from './planner.js?v=226';
 
 // The first four have their own button; the rest are under More. hide: not in the menus, as it opens from the Defence page.
 export const MAIN_VIEWS = 4;
@@ -257,7 +257,7 @@ export function makeViews(g) {
 
   // The planner: pick what you're building, then see where it works best (planner.js does the sums).
   const PURPLE = '#7c3aed', BACK = { label: '‹ Back', do: 'menu' };
-  const lockNote = (k, name) => (g.lockedAt(k) ? ` You can build ${name} from level ${g.lockedAt(k)}.` : '');
+  const lockNote = (k, name) => (g.lockedAt(k) ? ` You can't build ${name} yet. ${g.lockWhy(k)}.` : '');
   const costOf = (k, n) => ` Costs ${g.costText(Object.fromEntries(Object.entries(g.build[k].cost).map(([r, v]) => [r, v * n])))}${g.build[k].birds ? ` and ${g.build[k].birds * n} birds` : ''}${n > 1 ? ' in total' : ''}.`;
   // Each secret waystation costs more than the last.
   const secretsCost = (p, n) => { const sum = {}; for (let i = 0; i < n; i++) for (const [r, v] of Object.entries(secretCost((p.secrets || []).length + i))) sum[r] = (sum[r] || 0) + v; return ` Costs ${g.costText(sum)}${n > 1 ? ' in total' : ''}.`; };
@@ -269,7 +269,7 @@ export function makeViews(g) {
     if (kind === 'way' || kind === 'secret') return { ...planWay(p), ...aloneParts() };
     if (kind === 'tower') return planTower(p);
     if (kind === 'banner') return planBanner(p);
-    const card = (k, label, sub) => ({ do: 'kind-' + k, img: g.thumb(k), label, sub: g.lockedAt(k) ? `Unlocks at level ${g.lockedAt(k)}` : sub });
+    const card = (k, label, sub) => ({ do: 'kind-' + k, img: g.thumb(k), label, sub: g.lockedAt(k) ? g.lockWhy(k) : sub });
     return { note: '<b>What are you planning?</b>', pins: [], range: true, key: [], menu: [card('waystation', 'Waystations', 'Help your birds reach further'), card('secret', 'Secret waystations', 'A network that never goes away'), card('tower', 'Watchtowers', 'Protect your outposts'), card('banner', 'Banners', 'Join up or push back ground')], acts: [{ label: 'Skip planning, just build here', do: 'now', go: true }] };
   }
   // The numbered green areas every plan has. Returns which one you're standing in (0: none).

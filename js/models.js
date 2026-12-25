@@ -1,14 +1,14 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter, animateCharacter } from './character.js?v=225';
-import { EMBLEM } from './art.js?v=225';
-import { buildHouses, setHouseNight } from './houses.js?v=225';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=225';
-import { TEAMS } from './rules.js?v=225';
-import { ReachRipples } from './reach.js?v=225';
-import { nestTreeModel } from './nesttree.js?v=225';
-import { campMapModel } from './campscene.js?v=225';
+import { buildCharacter, animateCharacter } from './character.js?v=226';
+import { EMBLEM } from './art.js?v=226';
+import { buildHouses, setHouseNight } from './houses.js?v=226';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=226';
+import { TEAMS } from './rules.js?v=226';
+import { ReachRipples } from './reach.js?v=226';
+import { nestTreeModel } from './nesttree.js?v=226';
+import { campMapModel } from './campscene.js?v=226';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1637,7 +1637,7 @@ export async function structThumbs(list, team, color) {
     const cam = new THREE.PerspectiveCamera(30, 1, 1, 5000);
     for (const x of want) {
       try {
-        const m = x.kind === 'nest' ? nestTreeModel({ team, color, ...x }) : structModel({ team, color, ...x });
+        const m = x.kind === 'nest' ? nestTreeModel({ team, color, ...x }) : x.kind === 'camp' ? campMapModel({ team, color, ...x }) : structModel({ team, color, ...x });
         scene.add(m.group);
         const box = new THREE.Box3().setFromObject(m.group), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
         const rad = Math.max(sz.x, sz.y, sz.z) * 0.62, d = rad / Math.tan((cam.fov * Math.PI) / 360);

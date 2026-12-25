@@ -6,9 +6,10 @@
 //     before making it, so two phones never make the same move twice.
 //   - Their attacks are noted on the target like anyone else's (its `inbound` list), and any phone can settle one that has landed.
 // They play by the same rules as people: same fights, same limits, same rewards for beating them.
-import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=225';
-import { cellOf } from './store.js?v=225';
-import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, growTree, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=225';
+import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=226';
+import { cellOf } from './store.js?v=226';
+import { levelFor } from './unlocks.js?v=226';
+import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, growTree, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=226';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
 export const NPC = {
@@ -19,7 +20,8 @@ export const NPC = {
   catchUp: 4,          // turns made up at most after nobody has played for a while
   settleIn: 8,         // turns made at once the first time a square is played in, so it isn't empty
   warnMins: 30,        // warning before an attack on a real player lands (plus their Lookout Tower's extra)
-  minLevel: 3,         // real players below this level aren't attacked
+  minLevel: 3,         // real players below this level aren't attacked (nor until First steps are over and they've played a day)
+  firstHit: 3,         // the most birds in the very first attack on a player
   attackGapHours: 3,   // time between NPC attacks on the same player
   freshHours: 3,       // an outpost someone has just taken is left alone this long
   attackChance: 0.5, helpChance: 0.7,
@@ -28,7 +30,7 @@ export const NPC = {
   leaveHours: 6,       // an NPC making way for a real player gives up one outpost this often
   buildHours: 4,       // time between one NPC's building jobs
   banners: 2, towers: 1, // how many of each an NPC has standing at once
-  bannerLevel: 2, towerLevel: 3, treeLevel: 8, // the same levels real players need
+  bannerLevel: levelFor('banner'), towerLevel: levelFor('tower'), treeLevel: levelFor('tree'), // the same levels real players need
   grudgeDays: 3,       // how long an NPC wants an outpost back from the player who took it
   regrowHours: 1,      // birds lost in fights come back at one per this long
 };
@@ -517,7 +519,7 @@ export function makeNpcs(g) {
     const mineBuilt = standing(structs).filter((x) => x.owner === p.id && (x.kind === 'banner' || x.kind === 'tower') && cellOf(x.lat, x.lng) === cell && !coming(x) && t - x.built > (NPC.freshHours * HOUR) / g.speed());
     const quiet = [...Object.values(S.outposts), ...Object.values(structs)].some((o) => (o?.birds?.[p.id] > 0 || (o?.kind && o.owner === p.id)) && Object.values(o.inbound || {}).some((x) => x.npc && x.team !== p.team && x.at > t));
     if (tryMe) lastTry = t;
-    if (tryMe && pl >= NPC.minLevel && (targets.length || mineBuilt.length) && !quiet && t - (p.npcHit || 0) > (NPC.attackGapHours * HOUR) / g.speed() && rnd() < NPC.attackChance) {
+    if (tryMe && pl >= NPC.minLevel && g.settled(p) && (targets.length || mineBuilt.length) && !quiet && t - (p.npcHit || 0) > (NPC.attackGapHours * HOUR) / g.speed() && rnd() < NPC.attackChance) {
       const awakeFoes = playing.filter((n) => n.team !== p.team && awake(n, hour()) && hour() < 21);
       const angry = (n) => { const k = st.grudge?.[n.id]; return k && k.pid === p.id && t - k.at < (NPC.grudgeDays * DAY) / g.speed() ? targets.find((o) => o.id === k.oid) : null; };
       // Usually an outpost, if they've room for another. Sometimes something you built.
@@ -525,7 +527,7 @@ export function makeNpcs(g) {
       const room = (n) => targets.length && npcHeld() < most && holds(n).length + wanted(n) < NPC.holdMax;
       const foes = awakeFoes.filter((n) => raid || room(n));
       const n = pick(foes.flatMap((q) => Array(1 + (q.style === 'raider' ? 1 : 0) + (room(q) && angry(q) ? 4 : 0)).fill(q)));
-      const count = n ? Math.min(10, freeBirds(n, st, list(), t, structs), 2 + Math.floor(npcLevel(n, st.lvl) / 2) + Math.floor(rnd() * 3)) : 0;
+      const count = n ? Math.min(p.npcHit ? 10 : NPC.firstHit, freeBirds(n, st, list(), t, structs), 2 + Math.floor(npcLevel(n, st.lvl) / 2) + Math.floor(rnd() * 3)) : 0;
       if (count >= 2) {
         const back = room(n) ? angry(n) : null, atBuild = !back && raid, o = back || pick(atBuild ? mineBuilt : targets);
         const mins = NPC.warnMins + g.lookout(p), sent = atBuild ? await sendRaid(n, o, count, mins, false) : await send(n, o, count, mins, false);

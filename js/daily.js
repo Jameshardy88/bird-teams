@@ -1,5 +1,5 @@
 // Feathers and forage spots you find while walking, daily challenges, daily streaks and outpost badges.
-import { hash, seeded } from './rules.js?v=225';
+import { hash, seeded } from './rules.js?v=226';
 
 // ---------- feathers ----------
 // Feathers appear in "spawns" around you, like wild creatures in other walking games.
@@ -81,7 +81,7 @@ export function forageNear(pos, t, { rich = false, mult = 1 } = {}) { // rich: n
 // ---------- daily challenges ----------
 // Three a day, picked at random from this pool. Add more here as the game grows.
 // stat: what counts towards it. goal: how many. reward: what you get.
-// Only picked for players who could do it: needs (something in UNLOCK they must have), level (the least they must be) and
+// Only picked for players who could do it: needs (a feature in unlocks.js they must have), level (the least they must be) and
 // days (how long they must have been playing; pigeons leave a newly taken outpost alone for 3).
 export const CHALLENGES = [
   { id: 'walk1', stat: 'walk', goal: 1000, text: 'Walk 1 km', reward: { grain: 60, wood: 40 } },
@@ -100,7 +100,7 @@ export const CHALLENGES = [
   { id: 'forage8', stat: 'forage', goal: 8, text: 'Gather from 8 forage spots', reward: { gold: 12, stone: 40 } },
   { id: 'raid1', stat: 'raid', goal: 1, text: 'Knock down a rival team\'s structure', level: 3, reward: { gold: 15, diamonds: 1 } },
   { id: 'ambush1', stat: 'ambushes', goal: 1, text: 'Spring an ambush on an enemy flight', needs: 'ambush', reward: { gold: 12, grain: 80 } },
-  { id: 'help1', stat: 'help', goal: 1, text: 'Answer a call for help: help a teammate hold off an attack', needs: 'help', reward: { gold: 12, feathers: 3 } },
+  { id: 'help1', stat: 'help', goal: 1, text: 'Answer a call for help: help a teammate hold off an attack', level: 3, reward: { gold: 12, feathers: 3 } },
 ];
 // Finishing all three in a day earns this too.
 export const ALL_THREE = { feathers: 5, diamonds: 1 };
