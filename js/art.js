@@ -99,6 +99,14 @@ export const VIEW_ICON = {
   history: '<g stroke="#f5c400" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path transform="translate(7 16) rotate(-8)" d="M0 5.5 V-6 M0 1.5 L-4.2 -3.6 M0 1.5 L4.2 -3.6"/><path transform="translate(17 8) rotate(12)" d="M0 5.5 V-6 M0 1.5 L-4.2 -3.6 M0 1.5 L4.2 -3.6"/></g>',
   more: '<rect x="3" y="3" width="8" height="8" rx="2" fill="#f5c400"/><rect x="13" y="3" width="8" height="8" rx="2" fill="#92400e"/><rect x="3" y="13" width="8" height="8" rx="2" fill="#92400e"/><rect x="13" y="13" width="8" height="8" rx="2" fill="#f5c400"/>',
 };
+// Where your birds are, for the Your flock page.
+Object.assign(VIEW_ICON, {
+  home: TAB_ICON.nest,
+  outposts: '<path d="M5 2 V21" stroke="#ffe9a3" stroke-width="2.2" stroke-linecap="round"/><path d="M6 3.4 H21 L17.6 8.6 L21 13.8 H6 Z" fill="#f5c400"/><path d="M6 10.6 H19 L21 13.8 H6 Z" fill="#92400e"/><path d="M1.6 22.4 Q5 18.4 8.6 22.4 Z" fill="#c77d12"/>',
+  tower: '<path d="M7.6 11 L5 22.4 M16.4 11 L19 22.4" stroke="#f5c400" stroke-width="2.4" stroke-linecap="round"/><path d="M7 14.4 L18 20 M17 14.4 L6 20" stroke="#c77d12" stroke-width="1.7" stroke-linecap="round"/><rect x="5" y="6.6" width="14" height="5.4" rx="1" fill="#f5c400"/><rect x="9.8" y="7.8" width="4.4" height="4.2" fill="#4a2f1b"/><path d="M3 7.2 L12 1 L21 7.2 Z" fill="#92400e" stroke="#f5c400" stroke-width="1.3" stroke-linejoin="round"/>',
+  tree: '<path d="M10.4 22.4 L10.9 13 H13.1 L13.6 22.4 Z" fill="#c77d12"/><circle cx="7.6" cy="11.4" r="5" fill="#8fbf5a"/><circle cx="16.4" cy="11.4" r="5" fill="#8fbf5a"/><circle cx="12" cy="7" r="5.6" fill="#a9d374"/><g fill="#f5c400"><circle cx="7" cy="12" r="1.3"/><circle cx="16.8" cy="11" r="1.3"/><circle cx="12.4" cy="6.6" r="1.3"/></g>',
+  flying: '<path d="M1.4 12.4 L8 13.2 L6 18.2 Z" fill="#c77d12"/><ellipse cx="12.4" cy="14.6" rx="6.6" ry="4.2" fill="#f5c400"/><circle cx="18.2" cy="11.6" r="3.5" fill="#f5c400"/><path d="M21.2 10.6 L23.8 12 L21 13 Z" fill="#f97316"/><circle cx="19" cy="10.9" r="0.9" fill="#4a2f1b"/><path d="M15.6 14.4 C15.4 8 11.6 3 4.4 1.4 C4.8 7.6 6.8 12.6 10.6 15.4 Z" fill="#ffe9a3" stroke="#4a2f1b" stroke-width="0.8"/><path d="M7 4.8 C10 6.8 12 9.6 13 13 M7 8.6 C8.8 9.8 10.2 11.6 11 13.8" stroke="#c77d12" stroke-width="1.1" stroke-linecap="round" fill="none"/>',
+});
 export const viewIcon = (k, size = 26) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${VIEW_ICON[k] || ''}</svg>`;
 
 // The weather, drawn as a round backdrop for the compass. Detail stays near the edges, clear of the needle.

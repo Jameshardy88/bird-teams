@@ -1076,3 +1076,8 @@ button.tag { min-height: 38px; padding: 0 13px; font-size: 13px; }
 :is(.journal, .olist) .losses { align-self: flex-start; margin: 5px 0 3px; padding: 3px 10px; border-radius: 999px; background: #f3e8d2; color: var(--ink); font-size: 13px; }
 #sheetBody .olist .losses { color: var(--ink); }
 .btabs .tab-birds { display: flex; align-items: center; justify-content: center; gap: 3px; margin-top: 1px; } /* always under the name, so the tabs match */
+/* The game's gold icons on a round wooden badge, like the menu's buttons. */
+.ui-ic { flex: none; width: 40px; height: 40px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(var(--bark2), var(--bark)); border: 2px solid var(--amber); }
+.ui-ic svg { display: block; }
+.btabs .tab-birds { opacity: 1; }
+.olist .oi:has(.ui-ic) { flex: none; width: 40px; }
