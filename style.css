@@ -1043,23 +1043,20 @@ button.tag { min-height: 38px; padding: 0 13px; font-size: 13px; }
 .bld.kit.new .lv { filter: grayscale(1); opacity: .7; }
 .bld.kit button { max-width: 128px; }
 
-/* An outpost's card is made of what it gives: planks, a wheat field, cobbles or cut diamonds */
-.panel[data-res="wood"] { --res: #a0612b; background: #eed6b0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='144' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%23b98650' stroke-width='2.5' opacity='.75'%3E%3Cpath d='M0 1H240M0 49H240M0 97H240M70 1V49M190 49V97M120 97V144'/%3E%3C/g%3E%3Cg stroke='%23c89a63' stroke-width='1.6' opacity='.6'%3E%3Cpath d='M8 16Q34 10 62 17M10 34Q36 40 60 32M82 14Q130 22 180 13T234 16M84 36Q120 30 150 36T232 33M10 63Q60 70 100 62T182 65M12 82Q70 76 120 84T180 80M200 62Q218 68 234 61M200 84Q218 78 234 85M10 111Q50 118 110 110M12 130Q60 124 108 131M130 112Q180 106 232 113M132 131Q190 138 230 129'/%3E%3Cellipse cx='150' cy='25' rx='10' ry='5'/%3E%3Cellipse cx='150' cy='25' rx='4' ry='2'/%3E%3Cellipse cx='52' cy='73' rx='9' ry='4.5'/%3E%3Cellipse cx='185' cy='121' rx='9' ry='4.5'/%3E%3C/g%3E%3C/svg%3E") local; }
-.panel[data-res="grain"] { --res: #c9a21a; background: #f3efb2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%23cdb648' stroke-width='3' opacity='.6'%3E%3Cg transform='translate(28 30) rotate(-10)'%3E%3Cpath d='M0 34V-16M0 -8L-7 -15M0 -8L7 -15M0 2L-7 -5M0 2L7 -5M0 12L-7 5M0 12L7 5'/%3E%3C/g%3E%3Cg transform='translate(88 24) rotate(12)'%3E%3Cpath d='M0 34V-16M0 -8L-7 -15M0 -8L7 -15M0 2L-7 -5M0 2L7 -5M0 12L-7 5M0 12L7 5'/%3E%3C/g%3E%3Cg transform='translate(58 86) rotate(4)'%3E%3Cpath d='M0 34V-16M0 -8L-7 -15M0 -8L7 -15M0 2L-7 -5M0 2L7 -5M0 12L-7 5M0 12L7 5'/%3E%3C/g%3E%3Cg transform='translate(112 92) rotate(-8)'%3E%3Cpath d='M0 34V-16M0 -8L-7 -15M0 -8L7 -15M0 2L-7 -5M0 2L7 -5M0 12L-7 5M0 12L7 5'/%3E%3C/g%3E%3Cg transform='translate(-8 92) rotate(-8)'%3E%3Cpath d='M0 34V-16M0 -8L-7 -15M0 -8L7 -15M0 2L-7 -5M0 2L7 -5M0 12L-7 5M0 12L7 5'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") local; }
-.panel[data-res="stone"] { --res: #7c8794; background: #e0e2e6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='120' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%23a5abb4' stroke-width='3' opacity='.7' fill='%23d2d5da'%3E%3Cpath d='M6 8Q30 2 52 7Q58 20 53 34Q28 40 6 34Q2 20 6 8ZM64 6Q90 2 104 8Q108 22 102 35Q82 39 64 34Q60 20 64 6ZM114 7Q130 3 144 8Q148 22 143 34Q128 39 114 35Q110 20 114 7ZM-20 47Q4 42 24 47Q29 60 24 74Q0 79 -20 74ZM36 46Q62 42 82 47Q86 60 81 74Q58 79 36 74Q31 60 36 46ZM94 47Q112 42 122 47Q126 60 121 74Q106 78 94 74Q90 60 94 47ZM130 47Q154 42 174 47V74Q150 79 130 74Q126 60 130 47ZM6 87Q22 82 38 87Q42 100 37 113Q20 118 6 113Q2 100 6 87ZM50 87Q76 82 98 87Q102 100 97 113Q72 118 50 113Q46 100 50 87ZM110 87Q128 82 144 87Q148 100 143 113Q126 118 110 113Q106 100 110 87Z'/%3E%3C/g%3E%3C/svg%3E") local; }
-.panel[data-res="diamonds"] { --res: #2b8fbf; background: #d9f1fb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='104' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%237cc3e0' stroke-width='2' opacity='.6'%3E%3Cpath d='M0 0L60 104L120 0M0 104L60 0L120 104M0 52H120M0 0H120' /%3E%3C/g%3E%3Cpath fill='%23fff' opacity='.75' d='M30 52L45 78H15ZM90 52L75 26H105Z'/%3E%3C/svg%3E") local; }
-.panel[data-res]:not([data-res=""]) { border-top: 7px solid var(--res); }
-.panel[data-res]:not([data-res=""])::before { background: var(--res); }
-.res-head { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 16px; background: #fffaf0; border: 2px solid var(--res); }
+/* An outpost's card is made of what it gives: a wooden board, a woven grain sack, a slab of stone or cut crystal */
+.panel[data-res="wood"] { --res: #a0612b; background: #e7c99e url("assets/cards/card-wood.webp") center top / 390px 585px local; }
+.panel[data-res="grain"] { --res: #b98a1c; background: #f0dfae url("assets/cards/card-grain.webp") center top / 390px 585px local; }
+.panel[data-res="stone"] { --res: #7c8794; background: #d4d4d1 url("assets/cards/card-stone.webp") center top / 390px 585px local; }
+.panel[data-res="diamonds"] { --res: #2b8fbf; background: #cce6f2 url("assets/cards/card-diamonds.webp") center top / 390px 585px local; }
+.panel[data-res]:not([data-res=""]) { --soft: #36424f; box-shadow: 0 -6px 18px rgba(0,0,0,.15), inset 0 2px 0 rgba(255,255,255,.6); } /* a lit top edge, like a cut slab */
+.panel[data-res]:not([data-res=""])::before { background: rgba(0,0,0,.22); }
+.res-head { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 16px; background: rgba(255, 252, 245, .8); }
 .res-head > div { min-width: 0; overflow-wrap: anywhere; }
 .res-mark { flex: none; display: grid; justify-items: center; min-width: 56px; }
 .res-mark small { font: 900 12px Nunito, sans-serif; color: var(--ink); }
-/* plain backing where there's writing, so the pattern never gets in the way of reading */
-.panel[data-res]:not([data-res=""]) #sheetBody > :is(.note, h3, .picker) { width: fit-content; max-width: 100%; box-sizing: border-box; padding: 4px 9px; border-radius: 10px; background: rgba(255, 250, 240, .86); }
-.panel[data-res]:not([data-res=""]) #sheetBody > .picker { padding: 6px 14px 6px 6px; border-radius: 30px; }
-.panel[data-res]:not([data-res=""]) #sheetBody > :is(.fly-from, .holders) { background: rgba(255, 250, 240, .9); border-radius: 12px; }
-.panel[data-res]:not([data-res=""]) #sheetBody > .fly-from { padding: 6px 6px 6px 12px; }
-.panel[data-res]:not([data-res=""]) :is(.stats div, .op-back), .panel[data-res]:not([data-res=""]) #sheetBody > .ghost { background: #fffaf0; }
-.panel[data-res]:not([data-res=""]) .op-step small { padding: 2px 8px; border-radius: 999px; background: #fffaf0; }
+.panel[data-res]:not([data-res=""]) :is(.stats div, .badge-box, .op-back), .panel[data-res]:not([data-res=""]) #sheetBody > :is(.ghost, .holders) { background: rgba(255, 252, 245, .8); }
+.panel[data-res]:not([data-res=""]) .badge-box { box-shadow: none; }
+.panel[data-res]:not([data-res=""]) .holders { border-radius: 12px; }
+.panel[data-res]:not([data-res=""]) .op-step small { color: var(--soft); }
 .holders .tag { color: var(--ink); border: 0; }
 .res-head:first-child { margin-right: 46px; } /* room for the close button */
