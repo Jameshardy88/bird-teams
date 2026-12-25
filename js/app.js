@@ -512,6 +512,12 @@ function rivalFlights(p) {
 const allyIcon = (f) => (f.purpose === 'scout' ? '🔭 ' : f.loaded ? '📦 ' : '');
 const rivalLabel = (f) => `${f.npc ? '' : allyIcon(f)}${esc(f.name)}`; // whose they are, not how many
 const allyLabel = (f) => `${allyIcon(f)}${esc(f.name)}${f.purpose === 'scout' ? '' : ` ${f.count}`}`;
+// What one of your flights is doing: [icon, title], the title as HTML.
+function flightTitle(p, f) {
+  const toNest = p.nests.find((n) => n.id === f.target?.id), nestTo = toNest ? esc(nestName(toNest, p.nests.indexOf(toNest))) : '', spot = f.target?.type === 'struct' ? esc(f.target.name || 'a structure') : esc(outpostView(f.target?.id)?.name || f.target?.name || 'an outpost');
+  return f.purpose === 'ambush' ? ['🌩', `Ambush near ${esc(f.target?.name || 'a spot')}`] : f.purpose === 'haul' ? ['📦', `Convoy to ${esc(f.target?.name || 'an outpost')}`] : f.load ? ['📦', 'Convoy flying home'] : f.purpose === 'scout' ? ['🔭', 'Scout'] : f.purpose === 'migrate' ? ['🪺', `Moving to ${nestTo || 'another nest'}`]
+    : f.purpose === 'return' ? ['🪺', `Flying home${nestTo ? ` to ${nestTo}` : ''}`] : f.purpose === 'attack' ? ['⚔️', `Attacking ${spot}`] : ['🐦', `Going to ${spot}`];
+}
 // Everything you can see in the air: your own birds, your teammates', pigeons coming for your places, your
 // team's NPCs, and rivals where you have eyes. A rival's way isn't drawn, as it would show where they came from.
 const flightsInAir = (p) => [...(p?.flights || []), ...pigeonFlights(), ...(p ? [...allyFlights(p), ...npcs.flights().filter((f) => f.team === p.team), ...rivalFlights(p)] : [])];
@@ -545,7 +551,7 @@ function renderFlights() {
           ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count ally" style="background:${color}">${allyLabel(f)}</span>` })
         : f.purpose === 'scout'
           ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<button class="count scout-tag" style="background:${color}" aria-label="Fly with this scout">🔭 Scout</button>`, onClick: () => startRide(f.id) })
-          : map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count" style="background:${color}">${f.purpose === 'haul' || f.load ? '📦 ' : f.purpose === 'ambush' ? '🌩 ' : ''}${f.count}</span>` });
+          : map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<button class="count flock-tag" style="background:${color}" aria-label="Fly with these birds">${f.purpose === 'haul' || f.load ? '📦 ' : f.purpose === 'ambush' ? '🌩 ' : ''}${f.count}</button>`, onClick: () => startRide(f.id) });
       m.model = f.pigeon
         ? map.world.add('birds', { team: 'pigeon', color: PIGEON_COLOR, count: f.count, size: 1.5 }, [f.from.lat, f.from.lng])
         : map.world.add('birds', { team: f.npc || f.rival ? f.team : p.team, color: f.npc || f.rival ? TEAMS[f.team]?.color || color : color, count: f.count, size: 1.7 }, [f.from.lat, f.from.lng]);
@@ -3073,18 +3079,21 @@ function lookTrail(id) {
   lookFrom(trailEnd(tr), tr.full ? spotR(tr) : pathR(tr), `Scouted · ${tr.name}`, 'here');
 }
 // Fly with a scout: the camera stays on it, looking the way it's going, and you see what it sees as it sees it.
+// Fly along with any of your own birds. A scout is known by its trail, which it keeps on the way home.
+const rideKey = (f) => f.scout?.trail || f.id;
+const ridden = (p) => (S.look?.ride && (p?.flights || []).find((x) => rideKey(x) === S.look.ride)) || null;
 function startRide(id) {
-  const p = me(), f = (p?.flights || []).find((x) => x.id === id && x.scout); if (!f) return toast('That scout is no longer flying.');
+  const p = me(), f = (p?.flights || []).find((x) => x.id === id); if (!f) return toast('Those birds have landed.');
   const tr = trailOf(p, f), at = flightAt(f, now());
   overview.close(); closeProfile(); closeNestView(); closeSheet();
-  S.look = { centre: { lat: at.lat, lng: at.lng }, r: 0, ride: f.scout.trail };
+  S.look = { centre: { lat: at.lat, lng: at.lng }, r: 0, ride: rideKey(f), to: f.toPos, haul: f.purpose === 'haul' };
   document.body.classList.add('in-look', 'in-ride');
-  $('#lookTitle').textContent = '🔭 Flying with your scout'; $('#lookBar').hidden = false;
+  $('#lookBar').hidden = false;
   followMe = false;
   map.setView([at.lat, at.lng], 17); map.setLocked(true);
   let last = at;
   map.ride(() => {
-    const g = S.look?.ride && (me()?.flights || []).find((x) => x.scout?.trail === S.look.ride);
+    const g = ridden(me());
     if (!g) return last;
     const t = now(), a = flightAt(g, t), b = flightAt(g, t + 1000 / speed()), ky = 110540, kx = 111320 * Math.cos((a.lat * Math.PI) / 180);
     const dx = (b.lng - a.lng) * kx, dy = (b.lat - a.lat) * ky;
@@ -3094,14 +3103,24 @@ function startRide(id) {
   rideTick(p, now());
 }
 function endRide() { if (S.look?.ride) { map.ride(null); document.body.classList.remove('in-ride'); } }
-// Every second while you're flying with a scout: load what's ahead, and come back to you when it's home or caught.
+// Every second while you're flying with your birds: load what's ahead, and come back to you a moment after they land.
+// A convoy is followed there and back. Only scouts show what they pass: with other birds you see what you'd see anyway.
 function rideTick(p, t) {
   if (!S.look?.ride) return;
-  const f = (p.flights || []).find((x) => x.scout?.trail === S.look.ride);
-  if (!f) return endLookout();
+  let f = ridden(p);
+  if (!f && S.look.haul) {
+    f = (p.flights || []).find((x) => x.purpose === 'return' && t - x.depart < 10000 && distance(x.from, S.look.to) < 5);
+    if (f) { S.look.ride = f.id; S.look.haul = false; S.look.gone = 0; }
+  }
+  if (!f) {
+    S.look.gone ||= performance.now(); $('#lookSub').textContent = "They've landed.";
+    if (performance.now() - S.look.gone > 3000) endLookout();
+    return;
+  }
   const at = flightAt(f, t); S.look.centre = { lat: at.lat, lng: at.lng };
-  $('#lookSub').textContent = `${scoutStatus(f)}. Drag to look round, tap things to see them.`;
-  map.setRange(at.lat, at.lng, t >= f.scout.cFrom && t <= f.scout.cTo ? SCOUTS.circleR * (f.scout.sight || 1) : pathR(f.scout), '#ffd36b');
+  const title = f.scout ? '🔭 Flying with your scout' : flightTitle(p, f).join(' '), lt = $('#lookTitle'); if (lt._html !== title) { lt.innerHTML = title; lt._html = title; }
+  $('#lookSub').textContent = `${f.scout ? scoutStatus(f) : `${f.count} bird${f.count === 1 ? '' : 's'}, landing ${f.arrive - t < 60e3 ? 'any moment' : 'in ' + timeLeft(f.arrive - t)}`}. Drag to look round, tap things to see them.`;
+  if (f.scout) map.setRange(at.lat, at.lng, t >= f.scout.cFrom && t <= f.scout.cTo ? SCOUTS.circleR * (f.scout.sight || 1) : pathR(f.scout), '#ffd36b');
   S.store.setArea(S.look.centre);
   if (!S.placesCentre || distance(S.placesCentre, at) > 1500) loadPlaces(at, true, true);
 }
@@ -4135,13 +4154,11 @@ function birdsSheet() {
   }).join('') || '<li class="ok"><span class="ot">None yet. Walk to an outpost and take it from the pigeons.</span></li>';
   // Each flight gets a card: what it's doing, how long is left and how far along it is. The next to land comes first.
   const flights = (p.flights || []).slice().sort((x, y) => x.arrive - y.arrive).map((f) => {
-    const t = now(), toNest = p.nests.find((n) => n.id === f.target?.id), nestTo = toNest ? esc(nestName(toNest, p.nests.indexOf(toNest))) : '', spot = f.target?.type === 'struct' ? esc(f.target.name || 'a structure') : esc(outpostView(f.target?.id)?.name || f.target?.name || 'an outpost');
-    const [icon, title] = f.purpose === 'ambush' ? ['🌩', `Ambush near ${esc(f.target?.name || 'a spot')}`] : f.purpose === 'haul' ? ['📦', `Convoy to ${esc(f.target?.name || 'an outpost')}`] : f.load ? ['📦', 'Convoy flying home'] : f.purpose === 'scout' ? ['🔭', 'Scout'] : f.purpose === 'migrate' ? ['🪺', `Moving to ${nestTo || 'another nest'}`]
-      : f.purpose === 'return' ? ['🪺', `Flying home${nestTo ? ` to ${nestTo}` : ''}`] : f.purpose === 'attack' ? ['⚔️', `Attacking ${spot}`] : ['🐦', `Going to ${spot}`];
+    const t = now(), [icon, title] = flightTitle(p, f);
     const part = Math.round(100 * Math.min(1, Math.max(0, (t - f.depart) / Math.max(1, f.arrive - f.depart))) || 0);
     const sub = `${f.count} bird${f.count === 1 ? '' : 's'}${f.scout ? ` · ${esc(scoutStatus(f))}` : f.load ? ` carrying ${costText(loadR(f.load))}` : ''}`;
     return `<li class="fly ${f.purpose === 'attack' || f.purpose === 'ambush' ? 'war' : ''}"><span class="ui-ic">${icon}</span><span class="ot"><b>${title}</b><small>${sub}</small></span><b class="fly-t">${countdown(f.arrive - t)}</b>
-      <span class="cv-bar" role="img" aria-label="${part}% of the way"><i style="width:${part}%"></i></span>${f.scout ? `<button class="mini" data-act="scout-ride-${f.id}">Fly with it</button>` : ''}</li>`;
+      <span class="cv-bar" role="img" aria-label="${part}% of the way"><i style="width:${part}%"></i></span><button class="mini" data-act="scout-ride-${f.id}">Fly with ${f.count === 1 ? 'it' : 'them'}</button></li>`;
   }).join('');
   // what your mines bring in each hour, for each resource
   const rate = Object.fromEntries(RESOURCES.map((k) => [k, 0]));
