@@ -1,5 +1,5 @@
 // Feathers and forage spots you find while walking, daily challenges, daily streaks and outpost badges.
-import { hash, seeded } from './rules.js?v=234';
+import { hash, seeded } from './rules.js?v=235';
 
 // ---------- feathers ----------
 // Feathers appear in "spawns" around you, like wild creatures in other walking games.
