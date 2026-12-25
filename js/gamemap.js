@@ -1,6 +1,6 @@
 // The game map: a tilted 3D map with game colours, built on MapLibre and free OpenFreeMap tiles.
-import { World3D, REF_ZOOM } from './models.js?v=234';
-import { trailLayers, trailFeatures } from './trails.js?v=234';
+import { World3D, REF_ZOOM } from './models.js?v=235';
+import { trailLayers, trailFeatures } from './trails.js?v=235';
 // It offers a few simple calls so the rest of the game doesn't need to know about MapLibre.
 
 // A bright, cheery pastel palette: fresh green grass, sunny paths, buttery fields and clear turquoise water.
@@ -72,7 +72,7 @@ const STYLE = {
     { id: 'roofs', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 14, maxzoom: HOUSE_ZOOM,
       paint: {
         'fill-extrusion-color': ['match', ['%', ['floor', ['/', ['to-number', ['id'], 0], 10]], 6],
-          0, '#e0705a', 1, '#d9825e', 2, '#c9614f', 3, '#e8936a', 4, '#7fa8c9', '#8fbf8a'],
+          0, '#dc866a', 1, '#cf9a6a', 2, '#c97a5e', 3, '#e09c74', 4, '#94a7b5', '#abae86'],
         'fill-extrusion-base': WALL_H,
         'fill-extrusion-height': ['+', WALL_H, 1.6],
         'fill-extrusion-opacity': 1,
@@ -339,7 +339,7 @@ export class GameMap {
     m.setPaintProperty('path', 'line-color', mix(mix(C.path, '#9a8f78', wet * 0.5), '#ffffff', snow * 0.8));
     if (snow > 0.5) m.setPaintProperty('roofs', 'fill-extrusion-color', '#f1f4f7');
     else m.setPaintProperty('roofs', 'fill-extrusion-color', ['match', ['%', ['floor', ['/', ['to-number', ['id'], 0], 10]], 6],
-      0, '#e0705a', 1, '#d9825e', 2, '#c9614f', 3, '#e8936a', 4, '#7fa8c9', '#8fbf8a']);
+      0, '#dc866a', 1, '#cf9a6a', 2, '#c97a5e', 3, '#e09c74', 4, '#94a7b5', '#abae86']);
   }
   // The map's water shapes have sharp corners and long straight sides. We redraw them with every corner
   // rounded off (cutting each corner a few times, by up to 14 m, then 7 m, then 3.5 m).
