@@ -7,11 +7,11 @@
 //   toggle { label, sub, on, do } a switch under the note   reach  how far to show birds reaching, if not as far as they really can
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=214';
-import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=214';
-import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=214';
-import { birdsAt, wayOut, secretCost } from './structures.js?v=214';
-import { inWindow } from './planner.js?v=214';
+import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=215';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=215';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=215';
+import { birdsAt, wayOut, secretCost } from './structures.js?v=215';
+import { inWindow } from './planner.js?v=215';
 
 // The first four have their own button; the rest are under More.
 export const MAIN_VIEWS = 4;
@@ -74,7 +74,7 @@ export function makeViews(g) {
     const note = !pins.length ? 'You have no birds in outposts near here, so there\'s nothing to lose.'
       : n.bad ? `<b>${plural(n.bad, 'place needs', 'places need')} saving.</b>${n.low ? ` ${n.low} to keep an eye on.` : ''}`
       : n.low ? `<b>Nothing is about to fall.</b> ${plural(n.low, 'place')} to keep an eye on.` : '<b>All safe.</b> Every outpost has enough birds.';
-    return { note: note + farNote(far), pins, air: true, key: [[RED, 'Could fall'], [AMBER, 'Low, or attacked but holding'], [GREEN, 'Safe']], btn: { label: 'Defence', sheet: 'defence' } };
+    return { note: note + farNote(far), pins, air: true, key: [[RED, 'Could fall'], [AMBER, 'Low, or attacked but holding'], [GREEN, 'Safe']], btn: { label: 'Defence', sheet: 'defence' }, acts: [{ label: '⚔️ See battle history', do: 'battles' }] };
   }
 
   function targets(p) {
