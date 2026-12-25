@@ -1,13 +1,13 @@
-// The Birdkeeper: the game's own male character. A falconer in a cape of your team's feathers, with your team's bird on his fist.
-// He's sculpted by tools/birdkeeper.py into assets/chars/keeper.bin; here he's dressed in your choices and made to move.
+// The Birdkeepers: the game's own characters, a man and a woman. Falconers in capes of your team's feathers, with your team's bird on their glove.
+// They're sculpted by tools/birdkeeper.py into assets/chars/keeper.bin and keeper_f.bin; here they're dressed in your choices and made to move.
 import * as THREE from '../vendor/three.module.min.js';
-import { birdModel } from './birdshapes.js?v=244';
-import { TEAMS } from './rules.js?v=244';
+import { birdModel } from './birdshapes.js?v=245';
+import { TEAMS } from './rules.js?v=245';
 
-let file = null;
-export const preloadKeeper = () => (file ||= fetch('assets/chars/keeper.bin?v=244').then((r) => { if (!r.ok) throw new Error('keeper.bin ' + r.status); return r.arrayBuffer(); })
+const files = {};
+export const preloadKeeper = (body) => { const f = body === 'f' ? 'keeper_f' : 'keeper'; return (files[f] ||= fetch(`assets/chars/${f}.bin?v=245`).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); })
   .then((b) => { const n = new DataView(b).getUint32(0, true); return { b, at: 4 + n, meta: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) }; })
-  .catch((e) => { file = null; throw e; }));
+  .catch((e) => { delete files[f]; throw e; })); };
 
 // What each part is made of: its colour, and a second one it fades towards (worn edges, blushed cheeks, lighter feather tips).
 const STUFF = {
@@ -28,7 +28,7 @@ function paints(color, look) {
   all.skin = [skin, skin.clone().lerp(c('#d9573f'), 0.42)]; all.hair = [hair, hair.clone().lerp(c('#ffd9a0'), 0.3)]; all.legs = [legs, legs.clone().multiplyScalar(0.7)];
   return all;
 }
-const wears = (opt, look) => !opt || (opt === 'beard' ? !!look.beard : opt === 'goggles' ? look.hood !== 'down' : opt === 'pack' ? look.pack !== 'none' : opt === 'hair:' + (look.hairStyle || 'short'));
+const wears = (opt, look) => !opt || (opt === 'beard' ? !!look.beard : opt === 'goggles' ? look.hood !== 'down' : opt === 'pack' ? look.pack !== 'none' : opt === 'hair:' + (look.hairStyle || (look.body === 'f' ? 'long' : 'short')));
 
 // All the parts he's wearing, joined into one mesh so he's cheap to draw.
 function dress({ b, at, meta }, color, look) {
@@ -66,7 +66,7 @@ function nightLight(m, glow, from = null) {
 }
 
 export async function buildKeeper(color, look = {}) {
-  const data = await preloadKeeper(), { meta } = data, glow = { value: 0 };
+  const data = await preloadKeeper(look.body), { meta } = data, glow = { value: 0 };
   const m = nightLight(new THREE.MeshLambertMaterial({ vertexColors: true }), glow);
   const group = new THREE.Group(), body = new THREE.SkinnedMesh(dress(data, color, look), m), bones = {};
   const list = meta.bones.map(([name, parent, p]) => { const q = new THREE.Bone(); q.name = name; const up = meta.bones[parent]?.[2] || [0, 0, 0]; q.position.set(p[0] - up[0], p[1] - up[1], p[2] - up[2]); (bones[meta.bones[parent]?.[0]] || body).add(q); bones[name] = q; return q; });
