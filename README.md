@@ -122,7 +122,7 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - `js/camp.js`: the travel camp: when it can move, and prices.
 - `js/icons.js`: the game's own drawings, shown wherever the code or a message uses an emoji, or an amount like "300 wood". Add a new one to its table.
 - `js/sound.js`: the sound effects, made in code.
-- `treehouse.css`: the wood and parchment look of the pop-up pages (frame, sign, buttons, lists), on top of `style.css`. Its textures are in `assets/ui`. `signTitle()` in `js/app.js` puts each page's heading on the sign.
+- `treehouse.css`: the wood and parchment look of the pop-up pages (frame, sign, buttons, lists) and the town map, on top of `style.css`. Its textures are in `assets/ui`. `signTitle()` in `js/app.js` puts each page's heading on the sign.
 - `js/campscene.js`: the camp's 3D page: its tent, buildings and rope fence, shown by `js/nestscene.js` like a nest.
 - `js/territory.js`: which team holds the ground, patches, borders and what they give. Its numbers are at the top.
 - `js/gamemap.js`: the tilted game map (MapLibre with OpenFreeMap tiles).
