@@ -2,9 +2,11 @@
    Loaded after style.css. The frame is in index.html (.tw); signTitle() in js/app.js fills in the sign, ribbon and bird. */
 :root { --edge: #7b5127; --carve: #4a2508; --paper: #fffaf0; --fun: 'Lilita One', Nunito, sans-serif; }
 .sheet { background: rgba(28, 16, 6, .5); }
-.tw { position: relative; width: min(100%, 520px); padding: 10px 10px 0; border-radius: 20px 20px 0 0; background: #62401f url("assets/ui/wood-dark.webp") 0 0 / 360px 240px;
+.tw { position: relative; isolation: isolate; width: min(100%, 520px); padding: 10px 10px 0; }
+/* the planks are a layer of their own, so your team's bird can stand behind them */
+.tw::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 20px 20px 0 0; background: #62401f url("assets/ui/wood-dark.webp") 0 0 / 360px 240px;
   box-shadow: 0 -8px 26px rgba(0,0,0,.4), 0 40px 0 #4b2c16, inset 0 3px 0 #b87c46, inset 3px 0 0 rgba(255,205,140,.18), inset -3px 0 0 rgba(0,0,0,.3); }
-body.in-town .tw { pointer-events: auto; box-shadow: 0 -8px 26px rgba(0,0,0,.4), inset 0 3px 0 #b87c46; } /* nothing below it: the map's views are there */
+body.in-town .tw { pointer-events: auto; } body.in-town .tw::before { box-shadow: 0 -8px 26px rgba(0,0,0,.4), inset 0 3px 0 #b87c46; } /* nothing below it: the map's views are there */
 .sheet:not([hidden]) .tw { animation: tw-open .34s cubic-bezier(.25, 1.35, .45, 1); }
 @keyframes tw-open { from { transform: translateY(60%); } }
 #sheet .panel { width: 100%; max-height: min(76vh, 100vh - 130px); border-radius: 11px 11px 0 0; padding: 36px 12px calc(env(safe-area-inset-bottom) + 24px); box-shadow: none; }
@@ -25,12 +27,13 @@ body.in-town #sheet .panel { min-height: 0; max-height: 52vh; }
 /* your team's banner, hung from a nail on each side. It fits in the page's margin, so it covers nothing. */
 .tw-nail { z-index: 4; top: 31px; left: 3px; width: 18px; height: 46px; border-radius: 0; background: var(--banner, none) 0 0 / 18px 46px no-repeat; box-shadow: none; filter: drop-shadow(0 2px 2px #0007); pointer-events: none; transform-origin: 50% 5px; } .tw-nail + .tw-nail { left: auto; right: 3px; }
 .sheet:not([hidden]) .tw-nail { animation: tw-sway 1.5s ease-out .2s 1; } @keyframes tw-sway { 0% { transform: rotate(0); } 20% { transform: rotate(9deg); } 45% { transform: rotate(-6deg); } 70% { transform: rotate(3deg); } 100% { transform: none; } }
-.tw-bird { position: absolute; z-index: 6; left: 9px; top: -52px; width: 56px; height: 56px; pointer-events: none; filter: drop-shadow(0 3px 2px rgba(0,0,0,.4)); }
-.tw-bird svg { display: block; width: 56px; height: 56px; transform-origin: 50% 90%; animation: tw-hop 7s ease-in-out infinite; }
-@keyframes tw-hop { 0%, 86%, 100% { transform: none; } 89% { transform: scale(1.06, .9); } 92% { transform: translateY(-9px) rotate(-5deg); } 95% { transform: scale(1.05, .93); } }
-.tw-bird.alarm svg { animation: tw-alarm .9s ease-in-out infinite; } @keyframes tw-alarm { 50% { transform: translateY(-5px) rotate(-6deg); } }
-.tw-bird.asleep svg { animation: tw-doze 4s ease-in-out infinite; } @keyframes tw-doze { 50% { transform: scale(1.05, .94); } }
-.tw-bird i { position: absolute; left: 44px; top: -8px; font: 26px/1 var(--fun); font-style: normal; color: #fff; text-shadow: 0 2px 0 #3a1f0c, 0 0 5px #3a1f0c; white-space: nowrap; } .tw-bird.asleep i { font-size: 17px; top: -4px; }
+/* It goes on down behind the frame, so however it moves there's never a gap under it */
+.tw-bird { position: absolute; z-index: -2; left: -2px; top: -66px; width: 84px; height: 95px; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+.tw-bird img { display: block; width: 84px; height: 95px; transform-origin: 50% 90%; animation: tw-hop 7s ease-in-out infinite; }
+@keyframes tw-hop { 0%, 86%, 100% { transform: none; } 89% { transform: scale(1.06, .9); } 92% { transform: translateY(-7px) rotate(-4deg); } 95% { transform: scale(1.05, .93); } }
+.tw-bird.alarm img { animation: tw-alarm .9s ease-in-out infinite; } @keyframes tw-alarm { 50% { transform: translateY(-5px) rotate(-6deg); } }
+.tw-bird.asleep img { animation: tw-doze 4s ease-in-out infinite; } @keyframes tw-doze { 50% { transform: scale(1.05, .94); } }
+.tw-bird i { position: absolute; left: 68px; top: 2px; font: 26px/1 var(--fun); font-style: normal; color: #fff; text-shadow: 0 2px 0 #3a1f0c, 0 0 5px #3a1f0c; white-space: nowrap; } .tw-bird.asleep i { font-size: 17px; top: 6px; }
 .tw > .close { top: -16px; right: 5px; z-index: 7; width: 46px; height: 46px; color: #fff; border: 3px solid #4d120b; background: radial-gradient(circle at 40% 25%, #f08a6a, #c93a26 55%, #97200f) !important; box-shadow: inset 0 2px 0 #ffffff66, 0 4px 0 #4d120b, 0 7px 10px #0006; }
 .tw > .close:active { transform: translateY(3px); box-shadow: inset 0 2px 0 #ffffff66, 0 1px 0 #4d120b; }
 #sheet .head { padding: 0; margin: 0 0 8px; text-align: center; } #sheet .head > h2, #sheet .res-head h2 { display: none; }
