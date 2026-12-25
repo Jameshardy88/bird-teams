@@ -1,7 +1,7 @@
 // Your nest: a great old tree holding a huge nest of sticks. It grows with every level, and each level adds
 // something you can point at (see NEST_LOOKS), so level 10 looks nothing like level 1.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part, win, shadow, hung, birdModel } from './models.js?v=210';
+import { GEOM as g, mat, part, win, shadow, hung, birdModel } from './models.js?v=211';
 
 // What each level adds to the tree, for the nest card.
 export const NEST_LOOKS = ['', 'a young tree with a small nest', 'a bigger nest and a rope ladder', 'a wooden deck round the trunk', 'the first tree house',
@@ -29,7 +29,7 @@ function rod(a, b, r, m, o) {
   mesh.quaternion.setFromUnitVectors(UP, d.normalize()); return mesh;
 }
 // Join everything still that shares a material into one shape, so a tree with hundreds of sticks draws as fast as a few blocks.
-function bake(o, keep) {
+export function bake(o, keep) {
   o.updateMatrixWorld(true);
   const by = new Map(), gone = [];
   o.traverse((m) => { if (m.isMesh && !keep.has(m)) { if (!by.has(m.material)) by.set(m.material, []); by.get(m.material).push(m); gone.push(m); } });

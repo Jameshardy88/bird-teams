@@ -1042,6 +1042,8 @@ button.tag { min-height: 38px; padding: 0 13px; font-size: 13px; }
 .bld.kit .lv { background: #f3dfb4; font-size: 22px; }
 .bld.kit.new .lv { filter: grayscale(1); opacity: .7; }
 .bld.kit button { max-width: 128px; }
+.nv-card { max-height: 56vh; overflow-y: auto; }
+.nv-acts .go.alt:disabled { background: #cbd5e1; }
 
 /* An outpost's card is made of what it gives: a wooden board, a woven grain sack, a slab of stone or cut crystal */
 .panel[data-res="wood"] { --res: #a0612b; background: #e7c99e url("assets/cards/card-wood.webp") center top / 390px 585px local; }

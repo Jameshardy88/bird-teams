@@ -1,8 +1,9 @@
 // Your nest as its own little place: a 3D clearing with the nest in the middle and each building
 // around it. Buildings change look as they level up (levels 1, 4, 7 and 10), and your birds sit on the roost.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part, birdModel } from './models.js?v=210';
-import { nestTreeModel } from './nesttree.js?v=210';
+import { GEOM as g, mat, part, birdModel } from './models.js?v=211';
+import { nestTreeModel } from './nesttree.js?v=211';
+import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=211';
 
 // Which look a level gets: 0 for levels 1 to 3, 1 for 4 to 6, 2 for 7 to 9, 3 for level 10.
 export const stageOf = (lvl) => (lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0);
@@ -160,6 +161,8 @@ function keepsakeShelf(rows) {
 }
 const SHELF_AT = 150, SHELF_R = 100; // at the back, between the Storehouse and the Migration Tree, facing the front
 const SPOTS = { roost: -52, perch: 52, storehouse: 118, lookout: -122, signal: 180 };
+// Your travel camp's buildings stand in the same places round its tent.
+const CAMP_SPOTS = { bunks: SPOTS.roost, fire: SPOTS.perch, pack: SPOTS.storehouse, glass: SPOTS.lookout, whistle: SPOTS.signal };
 const RING = 88;
 
 export class NestScene {
@@ -218,11 +221,12 @@ export class NestScene {
     }
   }
   // Fences round the clearing that get grander with the nest's level.
-  wall(stage, color) {
+  wall(stage, color, camp) {
     if (this.fence) this.scene.remove(this.fence);
     const o = new THREE.Group(); this.fence = o; this.scene.add(o);
     const R = 132, n = 40;
-    for (let i = 0; i < n; i++) {
+    if (camp) campRope(o, R, stage, color, LANTERN);
+    else for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2, b = ((i + 1) / n) * Math.PI * 2;
       if (Math.abs(Math.atan2(Math.sin(a + 0.08), Math.cos(a + 0.08))) < 0.17) continue; // a gap for the gate
       const x = Math.sin(a) * R, z = Math.cos(a) * R, mx = Math.sin((a + b) / 2) * R, mz = Math.cos((a + b) / 2) * R, len = 2 * R * Math.sin(Math.PI / n);
@@ -247,9 +251,14 @@ export class NestScene {
     }
     o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   }
-  // Show a nest: n has level, birds, buildings. Only parts whose look changed are rebuilt.
+  // Show a nest, or your travel camp: n has level, birds, buildings (kit for a camp). Only parts whose look changed are rebuilt.
   show(n, { team, color, shelf }) {
-    const key = (k, lvl) => `${k}:${stageOf(lvl)}:${team}`;
+    const camp = !!n.camp;
+    if (this.camp !== camp) { // swapping between a nest and the camp: clear the old buildings away
+      for (const p of Object.values(this.parts)) this.scene.remove(p.o);
+      this.parts = {}; this.birdSig = null; this.camp = camp;
+    }
+    const looks = (k, lvl) => (camp ? kitStage(k, lvl) : stageOf(lvl)), key = (k, lvl) => `${k}:${looks(k, lvl)}:${team}`;
     const place = (k, built, pos, rot) => {
       const old = this.parts[k];
       if (old) this.scene.remove(old.o);
@@ -257,26 +266,28 @@ export class NestScene {
       built.o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
       this.scene.add(built.o);
       this.parts[k] = { ...built, key: built.key };
-      if (k === 'roost') this.birdSig = null; // its birds sat on the old one
+      if (built.spots || old?.spots) this.birdSig = null; // its birds sat on the old one
       return built;
     };
     // the nest itself grows with each level, and gains something new
     const nk = `nest:${n.level}:${team}`;
     if (this.parts.nest?.key !== nk) {
-      const c = nestTreeModel({ team, color, level: n.level });
+      const c = camp ? campTent({ team, color, level: n.level, lantern: LANTERN }) : nestTreeModel({ team, color, level: n.level });
+      if (camp) c.group = c.o;
       c.group.traverse((m) => { if (m.material?.name === 'window') m.material = LANTERN; }); // windows and lamps glow at night, like the other buildings
       const grew = !!this.parts.nest && this.parts.nest.lvl < n.level;
-      place('nest', { o: c.group, top: c.top, key: nk, lvl: n.level }, [0, 0, 0], 0);
+      place('nest', { o: c.group, top: c.top, spots: c.spots, key: nk, lvl: n.level }, [0, 0, 0], 0);
       this.parts.nest.key = nk;
       if (grew) this.celebrate('nest');
-      this.wall(stageOf(n.level), color);
+      this.wall(stageOf(n.level), color, camp);
     }
-    for (const k of Object.keys(SPOTS)) {
-      const lvl = n.buildings[k] || 1, kk = key(k, lvl);
-      const a = (SPOTS[k] * Math.PI) / 180, pos = [Math.sin(a) * RING, 0, Math.cos(a) * RING];
+    const spots = camp ? CAMP_SPOTS : SPOTS;
+    for (const k of Object.keys(spots)) {
+      const lvl = camp ? n.kit?.[k] || 0 : n.buildings[k] || 1, kk = key(k, lvl);
+      const a = (spots[k] * Math.PI) / 180, pos = [Math.sin(a) * RING, 0, Math.cos(a) * RING];
       const prev = this.parts[k];
       if (prev?.key !== kk) {
-        const b = BUILD[k](stageOf(lvl), color);
+        const b = camp ? campBuilding(k, looks(k, lvl), color, LANTERN) : BUILD[k](stageOf(lvl), color);
         place(k, { ...b, key: kk }, pos, a + Math.PI);
         this.parts[k].key = kk;
         if (prev && prev.lvl < lvl) this.celebrate(k);
@@ -297,22 +308,22 @@ export class NestScene {
     this.perchBirds(n.birds, team, color);
     this.team = team;
   }
-  // Birds at home sit on the roost; a couple more circle above when there are lots.
+  // Birds at home sit on the roost (or, at a camp, on the rails and the bunk tents); a couple more circle above when there are lots.
   perchBirds(count, team, color) {
     const sig = `${count}:${team}`;
     if (this.birdSig === sig) return;
     this.birdSig = sig;
     for (const b of this.birds) b.group.parent?.remove(b.group);
     this.birds = [];
-    const roost = this.parts.roost; if (!roost) return;
-    const spots = roost.spots || [];
+    const spots = Object.values(this.parts).flatMap((p) => (p.spots || []).map((at) => ({ at, o: p.o })));
+    if (!spots.length) return;
     const sit = Math.min(count, spots.length), fly = Math.min(4, Math.max(0, count - sit));
     for (let i = 0; i < sit; i++) {
       const b = birdModel(team, color);
-      b.group.scale.setScalar(0.24); b.group.position.set(...spots[i]); b.group.position.y += 1.5;
+      b.group.scale.setScalar(0.24); b.group.position.set(...spots[i].at); b.group.position.y += 1.5;
       b.group.rotation.y = i % 2 ? 0.25 : -0.2;
       for (const w of b.wings) { w.scale.set(0.3, 1, 0.8); w.rotation.z = w.userData.side * 0.6; }
-      roost.o.add(b.group); b.perched = true; b.ph = i * 1.3; this.birds.push(b);
+      spots[i].o.add(b.group); b.perched = true; b.ph = i * 1.3; this.birds.push(b);
     }
     for (let i = 0; i < fly; i++) {
       const b = birdModel(team, color); b.group.scale.setScalar(0.4); this.scene.add(b.group);
@@ -420,6 +431,7 @@ export class NestScene {
       b.group.rotation.y = -a;
       for (const wg of b.wings) wg.rotation.z = wg.userData.side * Math.sin(t * b.flap + b.ph) * b.amp;
     }
+    const flame = this.parts.fire?.flame; if (flame) flame.scale.set(1, 1 + Math.sin(t * 9) * 0.07 + Math.sin(t * 5.3) * 0.06, 1);
     this.renderer.render(this.scene, this.camera);
     this.placeLabels();
   }

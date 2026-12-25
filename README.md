@@ -117,6 +117,7 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - `js/trails.js`: the ground your scouts have flown over, for the Lookout Tower view and the town map.
 - `js/structures.js`: things players build (banners, waystations, bird tables, watchtowers, great trees), and flight range.
 - `js/camp.js`: the travel camp: when it can move, and prices.
+- `js/campscene.js`: the camp's 3D page: its tent, buildings and rope fence, shown by `js/nestscene.js` like a nest.
 - `js/territory.js`: which team holds the ground, patches, borders and what they give. Its numbers are at the top.
 - `js/gamemap.js`: the tilted game map (MapLibre with OpenFreeMap tiles).
 - `js/models.js`: the 3D models on the map (you, outposts, nests), built with three.js.
