@@ -114,6 +114,9 @@ Object.assign(VIEW_ICON, {
 });
 export const viewIcon = (k, size = 26) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${VIEW_ICON[k] || ''}</svg>`;
 
+// Where you're being guided to: a brass pin with a red flag on parchment, to stand out on the map. Its point is the middle of its bottom edge.
+export const guidePinSvg = (h = 44) => `<svg width="${(h * 34) / 44}" height="${h}" viewBox="0 0 34 44" aria-hidden="true"><path d="M17 42.6 C14 34.5 1.6 28 1.6 16.6 A15.4 15.4 0 0 1 32.4 16.6 C32.4 28 20 34.5 17 42.6Z" fill="#e0a43a" stroke="#3e2310" stroke-width="2" stroke-linejoin="round"/><path d="M29.6 21 C27 28 20 32.5 17 39.5 C16 37 14.6 35 12.6 33 C20 32 27 28 29.6 21Z" fill="#a86d1c"/><path d="M4.6 14 A12.7 12.7 0 0 1 17 4" stroke="#fff0b8" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="17" cy="16.8" r="11" fill="#fff6dc" stroke="#3e2310" stroke-width="1.6"/><path d="M12.6 9.4 V24.6" stroke="#5b3518" stroke-width="2.6" stroke-linecap="round"/><path d="M13.6 9.2 L25 13.9 L13.6 18.8Z" fill="#d8392b" stroke="#5e130b" stroke-width="1" stroke-linejoin="round"/></svg>`;
+
 // The weather, drawn as a round backdrop for the compass. Detail stays near the edges, clear of the needle.
 // The wa-* classes move gently (see style.css); with animation off, everything rests where it is drawn.
 export function weatherFace(kind, night) {

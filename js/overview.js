@@ -3,9 +3,9 @@
 // (mapviews.js). "Map" is the plain map, with switches behind the Show button to show
 // or hide outposts by resource and holder, the things players have built, territory, how far your birds reach,
 // and birds in the air with the paths they're flying.
-import { resIcon, viewIcon, TAB_ICON } from './art.js?v=257';
-import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=257';
-import { trailLayers, trailFeatures } from './trails.js?v=257';
+import { resIcon, viewIcon, TAB_ICON, guidePinSvg } from './art.js?v=259';
+import { VIEWS, MAIN_VIEWS } from './mapviews.js?v=259';
+import { trailLayers, trailFeatures } from './trails.js?v=259';
 
 export const OV_RADIUS = 2000; // metres around you
 
@@ -320,7 +320,7 @@ export class Overview {
     if (!v && this.trip) add(this.trip.to.lat, this.trip.to.lng, '<span class="ov-goal"></span>', 'ov-you');
     for (const n of d.nests) add(n.lat, n.lng, v ? `<span class="ov-home" style="background:${n.color}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON.nest}</svg></span>` : `<span class="ov-nest" style="background:${n.color}">${n.name}</span>`, 'ov-n', () => this.onPick('nest', n.id), null, n.name);
     add(d.me.lat, d.me.lng, `<span class="ov-me" style="background:${d.me.color}"></span>`, 'ov-you');
-    const pin = `<span class="guide-pin">${viewIcon('plan', 22)}</span>`;
+    const pin = `<span class="guide-pin">${guidePinSvg()}</span>`;
     if (d.guide) add(d.guide.lat, d.guide.lng, pin, 'ov-flag', () => this.onPick('guide'), null, "Where you're being guided to");
     if (this.flag) add(this.flag.lat, this.flag.lng, pin, 'ov-flag');
     // With "see everything" on, say what's still switched off under Show, so nothing seems to be missing.
