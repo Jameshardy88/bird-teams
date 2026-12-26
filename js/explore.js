@@ -2,7 +2,7 @@
 // Kept on this phone only, and never sent anywhere, because it's a record of where someone has been.
 // Squares are web map tiles at zoom 16 (about 375 m across in the UK), saved as runs along each row, so a whole county is a few kB.
 // A place is saved as [lat, lng, resource, name], about 50 bytes. Only what it is, never who holds it: that goes out of date.
-import { distance } from './rules.js?v=270';
+import { distance } from './rules.js?v=271';
 
 export const EXPLORE_R = 2500; // metres you uncover around you: the same as how far places are found from where you stand
 const N = 65536, RES = ['wood', 'grain', 'stone', 'diamonds', 'gold'], WILD = 'Wild spot';

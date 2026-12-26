@@ -1,6 +1,6 @@
 // Lifetime badges on your profile's Stats page: five tiers for each running total, each paying once, and titles to wear.
 // Change the numbers here. at: what each tier needs. titles: earned at Gold and at Diamond (at most 24 letters).
-import { titlesOf as inviteTitles } from './invites.js?v=270';
+import { titlesOf as inviteTitles } from './invites.js?v=271';
 
 export const FEAT_TIERS = [
   { name: 'Bronze', r: { gold: 10 } },
