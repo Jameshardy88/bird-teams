@@ -1,7 +1,7 @@
 // The team birds (and pigeons) on the map: a smooth feathered body and two wings, painted to match the birds on your pages.
 // Everything faces +z. Each shape is made once and shared, so a flock costs very little: 3 pieces for a flying bird, 1 for a perched one.
 import * as THREE from '../vendor/three.module.min.js';
-import { smooth, paint, noise, step } from './scenery.js?v=272';
+import { smooth, paint, noise, step } from './scenery.js?v=297';
 
 const C = (c) => new THREE.Color(c), lerp = (a, b, k) => a + (b - a) * k;
 const PLAIN = [0.5, 0.42]; // a clean spot in the feather picture, for beaks, eyes and legs
@@ -175,12 +175,25 @@ function wing({ span, chord, arm, long, tip, bars, fingers, dark = 0.8 }, side) 
   return g;
 }
 const made = new Map(), once = (k, f) => { if (!made.has(k)) made.set(k, f()); return made.get(k); };
-const bodyShape = (kind, perched) => once(`${kind}:${perched}`, () => {
-  const d = KINDS[kind], g = combine(d.shape(perched)); if (!perched) return g;
-  if (kind === 'flamingo') return g.translate(0, 6, 0);
+const bodyShape = (kind, perched) => once(`${kind}:${perched}`, () => bodyOf(KINDS[kind], perched, kind));
+const bodyOf = (d, perched, kind) => {
+  const g = combine(d.shape(perched)); if (!perched) return g;
+  if (kind === 'flamingo' || d.tall) return g.translate(0, 6, 0);
   const [a, z0, z1, yn] = d.sit, owl = kind === 'owl';
+  if (d.stand) return combine([sitUp(g, a, z0, z1, yn), ...legs(...d.stand)]).translate(0, d.lift || 0, 0);
   return combine([sitUp(g, a, z0, z1, yn), ...legs(1.8, owl ? -0.6 : 1.2, owl ? -8 : -2, owl ? -11 : -5.6, 0.5, { owl: '#e0a43a', eagle: '#ffc61f', pigeon: '#e4705a' }[kind] || '#6a5140')]).translate(0, owl ? 5.4 : 0, 0);
-});
+};
+// A bird from its own drawing (royalshapes.js), made the same way as the team birds. key: what to file it under. tint: recolours a finished shape.
+export function birdOf(d, key, perched, mat = material(), tint = (g) => g) {
+  const group = new THREE.Group(), body = new THREE.Group(), wings = []; group.add(body);
+  body.add(new THREE.Mesh(once(`${key}:${perched}`, () => tint(bodyOf(d, perched, key))), mat));
+  if (!perched) for (const side of [-1, 1]) {
+    const w = new THREE.Group(); w.position.set(side * (d.wing.x || 3), d.wing.y, d.wing.z); w.userData.side = side; body.add(w); wings.push(w);
+    w.add(new THREE.Mesh(once(`${key}:wing${side}`, () => tint(wing(d.wing, side))), mat));
+  }
+  return { group, body, wings, flap: d.flap, amp: d.amp };
+}
+export { KINDS as TEAM_SHAPES, C, featherMap, loft, ball, flat, quills, ragged, mottle, eyes, tail, folded, tuft };
 // perched: sitting with its wings folded, in one piece. Otherwise ready to fly, with wings to flap.
 export function birdModel(team, color, perched = false) {
   const kind = KINDS[team] ? team : 'robin', d = KINDS[kind], group = new THREE.Group(), body = new THREE.Group(), wings = []; group.add(body);
@@ -219,10 +232,10 @@ export function stride(b, step, k, t, dt) {
   b.neck.rotation.set(s2 * 0.09 * k + peck * 0.5, look * 0.7, 0); b.neck.position.z = 5 + s2 * 0.35 * k;
 }
 // For birds that land: also gives the bird its sitting shape, hidden until it settles.
-export function canLand(b, team) {
+export function canLand(b, team, sitting) {
   b.fold = 0;
   b.sit = new THREE.Group(); b.sit.userData.move = true; b.sit.visible = false; b.sit.position.y = 2;
-  b.sit.add(new THREE.Mesh(bodyShape(KINDS[team] ? team : 'robin', true), material())); b.body.add(b.sit);
+  b.sit.add(sitting || new THREE.Mesh(bodyShape(KINDS[team] ? team : 'robin', true), material())); b.body.add(b.sit);
   return b;
 }
 // Call every frame. Landing sweeps the wings back against the body, then the bird sits up; taking off does the same in reverse.

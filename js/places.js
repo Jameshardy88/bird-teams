@@ -1,6 +1,6 @@
 // Outposts on the map: real places from OpenStreetMap, plus generated spots where real ones are thin.
-import { distance, hash, seeded } from './rules.js?v=272';
-import { inWater, waterFor } from './water.js?v=272';
+import { distance, hash, seeded } from './rules.js?v=297';
+import { inWater, waterFor } from './water.js?v=297';
 
 // The free map-data service has several public copies. If one is busy we try the next.
 const OVERPASS = [
@@ -100,6 +100,23 @@ async function fetchReal(lat, lng) {
   try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), list: kept })); } catch { /* ignore */ }
   return kept;
 }
+// Ask the map-data service, trying each copy in turn.
+async function ask(q, wait) {
+  let json = null, why = '';
+  for (let k = 0; k < OVERPASS.length && !json; k++) {
+    const i = (lastGood + k) % OVERPASS.length;
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), wait);
+    try {
+      const res = await fetch(OVERPASS[i], { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctl.signal });
+      if (!res.ok) { why = 'busy, ' + res.status; continue; }
+      const got = await res.json();
+      if (/error/i.test(got.remark || '')) { why = 'too slow'; continue; } // it gave up part way, so this isn't everything
+      json = got; lastGood = i;
+    } catch (e) { why = e.name === 'AbortError' ? 'too slow' : 'no connection'; } finally { clearTimeout(timer); }
+  }
+  if (!json) throw new Error(why || 'busy');
+  return json;
+}
 // a: the area to look in, as the map-data service writes it. most: how many places to ask for.
 // wait: how long to give each copy of the service.
 async function lookUp(a, most, wait = 30000) {
@@ -130,19 +147,7 @@ async function lookUp(a, most, wait = 30000) {
     nwr["amenity"="community_centre"]${a};
     wr["building"]["wikipedia"]${a};
   );out center ${most};`;
-  let json = null, why = '';
-  for (let k = 0; k < OVERPASS.length && !json; k++) {
-    const i = (lastGood + k) % OVERPASS.length;
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), wait);
-    try {
-      const res = await fetch(OVERPASS[i], { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctl.signal });
-      if (!res.ok) { why = 'busy, ' + res.status; continue; }
-      const got = await res.json();
-      if (/error/i.test(got.remark || '')) { why = 'too slow'; continue; } // it gave up part way, so this isn't everything
-      json = got; lastGood = i;
-    } catch (e) { why = e.name === 'AbortError' ? 'too slow' : 'no connection'; } finally { clearTimeout(timer); }
-  }
-  if (!json) throw new Error(why || 'busy');
+  const json = await ask(q, wait);
   const list = [];
   for (const e of json.elements || []) {
     const p = e.type === 'node' ? { lat: e.lat, lng: e.lon } : e.center && { lat: e.center.lat, lng: e.center.lon };
@@ -218,3 +223,13 @@ export function wildIn(b, real) {
   return out;
 }
 export const realIn = (b) => lookUp(`(${[b.south, b.west, b.north, b.east].map((x) => x.toFixed(4)).join()})`, 2500, 15000);
+// The town (or, failing that, village) nearest to a spot: { town, lat, lng }, or null if there's nothing for miles. The answer is where the town is, not where you asked about.
+export async function townNear(lat, lng) {
+  for (const [kinds, m] of [['city|town', 15000], ['village', 15000], ['city|town', 60000]]) {
+    const all = (await ask(`[out:json][timeout:25];node["place"~"^(${kinds})$"](around:${m},${lat.toFixed(2)},${lng.toFixed(2)});out;`, 20000)).elements.filter((e) => e.tags?.name).map((e) => ({ town: e.tags['name:en'] || e.tags.name, lat: e.lat, lng: e.lon }));
+    if (all.length) return all.sort((a, b) => distance(a, { lat, lng }) - distance(b, { lat, lng }))[0];
+  }
+  return null;
+}
+// Every outpost within m metres of a spot, wherever it is: real places, then wild ones in the gaps.
+export async function placesIn(at, m) { const b = around(at.lat, at.lng, m), real = await realIn(b); await waterFor(b); return [...real, ...wildIn(b, real)].filter((p) => distance(p, at) <= m); }

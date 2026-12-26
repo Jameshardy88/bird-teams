@@ -6,11 +6,16 @@
 //   public/{uid}         your player card: name, team, level, bird strength. Any signed-in player can read it.
 //   teams/{team}/{uid}   true, so team sizes can be counted without reading anyone's save.
 //   inbox/{uid}/{id}     notes other players leave you ("3 of your birds flew home"). Only you can read them.
+//   net/{team}/{id}      a team's waystations and great trees, wherever they are: position and state only. Only that team can
+//                        read it. Anyone can write it, as it's the attacker's phone that knocks one out.
+//   needs/{team}/{id}    what that team's towers, trees and rookeries could do with, kept the same way.
 //   cells/link-{code}    a tablet waiting to be linked to a phone (link.js), only while its code is showing.
+//   cells/king-{square}/s/{id}  Pigeon King events (king.js), shared by everyone in a county-sized square.
 //   cells/{cell}/o/{id}  outposts, and cells/{cell}/s/{id} things players built, in squares about 2 km across.
 //                        Each phone only listens to the squares around it, plus squares where it has birds or builds.
-import { askText } from './ask.js?v=272';
-import { FIREBASE_CONFIG } from '../config.js?v=272';
+import { askText } from './ask.js?v=297';
+import { FIREBASE_CONFIG } from '../config.js?v=297';
+import { netRec, needRec, needSame } from './structures.js?v=297';
 
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 // Firebase drops empty lists and objects, so saves and map records are stored as JSON text inside a small wrapper.
@@ -69,6 +74,13 @@ class LocalStore {
   setArea() {}
   watchCells() {}
   cellsReady() { return true; }
+  onList() {}
+  setList() {}
+  onTrek() {}
+  postTrek() {}
+  dropTrek() {}
+  onKings() {}
+  async txKing() { return null; }
   needCards() {}
   async teamCounts() {
     const c = {}; for (const p of Object.values(this.players)) c[p.team] = (c[p.team] || 0) + 1; return c;
@@ -130,7 +142,7 @@ class FirebaseStore {
   }
   async start(onPlayers, onOutposts, onStructs) {
     this.onPlayers = onPlayers; this.onOutposts = onOutposts; this.onStructs = onStructs || (() => {});
-    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=272`);
+    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=297`);
     const fb = window.firebase;
     this.app = fb.initializeApp(EMULATOR ? EMU_CONFIG : FIREBASE_CONFIG);
     this.auth = this.app.auth();
@@ -172,6 +184,9 @@ class FirebaseStore {
     this.taken = true;
     this.db.ref('private/' + this.uid).off(); this.db.ref('inbox/' + this.uid).off();
     if (this.alertRef) { this.alertRef.off(); this.alertRef = null; }
+    for (const name of ['net', 'needs']) this.onList(name, null);
+    this.trekRef?.off(); this.trekRef = null;
+    this.onKings([], () => {});
     this.takenFn();
     return true;
   }
@@ -188,6 +203,44 @@ class FirebaseStore {
     ref.on('child_added', (s) => { try { fn({ ...s.val(), id: s.key }); } catch (e) { console.warn('alert', e); } }, () => setTimeout(() => { if (this.alertRef === ref) this.onAlerts(team, fn); }, 5000));
   }
   dropAlert(team, id) { this.db.ref(`alerts/${team}/${id}`).remove().catch(() => {}); }
+  // Your team's lists, 'net' (its whole network) and 'needs' (where birds are wanted): fn gets every record each time one changes. Refused until our team membership is saved, or if the
+  // server's rules are from before there was a network: try again, less and less often. The game works without it.
+  onList(name, team, fn, wait = 5000) {
+    const x = (this.lists ||= {})[name] ||= {};
+    x.ref?.off(); clearTimeout(x.wait); x.ref = null; if (!team) return;
+    const ref = x.ref = this.db.ref(`${name}/${team}`);
+    ref.on('value', (s) => fn(s.val() || {}), () => { if (x.ref === ref) x.wait = setTimeout(() => this.onList(name, team, fn, Math.min(wait * 2, 600e3)), wait); });
+  }
+  setList(name, team, id, rec) { return this.db.ref(`${name}/${team}/${id}`).set(rec).catch(() => {}); }
+  // The team journey (journey.js): one record per player for each team and week, in cells/trek-<team>-<week>. fn(weeks ago, records) gets this
+  // week's each time one changes, and the two weeks before once.
+  onTrek(team, week, fn) {
+    this.trekRef?.off(); const at = (w) => this.db.ref(`cells/trek-${team}-${w}/s`), ref = this.trekRef = at(week);
+    ref.on('value', (s) => fn(0, s.val() || {}), () => {});
+    for (const ago of [1, 2]) at(week - ago).get().then((s) => { if (this.trekRef === ref) fn(ago, s.val() || {}); }).catch(() => { if (this.trekRef === ref) this.trekMissed = true; });
+  }
+  postTrek(team, week, rec) { if (this.uid && !this.taken) this.db.ref(`cells/trek-${team}-${week}/s/${this.uid}`).set(rec).catch(() => {}); }
+  dropTrek(team, week) { if (this.uid && !this.taken) this.db.ref(`cells/trek-${team}-${week}/s/${this.uid}`).remove().catch(() => {}); }
+  // Pigeon King events (king.js), in cells/king-<county-sized square>/s. fn(square, { [id]: event }) gets a square's events each time one changes.
+  onKings(squares, fn) {
+    const on = (this.kingRefs ||= new Map());
+    for (const [sq, ref] of on) if (!squares.includes(sq)) { ref.off(); on.delete(sq); fn(sq, null); }
+    for (const sq of squares) {
+      if (on.has(sq)) continue;
+      const ref = this.db.ref(`cells/king-${sq}/s`); on.set(sq, ref);
+      ref.on('value', (s) => fn(sq, Object.fromEntries(Object.entries(s.val() || {}).map(([id, w]) => [id, unpack(w)]).filter(([, k]) => k))), () => {});
+    }
+  }
+  // Change one event. fn gets it, or null if there isn't one, and gives back the new one (null for none, undefined to leave it).
+  // Gives back the event as it is now. The server may ask more than once, if someone else got in first.
+  async txKing(sq, id, fn) {
+    if (!this.uid || this.taken) return null;
+    const r = await this.db.ref(`cells/king-${sq}/s/${id}`).transaction((cur) => { const v = fn(unpack(cur)); return v === undefined ? undefined : pack(v); });
+    return unpack(r.snapshot.val());
+  }
+  // Marks that somebody plays near a town (king.js), in cells/kingfolk-<square>. key: a random name, not who you are.
+  putFolk(sq, key, rec) { return this.db.ref(`cells/kingfolk-${sq}/s/${key}`).set(rec); }
+  async getFolk(sq) { return Object.values((await this.db.ref(`cells/kingfolk-${sq}/s`).get()).val() || {}); }
   // Rivals' birds passing through a square (see allies.js): one short note per player, kept beside the square in cells/air-<square>
   // so that only phones looking at that part of the map ever fetch it. sky(square, notes) is told of every change.
   onSky(fn) { this.sky = fn; for (const [c, x] of this.cells) if (x.air) fn(c, x.air); }
@@ -241,6 +294,8 @@ class FirebaseStore {
   watchCells(list) { this.extra = [...new Set(list || [])]; this.syncCells(); }
   // Have these squares arrived yet?
   cellsReady(list) { return (list || []).every((c) => this.cells.get(c)?.got); }
+  // ...and been passed on to the game?
+  knows(cell) { return !!this.cells.get(cell)?.given; }
   syncCells() {
     if (!this.db || !this.uid) return;
     const want = new Set([...this.area, ...this.extra]);
@@ -263,6 +318,7 @@ class FirebaseStore {
       if (p.has('cells')) {
         const o = {}, s = {};
         for (const [c, x] of this.cells) {
+          x.given = x.got;
           for (const [id, v] of Object.entries(x.o)) { o[id] = v; this.idCell[id] = c; }
           for (const [id, v] of Object.entries(x.s)) { s[id] = { ...v, id }; this.idCell[id] = c; }
         }
@@ -317,7 +373,16 @@ class FirebaseStore {
     return { committed: r.committed, value: unpack(r.snapshot.val()) };
   }
   txOutpost(id, fn) { return this.tx('o', id, fn); }
-  txStruct(id, fn) { return this.tx('s', id, (cur) => { const v = fn(cur ? { ...cur, id } : null); if (v) delete v.id; return v; }).then((r) => ({ ...r, value: r.value ? { ...r.value, id } : r.value })); }
+  async txStruct(id, fn) {
+    let was = null;
+    const r = await this.tx('s', id, (cur) => { was = cur; const v = fn(cur ? { ...cur, id } : null); if (v) delete v.id; return v; });
+    if (r.committed) { // keep the team's lists up to date
+      const now = netRec(r.value), old = netRec(was), need = needRec(r.value), had = needRec(was);
+      if (now) this.setList('net', r.value.team, id, now); else if (old) this.setList('net', was.team, id, null);
+      if (need) { if (!needSame(need, had)) this.setList('needs', r.value.team, id, need); } else if (had) this.setList('needs', was.team, id, null);
+    }
+    return { ...r, value: r.value ? { ...r.value, id } : r.value };
+  }
   async reset() { /* shared world: only your own player is removed, by txPlayer */ }
 
   // ---- signing in ----

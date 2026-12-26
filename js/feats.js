@@ -1,6 +1,7 @@
 // Lifetime badges on your profile's Stats page: five tiers for each running total, each paying once, and titles to wear.
 // Change the numbers here. at: what each tier needs. titles: earned at Gold and at Diamond (at most 24 letters).
-import { titlesOf as inviteTitles } from './invites.js?v=272';
+import { titlesOf as inviteTitles } from './invites.js?v=297';
+import { setTitles } from './expeditions.js?v=297';
 
 export const FEAT_TIERS = [
   { name: 'Bronze', r: { gold: 10 } },
@@ -26,6 +27,7 @@ export const FEATS = {
   hauled: { icon: '📦', name: 'Brought home by convoys', at: [5000, 25000, 100000, 500000, 2000000], titles: ['Quartermaster', 'Convoy Captain'] },
   ambushes: { icon: '🌩', name: 'Ambushes sprung', at: [10, 50, 150, 500, 1500], titles: ['Shadow Wing', 'Storm Bringer'] },
   build: { icon: '🔨', name: 'Things built', at: [50, 200, 750, 2000, 5000], titles: ['Builder', 'Master Architect'] },
+  crown: { icon: '👑', name: 'Pigeon Kings beaten in person', of: (p) => total('crown')(p) + (p.crownTest || 0), at: [1, 5, 15, 40, 100], ranks: 'Crownbreaker' }, // crownTest: ones from pretend events
   exp: { icon: '🧭', name: 'Expeditions back', of: (p) => p.expDone || 0, at: [10, 50, 200, 500, 1500], titles: ['Globetrotter', 'World Explorer'] },
 };
 
@@ -45,12 +47,12 @@ export function claimFeats(p) {
   }
   return out.sort((a, b) => a.i - b.i);
 }
-export const titleAt = (k, i) => (i === GOLD ? FEATS[k].titles[0] : i === DIAMOND ? FEATS[k].titles[1] : '');
+export const titleAt = (k, i) => (FEATS[k].ranks ? (i < 0 ? '' : `${i ? `${FEAT_TIERS[i].name} ` : ''}${FEATS[k].ranks}`) : i === GOLD ? FEATS[k].titles[0] : i === DIAMOND ? FEATS[k].titles[1] : '');
 
-// Every title a player can wear, best first: badges from the highest tier down, then the ones for inviting friends.
+// Every title a player can wear, best first: badges from the highest tier down, then finished keepsake sets, then the ones for inviting friends.
 export function titlesOf(p) {
-  const got = Object.keys(FEATS).map((k) => [k, featOf(p, k).i]), at = (t) => got.filter(([, i]) => i >= t).map(([k]) => titleAt(k, t));
-  return [...at(DIAMOND), ...at(GOLD), ...inviteTitles(p).reverse()];
+  const got = Object.keys(FEATS).map((k) => [k, featOf(p, k).i]), at = (t) => got.filter(([k, i]) => i >= t && !FEATS[k].ranks).map(([k]) => titleAt(k, t)), ranks = got.filter(([k, i]) => i >= 0 && FEATS[k].ranks).map(([k, i]) => titleAt(k, i)); // ranks: one title that gets better, from Bronze up
+  return [...ranks, ...at(DIAMOND), ...at(GOLD), ...setTitles(p).reverse(), ...inviteTitles(p).reverse()];
 }
 // The one they wear: their pick (p.title, 'none' for no title), or the best they have until they choose.
 export function titleOf(p) {

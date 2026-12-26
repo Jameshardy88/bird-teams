@@ -1,11 +1,12 @@
 // Your nest as its own little place: a 3D clearing with the nest in the middle and each building
 // around it. Buildings change look as they level up (levels 1, 4, 7 and 10), and your birds sit on the roost.
 import * as THREE from '../vendor/three.module.min.js';
-import { DAY, GEOM as g, mat, part, birdModel, leafy } from './models.js?v=272';
-import { crown, trunk as trunkShape, joinUp } from './scenery.js?v=272';
-import { groundTile } from './ground.js?v=272';
-import { nestTreeModel } from './nesttree.js?v=272';
-import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=272';
+import { DAY, GEOM as g, mat, part, birdModel, leafy, kingFigure } from './models.js?v=297';
+import { crown, trunk as trunkShape, joinUp } from './scenery.js?v=297';
+import { groundTile } from './ground.js?v=297';
+import { nestTreeModel } from './nesttree.js?v=297';
+import { royalModel } from './royalshapes.js?v=297';
+import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=297';
 
 // Which look a level gets: 0 for levels 1 to 3, 1 for 4 to 6, 2 for 7 to 9, 3 for level 10.
 export const stageOf = (lvl) => (lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0);
@@ -13,6 +14,20 @@ export const stageOf = (lvl) => (lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0
 const WOOD = '#9a6a3c', DARKWOOD = '#6b4423', STONE = '#d8ccb0', STONE2 = '#bfb093', GOLD = '#e0a43a', THATCH = '#d9b25a', TERRA = '#b4573a';
 const glow = (c, k = 1.2) => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: k });
 const LANTERN = glow('#ffd36b', 0.9);
+
+// Poles, planks and a ladder round something that's being upgraded. r: how far out from its middle, h: how tall.
+function scaffold(r, h) {
+  const o = new THREE.Group(), pole = mat('#c9a063'), plank = mat('#e0bd84'), c = [-r, r];
+  for (const x of c) for (const z of c) part(g.cyl, pole, [0.9, h, 0.9], [x, h / 2, z], o);
+  for (let y = 11; y < h; y += 13) for (const s of c) {
+    part(g.box, plank, [r * 2 + 5, 0.9, 3.6], [0, y, s], o);
+    part(g.box, plank, [3.6, 0.9, r * 2 + 5], [s, y, 0], o);
+  }
+  for (const x of [-2.4, 2.4]) part(g.box, mat(DARKWOOD), [0.8, h, 0.8], [x + r / 2, h / 2, r + 3], o);
+  for (let y = 4; y < h; y += 5) part(g.box, mat(DARKWOOD), [5, 0.7, 0.7], [r / 2, y, r + 3], o);
+  o.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+  return o;
+}
 
 // A pitched roof: a box rotated 45 degrees and squashed, sitting on top of walls.
 const ROOF = new THREE.CylinderGeometry(0, 1, 1, 4, 1).rotateY(Math.PI / 4);
@@ -126,6 +141,111 @@ const BUILD = {
     return { o, top: 62 * s };
   },
 };
+
+// Decorations bought with trade goods from expeditions (see goods.js), and where they stand: in the gaps between the buildings.
+const DECOR = {
+  fountain(o) {
+    part(g.cyl, mat(STONE2), [13, 4, 13], [0, 2, 0], o); part(g.cyl, mat('#7cc7dd'), [11, 0.8, 11], [0, 4, 0], o);
+    part(g.cyl, mat(STONE), [2.4, 12, 2.4], [0, 8, 0], o); part(g.cyl, mat(STONE2), [6.5, 1.8, 6.5], [0, 13, 0], o); part(g.cyl, mat('#7cc7dd'), [5.6, 0.6, 5.6], [0, 14, 0], o);
+    part(g.ball, mat('#c8edf6'), [1.8, 3.4, 1.8], [0, 16.5, 0], o);
+  },
+  pyramid(o) {
+    for (let i = 0; i < 6; i++) part(g.box, mat(i % 2 ? '#e3c27c' : '#d9b46a'), [27 - i * 4.4, 3.4, 27 - i * 4.4], [0, 1.7 + i * 3.4, 0], o);
+    part(ROOF, mat('#ffc61a'), [2.6, 3.6, 2.6], [0, 22.2, 0], o);
+  },
+  lanterns(o) {
+    for (const x of [-11, 11]) { part(g.cyl, mat(DARKWOOD), [1.1, 24, 1.1], [x, 12, 0], o); part(g.ball, mat(GOLD), [1.6, 1.6, 1.6], [x, 24.6, 0], o); }
+    part(g.box, mat(DARKWOOD), [24, 1, 1], [0, 22.5, 0], o);
+    const red = glow('#e8402f', 0.35);
+    for (const [x, y] of [[-7, 17], [0, 16], [7, 17]]) { part(g.cyl, mat('#3b2a1a'), [0.2, 5, 0.2], [x, y + 3.5, 0], o); part(g.ball, red, [2.9, 3.3, 2.9], [x, y, 0], o); for (const s of [-1, 1]) part(g.cyl, mat(GOLD), [1.5, 0.8, 1.5], [x, y + s * 3.1, 0], o); }
+  },
+  cactus(o) {
+    part(g.cyl, mat('#dcb377'), [13, 1.6, 13], [0, 0.8, 0], o);
+    const green = mat('#5f9a4a'), arm = (x, y, z, h, r) => { part(g.cyl, green, [r, h, r], [x, y + h / 2, z], o); part(g.ball, green, [r, r, r], [x, y + h, z], o); };
+    arm(0, 1, 0, 20, 3); arm(7, 9, 0, 7, 1.9); arm(-6.6, 6, 0, 8, 1.9); arm(6, 1, 7, 5, 2.4); arm(-6, 1, 6, 3.4, 2.8);
+    part(g.box, green, [6, 2.6, 2.6], [4.6, 9.4, 0], o); part(g.box, green, [6, 2.6, 2.6], [-4.4, 6.6, 0], o);
+    for (const [x, y, z] of [[0, 24.4, 0], [7, 18, 0], [-6, 7.4, 6]]) part(g.ball, mat('#f48fb1'), [1.5, 1.2, 1.5], [x, y, z], o);
+    for (const [x, z] of [[9, -5], [-9, -3], [0, 10]]) part(g.rock, mat('#c98f5e'), [2.2, 1.6, 2], [x, 2, z], o);
+  },
+  palm(o) {
+    part(g.cyl, mat('#efdba6'), [12, 1.4, 12], [0, 0.7, 0], o);
+    for (let i = 0; i < 6; i++) part(g.cyl, mat(i % 2 ? '#a87b4c' : '#96693d'), [1.9 - i * 0.12, 5, 1.9 - i * 0.12], [i * i * 0.18, 3.2 + i * 4.6, 0], o);
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2, m = mat(i % 2 ? '#6fae4c' : '#5c9c40');
+      for (const [d, y, l] of [[4.5, 29.4, 9], [11, 27.2, 7]]) { const f = part(g.box, m, [l, 0.8, 3.4], [4.6 + Math.cos(a) * d, y, Math.sin(a) * d], o); f.rotation.order = 'YZX'; f.rotation.y = -a; f.rotation.z = d > 5 ? -0.6 : -0.08; }
+    }
+    for (const [x, z] of [[2.6, 1.6], [6.4, 1.2], [4.4, -2]]) part(g.ball, mat('#7a4f2b'), [1.6, 1.6, 1.6], [x, 27.4, z], o);
+  },
+  // From the King's Coins shop (coins.js).
+  chest(o) {
+    for (const z of [-5.2, 0, 5.2]) part(g.box, mat(z ? '#8a5530' : '#9c6338'), [22, 9, 5], [0, 5, z], o);
+    const lid = new THREE.Group(); lid.position.set(0, 9.6, -7.6); lid.rotation.x = -1.05; o.add(lid);
+    for (const [z, y, h] of [[2.6, 1.2, 3], [7.8, 2, 4.4], [13, 1.2, 3]]) part(g.box, mat('#8a5530'), [22, h, 5.3], [0, y, z], lid);
+    for (const x of [-8, 8]) { part(g.box, mat(GOLD), [2, 9.6, 16.2], [x, 5, 0], o); part(g.box, mat(GOLD), [2.1, 5.2, 16.2], [x, 2, 7.8], lid); }
+    part(g.box, mat(GOLD), [4, 4, 1.2], [0, 7, 8.2], o); part(g.box, mat('#4a2c0a'), [1, 1.8, 1.4], [0, 6.8, 8.3], o);
+    const coin = mat('#ffcf3f'), more = mat('#f0ad1c'); part(g.ball, coin, [9.6, 4, 6.4], [0, 9.2, 0], o);
+    for (let i = 0; i < 16; i++) { const a = i * 2.4, d = 2 + (i % 5) * 1.5; const c = part(g.cyl, i % 2 ? coin : more, [1.7, 0.5, 1.7], [Math.cos(a) * d * 1.15, 13 - d * 0.42, Math.sin(a) * d * 0.7], o); c.rotation.set(0.5 * Math.sin(a), 0, 0.5 * Math.cos(a)); }
+    for (const [x, y, z, c] of [[-4, 13, 2, '#e5344f'], [4.500, 12.6, 1, '#7c3aed'], [0.5, 13.6, -2, '#38bdf8']]) part(g.rock, mat(c), [1.7, 1.7, 1.7], [x, y, z], o);
+    for (const [x, z] of [[-7, 12], [3, 13.5], [9, 11.5]]) part(g.cyl, coin, [1.8, 0.5, 1.8], [x, 0.4, z], o);
+  },
+  throne(o) {
+    const red = mat('#a3172a'), gold = mat(GOLD);
+    part(g.cyl, mat(STONE2), [15, 2, 15], [0, 1, 0], o); part(g.cyl, mat(STONE), [12.5, 2, 12.5], [0, 3, 0], o);
+    part(g.box, mat(DARKWOOD), [15, 7, 13], [0, 7.5, 0], o); part(g.box, red, [12.6, 2.2, 11.6], [0, 11.8, 0.6], o);
+    part(g.box, mat(DARKWOOD), [15, 25, 2.6], [0, 19, -6], o); part(g.box, red, [11, 17, 1], [0, 20.5, -4.500], o);
+    for (const x of [-7.6, 7.6]) {
+      part(g.cyl, gold, [1.1, 28, 1.1], [x, 18, -6], o); part(g.ball, gold, [1.9, 1.9, 1.9], [x, 33, -6], o);
+      part(g.box, gold, [2.2, 1.6, 12], [x, 16, 0.6], o); part(g.box, mat(DARKWOOD), [1.8, 5, 1.8], [x, 13, 5.4], o); part(g.ball, gold, [1.7, 1.7, 1.7], [x, 16.4, 6.8], o);
+    }
+    part(g.box, gold, [15, 1.6, 3], [0, 31.6, -6], o);
+    for (const [x, h] of [[-4.4, 4.4], [0, 6.6], [4.4, 4.4]]) { part(g.cone, gold, [1.8, h, 1.8], [x, 32 + h / 2, -6], o); part(g.ball, mat(x ? '#7c3aed' : '#e5344f'), [1.1, 1.1, 1.1], [x, 32.8 + h, -6], o); }
+    for (const y of [16, 20.5, 25]) for (const x of [-3, 3]) part(g.ball, gold, [0.6, 0.6, 0.6], [x, y, -3.9], o);
+    part(g.box, red, [8, 0.4, 9], [0, 4.300, 10], o);
+  },
+  topiary(o) {
+    const leaf = mat('#4f8f3a'), light = mat('#6aa84a'), dark = mat('#3d7530');
+    part(g.box, mat(TERRA), [17, 7, 17], [0, 3.5, 0], o); part(g.box, mat('#c96a4a'), [19, 1.8, 19], [0, 7.4, 0], o); part(g.cyl, mat('#6b4a2c'), [1.7, 6, 1.7], [0, 10.5, 0], o);
+    part(g.ball, leaf, [8.6, 8.4, 10.5], [0, 19, -0.5], o); part(g.ball, light, [6.6, 6.6, 5.6], [0, 19.5, 5.4], o); // body and puffed out chest
+    part(g.ball, leaf, [4.6, 6, 4.6], [0, 26.5, 5], o); part(g.ball, light, [5, 4.800, 5], [0, 31, 5.8], o); // neck and head
+    for (const s of [-1, 1]) { const w = part(g.ball, dark, [2.4, 5.6, 9], [s * 8, 19.6, -2], o); w.rotation.x = -0.35; part(g.ball, mat('#1d2a18'), [0.9, 1.1, 0.7], [s * 3, 32, 9.6], o); }
+    const tail = part(g.box, dark, [8, 2.4, 11], [0, 18.5, -12], o); tail.rotation.x = -0.4;
+    const beak = part(g.cone, mat('#e0a43a'), [1.5, 4.2, 1.5], [0, 30.4, 11.8], o); beak.rotation.x = Math.PI / 2;
+    part(g.cyl, mat(GOLD), [3.4, 2, 3.4], [0, 36, 5.6], o); for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; part(g.cone, mat(GOLD), [1, 3, 1], [Math.cos(a) * 2.8, 38, 5.6 + Math.sin(a) * 2.8], o); }
+  },
+  cage(o) { // the one the King kept a Royal Bird in, with its door left open
+    const gold = mat(GOLD), R = 8.5;
+    part(g.cyl, mat(STONE2), [11, 3, 11], [0, 1.5, 0], o); part(g.cyl, mat(STONE), [5, 7, 5], [0, 6, 0], o); part(g.cyl, gold, [10, 2, 10], [0, 10.5, 0], o);
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2, x = Math.sin(a), z = Math.cos(a); if (z > 0.85) continue; // the way out
+      part(g.cyl, gold, [0.45, 16, 0.45], [x * R, 19, z * R], o);
+    }
+    for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, x = Math.sin(a), z = Math.cos(a); for (const [r, y, l, t] of [[7.4, 29.6, 6, 0.4], [3.800, 33.4, 7, 1.1]]) { const b = part(g.cyl, gold, [0.45, l, 0.45], [x * r, y, z * r], o); b.rotation.order = 'YXZ'; b.rotation.y = a; b.rotation.x = -t; } }
+    for (const y of [15, 27]) for (let i = 0; i < 14; i++) { const a = ((i + 0.5) / 14) * Math.PI * 2; if (y < 20 && Math.cos(a) > 0.8) continue; const b = part(g.box, gold, [4.1, 0.9, 0.9], [Math.sin(a) * R, y, Math.cos(a) * R], o); b.rotation.y = a; }
+    part(g.ball, gold, [2, 2, 2], [0, 35.6, 0], o); part(g.cone, gold, [1, 4, 1], [0, 38.5, 0], o);
+    const door = new THREE.Group(); door.position.set(-3.800, 0, R - 0.4); door.rotation.y = -1.9; o.add(door);
+    for (const x of [0.4, 2.7, 5]) part(g.cyl, gold, [0.45, 14, 0.45], [x, 19, 0], door); for (const y of [12.4, 26]) part(g.box, gold, [5.6, 0.9, 0.9], [2.7, y, 0], door);
+    part(g.cyl, mat(WOOD), [0.6, 12, 0.6], [0, 19, 0], o).rotation.z = Math.PI / 2; part(g.ball, mat('#a3172a'), [6, 1.4, 6], [0, 12.2, 0], o);
+  },
+};
+export const decorModel = (id) => { const o = new THREE.Group(); DECOR[id](o); return o; }; // on its own, for its picture
+const DECOR_SPOTS = { chest: -153, throne: 25, topiary: -25, cage: 101,  fountain: 26, palm: -26, pyramid: 85, cactus: -87, lanterns: 150 }, DECOR_R = 106;
+const ROYAL_SPOTS = [[-15, 140], [15, 140], [0, 146]], ROYAL_FEET = { eagle: 5.9, kite: 5.6, snowy: 5.9, barn: 6.1, falcon: 5.7, fisher: 4.9, harpy: 5.9, grey: 5.9, knight: 5.9, scarlet: 6.3 }; // where each perch stands (angle, distance), and how far a bird's feet are below its middle
+const DECOR_NEAR = { throne: 77, topiary: 77 }; // these stand closer in, on the front lawn, and face out towards you
+// The Pigeon King's statue (king.js), in stone, bronze, silver, gold and diamond. Its plinth gets grander too.
+const shine = (color, emissive, specular, shininess, more) => new THREE.MeshPhongMaterial({ color, emissive, emissiveIntensity: 0.35, specular, shininess, side: THREE.DoubleSide, ...more });
+const METALS = [new THREE.MeshLambertMaterial({ color: '#b9b3a6', side: THREE.DoubleSide, name: 'statue' }), shine('#a8652c', '#4a2208', '#ffcf9a', 45), shine('#c3ccd6', '#4a5564', '#ffffff', 80), shine('#ffc21a', '#a86a00', '#fff2b0', 75), shine('#8fe6ff', '#1a7fb8', '#ffffff', 120, { flatShading: true })];
+METALS.forEach((metal, i) => {
+  DECOR['statue' + (i + 1)] = (o) => {
+    const trim = i ? metal : mat(STONE2), w = 10 + i * 0.5;
+    part(g.box, mat(STONE2), [w * 2 + 5, 2.4, w * 2 + 5], [0, 1.2, 0], o); part(g.box, mat(STONE), [w * 1.8, 9, w * 1.8], [0, 6.9, 0], o); part(g.box, mat(STONE2), [w * 2 + 2.4, 1.8, w * 2 + 2.4], [0, 12.2, 0], o);
+    part(g.box, trim, [11, 4.6, 0.8], [0, 6.9, w * 0.9 + 0.3], o); // the name plate
+    if (i > 0) for (const x of [-1, 1]) for (const z of [-1, 1]) part(g.ball, trim, [1.7, 1.7, 1.7], [x * w, 14.4, z * w], o);
+    if (i > 1) part(g.box, mat(STONE), [w * 2 + 7.5, 1.2, w * 2 + 7.5], [0, 0.6, 0], o);
+    if (i > 2) for (const x of [-1, 1]) { part(g.cyl, mat(DARKWOOD), [0.6, 17, 0.6], [x * (w + 3), 9, w + 2.5], o); part(g.box, mat(i > 3 ? '#1f6fb0' : '#a3172a'), [5, 9, 0.5], [x * (w + 3), 12, w + 2.9], o); part(g.ball, trim, [1.2, 1.2, 1.2], [x * (w + 3), 18, w + 2.5], o); }
+    const him = kingFigure(metal); him.scale.setScalar(0.52); him.position.set(0, 13.1, 0); o.add(him);
+  };
+  DECOR_SPOTS['statue' + (i + 1)] = 0; DECOR_NEAR['statue' + (i + 1)] = 96; // in the middle of the path, just inside the gate
+});
 
 // Where each building stands around the nest (angle from the front, in degrees).
 // The keepsake shelf: a wooden dresser with a shelf for each region of the world.
@@ -266,7 +386,9 @@ export class NestScene {
     o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   }
   // Show a nest, or your travel camp: n has level, birds, buildings (kit for a camp). Only parts whose look changed are rebuilt.
-  show(n, { team, color, shelf }) {
+  show(n, { team, color, shelf, decor = [], royals = [] }) {
+    this.royalPerches(royals);
+    this.decorate(n.camp ? [] : decor);
     const camp = !!n.camp;
     if (this.camp !== camp) { // swapping between a nest and the camp: clear the old buildings away
       for (const p of Object.values(this.parts)) { this.scene.remove(p.o); p.unjoin?.(); }
@@ -310,6 +432,18 @@ export class NestScene {
       } else if (prev && prev.lvl < lvl) this.celebrate(k);
       this.parts[k].lvl = lvl;
     }
+    // scaffolding round whatever is being upgraded. It isn't one of the parts, so taps go to what's behind it.
+    const busy = Object.values(n.work || {}).map((w) => w.k), ssig = busy.map((k) => `${n.id}:${this.parts[k]?.key}`).join();
+    if ((this.scafSig || '') !== ssig) {
+      this.scafSig = ssig;
+      if (this.scaf) this.scene.remove(this.scaf);
+      this.scaf = new THREE.Group(); this.scene.add(this.scaf);
+      for (const k of busy) {
+        const p = this.parts[k]; if (!p) continue;
+        const s = k === 'nest' ? scaffold(30, 64) : scaffold(25, Math.min(50, (p.top || 40) * 0.85));
+        s.position.copy(p.o.position); s.rotation.y = p.o.rotation.y; this.scaf.add(s);
+      }
+    }
     // the keepsake shelf, rebuilt only when a new keepsake arrives
     if (shelf) {
       const sk = 'shelf:' + JSON.stringify(shelf);
@@ -323,6 +457,37 @@ export class NestScene {
     }
     this.perchBirds(n.birds, team, color);
     this.team = team;
+  }
+  // Put out the decorations you own. They're only for show, so they aren't among the parts you can tap.
+  decorate(list) {
+    this.decor ||= {};
+    for (const [k, d] of Object.entries(this.decor)) if (!list.includes(k)) { this.scene.remove(d.o); d.unjoin?.(); delete this.decor[k]; }
+    for (const k of list) {
+      if (this.decor[k] || !DECOR[k]) continue;
+      const o = new THREE.Group(), a = (DECOR_SPOTS[k] * Math.PI) / 180; DECOR[k](o);
+      const unjoin = joinUp(o, 'decor' + k, (m) => m.material.map && !m.material.userData.join || m.material.transparent);
+      const r = DECOR_NEAR[k] || DECOR_R; o.position.set(Math.sin(a) * r, 0.7, Math.cos(a) * r); o.rotation.y = DECOR_NEAR[k] ? a : a + Math.PI;
+      o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+      this.scene.add(o); this.decor[k] = { o, unjoin };
+    }
+  }
+  // Royal Birds (royal.js) out on the front lawn, each on its own perch. list: one for each perch here, { sp, gold }, or null while it's empty.
+  royalPerches(list) {
+    const sig = JSON.stringify(list); if (this.royalSig === sig) return;
+    this.royalSig = sig; for (const r of this.royals || []) { this.scene.remove(r.o); r.unjoin(); }
+    this.royals = list.map((who, i) => {
+      const o = new THREE.Group(), stand = new THREE.Group(), [deg, r] = ROYAL_SPOTS[i], a = (deg * Math.PI) / 180, gold = mat(GOLD); o.add(stand);
+      part(g.cyl, mat(STONE2), [6, 1.6, 6], [0, 0.8, 0], stand); part(g.cyl, mat(STONE), [4.6, 1.6, 4.6], [0, 2.4, 0], stand); part(g.cyl, mat(DARKWOOD), [1, 14, 1], [0, 10, 0], stand); part(g.cyl, gold, [1.7, 1.2, 1.7], [0, 4, 0], stand); part(g.cyl, gold, [1.5, 1, 1.5], [0, 15.4, 0], stand);
+      part(g.cyl, mat(WOOD), [1, 15, 1], [0, 17, 0], stand).rotation.z = Math.PI / 2; for (const s of [-1, 1]) part(g.ball, gold, [1.6, 1.6, 1.6], [s * 8, 17, 0], stand);
+      part(g.box, mat('#7c3aed'), [6.4, 6, 0.4], [0, 12.6, 1.3], stand); part(g.box, gold, [6.8, 0.7, 0.5], [0, 9.500, 1.3], stand);
+      const unjoin = joinUp(stand, 'royalperch', (m) => m.material.transparent); let b = null; const stars = [];
+      if (who) {
+        b = royalModel(who.sp, !!who.gold, true); b.group.scale.setScalar(0.62); const box = new THREE.Box3().setFromObject(b.group); b.group.position.y = 18 + 0.62 * ROYAL_FEET[who.sp]; b.top = box.max.y; o.add(b.group);
+        if (who.gold) for (let k = 0; k < 5; k++) { const m = new THREE.Mesh(g.ball, new THREE.MeshBasicMaterial({ color: '#fffbe0' })); m.position.set(Math.sin(k * 2.5) * 7, 20 + k * 3.2, Math.cos(k * 2.5) * 4 + 3); m.userData.move = true; o.add(m); stars.push(m); }
+      }
+      o.scale.setScalar(1.75); o.position.set(Math.sin(a) * r, 0.7, Math.cos(a) * r); o.rotation.y = a * 0.5; if (b) b.group.rotation.x = -0.3; o.traverse((m) => { if (m.isMesh && !stars.includes(m)) { m.castShadow = true; m.receiveShadow = true; } });
+      this.scene.add(o); return { o, b, stars, unjoin };
+    });
   }
   // Birds at home sit on the roost (or, at a camp, on the rails and the bunk tents); a couple more circle above when there are lots.
   perchBirds(count, team, color) {
@@ -449,6 +614,11 @@ export class NestScene {
       b.group.rotation.y = -a;
       for (const wg of b.wings) wg.rotation.z = wg.userData.side * Math.sin(t * b.flap + b.ph) * b.amp;
     }
+    (this.royals || []).forEach(({ b, stars }, i) => {
+      if (!b) return;
+      b.body.rotation.y = Math.sin(t * 0.55 + i * 2) * 0.45; b.body.position.y = Math.max(0, Math.sin(t * 2.1 + i * 3)) * 0.35;
+      stars.forEach((m, k) => m.scale.setScalar(Math.max(0.001, Math.sin(t * 2.6 + k * 1.9)) ** 4 * 0.75));
+    });
     const flame = this.parts.fire?.flame; if (flame) flame.scale.set(1, 1 + Math.sin(t * 9) * 0.07 + Math.sin(t * 5.3) * 0.06, 1);
     this.renderer.render(this.scene, this.camera);
     this.placeLabels();

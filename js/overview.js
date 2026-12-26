@@ -3,9 +3,9 @@
 // (mapviews.js). "Map" is the plain map, with switches behind the Show button to show
 // or hide outposts by resource and holder, the things players have built, territory, how far your birds reach,
 // and birds in the air with the paths they're flying.
-import { resIcon, viewIcon, TAB_ICON, guidePinSvg } from './art.js?v=272';
-import { VIEWS, MAIN_VIEWS, AFAR_MARK } from './mapviews.js?v=272';
-import { trailLayers, trailFeatures } from './trails.js?v=272';
+import { resIcon, viewIcon, TAB_ICON, guidePinSvg } from './art.js?v=297';
+import { VIEWS, MAIN_VIEWS, AFAR_MARK } from './mapviews.js?v=297';
+import { trailLayers, trailFeatures } from './trails.js?v=297';
 
 export const OV_RADIUS = 2000; // metres around you
 
@@ -23,7 +23,7 @@ const STYLE = {
   ],
 };
 
-const STRUCT_ICON = { tree: '🌳', tower: '🗼', waystation: '🛖', secret: '💎', banner: '🚩', table: '🐦', post: '🔭', scout: '🔭', fire: '🔥', rookery: '🪶', ambush: '🌩' };
+const STRUCT_ICON = { tree: '🌳', tower: '🗼', waystation: '🛖', secret: '💎', banner: '🚩', table: '🐦', post: '🔭', scout: '🔭', fire: '🔥', rookery: '🪶', ambush: '🌩', roost: '👑', mob: '⚔️', guard: '🛡️', king: '👑' };
 export const OV_FILTERS = [
   { group: 'Show', items: [['territory', 'Territory'], ['range', 'Bird range'], ['scouted', 'Scouted'], ['birds', 'Birds'], ['paths', 'Flight paths'], ['old', 'Found before']] },
   { group: 'Resources', items: [['wood', 'Wood'], ['grain', 'Grain'], ['stone', 'Stone'], ['diamonds', 'Diamonds']] },
@@ -43,7 +43,7 @@ const BIRD = '<svg width="13" height="8" viewBox="-7 -3 14 6" aria-hidden="true"
 function viewPin(q) {
   if (q.dot) return ['<span class="ov-dot"></span>', 'ov-op dot'];
   const ring = q.part != null ? `--p:${Math.round(q.part * 100)}%;` : '', px = q.size ? `width:${Math.round(q.size)}px;height:${Math.round(q.size)}px;` : '';
-  const cls = ['ov-res', q.square ? 'sq' : '', q.part != null ? 'ring' : '', q.fill ? 'fill' : '', q.dash ? 'dash' : ''].filter(Boolean).join(' ');
+  const cls = ['ov-res', q.square ? 'sq' : '', q.part != null ? 'ring' : '', q.fill ? 'fill' : '', q.dash ? 'dash' : '', q.size && q.icon ? 'sm' : ''].filter(Boolean).join(' ');
   return [`<span class="${cls}" style="--c:${q.color};border-color:${q.color};${ring}${px}">${q.svg || q.icon || resIcon(q.res, q.size ? Math.round(q.size * 0.62) : 18)}</span>${q.tag ? `<b style="background:${q.color}">${q.tag}</b>` : ''}${q.home ? AFAR_MARK : ''}`,
     `ov-op ov-v${q.hot ? ' hot' : ''}${q.faint ? ' faint' : ''}`];
 }
@@ -118,7 +118,7 @@ export class Overview {
     if (!this.map) return;
     const pins = this.now?.pins || [], me = this.data.me, far = (q) => Math.hypot((q.lat - me.lat) * 110540, (q.lng - me.lng) * 111320 * Math.cos((me.lat * Math.PI) / 180)) > 10000;
     if (this.now?.show) { const c = circle(me.lat, me.lng, this.now.show, 4); this.map.fitBounds([[c[2][0], c[3][1]], [c[0][0], c[1][1]]], { padding: 0, duration: 0 }); return; }
-    const main = [...pins, ...(this.now?.include || [])].filter((q) => !q.dot && (this.now.tap || this.now.wide || !far(q))); if (!main.length) return;
+    const main = [...pins, ...(this.now?.include || [])].filter((q) => !q.dot && !q.off && (this.now.tap || this.now.wide || !far(q))); if (!main.length) return;
     const xs = [me.lng, ...main.map((q) => q.lng)], ys = [me.lat, ...main.map((q) => q.lat)];
     this.map.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 36, maxZoom: 15.5, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500 });
   }

@@ -1,19 +1,20 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { towerPatrol, ambushPatrol } from './patrols.js?v=272';
-import { buildCharacter, animateCharacter } from './character.js?v=272';
-import { teamCloth } from './art.js?v=272';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=272';
-import { statueFigure, scarecrowFigure, towerRoof, archDoor, thatchRoof, heap, barrel, barrow } from './figures.js?v=272';
-import { birdModel, canLand, settle } from './birdshapes.js?v=272';
+import { towerPatrol, ambushPatrol } from './patrols.js?v=297';
+import { buildCharacter, animateCharacter } from './character.js?v=297';
+import { teamCloth } from './art.js?v=297';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=297';
+import { statueFigure, scarecrowFigure, towerRoof, archDoor, thatchRoof, heap, barrel, barrow } from './figures.js?v=297';
+import { birdModel, canLand, settle } from './birdshapes.js?v=297';
+import { royalFlyer } from './royalshapes.js?v=297';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=272';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=272';
-import { TEAMS } from './rules.js?v=272';
-import { ReachRipples } from './reach.js?v=272';
-import { nestTreeModel } from './nesttree.js?v=272';
-import { campMapModel } from './campscene.js?v=272';
+import { buildHouses, setHouseNight } from './houses.js?v=297';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=297';
+import { TEAMS, PIGEON_COLOR } from './rules.js?v=297';
+import { ReachRipples } from './reach.js?v=297';
+import { nestTreeModel } from './nesttree.js?v=297';
+import { campMapModel } from './campscene.js?v=297';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -560,13 +561,16 @@ const FORMATION = {
   // Pigeon raids show every pigeon (up to 6) in a loose, untidy bunch so you can see how many are coming.
   pigeon: [[[0, 0, 0], [-21, -12, -24], [24, 14, -19], [-1, 8, -42], [30, -7, -44], [-35, 7, -53]], 0.35],
 };
-function flockModel({ team, color, count }) {
+// lead: a Royal Bird { sp, gold } flying at the front, clear of the others.
+const longBox = (b) => { const q = b.body.children[0].geometry; if (!q.boundingBox) q.computeBoundingBox(); return q.boundingBox; };
+function flockModel({ team, color, count, lead }) {
   const o = new THREE.Group(), flock = [];
   const [spots, lag] = FORMATION[team] || FORMATION.robin;
   const n = Math.min(spots.length, count || 1);
   for (let i = 0; i < n; i++) {
     const b = canLand(birdModel(team, color), team); b.at0 = spots[i]; b.group.position.set(...spots[i]); b.ph = i * lag; o.add(b.group); flock.push(b);
   }
+  if (lead) { const b = royalFlyer(lead.sp, !!lead.gold); b.at0 = [0, 7, longBox(flock[0]).max.z - longBox(b).min.z + 6]; b.group.position.set(...b.at0); b.ph = 1; o.add(b.group); flock.push(b); }
   return { group: o, flock };
 }
 
@@ -667,14 +671,14 @@ export const LOOKS = {
   skin: ['#f6d2b4', '#f1c19a', '#d9a07a', '#b97850', '#8d5a3b', '#5e3b26'],
   hair: ['#2b1d14', '#5a3418', '#8a5a2b', '#c98a3c', '#e8c27a', '#b04a2a', '#9aa0a6', '#f2f2f2'],
   legs: ['#3d5a80', '#2f3640', '#6b4f3a', '#5a6e3a', '#8a8f98', '#b4573a'],
-  hat: ['cap', 'none', 'beanie', 'sunhat'],
-  pack: ['brown', 'none', 'green', 'red', 'gold', 'diamond'], // the last two are for inviting friends
+  hat: ['none', 'viking', 'pharaoh', 'bamboo', 'ranger', 'penguin', 'crown', 'jester'], // bought with trade goods (goods.js), the last two with King's Coins (coins.js)
+  pack: ['brown', 'none', 'green', 'red', 'gold', 'diamond', 'vineyard', 'desert', 'blossom', 'toucan', 'reef', 'royal', 'midnight'], // gold and diamond are for inviting friends, the rest after them are bought with trade goods (goods.js) or King's Coins (coins.js)
   body: ['m', 'f'],
   hairStyle: ['short', 'buzzed', 'long', 'buns'],
   hood: ['up', 'down'],
   beard: [false, true],
 };
-const PACK_COL = { brown: '#8a5a2b', green: '#4f7a3a', red: '#b4473a', gold: '#f2b705', diamond: '#5fd0f0' };
+const PACK_COL = { brown: '#8a5a2b', green: '#4f7a3a', red: '#b4473a', gold: '#f2b705', diamond: '#5fd0f0', vineyard: '#7b4fa3', desert: '#e2a24a', blossom: '#f4a6c0', toucan: '#2f2f3b', reef: '#2fb8c6', royal: '#6d28d9', midnight: '#22315e' };
 export function personModel(color, look = {}) {
   const o = new THREE.Group();
   shadow(o, 12);
@@ -797,6 +801,20 @@ function patrolOf(o, paths, team, color, { size, flap, bank, lands }, rangeM) {
     };
   }) };
 }
+// The Pigeon King himself. metal: make him all of one material, for his statue (nestscene.js).
+export function kingFigure(metal) {
+  const him = new THREE.Group(), b = birdModel('pigeon', PIGEON_COLOR, true).group, K = 4.6; b.scale.setScalar(K); him.add(b);
+  const pos = b.children[0].children[0].geometry.attributes.position; let top = -1e9, z = 0, low = 1e9;
+  for (let i = 0; i < pos.count; i++) { low = Math.min(low, pos.getY(i)); if (pos.getY(i) > top) { top = pos.getY(i); z = pos.getZ(i); } }
+  b.position.y = -low * K; top -= low; // feet on the ground
+  const crown = new THREE.Group(); crown.position.set(0, (top - 0.6) * K, (z - 0.4) * K); crown.rotation.x = -0.12; him.add(crown);
+  part(g.cyl, shinyGold, [9, 6, 9], [0, 2, 0], crown); part(g.ball, mat('#a3172a'), [7.6, 5.5, 7.6], [0, 5, 0], crown);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, x = Math.cos(a) * 8.4, c = Math.sin(a) * 8.4; part(g.cone, shinyGold, [2.6, 9, 2.6], [x, 8.5, c], crown); part(g.ball, mat(i % 2 ? '#d5304a' : '#3f8fe0'), [1.4, 1.4, 1.4], [x * 1.09, 2.4, c * 1.09], crown); part(g.ball, shinyGold, [1.2, 1.2, 1.2], [x, 13.4, c], crown); }
+  const cloak = new THREE.Mesh(new THREE.CylinderGeometry(15, 32, 62, 14, 1, true, Math.PI * 0.62, Math.PI * 0.76), mat('#b3202f', { side: THREE.DoubleSide })); cloak.position.set(0, 32, -5); him.add(cloak);
+  for (let i = 0; i < 13; i++) { const a = Math.PI * (0.62 + (0.76 * i) / 12), f = part(g.ball, mat('#fbf3e6'), [3.8, 3.2, 3.8], [Math.sin(a) * 32, 2.6, Math.cos(a) * 32 - 5], him); f.scale.y = 3 + (i % 2); }
+  if (metal) him.traverse((x) => { if (x.isMesh) x.material = metal; });
+  return him;
+}
 function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, rangeM = 0 }) {
   const o = new THREE.Group();
   const wood = mat('#8a5a2b'), dark = mat('#6b4423'), tm = mat(color), stone = mat('#cfc9bf');
@@ -853,6 +871,44 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     part(g.cyl, dark, [0.7, 22, 0.7], [-6, 19, -6], o);
     const fl = part(g.box, tm, [7, 4.5, 0.4], [-2.4, 27.5, -6], o); fl.userData.flag = true;
     for (let i = 0; i < 2 + level; i++) { const a = (i / (2 + level)) * Math.PI * 2 + 0.4, b = birdModel(team, color, true).group; b.scale.setScalar(0.28); b.position.set(Math.cos(a) * (8 + level), 11.5, Math.sin(a) * (8 + level)); b.rotation.y = -a; o.add(b); }
+  } else if (kind === 'mob') {
+    // A pigeon mob: birds sitting and strutting all round an outpost. birds: how many to draw.
+    for (let i = 0; i < birds; i++) {
+      const a = i * 2.4, r = 25 + ((i * 7) % 5) * 5, b = birdModel('pigeon', PIGEON_COLOR, true).group;
+      b.scale.setScalar(0.95 + ((i * 5) % 4) * 0.12); b.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); b.rotation.y = i * 1.9; o.add(b);
+    }
+  } else if (kind === 'king') {
+    // The Pigeon King: a pigeon as tall as a house, in a gold crown and a red cloak, with a ruff of white fur.
+    const him = kingFigure(); him.position.set(-52, 0, 26); o.add(him); shadow(him, 34); // beside the outpost, not inside it
+  } else if (kind === 'guard') {
+    // Royal Guards: big pigeons in steel helmets with a red plume, each with a spear.
+    for (let i = 0; i < birds; i++) {
+      const a = i * 2.1 + 0.5, r = 29 + (i % 2) * 8, m = new THREE.Group(), b = birdModel('pigeon', PIGEON_COLOR, true).group; m.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); m.rotation.y = Math.PI / 2 - a; o.add(m);
+      b.scale.setScalar(1.7); m.add(b);
+      const pos = b.children[0].children[0].geometry.attributes.position; let top = -1e9, z = 0, low = 1e9; for (let j = 0; j < pos.count; j++) { low = Math.min(low, pos.getY(j)); if (pos.getY(j) > top) { top = pos.getY(j); z = pos.getZ(j); } }
+      b.position.y = -low * 1.7; top -= low;
+      const hy = (top - 0.9) * 1.7, hz = (z - 0.7) * 1.7; part(g.ball, shinyGold, [6.4, 5.4, 6.6], [0, hy, hz], m); part(g.cyl, shinyGold, [7.6, 1, 7.6], [0, hy - 0.6, hz], m); part(g.ball, mat('#d5304a'), [1.4, 4.6, 6.2], [0, hy + 5, hz - 1.6], m);
+      part(g.cyl, dark, [0.8, 34, 0.8], [11, 17, 2], m); part(g.cone, mat('#dfe6ee'), [2.2, 7, 2.2], [11, 37, 2], m);
+    }
+  } else if (kind === 'roost') {
+    // The Rebel Roost: a big shared nest on a round timber deck, inside a ring of sharpened stakes, with all four teams' flags.
+    shadow(o, 26);
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * Math.PI * 2; if (Math.abs(a - Math.PI / 2) < 0.3) continue; // the way in
+      const h = 11 + (i % 3) * 1.4, x = Math.cos(a) * 24, z = Math.sin(a) * 24;
+      part(g.cyl6, i % 2 ? wood : dark, [1.7, h, 1.7], [x, h / 2, z], o); part(g.cone, mat('#c99a5e'), [1.7, 3, 1.7], [x, h + 1.5, z], o);
+    }
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; part(g.cyl6, dark, [1.5, 12, 1.5], [Math.cos(a) * 11, 6, Math.sin(a) * 11], o); }
+    part(g.cyl, wood, [15, 2, 15], [0, 13, 0], o);
+    for (let i = 0; i < 22; i++) { const a = (i / 22) * Math.PI * 2, st = part(g.box, i % 2 ? wood : dark, [1.3, 1.3, 12], [Math.cos(a) * 11, 15.5 + (i % 3), Math.sin(a) * 11], o); st.rotation.y = -a + 0.5; st.rotation.x = 0.25; }
+    part(g.cyl, mat('#5b3a24'), [10.5, 1.4, 10.5], [0, 15, 0], o);
+    for (let i = 0; i < 5; i++) part(g.box, wood, [6, 0.7, 0.9], [0, 2.4 + i * 2.4, 19 - i * 1.4], o); // steps up
+    Object.entries(TEAMS).forEach(([t, d], i) => {
+      const a = Math.PI / 4 + (i * Math.PI) / 2, x = Math.cos(a) * 13, z = Math.sin(a) * 13;
+      part(g.cyl, dark, [0.7, 30, 0.7], [x, 27, z], o); flag(o, t, d.color, 9, 7, [x + 4.6, 38, z]);
+      const b = birdModel(t, d.color, true).group; b.scale.setScalar(0.36); b.position.set(Math.cos(a + 0.8) * 6, 16, Math.sin(a + 0.8) * 6); b.rotation.y = i * 1.7; o.add(b);
+    });
+    lantern(o, 7, 14, 23, 1.6); lantern(o, -7, 14, 23, 1.6);
   } else if (kind === 'fire') {
     // A signal fire: a ring of stones, a stack of logs and tall flames, with a team pennant beside it.
     shadow(o, 9);
@@ -966,6 +1022,7 @@ const STRUCT_LIGHT = {
   tower: { spots: 4 }, banner: { spots: 2 },
   waystation: { glow: 0.75, reach: 16, pool: 1.3 }, secret: { glow: 0.45, reach: 14, pool: 0.9 }, table: { glow: 0.7, reach: 12, pool: 1.3 }, scout: { glow: 0.7, reach: 18, pool: 1 }, post: { glow: 0.45, reach: 11, pool: 0.9 },
   fire: { glow: 0.9, reach: 9, pool: 3.4, fire: true }, tree: { glow: 0.3, reach: 40, pool: 0.9 }, rookery: null,
+  mob: null, guard: null, king: { spots: 4 }, roost: { glow: 0.85, reach: 26, pool: 2.4 },
 };
 // Floodlights: at night and in bad weather every nest and outpost has four spotlights on the ground aimed up
 // at it, with beams you can see, and lights on behind its windows. It's all done in the shader (no real lights), so any
@@ -1550,7 +1607,7 @@ export class PersonView {
   destroy() { this.running = false; this.r.dispose(); this.r.forceContextLoss?.(); }
 }
 
-// Small pictures of players' characters, drawn once from the real 3D models and kept. '' means it couldn't be drawn.
+// Small pictures of players' characters, drawn once from the real 3D models and kept. look.view: 'hat' for a close up of the head, or 'pack' to see them from behind. '' means it couldn't be drawn.
 const personCache = new Map(), personKey = (color, look) => color + JSON.stringify(Object.entries(look || {}).sort());
 export const personThumb = (color, look) => personCache.get(personKey(color, look));
 export async function personThumbs(color, looks) {
@@ -1564,7 +1621,9 @@ export async function personThumbs(color, looks) {
     let group = null;
     try {
       const ch = await buildCharacter(color, look); group = ch.group; animateCharacter(ch, 0.1, 0);
-      group.rotation.y = 0.3; if (ch.walker) { group.position.x = -9; group.scale.setScalar(0.88); } scene.add(group); r.render(scene, cam); // room for a bird at their side
+      group.rotation.y = look.view === 'pack' ? Math.PI + 0.5 : 0.3; if (look.view) ch.pet.visible = false;
+      cam.fov = look.view === 'hat' ? 15 : look.view ? 19 : 22; cam.position.set(0, look.view === 'hat' ? 53 : 36, 160); cam.lookAt(0, look.view === 'hat' ? 49 : 30, 0); cam.updateProjectionMatrix();
+      if (ch.walker) { group.position.x = -9; group.scale.setScalar(0.88); } scene.add(group); r.render(scene, cam); // room for a bird at their side
       personCache.set(key, r.domElement.toDataURL('image/png'));
     } catch { personCache.set(key, ''); setTimeout(() => personCache.delete(key), 60e3); } // the files didn't load: try again later
     if (group) scene.remove(group);
@@ -1574,7 +1633,7 @@ export async function personThumbs(color, looks) {
 
 // Your own face for the badge by your name, drawn once from your real character and kept on this phone, so it's there at once next time.
 // facePic gives the picture, '' if it couldn't be drawn, or null if it still needs drawing with drawFace.
-const FACE = 'bt-face', faceKey = (color, look = {}) => new URL(import.meta.url).search + color + ['body', 'skin', 'hair', 'hairStyle', 'beard', 'hood'].map((k) => look?.[k] ?? '').join();
+const FACE = 'bt-face', faceKey = (color, look = {}) => new URL(import.meta.url).search + color + ['body', 'skin', 'hair', 'hairStyle', 'beard', 'hood', 'hat'].map((k) => look?.[k] ?? '').join();
 let face = null; try { face = JSON.parse(localStorage.getItem(FACE)); } catch { /* no saved picture */ }
 export const facePic = (color, look) => (face?.key === faceKey(color, look) ? face.pic : null);
 export async function drawFace(color, look) {
@@ -1616,7 +1675,7 @@ export async function structThumbs(list, team, color) {
     const cam = new THREE.PerspectiveCamera(30, 1, 1, 5000);
     for (const x of want) {
       try {
-        const m = x.up ? upgradeModel({ color, ...x }) : x.kind === 'nest' ? nestTreeModel({ team, color, ...x }) : x.kind === 'camp' ? campMapModel({ team, color, ...x }) : structModel({ team, color, ...x });
+        const m = x.make ? { group: x.make() } : x.up ? upgradeModel({ color, ...x }) : x.kind === 'nest' ? nestTreeModel({ team, color, ...x }) : x.kind === 'camp' ? campMapModel({ team, color, ...x }) : structModel({ team, color, ...x });
         const done = joinUp(m.group, 'thumb' + JSON.stringify({ team, color, ...x }), (q) => q.material === shadowMat || (q.material.map && !q.material.userData.join) || q.material.transparent);
         scene.add(m.group);
         const box = new THREE.Box3().setFromObject(m.group), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());

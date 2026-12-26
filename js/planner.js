@@ -7,9 +7,9 @@
 // Secret waystations plan the same way (kind 'secret'), but can go as close together as any two buildings, and there's no "fast", as they
 // give no speed boost. To plan a network that stands on its own, leave the shared waystations and great trees out of `all`.
 // Every spot comes with its window: build anywhere inside it and the plan still works with the same number of builds.
-import { distance, MILE } from './rules.js?v=272';
-import { TREE, reachSources, inReach, REACH, AREA, AWAY_FROM_NEST, STRUCT_GAP, RIVAL_TOWER_GAP, TOWER } from './structures.js?v=272';
-import { tierOf } from './territory.js?v=272';
+import { distance, MILE } from './rules.js?v=297';
+import { TREE, reachSources, inReach, REACH, AREA, AWAY_FROM_NEST, STRUCT_GAP, RIVAL_TOWER_GAP, TOWER } from './structures.js?v=297';
+import { tierOf } from './territory.js?v=297';
 
 const R = REACH.waystation, SPARE = 2;
 const FAST_WINDOW = 150, FAST_GAP = AREA.waystation.r + 2 * FAST_WINDOW + 20, FAST_END = MILE / 4;
@@ -77,7 +77,7 @@ export function planWays(p, all, goal, t, trip, kind = 'waystation', seen = []) 
   // Everywhere birds can really fly from: joined to a nest, link by link. (A great tree always counts as ground you can
   // reach, but one standing on its own is no use until something joins it up.)
   const sources = reachSources(p, all, t), starts = sources.filter((s) => s.kind === 'nest');
-  for (let i = 0; i < starts.length; i++) for (const s of sources) if (!starts.includes(s) && distance(starts[i], s) <= starts[i].r + s.r) starts.push(s);
+  const got = new Set(starts); for (let i = 0; i < starts.length; i++) for (const s of sources) if (!got.has(s) && distance(starts[i], s) <= starts[i].r + s.r) { got.add(s); starts.push(s); }
   for (const s of starts) s.home = Math.min(...p.nests.map((n) => distance(n, s)));
   const linked = new Set(starts.map((s) => s.id));
   if (!starts.length) return null;
@@ -144,7 +144,7 @@ const GROW_ARC = 35 * Math.PI / 180;
 export function planGrow(p, all, from, dir, places, t, kind = 'waystation', seen = [], most = 3) {
   const [kx, ky] = scale(from.lat), flat = (q) => [(q.lng - from.lng) * kx, (q.lat - from.lat) * ky], gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const sources = reachSources(p, all, t).map((s) => ({ ...s, at: flat(s) })), base = sources.filter((s) => s.id === from.id);
-  for (let i = 0; i < base.length; i++) for (const s of sources) if (!base.includes(s) && distance(base[i], s) <= base[i].r + s.r) base.push(s);
+  const got = new Set(base); for (let i = 0; i < base.length; i++) for (const s of sources) if (!got.has(s) && distance(base[i], s) <= base[i].r + s.r) { got.add(s); base.push(s); }
   const taken = (kind === 'secret' ? seen : all.filter((s) => s.kind === 'waystation' && s.team === p.team)).map(flat), apart = kind === 'secret' ? STRUCT_GAP + 5 : AREA.waystation.r + 20, nests = p.nests.map(flat);
   const known = places.map((o) => ({ at: flat(o), res: o.res })).filter((o) => !sources.some((s) => gap(s.at, o.at) <= s.r));
   const grid = []; for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) if (Math.hypot(x, y) <= 4.4) grid.push([(x / 4.4) * R, (y / 4.4) * R]);
