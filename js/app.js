@@ -30,7 +30,7 @@ import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks,
 import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=273';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
-  birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, netRec, netStruct, netSame, wayNetwork, needRec, needOld, needSame, askOn, ASK_HOURS, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
+  birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, joinedSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, netRec, netStruct, netSame, wayNetwork, needRec, needOld, needSame, askOn, ASK_HOURS, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
 } from './structures.js?v=273';
 import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=273';
 import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=273';
@@ -408,8 +408,9 @@ function groundBar(p) {
   return `<div class="ground-bar" aria-hidden="true">${list.map(([k, x]) => `<i style="width:${x * 100}%;background:${TEAMS[k].color}"></i>`).join('')}</div><small>${TEAMS[p.team].name}s hold ${show(by[p.team] || 0)} of the ground within ${metres(GROUND.scoreRadius)}${list.filter(([k]) => k !== p.team).map(([k, x]) => ` · ${TEAMS[k].name}s ${show(x)}`).join('')}</small>`;
 }
 // Where your birds can fly (REACH): from a nest, your waystations (they chain) and your team's great trees.
-const canReach = (p, pos) => inReach(reachSources(p, routeList(), now()), pos);
-const tooFarNote = `Too far for your birds. They can fly ${dist(REACH.nest1)} to ${dist(REACH.nest)} from a nest (more at higher nest levels), or ${dist(REACH.waystation)} from one of your waystations or your team's great trees (${dist(TREE.reach(4))} from stage 4 trees).`;
+const canReach = (p, pos) => inReach(joinedSources(p, routeList(), now()), pos);
+const canBuildAt = (p, pos) => inReach(reachSources(p, routeList(), now()), pos); // round any of your team's great trees too, joined up or not
+const tooFarNote = `Too far for your birds. They can fly ${dist(REACH.nest1)} to ${dist(REACH.nest)} from a nest (more at higher nest levels), or ${dist(REACH.waystation)} from your team's waystations and great trees that join up with one of your nests (${dist(TREE.reach(4))} from stage 4 trees).`;
 // Your team's great trees whose reach covers a spot.
 const teamTreesAt = (team, pos) => structList().filter((t) => t.kind === 'tree' && t.team === team && distance(t, pos) <= TREE.radius(t.stage || 1));
 const bestTree = (team, pos) => teamTreesAt(team, pos).reduce((a, t) => Math.max(a, t.stage || 1), 0);
@@ -1450,7 +1451,7 @@ const nestLinked = (p, a, b) => routeVia(p, routeList(), a, b, now()) != null;
 function useWaystations(stops) {
   for (const x of stops) if (x.kind === 'waystation') {
     // Keep hearing about waystations you use, for as long as they last without being used again: otherwise your phone
-    // would forget teammates' ones once you go home, and lose the route. (No need once there's the team's network list. Squares are dropped 3 days after their time.)
+    // would forget teammates' ones once you go home, and lose the route. (No need once there's the team's list of stops. Squares are dropped 3 days after their time.)
     const p = me(), c = cellOf(x.lat, x.lng), had = p.watch?.[c]; if (!S.netOn) { p.watch = { ...(p.watch || {}), [c]: now() + (WAY.fadeDays - 3) * 86400e3 }; if (!had) syncWatch(p); }
     const st = S.structs[x.id]; if (!st || now() - wayLastUsed(st) < HOUR / speed()) continue;
     S.store.txStruct(x.id, (cur) => (cur ? { ...cur, used: now(), users: { ...(cur.users || {}), [me().id]: now() } } : undefined)).catch(() => {});
@@ -4433,7 +4434,7 @@ function buildCheck(k) {
   else if (nearStruct < STRUCT_GAP) why = `Too close to another structure. Walk ${Math.ceil(STRUCT_GAP - nearStruct)} m away`;
   else if (k === 'tower' && (clash = rivalTowerClash(p.team, S.pos, structList()))) why = `Too close to ${TEAMS[clash.team]?.name || 'another'} team's watchtower (${metres(distance(clash, S.pos))} away). Rival watchtowers must be at least ${RIVAL_TOWER_GAP} m apart`;
   else if ((clash = areaClash(k, p.team, S.pos, structList()))) why = `${AREA[k].team ? 'Your team already has' : 'There\'s already'} a ${d.name.toLowerCase()} ${AREA[k].near} (${clash.ownerName ? clash.ownerName + '\'s, ' : ''}${metres(distance(clash, S.pos))} away)`;
-  else if (k !== 'table' && k !== 'waystation' && k !== 'secret' && k !== 'post' && k !== 'fire' && !canReach(p, S.pos)) why = 'Too far from your nests and waystations';
+  else if (k !== 'table' && k !== 'waystation' && k !== 'secret' && k !== 'post' && k !== 'fire' && !canBuildAt(p, S.pos)) why = 'Too far from your nests and waystations';
   else if (d.birds && (src?.birds || 0) < d.birds) why = `Needs ${d.birds} birds at home`;
   else if (!afford(p.res, d.cost)) why = 'Not enough resources';
   return { d, have, why, clash, loose: (k === 'waystation' || k === 'secret') && !why && !wayLinks(p, routeList(), S.pos, now()) };
@@ -4612,7 +4613,7 @@ function structSheet() {
     else if (!out) body += `<p class="note">Beating it knocks it out for ${WAY.outHours} hours, cutting their reach.</p>` + structBirds(p, st, here);
   }
   if (st.kind === 'secret') {
-    const linked = reachSources(p, routeList(), t).some((x) => x.id === st.id);
+    const linked = joinedSources(p, routeList(), t).some((x) => x.id === st.id);
     stats = `<div><b>${dist(REACH.waystation)}</b><small>reach</small></div>` + stats;
     body += linked ? '<p class="note">✓ Linked up: your birds can use it.</p>' : '<p class="note alarm-note">Not linked up yet. It starts working once the range of one of your nests, trees or linked waystations reaches its area.</p>';
   }
@@ -6056,7 +6057,7 @@ const views = makeViews({
   myStashes, findsText, convoyPlan, afarWhy, afarShare, afarPower, ground, earnsAt, mineCut, rateText, shareRoom, routeList, network: (p) => wayNetwork(p, freshRoutes(p), now()), joinAfar: (p, o) => !atOutpost(o) && !afarJoinWhy(p, o), helpOption, structs: structList, resName: RES_NAME,
   here: () => S.pos || me().nests[0], teamColor: (t) => TEAMS[t]?.color || '#333',
   mineRate: (p, o) => mineRate(p, o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich(),
-  wayPlan, wayKind, standAlone, aloneRange: () => reachSources({ ...me(), nests: realNests(me()) }, planAll(me(), 'secret'), now()), growNest, nestLabel: (n) => nestName(n, me().nests.indexOf(n)), planReady: () => !S.store.cellsReady || S.store.cellsReady(planCells(me())), metres, costText, build: STRUCTS, thumb: (k) => buildThumbs()[k] || '', towerPlan, bannerPlan, guiding, goalNest, nestCount: (p) => realNests(p).length, towerRange: (s) => TOWER.range(s.level || 1), teamName: (t) => `the ${TEAMS[t]?.name || 'rival'} team`,
+  wayPlan, wayKind, standAlone, aloneRange: () => joinedSources({ ...me(), nests: realNests(me()) }, planAll(me(), 'secret'), now()), growNest, nestLabel: (n) => nestName(n, me().nests.indexOf(n)), planReady: () => !S.store.cellsReady || S.store.cellsReady(planCells(me())), metres, costText, build: STRUCTS, thumb: (k) => buildThumbs()[k] || '', towerPlan, bannerPlan, guiding, goalNest, nestCount: (p) => realNests(p).length, towerRange: (s) => TOWER.range(s.level || 1), teamName: (t) => `the ${TEAMS[t]?.name || 'rival'} team`,
   circle: (c, r) => Array.from({ length: 49 }, (_, i) => { const a = (i / 48) * Math.PI * 2; return [c.lng + (Math.cos(a) * r) / (111320 * Math.cos((c.lat * Math.PI) / 180)), c.lat + (Math.sin(a) * r) / 110540]; }),
   lockedAt, lockWhy, esc,
   structIcon: { tower: '🗼', tree: '🌳', waystation: '🛖', post: '🔭', scout: '🔭', rookery: '🐦', fire: '🔥', table: '🐦', banner: '🚩' },
@@ -6159,7 +6160,7 @@ function townData() {
     outposts, extra, looking: !all || !peek.left ? '' : peek.slow ? 'slow, retrying…' : `${peek.left} area${peek.left > 1 ? 's' : ''} to check…`, structs, explored, noFog: all, live: liveSquare, liveSig: `${spots.map((v) => `${v.id}${v.r}${ready(v) ? 1 : 0}`).join()} ${viewCells(p).filter((c) => S.store.cellsReady([c])).length} ${here.lat.toFixed(3)} ${here.lng.toFixed(3)} ${trails.map((tr) => tr.id + Math.round(tr.d / 200) + tr.full).join()}`,
     old: (explored?.list() || []).filter((o) => !shown.has(o.id) && !live(o)), // found before, too far off to see now
     territory: territoryShapes(), ground: groundBar(p),
-    range: reachSources(p, routeList(), now()),
+    range: joinedSources(p, routeList(), now()),
     trails, scouts: scoutSpots(p), flights: townFlights(p),
   };
 }

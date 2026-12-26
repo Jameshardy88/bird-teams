@@ -240,12 +240,15 @@ function graphOf(p, all, t) {
   const src = (p.nests || []).map((n) => ({ lat: n.lat, lng: n.lng, r: nestReach(n), kind: 'nest', id: n.id }));
   const ways = all.filter((s) => (s.kind === 'secret' ? s.owner === p.id : s.team === p.team && s.kind === 'waystation' && !wayOut(s, t))); // waystations are shared by the whole team, secret ones aren't
   for (const tr of all.filter((s) => s.kind === 'tree' && s.team === p.team)) src.push({ lat: tr.lat, lng: tr.lng, r: TREE.reach(tr.stage || 1), kind: 'tree', id: tr.id });
-  const loose = new Near(ways), used = new Set();
+  const loose = new Near(ways), used = new Set(), nests = src.filter((s) => s.kind === 'nest').length;
   for (let i = 0; i < src.length; i++) loose.each(src[i], src[i].r + REACH.waystation, (w) => { if (!used.has(w.id)) { used.add(w.id); src.push({ lat: w.lat, lng: w.lng, r: REACH.waystation, kind: w.kind, id: w.id }); } });
   g = { src, near: new Near(src), most: src.reduce((a, s) => Math.max(a, s.r), 0), links: [], trees: new Map(), fast: new Map() };
   // Everything a place links straight to: [number in src, metres].
   g.from = (at, r) => { const out = []; g.near.each(at, r + g.most, (q, i, d) => { if (d <= r + q.r) out.push([i, d]); }); return out; };
   g.linksOf = (i) => (g.links[i] ||= g.from(src[i], src[i].r).filter(([j]) => j !== i));
+  // Which of them your birds can really get to: joined to one of your nests, link by link. A great tree on its own, or in a
+  // separate stretch of waystations, isn't.
+  for (const todo = src.slice(0, nests).map((s, i) => { s.on = true; return i; }); todo.length;) for (const [j] of g.linksOf(todo.pop())) if (!src[j].on) { src[j].on = true; todo.push(j); }
   m.set(key, g); return g;
 }
 // A pile that always gives back the smallest first (by its first entry, or by the key given).
@@ -263,6 +266,7 @@ class Heap {
 // one of your team's waystations that links up: its area touches a nest's, tree's or linked waystation's area.
 // Knocked-out waystations don't count until they recover or are repaired.
 export const reachSources = (p, all, t = Date.now()) => graphOf(p, all, t).src.map((s) => ({ ...s }));
+export const joinedSources = (p, all, t = Date.now()) => reachSources(p, all, t).filter((s) => s.on); // only what's joined to your nests
 // ---------- growing great trees ----------
 // Points towards the next stage. Trees from before points keep their share of the way there.
 export const treePoints = (st) => (st.pts ? st.visits || 0 : Math.floor(((st.visits || 0) * TREE.need[st.stage || 1]) / (TREE.oldNeed[st.stage || 1] || 1)) || 0);
@@ -291,7 +295,7 @@ export function treeLoot(stage, rnd = Math.random) {
   return out;
 }
 // Would a new waystation here link up with your range?
-export const wayLinks = (p, all, pos, t) => reachSources(p, all, t).some((s) => distance(s, pos) <= s.r + REACH.waystation);
+export const wayLinks = (p, all, pos, t) => joinedSources(p, all, t).some((s) => distance(s, pos) <= s.r + REACH.waystation);
 // The resting stops birds use on the way from a nest to a spot: the shortest chain of linked areas
 // (nests, great trees, waystations) that ends in one covering the spot. [] means fly straight there.
 const reachFrom = (p, from) => (from.level ? nestReach(from) : nestReach((p.nests || []).find((n) => n.id === from.id) || from));

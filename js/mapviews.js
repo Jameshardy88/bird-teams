@@ -302,7 +302,7 @@ export function makeViews(g) {
     if (kind === 'tower') return planTower(p);
     if (kind === 'banner') return planBanner(p);
     const card = (k, label, sub) => ({ do: 'kind-' + k, img: g.thumb(k), label, sub: g.lockedAt(k) ? g.lockWhy(k) : sub });
-    return { note: '<b>What are you planning?</b>', pins: [], range: true, key: [], menu: [card('waystation', 'Waystations', 'Help your birds reach further'), card('secret', 'Secret waystations', 'A network that never goes away'), card('tower', 'Watchtowers', 'Protect your outposts'), card('banner', 'Banners', 'Join up or push back ground')], acts: [{ label: 'Skip planning, just build here', do: 'now', go: true }] };
+    return { note: '<b>What are you planning?</b>', pins: [], range: true, key: [], menu: [card('waystation', 'Waystations', 'Help your birds reach further'), card('secret', 'Secret waystations', 'Only yours, and they never go away'), card('tower', 'Watchtowers', 'Protect your outposts'), card('banner', 'Banners', 'Join up or push back ground')], acts: [{ label: 'Skip planning, just build here', do: 'now', go: true }] };
   }
   // The numbered green areas every plan has. Returns which one you're standing in (0: none).
   // Tapping a number picks it as the one to be guided to.
@@ -417,7 +417,7 @@ export function makeViews(g) {
       key: [BUILD_KEY, ...(joined ? [] : [[PURPLE, 'Your flag (tap the map to move it)']]), ...ways, ...(mend.size ? [[AMBER, 'Not joined up yet']] : [])] };
   }
 
-  // Your team's whole network: which stops join up, and what state they're in. Only the routes: never what's near them.
+  // All your team's stops: which join up with your nests, which are in separate stretches, and what state they're in. Only the routes: never what's near them.
   function routes(p) {
     const net = g.network(p), mine = g.teamColor(p.team), stops = net.stops, n = { on: 0, off: 0, out: 0, soon: 0, far: 0 };
     const away = new Map(stops.map((s) => [s.id, distance(s, g.here())])), pins = [];
@@ -434,7 +434,11 @@ export function makeViews(g) {
         label: `${s.kind === 'tree' ? 'Great tree' : s.kind === 'secret' ? 'Secret waystation' : 'Waystation'}, ${s.out ? 'knocked out' : s.on ? 'joined to your nests' : 'not joined to your nests'}` }));
     }
     const lines = net.links.map((l) => ({ color: l.down ? RED : l.on ? mine : GREY, dash: l.down || !l.on, pts: [[l.a.lng, l.a.lat], [l.b.lng, l.b.lat]] }));
-    const bits = [n.off ? `${plural(n.off, "isn't", "aren't")} joined to your nests yet` : '', n.out ? `${plural(n.out, 'is', 'are')} knocked out` : '', n.soon ? `${plural(n.soon, 'fades', 'fade')} soon unless birds rest there` : ''].filter(Boolean);
+    // How many separate stretches the ones you're not joined to make up.
+    const group = new Map(stops.filter((s) => !s.on && !s.out).map((s) => [s.id, s.id])), root = (id) => { while (group.get(id) !== id) id = group.get(id); return id; };
+    for (const l of net.links) if (group.has(l.a.id) && group.has(l.b.id)) group.set(root(l.a.id), root(l.b.id));
+    const apart = new Set([...group.keys()].map(root)).size;
+    const bits = [n.off ? `${plural(n.off, "isn't", "aren't")} joined to your nests yet${n.off > 1 && apart > 1 ? ` (${apart} separate stretches)` : ''}` : '', n.out ? `${plural(n.out, 'is', 'are')} knocked out` : '', n.soon ? `${plural(n.soon, 'fades', 'fade')} soon unless birds rest there` : ''].filter(Boolean);
     const note = !stops.length ? "<b>Your team has no waystations yet.</b> Build one, and your team's birds can fly further."
       : `<b>${n.on ? `Your nests are joined to ${plural(n.on, 'stop')}.</b> Your birds can fly the whole way along ${n.on === 1 ? 'it' : 'them'}, however far.<b>` : "None of your team's stops join up with your nests yet."}</b>${bits.length ? ` ${bits.join(', ')}.` : ''}${n.far ? ` ${plural(n.far, 'is', 'are')} further away: drag the map to see.` : ''}`;
     return { note, pins, lines, wide: true, btn: g.lockedAt('waystation') ? null : { label: 'Plan a waystation', do: 'kind-waystation' },
