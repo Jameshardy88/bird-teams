@@ -1,8 +1,8 @@
 // Map buildings drawn in the game's own style: plaster or brick walls with windows, and sloping roofs.
 // Input: outlines in local metres ([x, z] points, outer ring only) with a wall height and a seed.
 import * as THREE from '../vendor/three.module.min.js';
-import { hazy } from './haze.js?v=289';
-import { tileMap } from './scenery.js?v=289';
+import { hazy } from './haze.js?v=290';
+import { tileMap } from './scenery.js?v=290';
 
 // Cream and plaster walls, the odd brick one; mostly soft terracotta roofs with a few slate and mossy ones.
 const WALLS = ['#fdf0da', '#f7e3c4', '#fbeed9', '#f3dcb8', '#e0a884', '#f4e2d0', '#ece4d2'].map((c) => new THREE.Color(c));
