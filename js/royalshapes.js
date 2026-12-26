@@ -1,7 +1,7 @@
-// The six Royal Birds (royal.js) in 3D: each its own shape and markings, all with a little crown. Built from the same parts as the team birds.
+// The Royal Birds and the four Team Champions (royal.js) in 3D: each its own shape and markings, all with a little crown. Built from the same parts as the team birds.
 import * as THREE from '../vendor/three.module.min.js';
 import { noise, paint, step } from './scenery.js?v=295';
-import { birdOf, C, featherMap, loft, ball, flat, quills, ragged, mottle, eyes, tail, folded } from './birdshapes.js?v=295';
+import { birdOf, canLand, TEAM_SHAPES, C, featherMap, loft, ball, flat, quills, ragged, mottle, eyes, tail, folded, tuft } from './birdshapes.js?v=295';
 
 const CROWN = '#ffc414';
 // A crown sitting on a head: a band that flares into five points, a pearl on each, and a jewel at the front.
@@ -92,6 +92,61 @@ const ROYAL = {
       ];
     },
   },
+  // ---- Team Champions ----
+  harpy: {
+    flap: 2.8, amp: 0.42, sit: [0.9, 5, 9, 0.8], stand: [2.1, 1.2, -2, -5.6, 1, '#ffc61f', 3.4], wing: { span: 31, chord: 12.5, y: 1, z: 1, arm: '#4a505e', long: '#6d7482', tip: '#23262f', bars: '#a9b0bc', fingers: 7 },
+    shape(sit) {
+      const B = C('#454b59'), W = C('#fbfaf6'), K = C('#22242d'), H = C('#c3c8d0');
+      return [
+        loft([[-13, 0.5, 0.2, 0.2], [-10, 0.4, 3, 2.2], [-3.5, 0, 5.8, 5.1], [2.5, 0.3, 6, 5.4], [6.8, 1.5, 4.6, 4.4], [10, 2.4, 4.2, 4], [12.4, 2.4, 3, 2.8], [13.5, 2.2, 0.2, 0.2]], (p, n, o) => {
+          o.copy(B).lerp(W, step(0.05, -0.3, n.y)); const z = p.z + ragged(p, 1.8) - 0.6;
+          o.lerp(K, step(2.4, 3.2, z)); o.lerp(H, step(6.4, 7, z)); mottle(o, p); // a black band across its chest, then a pale grey head
+        }, { sides: 16, tiles: 6 }),
+        beakOf([[12.2, 2, 1.6, 1.8], [14.4, 2.3, 1.4, 1.6], [16.4, 1.4, 0.9, 1.1], [17.2, -0.4, 0.38, 0.5], [16.9, -1.5, 0.05, 0.05]], '#5b616e', '#1e2028', 14.4),
+        ...eyes(2.7, 3, 11.8, 1.1, '#f0b429', 0.56, [0.5, 0.1, 0.8]), ...brows(2.7, 4.3, 12, '#8d95a3', [1, 0.4, 1.7]),
+        ...[[-3.3, 4.4, 4.6, -1.8], [-1.8, 5.2, 6, -0.9], [0, 5.4, 5.4, 0], [1.8, 5.2, 6, 0.9], [3.3, 4.4, 4.6, 1.8]].map(([x, y, h, lean]) => tuft(x, y, 8.6, h, 1.15, lean, '#343946')), // the crest it raises
+        tail(6, -10, 10.5, 0.9, 2, '#8d95a3', '#2a2d37'), ...(sit ? folded(5.1, 0.6, -14, 5, 4, '#4a505e', '#23262f') : []), ...crown(6, 10.9, 1.8),
+      ];
+    },
+  },
+  grey: {
+    flap: 3.4, amp: 0.5, sit: [1.2, -2.5, 1.5, 0.8], stand: [2, -0.6, -7.6, -11, 1, '#b9bcc0', 3.2], lift: 5.4, wing: { span: 27, chord: 13, y: 0.5, z: -1, arm: '#8d9096', long: '#7a7d84', tip: '#4b4e56', bars: '#c9cbcf', fingers: 5 },
+    shape(sit) {
+      const B = C('#9b9ea3'), L = C('#d9dadb'), D = C('#4a4d55');
+      const disc = (s) => paint(ball([3.7, 3.9, 1.1], [s * 2.7, 2.9, 7.7], '#ffffff', [30, 22]), (p, n, o) => { const r = Math.hypot(p.x - s * 2.5, p.y - 3); o.copy(L).lerp(D, step(0.1, 0.7, Math.sin(r * 5.2)) * 0.75); if (r > 3.3) o.copy(D); });
+      return [
+        loft([...(sit ? [[-15, 0.6, 0.2, 0.2], [-12.8, 0.4, 4, 3.4], [-8, 0, 6.4, 5.9], [-3, 0, 6.7, 6.2]] : [[-10.5, 0.6, 0.2, 0.2], [-7.5, 0.5, 3.4, 2.8], [-3, 0, 6.4, 5.9]]), [0.8, 0.4, 6.8, 6.4], [3.4, 1.8, 7, 6.6], [6.2, 2.4, 6.5, 6.2], [8, 2.5, 4.6, 4.4], [8.8, 2.5, 0.2, 0.2]], (p, n, o) => {
+          o.copy(B).lerp(L, step(0.1, -0.4, n.y) * 0.7); if (noise(p.x * 1.5, p.y * 1.5, p.z * 0.45 + 8) > 0.6) o.lerp(D, 0.7); bars(o, p, D, 0.22, 2); mottle(o, p); // long dark streaks
+        }, { sides: 18, steps: 5, tiles: 7 }),
+        disc(-1), disc(1), ...[-1, 1].map((s) => ball([0.75, 2, 0.7], [0, 0, 0], '#ffffff', [9, 7]).rotateZ(s * 0.42).translate(s * 0.95, 3.7, 8.9)), // the white cross between its eyes
+        ...eyes(2.4, 3, 8.5, 1.05, '#ffd21f', 0.5, [0.06, 0.02, 1]), loft([[8.6, 2.3, 0.75, 0.9], [9.9, 1.5, 0.6, 0.8], [10.2, 0.1, 0.05, 0.05]], flat('#f0c22e'), { sides: 7, steps: 2 }),
+        ball([0.9, 0.9, 0.7], [0, -0.7, 8.6], '#23252c', [8, 6]), ...[-1, 1].map((s) => ball([1.7, 0.6, 0.7], [s * 2.1, -1.1, 8.2], '#ffffff', [9, 6])), // its bow tie
+        tail(6, sit ? -12.5 : -7.5, 8, 0.8, 2, '#8d9096', '#4b4e56'), ...(sit ? folded(6, 0.8, -15.5, 0, 4.2, '#8d9096', '#4b4e56') : []), ...crown(7.6, 4.2, 2.2),
+      ];
+    },
+  },
+  knight: {
+    flap: 10, amp: 0.65, sit: [0.7, 1.5, 5, 1.2], stand: [1.8, 1.2, -2, -5.6, 0.55, '#c9d0da', 2.2], wing: { ...TEAM_SHAPES.robin.wing, span: 16, x: 4 },
+    shape(sit) {
+      const T = C('#c4ccd8'), D = C('#8e99aa'), G = C('#ffc414'), R = C('#ff5a1f'), steel = (p, n, o) => o.copy(D).lerp(T, step(-0.4, 0.7, n.y));
+      return [
+        ...TEAM_SHAPES.robin.shape(false),
+        loft([[-3.2, -0.2, 4.9, 4.7], [-2.7, -0.2, 5.6, 5.45], [0, 0, 5.8, 5.65], [2.4, 0.4, 5.6, 5.5], [3, 0.6, 5, 4.9]], (p, n, o) => { // a breastplate, with a red shield edged in gold
+          steel(p, n, o); const k = Math.abs(p.x) / 2.7 + Math.max(0, -p.z) * 0.25; if (p.y < 0) o.lerp(G, step(1.25, 1.15, k)).lerp(R, step(0.95, 0.85, k)); if (p.z < -2.3 || p.z > 2.2) o.copy(G);
+        }, { sides: 40, steps: 7 }),
+        ...[-1, 1].flatMap((s) => [paint(ball([1.7, 1.9, 2.5], [s * 5.1, 2.1, 1], '#fff', [14, 10]), steel), ball([0.5, 0.5, 0.5], [s * 6.7, 2.6, 1.2], '#ffc414', [7, 5])]),
+        paint(ball([4.35, 2.7, 3.6], [0, 4.7, 3.7], '#fff', [20, 14]), (p, n, o) => { steel(p, n, o); if (p.y < 4.6) o.copy(G); }), // helmet
+        ...(sit ? folded(5.9, 0.4, -9, 1.5, 2.7, '#a77a4c', '#5e3f22') : []), ...crown(6.7, 4, 2),
+      ];
+    },
+  },
+  scarlet: {
+    flap: 3.8, amp: 0.5, sit: [0, 90, 99, 0], tall: true, wing: { ...TEAM_SHAPES.flamingo.wing, span: 26, arm: '#ff5a3a', long: '#f0331f', tip: '#1f1a22' },
+    shape(sit) {
+      const red = (g) => { const c = g.attributes.color; for (let i = 0; i < c.count; i++) { const r = c.getX(i), q = c.getY(i), b = c.getZ(i); if (r > 0.35 && b > q * 1.15) c.setXYZ(i, r * 0.95, q * 0.3, b * 0.1); } return g; }; // its pinks turned scarlet
+      return [...TEAM_SHAPES.flamingo.shape(sit).map(red), ...(sit ? crown(18.3, 10.4, 1.35) : crown(4.2, 20, 1.45))];
+    },
+  },
   fisher: {
     flap: 12, amp: 0.65, sit: [0.8, 0.8, 4, 1.2], stand: [1.5, 0.4, -2.4, -4.6, 0.5, '#f0452e', 2], wing: { span: 15, chord: 7.5, y: 0.8, z: 0, arm: '#1187c9', long: '#1a6fb5', tip: '#0f4a86', bars: '#3fc6ea', fingers: 4 },
     shape(sit) {
@@ -125,6 +180,8 @@ function gild(g) {
 }
 let coat = null;
 const shiny = () => (coat ||= Object.assign(new THREE.MeshPhongMaterial({ vertexColors: true, map: featherMap(), side: THREE.DoubleSide, specular: '#fff0b0', shininess: 38, emissive: '#5a3200', emissiveIntensity: 0.35 }), { userData: { join: true } }));
+// One ready to fly at the head of a flock, which can also land with it (see canLand).
+export function royalFlyer(sp, gold) { return canLand(royalModel(sp, gold, false), '', royalModel(sp, gold).body.children[0]); }
 // sp: which kind (ROYALS in royal.js). gold: a golden one. perched: sitting with its wings folded, otherwise ready to fly.
 export function royalModel(sp, gold = false, perched = true) {
   const kind = ROYAL[sp] ? sp : 'eagle';

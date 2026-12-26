@@ -2,7 +2,7 @@
 // Each has three stats out of 10, decided by its egg. One can lead each flight. Kept in p.royal: { eggs, birds, dry }.
 //   egg:  { id, sp, good: no stat under 6, nest: where it's hatching, m: metres walked, test: from a pretend event }
 //   bird: { id, sp, might, tough, speed, gold, nest: the perch it's on, settle, back, rest: times, roost: the event it's at, guard: the place it's guarding, convoy, test }
-import { hash } from './rules.js?v=295';
+import { hash, TEAMS } from './rules.js?v=295';
 
 export const ROYAL = {
   walk: 5000,       // metres to hatch an egg
@@ -20,8 +20,24 @@ export const ROYALS = {
   barn: { name: 'Barn owl', best: 'tough' },
   falcon: { name: 'Peregrine falcon', best: 'speed' },
   fisher: { name: 'Kingfisher', best: 'speed' },
+  // Team Champions: never in an egg. Each team has its own, earned by beating Pigeon Kings in person (CHAMP).
+  harpy: { name: 'Harpy eagle', best: 'might', team: 'eagle' },
+  grey: { name: 'Great grey owl', best: 'might', team: 'owl' },
+  knight: { name: 'Robin knight', best: 'tough', team: 'robin' },
+  scarlet: { name: 'Scarlet flamingo', best: 'speed', team: 'flamingo' },
 };
-const KINDS = Object.keys(ROYALS);
+export const CHAMP = { id: 'champ', kings: 10, stat: 9 }; // its stats are always 9, so a perfect Royal Bird still beats it
+export const champOf = (team) => Object.keys(ROYALS).find((k) => ROYALS[k].team === team);
+export const isChamp = (b) => b?.id === CHAMP.id;
+// real: Kings beaten in person. all: the same with ones from pretend events, which only earn a pretend champion. Returns it when it's new.
+export function earnChamp(p, real, all) {
+  const had = royalsOf(p).find(isChamp), sp = champOf(p.team);
+  if (had) { if (had.test && real >= CHAMP.kings) delete had.test; return null; }
+  if (!sp || all < CHAMP.kings) return null;
+  const n = p.nests.find((x) => perchFree(p, x) > 0), b = { id: CHAMP.id, sp, might: CHAMP.stat, tough: CHAMP.stat, speed: CHAMP.stat, ...(n ? { nest: n.id } : {}), ...(real < CHAMP.kings ? { test: 1 } : {}) };
+  const r = box(p); r.birds = [...royalsOf(p), b]; return b;
+}
+const KINDS = Object.keys(ROYALS).filter((k) => !ROYALS[k].team);
 export const royalOf = (eventId) => KINDS[hash(eventId + 'royal') % KINDS.length]; // the one this King has locked up
 export const royalsOf = (p) => p?.royal?.birds || [];
 export const eggsOf = (p) => p?.royal?.eggs || [];
@@ -60,7 +76,7 @@ export function royalState(p, b, t) {
 }
 // Who can lead from a nest, or from the Roost of an event.
 export const canLead = (p, t, nest, event) => royalsOf(p).filter((b) => (event ? royalState(p, b, t) === 'roost' && b.roost.id === event : b.nest === nest && royalState(p, b, t) === 'ready'));
-export const spares = (p, t, not) => royalsOf(p).filter((b) => b.id !== not && royalState(p, b, t) === 'spare');
+export const spares = (p, t, not) => royalsOf(p).filter((b) => b.id !== not && !isChamp(b) && royalState(p, b, t) === 'spare');
 export function raiseStat(p, b, k, spare) {
   if (!b || !ROYAL_STATS[k] || b[k] >= ROYAL.raiseTo || !spare || spare.id === b.id) return false;
   b[k]++; p.royal.birds = royalsOf(p).filter((x) => x.id !== spare.id); return true;
@@ -81,6 +97,6 @@ let pics = 0;
 export function royalPic(b, size = 64) {
   const g = b.gold, sp = ROYALS[b.sp] ? b.sp : 'eagle', id = `rp${++pics}`;
   const star = (x, y, s) => `<path d="M${x} ${y - s}l${s * 0.28} ${s * 0.72} ${s * 0.72} ${s * 0.28}-${s * 0.72} ${s * 0.28}-${s * 0.28} ${s * 0.72}-${s * 0.28}-${s * 0.72}-${s * 0.72}-${s * 0.28} ${s * 0.72}-${s * 0.28}z" fill="#fff" stroke="#e0a43a" stroke-width=".5"/>`;
-  return `<svg class="royal-pic" width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="${g ? 'Golden-feathered ' : ''}${ROYALS[sp].name}"><clipPath id="${id}"><circle cx="32" cy="32" r="30"/></clipPath><circle cx="32" cy="32" r="31" fill="${g ? '#6d42c4' : '#a9d5ea'}"/><circle cx="32" cy="24" r="20" fill="#fff" opacity="${g ? 0.16 : 0.3}"/><image href="assets/royal/${sp}${g ? '-gold' : ''}.webp" x="2" y="3" width="60" height="60" clip-path="url(#${id})"/>${g ? star(11, 17, 6) + star(53, 22, 5) + star(51, 47, 4) : ''}<circle cx="32" cy="32" r="30.5" fill="none" stroke="${g ? '#ffc61a' : '#6b421f'}" stroke-width="3"/></svg>`;
+  return `<svg class="royal-pic" width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="${g ? 'Golden-feathered ' : ''}${ROYALS[sp].name}"><clipPath id="${id}"><circle cx="32" cy="32" r="30"/></clipPath><circle cx="32" cy="32" r="31" fill="${g ? '#6d42c4' : ROYALS[sp].team ? TEAMS[ROYALS[sp].team].color : '#a9d5ea'}"/><circle cx="32" cy="24" r="20" fill="#fff" opacity="${g ? 0.16 : 0.3}"/><image href="assets/royal/${sp}${g ? '-gold' : ''}.webp" x="2" y="3" width="60" height="60" clip-path="url(#${id})"/>${g ? star(11, 17, 6) + star(53, 22, 5) + star(51, 47, 4) : ''}<circle cx="32" cy="32" r="30.5" fill="none" stroke="${g || ROYALS[sp].team ? '#ffc61a' : '#6b421f'}" stroke-width="3"/></svg>`;
 }
 export const eggPic = (e, size = 48) => `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4c9 0 15 14 15 24a15 15 0 0 1-30 0C9 18 15 4 24 4z" fill="${e.good ? '#8f63e0' : '#5fa8d8'}" stroke="#3a2414" stroke-width="2"/><path d="M11 24l6 5 7-6 7 6 6-5" fill="none" stroke="#ffc61a" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="35" r="2.500" fill="#ffc61a"/><ellipse cx="18" cy="14" rx="3" ry="5" fill="#fff" opacity=".45" transform="rotate(25 18 14)"/></svg>`;

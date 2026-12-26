@@ -229,7 +229,7 @@ const DECOR = {
 };
 export const decorModel = (id) => { const o = new THREE.Group(); DECOR[id](o); return o; }; // on its own, for its picture
 const DECOR_SPOTS = { chest: -153, throne: 25, topiary: -25, cage: 101,  fountain: 26, palm: -26, pyramid: 85, cactus: -87, lanterns: 150 }, DECOR_R = 106;
-const ROYAL_SPOTS = [[-15, 140], [15, 140], [0, 146]], ROYAL_FEET = { eagle: 5.9, kite: 5.6, snowy: 5.9, barn: 6.1, falcon: 5.7, fisher: 4.9 }; // where each perch stands (angle, distance), and how far a bird's feet are below its middle
+const ROYAL_SPOTS = [[-15, 140], [15, 140], [0, 146]], ROYAL_FEET = { eagle: 5.9, kite: 5.6, snowy: 5.9, barn: 6.1, falcon: 5.7, fisher: 4.9, harpy: 5.9, grey: 5.9, knight: 5.9, scarlet: 6.3 }; // where each perch stands (angle, distance), and how far a bird's feet are below its middle
 const DECOR_NEAR = { throne: 77, topiary: 77 }; // these stand closer in, on the front lawn, and face out towards you
 // The Pigeon King's statue (king.js), in stone, bronze, silver, gold and diamond. Its plinth gets grander too.
 const shine = (color, emissive, specular, shininess, more) => new THREE.MeshPhongMaterial({ color, emissive, emissiveIntensity: 0.35, specular, shininess, side: THREE.DoubleSide, ...more });

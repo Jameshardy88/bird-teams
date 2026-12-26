@@ -7,6 +7,7 @@ import { teamCloth } from './art.js?v=295';
 import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=295';
 import { statueFigure, scarecrowFigure, towerRoof, archDoor, thatchRoof, heap, barrel, barrow } from './figures.js?v=295';
 import { birdModel, canLand, settle } from './birdshapes.js?v=295';
+import { royalFlyer } from './royalshapes.js?v=295';
 export { birdModel };
 import { buildHouses, setHouseNight } from './houses.js?v=295';
 import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=295';
@@ -560,13 +561,16 @@ const FORMATION = {
   // Pigeon raids show every pigeon (up to 6) in a loose, untidy bunch so you can see how many are coming.
   pigeon: [[[0, 0, 0], [-21, -12, -24], [24, 14, -19], [-1, 8, -42], [30, -7, -44], [-35, 7, -53]], 0.35],
 };
-function flockModel({ team, color, count }) {
+// lead: a Royal Bird { sp, gold } flying at the front, clear of the others.
+const longBox = (b) => { const q = b.body.children[0].geometry; if (!q.boundingBox) q.computeBoundingBox(); return q.boundingBox; };
+function flockModel({ team, color, count, lead }) {
   const o = new THREE.Group(), flock = [];
   const [spots, lag] = FORMATION[team] || FORMATION.robin;
   const n = Math.min(spots.length, count || 1);
   for (let i = 0; i < n; i++) {
     const b = canLand(birdModel(team, color), team); b.at0 = spots[i]; b.group.position.set(...spots[i]); b.ph = i * lag; o.add(b.group); flock.push(b);
   }
+  if (lead) { const b = royalFlyer(lead.sp, !!lead.gold); b.at0 = [0, 7, longBox(flock[0]).max.z - longBox(b).min.z + 6]; b.group.position.set(...b.at0); b.ph = 1; o.add(b.group); flock.push(b); }
   return { group: o, flock };
 }
 
