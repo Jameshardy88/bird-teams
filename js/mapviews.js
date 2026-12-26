@@ -7,7 +7,7 @@
 //   toggle { label, sub, on, do } a switch under the note, or a list of them; a key colour of null means the from-afar mark   reach  how far to show birds reaching, if not as far as they really can
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=285';
+import { distance, waveOf, guardWorth, outpostDefence, fight, PIGEON } from './rules.js?v=285';
 import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=285';
 import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=285';
 import { birdsAt, wayOut, secretCost } from './structures.js?v=285';
@@ -99,7 +99,7 @@ export function makeViews(g) {
       const wave = o.owner ? waveOf(o.birds) : null, reserves = o.owner ? sum(o.birds) - sum(wave) : 0;
       // The same sums as when an attack lands.
       const k = o.owner ? outpostDefence(o) * g.groundFight(o.team, o) : 1;
-      const defence = o.owner ? Object.entries(wave).reduce((a, [id, c]) => a + c * g.birdStrength(S.players[id]) * k, 0) + g.helpStrength(g.towerHelpers(o.team, o, null)) : (o.pigeons || 0) * PIGEON.strength;
+      const defence = o.owner ? Object.entries(wave).reduce((a, [id, c]) => a + c * g.birdStrength(S.players[id]) * guardWorth(o, id, g.now()) * k, 0) + g.helpStrength(g.towerHelpers(o.team, o, null)) : (o.pigeons || 0) * PIGEON.strength;
       const nests = p.nests.filter((x) => x.birds > 0 && g.canFlyFrom(p, x, o)), power = (x) => (afar ? g.afarPower(p, o, x) : 1);
       const best = nests.sort((a, b) => b.birds * power(b) - a.birds * power(a))[0], have = best?.birds || 0, each = str * (best ? power(best) : afar ? g.afarShare(p, o) : 1);
       const need = Math.max(1, Math.floor(defence / each + 1e-9) + 1), r = fight(have * each, defence), home = badge && !wait && !air && have > 0;
