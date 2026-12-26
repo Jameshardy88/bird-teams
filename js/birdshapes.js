@@ -1,7 +1,7 @@
 // The team birds (and pigeons) on the map: a smooth feathered body and two wings, painted to match the birds on your pages.
 // Everything faces +z. Each shape is made once and shared, so a flock costs very little: 3 pieces for a flying bird, 1 for a perched one.
 import * as THREE from '../vendor/three.module.min.js';
-import { smooth, paint, noise, step } from './scenery.js?v=266';
+import { smooth, paint, noise, step } from './scenery.js?v=267';
 
 const C = (c) => new THREE.Color(c), lerp = (a, b, k) => a + (b - a) * k;
 const PLAIN = [0.5, 0.42]; // a clean spot in the feather picture, for beaks, eyes and legs

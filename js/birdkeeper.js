@@ -2,11 +2,11 @@
 // or walking at their side if it's a flamingo.
 // They're sculpted by tools/birdkeeper.py into assets/chars/keeper.bin and keeper_f.bin; here they're dressed in your choices and made to move.
 import * as THREE from '../vendor/three.module.min.js';
-import { birdModel, walkingBird, stride } from './birdshapes.js?v=266';
-import { TEAMS } from './rules.js?v=266';
+import { birdModel, walkingBird, stride } from './birdshapes.js?v=267';
+import { TEAMS } from './rules.js?v=267';
 
 const files = {};
-export const preloadKeeper = (body) => { const f = body === 'f' ? 'keeper_f' : 'keeper'; return (files[f] ||= fetch(`assets/chars/${f}.bin?v=266`).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); })
+export const preloadKeeper = (body) => { const f = body === 'f' ? 'keeper_f' : 'keeper'; return (files[f] ||= fetch(`assets/chars/${f}.bin?v=267`).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); })
   .then((b) => { const n = new DataView(b).getUint32(0, true); return { b, at: 4 + n, meta: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) }; })
   .catch((e) => { delete files[f]; throw e; })); };
 
@@ -66,6 +66,7 @@ function nightLight(m, glow, from = null) {
   return m;
 }
 
+const HANG = { down: 1.72, in: -0.2, out: -0.04 }; // the glove arm is made held out for a bird: this lets it hang
 const SIDE = 26.5; // how far to the side a walking bird keeps
 export async function buildKeeper(color, look = {}) {
   const data = await preloadKeeper(look.body), { meta } = data, glow = { value: 0 };
@@ -94,7 +95,7 @@ export function animateKeeper(ch, dt, k) {
   b.armR.rotation.set(s * 0.6 * k + breath * 0.02 * i, 0, -0.02 - 0.02 * breath * i); b.foreR.rotation.x = -0.28 * k - Math.max(0, -s) * 0.35 * k;
   b.armL.rotation.set(s2 * 0.035 * k + breath * 0.018 * i, 0, 0); b.foreL.rotation.x = -s2 * 0.03 * k;   // held steady, for the bird
   if (ch.walker) { // nothing on the glove, so that arm hangs and swings like the other
-    b.armL.rotation.set(-s * 0.6 * k + breath * 0.02 * i, 0, 0.02 + 0.02 * breath * i); b.foreL.rotation.x = 1.3 - 0.28 * k - Math.max(0, s) * 0.35 * k;
+    b.armL.rotation.set(-s * 0.6 * k + breath * 0.02 * i, 0, HANG.out + 0.02 * breath * i); b.foreL.rotation.set(HANG.down - 0.28 * k - Math.max(0, s) * 0.35 * k, 0, HANG.in);
     return stride(ch.walker, ch.step + 0.6, k, t, dt);
   }
   const p = ch.pet, look = Math.sin(t * 0.7) > 0.55 ? 0.5 : Math.sin(t * 0.31) < -0.6 ? -0.6 : 0; ch.turn = (ch.turn || 0) + (look - (ch.turn || 0)) * Math.min(1, dt * 7);
