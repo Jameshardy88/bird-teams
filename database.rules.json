@@ -55,6 +55,24 @@
         }
       }
     },
+    "net": {
+      "$team": {
+        ".read": "auth != null && root.child('teams').child($team).child(auth.uid).exists()",
+        "$id": {
+          ".write": "auth != null",
+          ".validate": "$team.matches(/^(eagle|owl|robin|flamingo)$/) && newData.child('lat').isNumber() && newData.child('lng').isNumber() && newData.child('k').isString() && newData.child('k').val().matches(/^(w|t)$/)"
+        }
+      }
+    },
+    "needs": {
+      "$team": {
+        ".read": "auth != null && root.child('teams').child($team).child(auth.uid).exists()",
+        "$id": {
+          ".write": "auth != null",
+          ".validate": "$team.matches(/^(eagle|owl|robin|flamingo)$/) && newData.child('lat').isNumber() && newData.child('lng').isNumber() && newData.child('at').isNumber()"
+        }
+      }
+    },
     "alerts": {
       "$team": {
         ".read": "auth != null && root.child('teams').child($team).child(auth.uid).exists()",

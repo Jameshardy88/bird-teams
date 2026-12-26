@@ -7,11 +7,11 @@
 //   toggle { label, sub, on, do } a switch under the note, or a list of them; a key colour of null means the from-afar mark   reach  how far to show birds reaching, if not as far as they really can
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=272';
-import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=272';
-import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=272';
-import { birdsAt, wayOut, secretCost } from './structures.js?v=272';
-import { inWindow } from './planner.js?v=272';
+import { distance, waveOf, outpostDefence, fight, PIGEON } from './rules.js?v=273';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=273';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=273';
+import { birdsAt, wayOut, secretCost } from './structures.js?v=273';
+import { inWindow } from './planner.js?v=273';
 
 // The first five have their own button; the rest are under More. hide: not in the menus, as it opens from the Defence page.
 export const MAIN_VIEWS = 5;
@@ -21,6 +21,7 @@ export const VIEWS = [
   { id: 'team', name: 'Team', ask: 'Who could use my birds?' },
   { id: 'convoys', name: 'Convoys', ask: "What's ready to collect?" },
   { id: 'plan', name: 'Planner', ask: 'Where should I build?' },
+  { id: 'routes', name: 'Routes', ask: 'Where can my team\'s birds fly?' },
   { id: 'badges', name: 'Badges', ask: 'Where am I strong?' },
   { id: 'tags', name: 'Tags', ask: 'Where are my tagged places?' },
   { id: 'links', name: 'Links', ask: 'What joins up?' },
@@ -36,6 +37,7 @@ export const BEEN = { visited: 1, taken: 2, lost: 4 };
 // Marks a place your birds can go to without you: a bird in flight, so it can't be taken for your nest.
 export const AFAR_MARK = '<em class="ov-afar"><svg width="16" height="8" viewBox="-7.5 -4 15 7" role="img" aria-label="from here"><path d="M-6.4-1.2Q-3-4.2 0 1.6Q3-4.2 6.4-1.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></em>';
 const FEW_BIRDS = 4; // an outpost with fewer than this is short of birds (the smallest banner)
+const ROUTE_SOON = 3 * 86400e3, ROUTE_PINS = 250; // a waystation with this long left is fading soon; the most pins the Routes view shows
 const TRY_BIRDS = 4; // how many birds the Links view imagines at a place you might take
 
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -384,7 +386,7 @@ export function makeViews(g) {
     const goal = S.settings.plan, x = g.wayPlan(), pins = [], lines = [], areas = [], mine = g.teamColor(p.team);
     const kind = g.wayKind(), secret = kind === 'secret', alone = g.standAlone(kind), a1 = secret ? 'secret waystation' : 'waystation', lock = lockNote(kind, a1 + 's');
     const mend = new Set(x?.mend || []);
-    for (const s of g.structs()) {
+    for (const s of g.routeList()) {
       if (!(s.kind === 'waystation' && s.team === p.team) && s.kind !== 'secret') continue;
       const out = wayOut(s, g.now()), own = s.kind === 'secret';
       if (alone && !own) { pins.push(spin(s, g.structIcon.waystation, { color: GREY, faint: true, label: 'Waystation, ignored' })); continue; }
@@ -415,7 +417,31 @@ export function makeViews(g) {
       key: [BUILD_KEY, ...(joined ? [] : [[PURPLE, 'Your flag (tap the map to move it)']]), ...ways, ...(mend.size ? [[AMBER, 'Not joined up yet']] : [])] };
   }
 
-  const all = { tags, danger, targets, convoys, plan, badges, links, earnings, team, history };
+  // Your team's whole network: which stops join up, and what state they're in. Only the routes: never what's near them.
+  function routes(p) {
+    const net = g.network(p), mine = g.teamColor(p.team), stops = net.stops, n = { on: 0, off: 0, out: 0, soon: 0, far: 0 };
+    const away = new Map(stops.map((s) => [s.id, distance(s, g.here())])), pins = [];
+    for (const s of stops) {
+      s.soon = s.fades != null && s.fades < ROUTE_SOON; if (s.soon) n.soon++;
+      if (s.out) n.out++; else if (s.on) n.on++; else n.off++;
+    }
+    // A very big network: every line is drawn, but only the stops nearest you, and any that need something, get a pin.
+    const show = stops.length <= ROUTE_PINS ? stops : [...stops].sort((a, b) => (b.out || b.soon) - (a.out || a.soon) || away.get(a.id) - away.get(b.id)).slice(0, ROUTE_PINS);
+    const edge = Math.max(FAR, ...stops.filter((s) => s.on).map((s) => away.get(s.id))), small = edge > FAR || stops.length > 40; // seen from far off, small pins leave the lines in view
+    for (const s of show) {
+      const off = !s.on && away.get(s.id) > edge; if (off) n.far++;
+      pins.push(spin(s, s.kind === 'secret' ? '💎' : g.structIcon[s.kind], { key: 'stop:' + s.id, color: s.out ? RED : s.soon ? AMBER : s.on ? mine : GREY, faint: !s.on && !s.out, fill: s.out || s.soon, tag: s.out ? 'Out' : s.soon ? `${Math.max(1, Math.ceil(s.fades / 86400e3))}d` : '', size: small ? (s.out || s.soon ? 24 : 20) : 0, off, pick: ['stop', s.id],
+        label: `${s.kind === 'tree' ? 'Great tree' : s.kind === 'secret' ? 'Secret waystation' : 'Waystation'}, ${s.out ? 'knocked out' : s.on ? 'joined to your nests' : 'not joined to your nests'}` }));
+    }
+    const lines = net.links.map((l) => ({ color: l.down ? RED : l.on ? mine : GREY, dash: l.down || !l.on, pts: [[l.a.lng, l.a.lat], [l.b.lng, l.b.lat]] }));
+    const bits = [n.off ? `${plural(n.off, "isn't", "aren't")} joined to your nests yet` : '', n.out ? `${plural(n.out, 'is', 'are')} knocked out` : '', n.soon ? `${plural(n.soon, 'fades', 'fade')} soon unless birds rest there` : ''].filter(Boolean);
+    const note = !stops.length ? "<b>Your team has no waystations yet.</b> Build one, and your team's birds can fly further."
+      : `<b>${n.on ? `Your nests are joined to ${plural(n.on, 'stop')}.</b> Your birds can fly the whole way along ${n.on === 1 ? 'it' : 'them'}, however far.<b>` : "None of your team's stops join up with your nests yet."}</b>${bits.length ? ` ${bits.join(', ')}.` : ''}${n.far ? ` ${plural(n.far, 'is', 'are')} further away: drag the map to see.` : ''}`;
+    return { note, pins, lines, wide: true, btn: g.lockedAt('waystation') ? null : { label: 'Plan a waystation', do: 'kind-waystation' },
+      key: [[mine, 'Joined to your nests'], ...(n.off ? [[GREY, 'Not joined yet']] : []), ...(n.out ? [[RED, 'Knocked out']] : []), ...(n.soon ? [[AMBER, 'Fading soon']] : [])] };
+  }
+
+  const all = { routes, tags, danger, targets, convoys, plan, badges, links, earnings, team, history };
   return {
     view: (id, p) => all[id]?.(p) || null,
     // The little numbers on the buttons: only things that need you.

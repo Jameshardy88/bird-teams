@@ -15,7 +15,7 @@ export const FEATURES = [
   { id: 'table', level: 3, was: 1, keys: ['table'], icon: '🌾', name: 'bird tables', say: 'Put one down and you find 3 times as many feathers and supplies nearby for 3 hours.', where: 'Open the menu, then Build.' },
   { id: 'banner', level: 4, was: 2, keys: ['banner'], views: ['links', 'earnings'], icon: '🚩', name: 'territory banners', say: "A banner pushes your team's ground outwards for 3 days.", where: 'Open the menu, then Build.' },
   { id: 'lookout', level: 5, was: 4, keys: ['lookout', 'scouts'], icon: '🔭', name: 'the Lookout Tower and scouts', say: 'See further round your nest, and send scouts to look at faraway places.', where: 'Go to your nest and tap the Lookout Tower.' },
-  { id: 'waystation', level: 6, was: 5, keys: ['waystation'], views: ['plan'], icon: '🛖', name: 'waystations', say: 'Rest stops that let your birds fly further.', where: 'Open the menu, then Build.' },
+  { id: 'waystation', level: 6, was: 5, keys: ['waystation'], views: ['plan', 'routes'], icon: '🛖', name: 'waystations', say: 'Rest stops that let your birds fly further.', where: 'Open the menu, then Build.' },
   { id: 'tower', level: 7, was: 3, keys: ['tower'], icon: '🗼', name: 'watchtowers', say: 'Birds in a watchtower attack enemy birds that fly past.', where: 'Open the menu, then Build.' },
   { id: 'nest2', level: 8, was: 5, keys: ['nest2'], icon: '🪺', name: 'a second nest', say: 'Build another home for your birds, at least 5 km from your first.', where: 'Open the menu, then Build.' },
   { id: 'signal', level: 9, was: 8, keys: ['signal'], icon: '🧭', name: 'expeditions', say: 'Send a flock to faraway countries to bring back supplies and keepsakes.', where: 'Go to your nest and tap the Migration Tree.' },
