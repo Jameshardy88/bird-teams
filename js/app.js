@@ -2497,6 +2497,8 @@ function sendAmbush() {
 async function landAmbush(f) {
   const p = me(), at = { lat: f.toPos.lat, lng: f.toPos.lng }, t = now(), place = scoutSpot(at), hours = f.amb?.hours || 1;
   let count = f.count, spottedBy = null;
+  const peace = truceAt(at, f.arrive); // the truce began after they set off
+  if (peace) { if (f.amb?.grain) gain(p, 'grain', f.amb.grain); returnHome(count, at, f.fromId); return log(`${truceSay(peace)}, so your ambush flock is flying home from ${place}.`); }
   // A rival ambush within 500 m: the two flocks find each other and fight.
   const rival = structList().filter((st) => st.kind === 'ambush' && st.team !== p.team && (st.until || 0) > t && birdsAt(st) > 0 && distance(st, at) <= AMBUSH.rivalGap).sort((a, b) => distance(a, at) - distance(b, at))[0];
   if (rival) {

@@ -130,10 +130,10 @@ export function landAttack(cur, fid, env, t, full = false) {
 }
 // The same for a flock sent at a banner or a watchtower (landStruct in app.js). next: null means it was knocked down.
 // env.base(st): the building's own defence, in birds.
-export function landRaid(cur, fid, env) {
+export function landRaid(cur, fid, env, peace = false) { // peace: the Pigeon King is about, so they turn back
   const x = cur?.inbound?.[fid]; if (!x) return null;
   const st = { ...cur, birds: { ...(cur.birds || {}) }, inbound: { ...cur.inbound } }; delete st.inbound[fid];
-  if (st.team === x.team || st.owner !== x.vs) return { next: st, out: { type: 'home', back: x.count } };
+  if (peace || st.team === x.team || st.owner !== x.vs) return { next: st, out: { type: 'home', back: x.count } };
   const defenders = Object.entries(st.birds).filter(([, n]) => n > 0);
   const r = fight(x.count * (x.str || 1), defenders.reduce((a, [id, n]) => a + n * env.strOf(id) * guardWorth(st, id, x.at), 0) + env.base(st) + env.helpers(st));
   if (r.attackerWins) {
@@ -206,7 +206,7 @@ export function makeNpcs(g) {
   async function settle(o, fid) {
     const t = g.now(), x = o.inbound[fid], n = npcOf(x.by); let res = null;
     const full = Object.values(S.outposts).filter((q) => q?.owner === x.by).length >= NPC.holdMax;
-    const r = await S.store.txOutpost(o.id, (cur) => { res = landAttack(cur, fid, g.env, t, full); return res ? res.next : undefined; });
+    const r = await S.store.txOutpost(o.id, (cur) => { res = landAttack(cur, fid, g.env, t, full || (!!cur?.owner && !!g.truced?.(o, x.at))); return res ? res.next : undefined; });
     if (!r.committed || !res || !n) return null;
     const out = res.out, name = o.name, news = [];
     if (out.type !== 'home') g.towersAfter(o, out, label(n));
@@ -226,7 +226,7 @@ export function makeNpcs(g) {
   // A flock has reached a banner or watchtower.
   async function settleRaid(st, fid) {
     const t = g.now(), x = st.inbound[fid], n = npcOf(x.by); let res = null;
-    const r = await S.store.txStruct(st.id, (cur) => { res = landRaid(cur, fid, g.env); return res ? res.next : undefined; });
+    const r = await S.store.txStruct(st.id, (cur) => { res = landRaid(cur, fid, g.env, !!g.truced?.(st, x.at)); return res ? res.next : undefined; });
     if (!r.committed || !res || !n) return null;
     const out = res.out, name = g.nameOf(st), what = STRUCTS[st.kind].name.toLowerCase(), news = [];
     if (out.type !== 'home') g.towersAfter({ ...st, name }, out, label(n));
@@ -361,7 +361,7 @@ export function makeNpcs(g) {
     // False if the flock was stopped.
     async function pastAmbushes(n, x, to) {
       for (const am of standing(structs)) {
-        if (am.kind !== 'ambush' || am.team === n.team || birdsAt(am) < 1 || distToPath(am, x.from, to) > AMBUSH.range) continue;
+        if (am.kind !== 'ambush' || am.team === n.team || birdsAt(am) < 1 || g.truced?.(am, t) || distToPath(am, x.from, to) > AMBUSH.range) continue;
         const k = birdsAt(am), r1 = fight(k * (am.str || 1) * AMBUSH.surprise, x.count * x.str), where = nearestTo(am);
         if (r1.attackerWins) {
           const gone = lose(x.count, r1.loserLossShare), hurt = Math.min(k - 1, lose(k, r1.winnerLossShare));
