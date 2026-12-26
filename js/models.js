@@ -7,7 +7,7 @@ import { teamCloth } from './art.js?v=296';
 import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=296';
 import { statueFigure, scarecrowFigure, towerRoof, archDoor, thatchRoof, heap, barrel, barrow } from './figures.js?v=296';
 import { birdModel, canLand, settle } from './birdshapes.js?v=296';
-import { royalFlyer } from './royalshapes.js?v=296';
+import { royalFlyer, royalModel, ROYAL_FEET } from './royalshapes.js?v=296';
 export { birdModel };
 import { buildHouses, setHouseNight } from './houses.js?v=296';
 import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=296';
@@ -566,11 +566,11 @@ const longBox = (b) => { const q = b.body.children[0].geometry; if (!q.boundingB
 function flockModel({ team, color, count, lead }) {
   const o = new THREE.Group(), flock = [];
   const [spots, lag] = FORMATION[team] || FORMATION.robin;
-  const n = Math.min(spots.length, count || 1);
+  const n = count === 0 ? 0 : Math.min(spots.length, count || 1); // none: a Royal Bird on its own
   for (let i = 0; i < n; i++) {
     const b = canLand(birdModel(team, color), team); b.at0 = spots[i]; b.group.position.set(...spots[i]); b.ph = i * lag; o.add(b.group); flock.push(b);
   }
-  if (lead) { const b = royalFlyer(lead.sp, !!lead.gold); b.at0 = [0, 7, longBox(flock[0]).max.z - longBox(b).min.z + 6]; b.group.position.set(...b.at0); b.ph = 1; o.add(b.group); flock.push(b); }
+  if (lead) { const b = royalFlyer(lead.sp, !!lead.gold); b.at0 = n ? [0, 7, longBox(flock[0]).max.z - longBox(b).min.z + 6] : [0, 0, 0]; b.group.position.set(...b.at0); b.ph = 1; o.add(b.group); flock.push(b); }
   return { group: o, flock };
 }
 
@@ -629,7 +629,7 @@ export function bannerModel(opts) {
   if (opts.scarecrow) m.extra = scarecrow(m.group);
   if (opts.tower) defenceTower(m.group, opts.color);
   if (opts.hut) gatherersHut(m.group, opts.res);
-  return m;
+  return royalGuards(m, opts.guards, [[-60, 24], [-34, 42], [-7, 52]]);
 }
 function bannerModelBase(opts) {
   if (opts.look && opts.look !== 'banner' && opts.look !== 'wild') return landmarkModel(opts);
@@ -786,6 +786,21 @@ function lantern(o, x, y, z, k = 1) {
 
 // Things players build: territory banners, waystations, bird tables, watchtowers and great trees.
 const treeRing = new THREE.RingGeometry(0.86, 1, 40);
+// Royal Birds on guard, each on a post with a royal banner beside the place: { sp, gold }. spots: where the posts stand.
+// They look about, and now and then stretch up and turn round.
+function royalGuards(m, list, spots) {
+  if (!list?.length) return m;
+  const gold = mat('#e8a92e'), looks = list.slice(0, spots.length).map((who, i) => {
+    const o = new THREE.Group(), [x, z] = spots[i]; o.position.set(x, 0, z); m.group.add(o); shadow(o, 11);
+    part(g.cyl, mat('#b3a78f'), [8, 2.4, 8], [0, 1.2, 0], o); part(g.cyl, mat('#d9cfbd'), [6, 2.4, 6], [0, 3.6, 0], o);
+    part(g.cyl, mat('#6b4423'), [1.7, 22, 1.7], [0, 15, 0], o); part(g.cyl, gold, [2.7, 1.6, 2.7], [0, 5.600, 0], o);
+    part(g.cyl, mat('#9a6a3a'), [1.5, 22, 1.5], [0, 26, 0], o).rotation.z = Math.PI / 2; for (const s of [-1, 1]) part(g.ball, gold, [2.3, 2.3, 2.3], [s * 11.5, 26, 0], o);
+    part(g.box, mat('#7c3aed'), [10, 11, 0.7], [0, 18.5, 2.1], o); part(g.box, gold, [10.6, 1.2, 0.9], [0, 13, 2.1], o); part(g.box, gold, [3.4, 3.4, 0.9], [0, 19, 2.3], o).rotation.z = Math.PI / 4;
+    const b = moves(royalModel(who.sp, !!who.gold)), up = 27.5 + (ROYAL_FEET[who.sp] || 5.9) * 1.25; b.group.scale.setScalar(1.25); b.group.position.set(0, up, 0); o.add(b.group);
+    return (t) => { const q = t * 0.5 + i * 2.1, hop = Math.max(0, Math.sin(q * 0.9)) ** 24; b.group.rotation.set(-0.12, Math.sin(q) * 0.45 + Math.sin(q * 2.7) * 0.2, 0); b.group.position.y = up + hop * 3; };
+  });
+  const was = m.patrol; m.patrol = { rangeM: was?.rangeM || 1, birds: [...(was?.birds || []), ...looks] }; return m;
+}
 // Birds that fly round a place. paths (patrols.js) say where each one is; this makes the birds and flies them.
 function patrolOf(o, paths, team, color, { size, flap, bank, lands }, rangeM) {
   return { rangeM, birds: paths.map((path, i) => {
@@ -815,7 +830,7 @@ export function kingFigure(metal) {
   if (metal) him.traverse((x) => { if (x.isMesh) x.material = metal; });
   return him;
 }
-function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, rangeM = 0 }) {
+function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, rangeM = 0, guards }) {
   const o = new THREE.Group();
   const wood = mat('#8a5a2b'), dark = mat('#6b4423'), tm = mat(color), stone = mat('#cfc9bf');
   let spin = null, patrolBirds = null, fairy = null;
@@ -1013,7 +1028,8 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     r.rotation.x = -Math.PI / 2;
     spin = part(g.octa, mat('#ffe08a', { emissive: '#ffcf4d', emissiveIntensity: 0.8 }), [3, 4.5, 3], [0, 12, 0], o);
   }
-  return { group: o, spin, patrol: patrolBirds, fairy, lit: TEAMS[team]?.lit };
+  const at = Math.max(15, 40 * ([0, 0.35, 0.6, 0.85, 1.15, 1.45][stage] || 1)) * 0.72 + 6; // by a great tree, across from its banner
+  return royalGuards({ group: o, spin, patrol: patrolBirds, fairy, lit: TEAMS[team]?.lit }, guards, [[at, at], [at + 24, at - 14], [at - 26, at + 12]]);
 }
 
 // How each thing players build is lit. Spotlights are for places that want to be seen (nests and outposts get four);

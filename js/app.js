@@ -182,7 +182,7 @@ function renderMarkers() {
     const strength = count === '?' ? 0 : strengthOf(o.owner ? count : count * PIGEON.strength);
     seen.add('o' + id);
     clear.push({ lat: o.lat, lng: o.lng, r: (CLEAR_R[o.look] || 9) + (o.upgrades && Object.values(o.upgrades).some(Boolean) ? 12 : 0) });
-    placeModel('o' + id, 'banner', { team: o.team || 'pigeon', color, res: o.res, kind: o.owner ? 'mine' : null, look: o.look, strength, alarm: raided, scarecrow: !!o.upgrades?.scarecrow, tower: !!o.upgrades?.tower, hut: !!o.upgrades?.hut, size: 1.25 }, [o.lat, o.lng]);
+    placeModel('o' + id, 'banner', { team: o.team || 'pigeon', color, res: o.res, kind: o.owner ? 'mine' : null, look: o.look, strength, alarm: raided, scarecrow: !!o.upgrades?.scarecrow, tower: !!o.upgrades?.tower, hut: !!o.upgrades?.hut, size: 1.25, ...guardsShown(o, iv) }, [o.lat, o.lng]);
     let m = markers.get('o' + id);
     if (!m) { m = map.marker([o.lat, o.lng], { className: 'pin', onClick: () => openOutpost(id) }); markers.set('o' + id, m); }
     if (m._sig !== html) { m.setHtml(html); m._sig = html; }
@@ -210,7 +210,7 @@ function renderMarkers() {
     seen.add(key);
     if (st.kind !== 'ambush') clear.push({ lat: st.lat, lng: st.lng, r: st.kind === 'tree' ? 10 + 6 * (st.stage || 1) : 8 });
     const hit = !!st.inbound && st.team === me()?.team && attacksOn(st, 'struct').length > 0;
-    placeModel(key, 'struct', { kind: st.kind, team: st.team, color, level: st.level || 1, stage: st.stage || 1, size: 1.25, ...(hit ? { alarm: true } : {}), ...(st.kind === 'tower' ? { birds: birdsAt(st), rangeM: TOWER.range(st.level || 1) } : st.kind === 'ambush' ? { birds: birdsAt(st), rangeM: AMBUSH.range } : {}) }, [st.lat, st.lng]);
+    placeModel(key, 'struct', { kind: st.kind, team: st.team, color, level: st.level || 1, stage: st.stage || 1, size: 1.25, ...(hit ? { alarm: true } : {}), ...(st.kind === 'tower' ? { birds: birdsAt(st), rangeM: TOWER.range(st.level || 1) } : st.kind === 'ambush' ? { birds: birdsAt(st), rangeM: AMBUSH.range } : st.kind === 'tree' ? guardsShown(st, siv) : {}) }, [st.lat, st.lng]);
     const tag = st.kind === 'ambush' ? `<span class="count" style="background:${color}">🌩 ${n}</span>` : st.kind === 'waystation' && wayOut(st, now()) ? '<span class="count" style="background:#64748b">Knocked out</span>' : '';
     const html = `<span class="hit" data-sid="${esc(st.id)}"></span>${tag}`;
     let m = markers.get(key);
@@ -868,6 +868,14 @@ function guardBlock(p, rec) {
     <label class="fly-from"><span>Send</span><select id="guardPick">${list.map((q) => `<option value="${esc(q.b.id)}" ${q === x ? 'selected' : ''}>${royalName(q.b)} · ${pc(q.b, 'tough')} harder</option>`).join('')}</select></label>
     <button class="ghost" data-act="royal-guard">Send it to guard · ${mins((x.plan.arrive - now()) / 60e3)}</button>`;
 }
+// The ones to draw beside a place, best first. Nothing about places you can't see into.
+const guardsShown = (o, iv) => {
+  if (!o.guard || iv.fog || iv.snap) return {};
+  const list = Object.entries(o.guard).filter(([q, x]) => o.birds?.[q] > 0 && x.at <= now() && Object.hasOwn(ROYALS, x.sp)).sort((a, b) => b[1].t - a[1].t).slice(0, 3).map(([, x]) => ({ sp: x.sp, ...(x.gold ? { gold: 1 } : {}) }));
+  return list.length ? { guards: list } : {};
+};
+// A Royal Bird on its own in the air, on its way to guard somewhere or home again.
+const soloFlights = (p) => royalsOf(p).filter((b) => b.trip?.arrive > now()).map((b) => ({ ...b.trip, id: `rt${b.id}${b.trip.depart}`, purpose: 'guard', royal: b.id, count: 0, solo: true }));
 // For everyone who can see the place: which Royal Birds are guarding it.
 function guardsNote(o) {
   const list = Object.entries(o.guard || {}).filter(([q, g]) => o.birds?.[q] > 0 && g.at <= now() && ROYALS[g.sp]);
@@ -879,20 +887,27 @@ async function sendGuard(p, s) {
   const x = guardChoices(p, { ...rec, id: s.id }).find((q) => q.b.id === s.guard); if (!x) return refreshSheet();
   const b = x.b, name = type === 'struct' ? structName(rec) : rec.name;
   b.guard = { type, id: s.id, name, lat: rec.lat, lng: rec.lng, at: x.plan.arrive, from: now() }; // first, so a second tap can't send it twice
-  const r = await placeTx(b.guard, (cur) => (cur && cur.team === p.team && cur.birds?.[p.id] > 0 ? { ...cur, guard: { ...cur.guard, [p.id]: { b: b.id, sp: b.sp, t: worth(b, 'tough'), at: x.plan.arrive } } } : undefined)).catch(() => null);
+  const r = await placeTx(b.guard, (cur) => (cur && cur.team === p.team && cur.birds?.[p.id] > 0 ? { ...cur, guard: { ...cur.guard, [p.id]: { b: b.id, sp: b.sp, ...(b.gold ? { gold: 1 } : {}), t: worth(b, 'tough'), at: x.plan.arrive } } } : undefined)).catch(() => null);
   if (!r?.committed) { delete b.guard; toast("It couldn't be sent. Try again."); return refreshSheet(); }
+  b.trip = { from: { lat: x.nest.lat, lng: x.nest.lng }, toPos: { lat: rec.lat, lng: rec.lng }, stops: x.plan.stops, depart: b.guard.from, arrive: x.plan.arrive }; renderFlights();
   useWaystations(x.plan.stops); logAt({ type, id: s.id, name, lat: rec.lat, lng: rec.lng }, `Your ${ROYALS[b.sp].name.toLowerCase()} is on its way to guard ${name}.`); savePlayer(true); refreshSheet();
 }
 // It leaves for home. beaten: it was driven off, so it needs a rest first.
 function guardOff(p, b, beaten = false) {
   const g = b.guard, n = p.nests.find((x) => x.id === b.nest); if (!g) return; delete b.guard;
-  if (n) { const plan = planFlight(p, n, { lat: g.lat, lng: g.lng }), way = plan.arrive - now(); b.back = now() + (g.at > now() ? Math.min(way, now() - g.from) : way / (1 + worth(b, 'speed'))); } // called back on the way there: it hasn't as far to come
+  if (n) {
+    const t = now(), plan = planFlight(p, n, { lat: g.lat, lng: g.lng }), way = plan.arrive - t, home = { lat: n.lat, lng: n.lng }, early = g.at > t;
+    quicken(plan, worth(b, 'speed')); b.back = early ? t + Math.min(way, t - g.from) : plan.arrive; // called back on the way there: it hasn't as far to come
+    const at = early && b.trip ? flightAt(b.trip, t) : g, turn = (x) => t + plan.arrive - x; // the same stops as the way out, in reverse
+    b.trip = { from: { lat: at.lat, lng: at.lng }, toPos: home, stops: early ? [] : (plan.stops || []).map((x) => ({ ...x, arr: turn(x.dep), dep: turn(x.arr) })).reverse(), depart: t, arrive: b.back };
+  }
   if (beaten) royalRest(p, b.id);
   placeTx(g, (cur) => { if (cur?.guard?.[p.id]?.b !== b.id) return undefined; const guard = { ...cur.guard }; delete guard[p.id]; return { ...cur, guard }; }).catch(() => {});
 }
 const guardLeave = (p, id) => { const b = guardsAt(p, id); if (b) guardOff(p, b); }; // you've called all your birds home from there
 function guardTick(p) {
   for (const b of royalsOf(p)) {
+    if (b.trip?.arrive <= now()) { delete b.trip; if (b.guard) renderMarkers(); } // it has landed
     const g = b.guard; if (!g || (S.store.cellsReady && !S.store.cellsReady([cellOf(g.lat, g.lng)]))) continue;
     const rec = g.type === 'struct' ? S.structs[g.id] : S.outposts[g.id];
     if (rec?.team === p.team && rec.birds?.[p.id] > 0) { delete g.gone; continue; }
@@ -1172,16 +1187,16 @@ function roostAct(act, btn) {
 }
 // Everything you can see in the air: your own birds, your teammates', pigeons coming for your places, your
 // team's NPCs, and rivals where you have eyes. A rival's way isn't drawn, as it would show where they came from.
-const flightsInAir = (p) => [...(p?.flights || []), ...pigeonFlights(), ...(p ? [...allyFlights(p), ...npcs.flights().filter((f) => f.team === p.team), ...rivalFlights(p)] : [])];
+const flightsInAir = (p) => [...(p?.flights || []), ...soloFlights(p), ...pigeonFlights(), ...(p ? [...allyFlights(p), ...npcs.flights().filter((f) => f.team === p.team), ...rivalFlights(p)] : [])];
 // The same for the town map. Like the main map, NPC birds show whose they are, not how many.
 function townFlights(p) {
   return flightsInAir(p).map((f) => {
     const at = flightAt(f, now());
-    return { id: f.id, at: [at.lng, at.lat], own: !f.pigeon && !f.npc && !f.ally && !f.rival, scout: f.purpose === 'scout' && !f.ally && !f.rival, // a teammate's scout is just a label
+    return { id: f.id, at: [at.lng, at.lat], own: !f.pigeon && !f.npc && !f.ally && !f.rival && !f.solo, scout: f.purpose === 'scout' && !f.ally && !f.rival, // a teammate's scout is just a label
      
       pts: f.rival ? null : [f.from, ...(f.stops || []), f.toPos].map((q) => [q.lng, q.lat]),
       color: f.pigeon ? '#c0392b' : TEAMS[f.npc || f.rival ? f.team : p.team]?.color || TEAMS[p.team].color,
-      label: f.pigeon ? `⚠ ${f.count}` : f.npc || f.rival ? rivalLabel(f) : f.ally ? allyLabel(f) : `${f.purpose === 'haul' || f.load ? '📦 ' : f.purpose === 'ambush' ? '🌩 ' : ''}${f.count}` };
+      label: f.solo ? '👑' : f.pigeon ? `⚠ ${f.count}` : f.npc || f.rival ? rivalLabel(f) : f.ally ? allyLabel(f) : `${f.purpose === 'haul' || f.load ? '📦 ' : f.purpose === 'ambush' ? '🌩 ' : ''}${f.count}` };
   });
 }
 function renderFlights() {
@@ -1202,6 +1217,8 @@ function renderFlights() {
           ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count named" style="background:${TEAMS[f.team]?.color || color}">${crown}${rivalLabel(f)}</span>` })
         : f.ally
           ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count ally" style="background:${color}">${crown}${allyLabel(f)}</span>` })
+        : f.solo
+          ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<span class="count" style="background:${color}">👑</span>` })
         : f.purpose === 'scout'
           ? map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<button class="count scout-tag" style="background:${color}" aria-label="Fly with this scout">🔭 Scout</button>`, onClick: () => startRide(f.id) })
           : map.marker(ll, { className: 'pin flying', anchor: 'bottom', html: `<button class="count flock-tag" style="background:${color}" aria-label="Fly with these birds">${crown}${f.purpose === 'haul' || f.load ? '📦 ' : f.purpose === 'ambush' ? '🌩 ' : ''}${f.count}</button>`, onClick: () => startRide(f.id) });

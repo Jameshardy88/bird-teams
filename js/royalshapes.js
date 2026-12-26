@@ -180,6 +180,7 @@ function gild(g) {
 }
 let coat = null;
 const shiny = () => (coat ||= Object.assign(new THREE.MeshPhongMaterial({ vertexColors: true, map: featherMap(), side: THREE.DoubleSide, specular: '#fff0b0', shininess: 38, emissive: '#5a3200', emissiveIntensity: 0.35 }), { userData: { join: true } }));
+export const ROYAL_FEET = { eagle: 5.9, kite: 5.6, snowy: 5.9, barn: 6.1, falcon: 5.7, fisher: 4.9, harpy: 5.9, grey: 5.9, knight: 5.9, scarlet: 6.3 }; // how far below its middle a perched one's feet are
 // One ready to fly at the head of a flock, which can also land with it (see canLand).
 export function royalFlyer(sp, gold) { return canLand(royalModel(sp, gold, false), '', royalModel(sp, gold).body.children[0]); }
 // sp: which kind (ROYALS in royal.js). gold: a golden one. perched: sitting with its wings folded, otherwise ready to fly.
