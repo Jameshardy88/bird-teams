@@ -2,11 +2,11 @@
 // or walking at their side if it's a flamingo.
 // They're sculpted by tools/birdkeeper.py into assets/chars/keeper.bin and keeper_f.bin; here they're dressed in your choices and made to move.
 import * as THREE from '../vendor/three.module.min.js';
-import { birdModel, walkingBird, stride } from './birdshapes.js?v=276';
-import { TEAMS } from './rules.js?v=276';
+import { birdModel, walkingBird, stride } from './birdshapes.js?v=277';
+import { TEAMS } from './rules.js?v=277';
 
 const files = {};
-export const preloadKeeper = (body) => { const f = body === 'f' ? 'keeper_f' : 'keeper'; return (files[f] ||= fetch(`assets/chars/${f}.bin?v=276`).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); })
+export const preloadKeeper = (body) => { const f = body === 'f' ? 'keeper_f' : 'keeper'; return (files[f] ||= fetch(`assets/chars/${f}.bin?v=277`).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); })
   .then((b) => { const n = new DataView(b).getUint32(0, true); return { b, at: 4 + n, meta: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) }; })
   .catch((e) => { delete files[f]; throw e; })); };
 
