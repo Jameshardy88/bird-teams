@@ -1506,7 +1506,7 @@ export class PersonView {
     this.scene.add(new THREE.HemisphereLight(DAY.sky, DAY.grass, DAY.fill));
     const sun = new THREE.DirectionalLight(DAY.sun, DAY.power); sun.position.set(-0.6, 1, 0.9); this.scene.add(sun);
     this.cam = new THREE.PerspectiveCamera(30, 1, 1, 1000);
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(22, 40).rotateX(-Math.PI / 2), mat('#b7c98a')); this.scene.add(ground);
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(30, 40).rotateX(-Math.PI / 2), mat('#b7c98a')); this.scene.add(ground);
     this.spin = 0.5; this.vel = 0.25; this.t0 = performance.now();
     let last = null;
     canvas.addEventListener('pointerdown', (e) => { last = e.clientX; canvas.setPointerCapture(e.pointerId); this.vel = 0; });
@@ -1564,7 +1564,7 @@ export async function personThumbs(color, looks) {
     let group = null;
     try {
       const ch = await buildCharacter(color, look); group = ch.group; animateCharacter(ch, 0.1, 0);
-      group.rotation.y = 0.3; scene.add(group); r.render(scene, cam);
+      group.rotation.y = 0.3; if (ch.walker) { group.position.x = -9; group.scale.setScalar(0.88); } scene.add(group); r.render(scene, cam); // room for a bird at their side
       personCache.set(key, r.domElement.toDataURL('image/png'));
     } catch { personCache.set(key, ''); setTimeout(() => personCache.delete(key), 60e3); } // the files didn't load: try again later
     if (group) scene.remove(group);

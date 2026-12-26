@@ -1,7 +1,8 @@
-// The Birdkeepers: the game's own characters, a man and a woman. Falconers in capes of your team's feathers, with your team's bird on their glove.
+// The Birdkeepers: the game's own characters, a man and a woman. Falconers in capes of your team's feathers, with your team's bird on their glove,
+// or walking at their side if it's a flamingo.
 // They're sculpted by tools/birdkeeper.py into assets/chars/keeper.bin and keeper_f.bin; here they're dressed in your choices and made to move.
 import * as THREE from '../vendor/three.module.min.js';
-import { birdModel } from './birdshapes.js?v=265';
+import { birdModel, walkingBird, stride } from './birdshapes.js?v=265';
 import { TEAMS } from './rules.js?v=265';
 
 const files = {};
@@ -65,6 +66,7 @@ function nightLight(m, glow, from = null) {
   return m;
 }
 
+const SIDE = 26.5; // how far to the side a walking bird keeps
 export async function buildKeeper(color, look = {}) {
   const data = await preloadKeeper(look.body), { meta } = data, glow = { value: 0 };
   const m = nightLight(new THREE.MeshLambertMaterial({ vertexColors: true }), glow);
@@ -72,10 +74,12 @@ export async function buildKeeper(color, look = {}) {
   const list = meta.bones.map(([name, parent, p]) => { const q = new THREE.Bone(); q.name = name; const up = meta.bones[parent]?.[2] || [0, 0, 0]; q.position.set(p[0] - up[0], p[1] - up[1], p[2] - up[2]); (bones[meta.bones[parent]?.[0]] || body).add(q); bones[name] = q; return q; });
   body.updateMatrixWorld(true); body.bind(new THREE.Skeleton(list)); body.castShadow = true; body.frustumCulled = false; group.add(body);
   // your team's bird, standing on the glove (birds are placed by their middle, so it's lifted to stand on its feet)
-  const team = teamOf(color), pet = new THREE.Group(), bird = birdModel(team || 'robin', color, true), f = meta.bones.find((x) => x[0] === 'foreL')[2], size = { flamingo: 0.55, robin: 0.85, eagle: 0.66, owl: 0.74 }[team] || 0.9;
-  pet.position.set(meta.perch[0] - f[0], meta.perch[1] - f[1], meta.perch[2] - f[2]); pet.scale.setScalar(size); bird.group.position.y = team === 'flamingo' ? 6.2 : 5.8; pet.add(bird.group); bones.foreL.add(pet);
+  const team = teamOf(color), walks = team === 'flamingo', pet = new THREE.Group(), bird = walks ? walkingBird() : birdModel(team || 'robin', color, true), f = meta.bones.find((x) => x[0] === 'foreL')[2], size = { robin: 0.85, eagle: 0.66, owl: 0.74 }[team] || 0.9;
+  if (walks) { pet.position.set(SIDE, 0, 1); pet.scale.setScalar(1.1); pet.add(bird.group); group.add(pet); } else {
+  pet.position.set(meta.perch[0] - f[0], meta.perch[1] - f[1], meta.perch[2] - f[2]); pet.scale.setScalar(size); bird.group.position.y = 5.8; pet.add(bird.group); bones.foreL.add(pet);
+  }
   pet.traverse((q) => { if (q.isMesh) { q.castShadow = true; q.material = nightLight(q.material.clone(), glow, q.material); } });
-  return { group, keeper: true, bones, pet, t: Math.random() * 9, step: 0, walk: { timeScale: 1 }, glow };
+  return { group, keeper: true, bones, pet, walker: walks ? bird : null, t: Math.random() * 9, step: 0, walk: { timeScale: 1 }, glow };
 }
 
 // k: 0 standing still, 1 walking. Standing, he breathes, shifts his weight and looks about; walking, he strides with a bounce.
@@ -89,6 +93,10 @@ export function animateKeeper(ch, dt, k) {
   b.head.rotation.set(-0.05 * k + s2 * 0.02 * k + breath * 0.01 * i, s * 0.07 * k + glance * 0.55 * i, Math.sin(t * 0.6) * 0.03 * i);
   b.armR.rotation.set(s * 0.6 * k + breath * 0.02 * i, 0, -0.02 - 0.02 * breath * i); b.foreR.rotation.x = -0.28 * k - Math.max(0, -s) * 0.35 * k;
   b.armL.rotation.set(s2 * 0.035 * k + breath * 0.018 * i, 0, 0); b.foreL.rotation.x = -s2 * 0.03 * k;   // held steady, for the bird
+  if (ch.walker) { // nothing on the glove, so that arm hangs and swings like the other
+    b.armL.rotation.set(-s * 0.6 * k + breath * 0.02 * i, 0, 0.02 + 0.02 * breath * i); b.foreL.rotation.x = 1.3 - 0.28 * k - Math.max(0, s) * 0.35 * k;
+    return stride(ch.walker, ch.step + 0.6, k, t, dt);
+  }
   const p = ch.pet, look = Math.sin(t * 0.7) > 0.55 ? 0.5 : Math.sin(t * 0.31) < -0.6 ? -0.6 : 0; ch.turn = (ch.turn || 0) + (look - (ch.turn || 0)) * Math.min(1, dt * 7);
   p.rotation.set(-b.armL.rotation.x - b.foreL.rotation.x, 0.15 + ch.turn * i, s2 * 0.05 * k); p.scale.y = p.scale.x * (1 + breath * 0.012);
 }

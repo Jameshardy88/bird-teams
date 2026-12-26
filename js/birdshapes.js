@@ -191,6 +191,33 @@ export function birdModel(team, color, perched = false) {
   }
   return { group, body, wings, flap: d.flap, amp: d.amp };
 }
+// A flamingo on foot, too tall for a glove: its legs bend, its neck bobs, and its feet are on the ground (y = 0). See stride.
+export function walkingBird() {
+  const group = new THREE.Group(), body = new THREE.Group(), neck = new THREE.Group(), add = (to, k, f) => to.add(new THREE.Mesh(once('walk:' + k, f), material()));
+  const parts = () => KINDS.flamingo.shape(true); // the body, then the neck, beak and eyes, then the tail and wings, then its standing legs
+  body.position.y = WALK.hip; neck.position.set(0, 1, 5); group.add(body); body.add(neck);
+  add(body, 'body', () => { const p = parts(); return combine([p[0], ...p.slice(9, 12)]); });
+  add(neck, 'neck', () => combine(parts().slice(1, 9)).translate(0, -1, -5));
+  const pink = flat('#f47fae'), legs = [-1, 1].map((s) => {
+    const hip = new THREE.Group(), shin = new THREE.Group(); hip.position.set(s * 1.6, WALK.hip - 2, -0.5); shin.position.y = -WALK.thigh; group.add(hip); hip.add(shin);
+    add(hip, 'thigh', () => combine([loft([[0, -WALK.thigh, 0.45, 0.45], [0, 0, 0.7, 0.7]].map(([z, y, w, h]) => [y, z, w, h]), pink, { sides: 6, steps: 1 }).rotateX(-Math.PI / 2), ball(0.72, [0, -WALK.thigh, 0], '#e8669c', [7, 5])]));
+    add(shin, 'shin', () => combine([loft([[-WALK.shin, 0, 0.42, 0.42], [0, 0, 0.45, 0.45]], pink, { sides: 6, steps: 1 }).rotateX(-Math.PI / 2), ...[-0.5, 0, 0.5].map((a) => ball([0.5, 0.35, 1.6], [a * 1.8, -WALK.shin + 0.35, 1.1], '#e8669c', [6, 4]))]));
+    return { hip, shin };
+  });
+  return { group, body, neck, legs };
+}
+const WALK = { hip: 17, thigh: 7, shin: 8 };
+// Call every frame. step: how far through its stride (radians), k: 0 standing, 1 walking, t: seconds. Left standing, it tucks up a leg now and then.
+export function stride(b, step, k, t, dt) {
+  const calm = k < 0.05 && Math.sin(t * 0.21) > -0.2 ? 1 : 0; b.tuck = (b.tuck || 0) + (calm - (b.tuck || 0)) * Math.min(1, dt * (calm ? 2.2 : 9));
+  b.legs.forEach(({ hip, shin }, i) => {
+    const p = step + i * Math.PI, lift = Math.max(0, Math.cos(p)) * k, tuck = i ? b.tuck : 0; // the joint half way down points backwards, so the foot folds up in front of it
+    hip.rotation.x = -Math.sin(p) * 0.42 * k + lift * 0.3 + tuck * 0.75; shin.rotation.x = -lift * 0.95 - tuck * 2.35;
+  });
+  const s2 = Math.sin(step * 2), peck = Math.max(0, Math.sin(t * 0.37 + 2) - 0.75) * 4 * (1 - k), look = Math.sin(t * 0.53) * Math.sin(t * 0.19 + 1) * (1 - k);
+  b.body.position.set(b.tuck * -0.6, WALK.hip - Math.abs(Math.sin(step)) * 0.7 * k + Math.sin(t * 1.7) * 0.12, 0); b.body.rotation.set(0.04 * k + peck * 0.12, 0, Math.sin(step) * 0.05 * k + b.tuck * 0.03);
+  b.neck.rotation.set(s2 * 0.09 * k + peck * 0.5, look * 0.7, 0); b.neck.position.z = 5 + s2 * 0.35 * k;
+}
 // For birds that land: also gives the bird its sitting shape, hidden until it settles.
 export function canLand(b, team) {
   b.fold = 0;
