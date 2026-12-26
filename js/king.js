@@ -5,7 +5,7 @@
 // nest they came from, so they fight with everything that nest gives them, and nobody else sees them:
 //   p.roosts = { [event id]: { lat, lng, name, end, birds: { [nest id]: how many } } }
 // It can't be attacked, and nothing on the way shoots at birds going there.
-import { fight, lose, hash } from './rules.js?v=285';
+import { fight, lose, hash } from './rules.js?v=286';
 const H = 3600e3;
 export const ROOST_GAP = 10000; // birds can fly the last 10 km to it without a waystation
 
@@ -75,8 +75,8 @@ export function landWave(k, w) {
 // The spots kept free for his guards all along, so a crowd of mobs can't leave them nowhere to stand.
 const guardSpots = (k) => k.spots.slice().sort((a, b) => hash(k.id + 'guard' + a.id) - hash(k.id + 'guard' + b.id)).slice(0, Math.min(KING.guards, Math.floor(k.spots.length / 3)));
 export const mobPower = (m) => (m.boss ? KING.power : Math.min(MOB.group, m.left) * (m.guard ? KING.guardStrength : MOB.strength[m.wave]));
-export function fightMob(m, count, str, rnd = Math.random) {
-  const group = Math.min(MOB.group, m.left), r = fight(count * str, mobPower(m)), hurt = lose(count, r.attackerWins ? r.winnerLossShare : r.loserLossShare);
+export function fightMob(m, count, str, rnd = Math.random, tough = 0) { // tough: from a Royal Bird leading them
+  const group = Math.min(MOB.group, m.left), r = fight(count * str, mobPower(m)), beaten = lose(count, r.attackerWins ? r.winnerLossShare : r.loserLossShare) * (1 - tough), hurt = Math.floor(beaten) + (rnd() < beaten % 1 ? 1 : 0);
   const x = hurt * MOB.lost, lost = Math.min(hurt, Math.floor(x) + (rnd() < x % 1 ? 1 : 0)); // a part of a bird is a chance of one
   return { won: r.attackerWins, kill: m.boss ? Math.min(m.left, KING.most, Math.max(1, Math.round((MOB.group * count * str) / KING.power))) : r.attackerWins ? group : Math.min(group, lose(group, r.winnerLossShare)), lost, bruised: hurt - lost };
 }
