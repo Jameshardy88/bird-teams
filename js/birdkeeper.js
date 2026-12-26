@@ -2,16 +2,16 @@
 // or walking at their side if it's a flamingo.
 // They're sculpted by tools/birdkeeper.py into assets/chars/keeper.bin and keeper_f.bin; here they're dressed in your choices and made to move.
 import * as THREE from '../vendor/three.module.min.js';
-import { birdModel, walkingBird, stride } from './birdshapes.js?v=287';
-import { TEAMS } from './rules.js?v=287';
+import { birdModel, walkingBird, stride } from './birdshapes.js?v=288';
+import { TEAMS } from './rules.js?v=288';
 
 const files = {};
-const loadPart = (f) => (files[f] ||= fetch(`assets/chars/${f}.bin?v=287`).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); })
+const loadPart = (f) => (files[f] ||= fetch(`assets/chars/${f}.bin?v=288`).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); })
   .then((b) => { const n = new DataView(b).getUint32(0, true), at = 4 + n; return { b: at % 4 ? b.slice(at) : b, at: at % 4 ? 0 : at, meta: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) }; })
   .catch((e) => { delete files[f]; throw e; }));
 export const preloadKeeper = (body) => loadPart(body === 'f' ? 'keeper_f' : 'keeper');
 // Backpacks and hats with a shape of their own, sculpted by tools/keepergear.py. Each is a small file, fetched only when somebody has it on.
-export const GEAR = { pack: ['vineyard', 'desert', 'blossom', 'toucan', 'reef'], hat: ['viking', 'pharaoh', 'bamboo', 'ranger', 'penguin', 'crown', 'jester'] };
+export const GEAR = { pack: ['vineyard', 'desert', 'blossom', 'toucan', 'reef', 'gold', 'diamond'], hat: ['viking', 'pharaoh', 'bamboo', 'ranger', 'penguin', 'crown', 'jester'] };
 const loadGear = (kind, look) => (GEAR[kind].includes(look[kind]) ? loadPart(`gear/${kind}-${look[kind]}${look.body === 'f' ? '_f' : ''}`).catch(() => null) : null); // if it can't load, they wear an ordinary pack, or no hat
 
 // What each part is made of: its colour, and a second one it fades towards (worn edges, blushed cheeks, lighter feather tips).

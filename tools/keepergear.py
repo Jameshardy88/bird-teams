@@ -1,4 +1,5 @@
-"""Sculpts what the Birdkeepers can wear from the expedition shop: a backpack and a hat for each region, one small file each in
+"""Sculpts what the Birdkeepers can wear besides their ordinary clothes: a backpack and a hat for each region from
+the expedition shop, and the gold and diamond backpacks for inviting friends. One small file each in
 assets/chars/gear (and one ending _f to fit the woman), so a phone only loads what somebody nearby has on.
 Uses the shapes and the bodies from birdkeeper.py, and needs the same things installed.
 Run: python3 tools/keepergear.py m   and   python3 tools/keepergear.py f     (add names to make only those)"""
@@ -10,12 +11,13 @@ person = union(head, build(torso), under)
 
 ITEMS = {}
 def item(name, paint, covers=False):
-    ITEMS[name] = dict(paint=paint, covers=covers, parts=[])      # covers: hides all the hair but a short back and sides
+    ITEMS[name] = dict(paint=paint, covers=covers, stiff=name in ('pack-gold', 'pack-diamond'), parts=[])      # covers: hides all the hair but a short back and sides
     globals()['cur'] = ITEMS[name]
 def part(slot, f, lo, hi, tris, step=.3, mix=None): cur['parts'].append(dict(name=slot, slot=slot, f=f, lo=lo, hi=hi, tris=tris, step=step, mix=mix))
 def pack(slot, f, lo, hi, tris, step=.3, mix=None):      # her build brings things in towards the middle, so look for them there too
     if F_: lo, hi = tuple(np.minimum(lo, V(*lo) * V(.76, 1, .82))), tuple(np.maximum(hi, V(*hi) * V(.76, 1, .82)))
-    part(slot, build(f), lo, hi, tris, step, mix)
+    part(slot, stiff(f) if cur['stiff'] else build(f), lo, hi, tris, step, mix)
+stiff = lambda f: (lambda p: f(p / V(.86, 1, .94)) * .86) if F_ else f      # narrower for her, but not drawn in at the waist
 ball_ = lambda c, r: ell(c, (r, r, r))
 def turn(f, o, yaw=0, tilt=0, roll=0):     # the shape f, made round the origin, turned and moved to o
     cy, sy, ct, st, cr, sr = np.cos(yaw), np.sin(yaw), np.cos(tilt), np.sin(tilt), np.cos(roll), np.sin(roll)
@@ -106,6 +108,58 @@ pack('white', sides(ball_((1.75, 37.05, -15.8), .26)), (-3, 36, -17), (3, 38, -1
 star5 = smin(.35, *[cap((0, 0, 0), (2.1 * np.cos(a), 2.1 * np.sin(a), -.1), .8, .35) for a in np.linspace(0, 2 * np.pi, 5, endpoint=False) + .5])
 pack('star', turn(star5, (-3.6, 21.2, -15.6), .5 - np.pi * 0, .3), (-8, 17, -19), (0, 25, -12), 420, .2, lambda p: .5 + .5 * np.sin(p[:, 0] * 6) * np.sin(p[:, 1] * 6))
 
+# ---------- the two for inviting friends ----------
+item('pack-gold', dict(gold=['#e0a020', '#ffe07a'], trim=['#a8640f', '#d9932a'], coin=['#f7c531', '#fff0a8'], dark=['#4a2a12', '#6b4020'], ruby=['#d42a45', '#ff8a96'], gem=['#1f9e6e', '#8df0c0'], pearl=['#fff8ea', '#ffffff']))
+chest = lambda p: box((0, 23.4, -12.0), (6.9, 4.7, 4.0), .7)(p)
+hinge = V(0, 28.6, -8.4)                    # the lid is up, hinged on the side by his back, so the treasure shows
+lid = turn(both(cap((-6.9, 0, -3.9), (6.9, 0, -3.9), 4.1), lambda p: np.maximum(-p[:, 1], np.abs(p[:, 0]) - 6.9), .4), hinge, 0, 1.0)
+planks = lambda p: .1 * np.abs(np.sin(p[:, 1] * 1.55)) ** 8
+pack('gold', union(lambda p: chest(p) + planks(p), lid), (-9, 17, -19), (9, 40, -5), 2300, .27, lambda p: np.clip(S(18, 34, p[:, 1]) * .8, 0, 1))
+bands = lambda p: np.min([np.abs(np.abs(p[:, 0]) - 4.9) - .75, np.abs(np.abs(p[:, 0]) - 7.0) - .35], axis=0)
+pack('trim', union(both(off(chest, .32), bands, .12), both(off(chest, .3), lambda p: np.minimum(np.abs(p[:, 1] - 27.7), np.abs(p[:, 1] - 19.1)) - .5, .12), both(off(lid, .3), bands, .12), box((0, 25.4, -16.3), (1.5, 1.9, .55), .4)), (-9, 17, -19), (9, 41, -5), 2600, .25, lambda p: S(18, 36, p[:, 1]))
+pack('dark', union(cap((0, 25.8, -16.95), (0, 25.8, -16.6), .42), cap((0, 25.4, -16.8), (0, 24.5, -16.8), .22)), (-2, 23, -18), (2, 27, -15), 120, .13)
+gr = np.random.default_rng(11)
+coin = lambda o, yaw, tilt: turn(both(cap((0, 0, -.2), (0, 0, .2), 1.15), lambda p: np.abs(p[:, 2]) - .24, .08), o, yaw, tilt)
+heap_ = both(ell((0, 27.6, -12.2), (6.1, 3.0, 3.6)), lambda p: 27.5 - p[:, 1], .2)
+coins = [coin((x, 27.6 + 3.0 * np.sqrt(max(0, 1 - (x / 6.1) ** 2 - ((z + 12.2) / 3.6) ** 2)) + .1, z), gr.uniform(-.9, .9), 1.57 + gr.uniform(-.65, .65)) for x in np.linspace(-5, 5, 7) for z in (-14.8, -13.0, -11.2)]
+coins += [coin((x, y, z), yaw, .15) for x, y, z, yaw in ((-3.0, 27.3, -16.6, .2), (3.2, 27.1, -16.6, -.3), (-1.9, 25.6, -16.8, -.1))]
+pack('coin', union(heap_, *coins), (-8, 23, -19), (8, 34, -7), 3400, .2, wave)
+jewel = lambda o, k, yaw: turn(lambda p: (np.abs(p) * V(1, .8, 1.2)).sum(1) * .6 - k, o, yaw, .3)
+pack('ruby', union(jewel((-3.7, 30.9, -14.6), .95, .3), jewel((0, 22.0, -16.9), .55, 0)), (-6, 20, -19), (2, 34, -12), 300, .18, lambda p: S(29.5, 32.5, p[:, 1]))
+pack('gem', jewel((3.6, 31.2, -14.0), .95, -.4), (1, 28, -17), (6, 34, -11), 200, .18, lambda p: S(30, 33, p[:, 1]))
+pack('pearl', union(*[ball_((x, 27.7 - 1.7 * np.sin((x - .6) / 4.6 * np.pi) + (.3 if i in (0, 8) else 0), -16.75), .42) for i, x in enumerate(np.linspace(.6, 5.2, 9))]), (-1, 24, -19), (7, 30, -14), 800, .16)
+
+def cut_gem(c, rings, n, name, flat=1., yaw=0, tilt=0, roll=0, seed=1):
+    """A cut stone, every face flat: rings of n corners (height, radius, twist) from the top down, ending in a point if the last radius is 0."""
+    M = [turn(lambda p: p[:, k], (0, 0, 0), yaw, tilt, roll)(np.eye(3)) for k in range(3)]; R = np.stack(M, 1)      # its own directions
+    P = [[V(np.sin((i + tw) / n * 2 * np.pi) * r_, y, np.cos((i + tw) / n * 2 * np.pi) * r_ * flat) for i in range(n)] for y, r_, tw in rings]
+    tri = [(P[0][0], P[0][i], P[0][i + 1]) for i in range(1, n - 1)]; face_ = [0] * (n - 2)
+    for a, b, (ya, ra, ta), (yb, rb, tb_) in zip(P, P[1:], rings, rings[1:]):
+        for i in range(n):
+            j = (i + 1) % n; w = tb_ - ta
+            if w > 0: ts = [(a[i], b[i], a[j]), (a[j], b[i], b[j])]
+            else: ts = [(a[i], b[i], b[j]), (a[i], b[j], a[j])]
+            for t_ in ts:
+                if np.linalg.norm(np.cross(t_[1] - t_[0], t_[2] - t_[0])) > 1e-3: tri.append(t_); face_.append(len(tri))
+    v = np.array(tri).reshape(-1, 3); mid_ = v.mean(0); t = np.arange(len(v)).reshape(-1, 3); fn = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+    bad = ((v[t].mean(1) - mid_) * fn).sum(1) < 0; t[bad] = t[bad][:, ::-1]; fn[bad] *= -1; fn /= np.linalg.norm(fn, axis=1)[:, None]
+    rg = np.random.default_rng(seed); light = {k: rg.uniform(0, 1) for k in set(face_)}
+    fmix = np.array([light[k] for k in face_]); n_ = np.zeros_like(v); mx = np.zeros(len(v))
+    for i, q in enumerate(t): n_[q] = fn[i]; mx[q] = np.clip(fmix[i] + np.array([.18, -.12, .05]), 0, 1)
+    v, n_ = v @ R.T + V(*c), n_ @ R.T
+    if F_: v = v * V(.86, 1, .94)
+    ds = (v[t[:, 0]] * (fn @ R.T if not F_ else fn @ R.T)).sum(1); planes = fn @ R.T
+    cur['parts'].append(dict(name=name, slot=name, raw=(v, n_, t, mx), f=lambda p: (p @ planes.T - ds).max(1)))
+item('pack-diamond', dict(gem=['#1486ea', '#b2e0ff'], small=['#4a6cf0', '#cbd8ff'], silver=['#9fb0c4', '#f2f7fb'], spark=['#ffffff', '#ffffff']))
+cut_gem((0, 0, -13.2), [(34.6, 4.3, 0), (32.4, 6.5, .5), (30.0, 7.9, 0), (29.3, 7.9, 0), (23.2, 4.4, .5), (16.4, 0, .5)], 8, 'gem', .66, seed=5)
+for (x, y, z), h_, r_, roll_, sd in (((-5.4, 18.6, -12.4), 6.6, 1.7, .5, 2), ((5.4, 18.6, -12.4), 6.0, 1.6, -.5, 3), ((-3.1, 17.0, -14.4), 4.4, 1.25, .32, 4), ((3.0, 16.8, -14.4), 5.0, 1.3, -.28, 6)):
+    cut_gem((x, y, z), [(h_, .12, 0), (h_ * .68, r_, 0), (0, r_ * .8, 0)], 6, 'small', 1., 0, .1, roll_, sd)
+gemlike = lambda y: np.interp(y, [16.4, 23.2, 29.3, 30.0, 32.4, 34.6], [0, 4.4, 7.9, 7.9, 6.5, 4.3])
+claw = lambda a: path([(np.sin(a) * (gemlike(y) + .35), y, -13.2 + np.cos(a) * (gemlike(y) + .35) * .66) for y in (17.2, 21.0, 25.5, 29.6, 31.2)], [.75, .6, .55, .6, .8], .3)
+pack('silver', union(*[claw(a) for a in (np.pi * .72, np.pi * 1.28, np.pi * .3, -np.pi * .3)], smin(.4, ell((0, 17.0, -13.4), (4.6, 1.3, 3.0)), hoop((0, 17.8, -13.4), 4.2, .5, .66)), sides(ball_((4.2, 17.4, -15.2), .6))), (-10, 14, -21), (10, 35, -5), 1900, .27, lambda p: S(16, 31, p[:, 1]))
+spark_ = lambda o, k: turn(lambda p: np.maximum((np.sqrt(np.abs(p[:, 0]) + 1e-6) + np.sqrt(np.abs(p[:, 1]) + 1e-6)) ** 2 - k, (np.abs(p[:, 2]) - .16) * 2) * .5, o)
+pack('spark', union(spark_((-5.0, 33.6, -17.6), 2.8), spark_((5.4, 27.4, -18.4), 2.2), spark_((4.3, 35.4, -16.4), 1.6)), (-9, 23, -20), (9, 39, -15), 1100, .12)
+
 # ---------- hats: they sit on this line, a little lower at the back. The game tucks the hair in above it ----------
 line = lambda p: 47.5 + .17 * p[:, 2]
 above = lambda f, up=0, k=.3: both(f, lambda p: line(p) + up - p[:, 1], k)
@@ -191,7 +245,8 @@ for name, it in ITEMS.items():
     if only and name not in only: continue
     out.clear(); buf = bytearray(); fs = union(*[q['f'] for q in it['parts']]); all_ = lambda p: np.minimum(fs(p), person(p))
     for q in it['parts']:
-        v, n, t = mesh(q); emit(q['name'], q['slot'], v, n, t, shade(v, n, all_), np.clip(q['mix'](v), 0, 1) if q['mix'] else np.zeros(len(v)), rigid('head') if name.startswith('hat') else body, None)
+        v, n, t, mx = q['raw'] if 'raw' in q else (*mesh(q), None)      # a stone keeps its flat faces
+        emit(q['name'], q['slot'], v, n, t, np.maximum(shade(v, n, all_), .8) if 'raw' in q else shade(v, n, all_), mx if mx is not None else np.clip(q['mix'](v), 0, 1) if q['mix'] else np.zeros(len(v)), rigid('head') if name.startswith('hat') else body, None)
     def put(a):
         while len(buf) % 4: buf.append(0)
         at = len(buf); buf.extend(a.tobytes()); return at
