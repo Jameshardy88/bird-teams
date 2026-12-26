@@ -419,3 +419,20 @@ button.swing:active { transform: translateY(2px); }
 #sheet .kshop-pic.locked img { filter: brightness(0) opacity(.35); } #sheet .kshop-row .cv-bar { display: block; width: 100%; align-self: stretch; height: 10px; border: 0; background: #dccdf5; } #sheet .kshop-row .cv-bar i { background: #7c3aed; border-radius: 999px; }
 #sheet .olist li.king-who { --side: var(--c); }
 #sheet .acct .ghost small { display: block; margin-top: 2px; color: #ffe9c4; font-weight: 700; text-shadow: 0 1px 0 #0006; }
+/* A Royal Egg opening (hatch.js) */
+.hatch { padding: 0; background: radial-gradient(circle at 50% 42%, #5a3fa0, #24124d 70%); overflow: hidden; } .hatch.golden.born { background: radial-gradient(circle at 50% 36%, #a5701a, #3a1d08 72%); }
+.hatch-rays { position: absolute; left: 50%; top: 36%; width: 180vmax; height: 180vmax; margin: -90vmax 0 0 -90vmax; opacity: 0; background: repeating-conic-gradient(#fff3 0 9deg, #fff0 9deg 20deg); mask: radial-gradient(closest-side, #000 5%, #0000 62%); -webkit-mask: radial-gradient(closest-side, #000 5%, #0000 62%); animation: hatchspin 50s linear infinite; }
+.hatch.born .hatch-rays { opacity: 1; transition: opacity .6s; } .hatch.golden .hatch-rays { background: repeating-conic-gradient(#ffe27a66 0 9deg, #fff0 9deg 20deg); }
+@keyframes hatchspin { to { transform: rotate(1turn); } }
+.hatch-view, .hatch-view canvas, .hatch-tap, .hatch-flash { position: absolute; inset: 0; } .hatch-pic { position: absolute; left: 50%; top: 26%; transform: translate(-50%, -50%); }
+.hatch-flash { background: radial-gradient(circle at 50% 42%, #fff, #fff8 60%, #fff0); opacity: 0; pointer-events: none; } .hatch.golden .hatch-flash { background: radial-gradient(circle at 50% 42%, #fffbe0, #ffcf3f 60%, #ffcf3f00); } .hatch.born .hatch-flash { animation: hatchflash .9s ease-out; }
+@keyframes hatchflash { 0% { opacity: 1; } 100% { opacity: 0; } }
+.hatch-tap { border: 0; background: none; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; } .hatch-tap[hidden] { display: none; }
+.hatch-tap span { position: absolute; left: 0; right: 0; bottom: 17%; font: 30px var(--fun); color: #fff3d2; text-shadow: 0 2px 0 #24124d, 0 0 8px #24124d; animation: hatchtip 1s ease-in-out infinite alternate; } @keyframes hatchtip { to { transform: translateY(-8px); } }
+.hatch .hatch-card { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); width: min(360px, calc(100% - 28px)); margin-left: calc(min(360px, 100% - 28px) / -2); padding: 20px 20px 18px; --c: #7c3aed; animation: hatchup .4s ease-out; } .hatch.golden .hatch-card { --c: #e8a92e; } .hatch-card[hidden] { display: none; }
+@keyframes hatchup { from { transform: translateY(60%); opacity: 0; } }
+.hatch-tag { display: inline-block; margin-top: -40px; transform: translateY(-8px); padding: 5px 16px; border: 3px solid #3a2110; border-radius: 99px; background: linear-gradient(#ffe27a, #f0a81a); color: #4a2606; font: 19px var(--fun); }
+.hatch-card h2 { margin: 0 0 10px; } .hatch-card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.hatch-card li { display: grid; grid-template-columns: 106px 1fr 30px; align-items: center; gap: 10px; opacity: .35; font-weight: 800; color: #4a2f1b; text-align: left; } .hatch-card li.on { opacity: 1; transition: opacity .2s; }
+.hatch-card li b { font: 24px var(--fun); text-align: right; color: var(--carve); } .hatch-card li i { height: 14px; padding: 2px; border-radius: 8px; background: linear-gradient(#2d180a, #5a3618); box-shadow: inset 0 2px 3px #0009; } .hatch-card li u { display: block; width: 0; height: 100%; border-radius: 6px; background: linear-gradient(#9bd458, #5f9a2a); transition: width .08s linear; } .hatch.golden .hatch-card li u { background: linear-gradient(#ffe27a, #e8a01a); }
+.hatch-card p { font-size: 15px; } .hatch-card .go, .hatch-card p { visibility: hidden; } .hatch-card.all .go, .hatch-card.all p { visibility: visible; }

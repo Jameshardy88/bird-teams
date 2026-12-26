@@ -1,7 +1,7 @@
 // Royal Birds: won as Royal Eggs from the Pigeon King (king.js), hatched by walking, and kept in the Aviary for good.
 // Each has three stats out of 10, decided by its egg. One can lead each flight. Kept in p.royal: { eggs, birds, dry }.
 //   egg:  { id, sp, good: no stat under 6, nest: where it's hatching, m: metres walked, test: from a pretend event }
-//   bird: { id, sp, might, tough, speed, gold, nest: the perch it's on, settle, back, rest: times, roost: the event it's at, guard: the place it's guarding, trip: its flight there or back, convoy, test }
+//   bird: { id, sp, might, tough, speed, gold, nest: the perch it's on, settle, back, rest: times, roost: the event it's at, guard: the place it's guarding, trip: its flight there or back, convoy, test, fresh: 1 until you've opened its egg, 2 for a better egg }
 import { hash, TEAMS } from './rules.js?v=297';
 
 export const ROYAL = {
@@ -53,7 +53,7 @@ export function hatch(p, egg) {
   const r = box(p), low = egg.good ? ROYAL.goodFrom : 1, roll = (k) => low + (roll32(`${k}:${egg.id}:${k}`) % (11 - low));
   const gold = roll32(`gold:${egg.id}:gold`) % ROYAL.gold === 0 || (!egg.test && (r.dry || 0) >= ROYAL.dry);
   if (!egg.test) r.dry = gold ? 0 : (r.dry || 0) + 1;
-  const b = { id: egg.id, sp: egg.sp, might: roll('might'), tough: roll('tough'), speed: roll('speed'), ...(gold ? { gold: 1 } : {}), ...(egg.test ? { test: 1 } : {}) };
+  const b = { id: egg.id, sp: egg.sp, might: roll('might'), tough: roll('tough'), speed: roll('speed'), ...(gold ? { gold: 1 } : {}), ...(egg.test ? { test: 1 } : {}), fresh: egg.good ? 2 : 1 };
   const n = p.nests.find((x) => x.id === egg.nest); if (n && perchFree(p, n) > 0) b.nest = n.id; // it stays where it hatched, if there's a perch
   r.eggs = eggsOf(p).filter((x) => x.id !== egg.id); r.birds = [...royalsOf(p), b]; return b;
 }
@@ -67,8 +67,9 @@ export const worth = (b, k) => (b?.[k] || 0) * (ROYALS[b?.sp]?.best === k ? ROYA
 export const total = (b) => b.might + b.tough + b.speed;
 export const perfect = (b) => total(b) === 30;
 const leading = (p, b) => (p.flights || []).some((f) => f.royal === b.id || f.load?.lead?.id === b.id);
-// What it's up to: 'out' leading, 'back' flying home, 'rest' bruised, 'guard' at an outpost or tree, 'settle' on a new perch, 'roost', 'spare' with no perch, or 'ready'.
+// What it's up to: 'fresh' not seen yet, its egg waiting to be opened (hatch.js), 'out' leading, 'back' flying home, 'rest' bruised, 'guard' at an outpost or tree, 'settle' on a new perch, 'roost', 'spare' with no perch, or 'ready'.
 export function royalState(p, b, t) {
+  if (b.fresh) return 'fresh';
   if (leading(p, b)) return 'out';
   if (b.back > t) return 'back'; if (b.rest > t) return 'rest';
   if (b.guard) return 'guard'; if (b.roost) return 'roost'; if (!b.nest || !p.nests.some((n) => n.id === b.nest)) return 'spare';

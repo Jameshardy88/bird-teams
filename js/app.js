@@ -27,6 +27,7 @@ import { NEST_LOOKS } from './nesttree.js?v=297';
 import { CAMP_LOOKS } from './campscene.js?v=297';
 import { drawEmoji } from './icons.js?v=297';
 import { sound, startSounds } from './sound.js?v=297';
+import { showHatch } from './hatch.js?v=297';
 import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=297';
 import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=297';
 import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=297';
@@ -917,11 +918,22 @@ function guardTick(p) {
     log(beaten ? `Your ${ROYALS[b.sp].name.toLowerCase()} was driven off from ${g.name}. It's flying home to rest.` : `Your birds have left ${g.name}, so your ${ROYALS[b.sp].name.toLowerCase()} is flying home.`);
   }
 }
+// An egg has been walked far enough. You open it when you like: from the pop-up, or in the Aviary.
+const freshOnes = (p) => royalsOf(p).filter((b) => b.fresh);
 function hatched(p, b) {
-  const g = b.gold ? 'A golden one! ' : perfect(b) ? 'A perfect one! ' : '';
-  log(`A Royal Egg hatched: ${royalName(b).toLowerCase()}, Might ${b.might}, Toughness ${b.tough}, Speed ${b.speed}.`, true);
-  pop({ title: `${royalName(b)}!`, sub: `${g}Might ${b.might}, Toughness ${b.tough}, Speed ${b.speed}.${b.nest ? '' : ' Give it a perch in the Aviary.'}`, icon: royalPic(b, 40), tap: () => openSheet('aviary') });
+  const at = b.nest ? ` at ${nestLabel(p, b.nest)}` : '', text = `Your ${ROYALS[b.sp].name.toLowerCase()} egg is hatching${at}!`;
+  log(`${text} Open it in the Aviary.`, true);
+  pop({ title: 'Your Royal Egg is hatching!', sub: 'Tap to open it.', icon: eggPic({ good: b.fresh === 2 }, 40), tap: () => openEgg(b.id) });
   savePlayer(true); if (S.sheet?.kind === 'aviary') refreshSheet();
+}
+function openEgg(id) {
+  const p = me(), b = freshOnes(p).find((x) => x.id === id) || freshOnes(p)[0]; if (!b) return openSheet('aviary');
+  if (document.querySelector('.hatch')) return;
+  const more = freshOnes(p).length > 1, tag = b.gold && perfect(b) ? 'Golden and perfect!' : b.gold ? 'Golden!' : perfect(b) ? 'Perfect!' : '';
+  showHatch({ bird: b, good: b.fresh === 2, title: ROYALS[b.sp].name, tag, picture: royalPic(b, 200), stats: Object.entries(ROYAL_STATS).map(([k, x]) => [x.name, b[k], ROYALS[b.sp].best === k]),
+    note: b.nest ? `It's on a perch at ${esc(nestLabel(p, b.nest))}, ready to lead your birds.` : 'Give it a perch in the Aviary, and it can lead your birds.', next: more ? 'Open the next egg' : '',
+    open() { const x = royalsOf(me()).find((y) => y.id === b.id); if (x) delete x.fresh; log(`A Royal Egg hatched: ${royalName(b).toLowerCase()}, Might ${b.might}, Toughness ${b.tough}, Speed ${b.speed}.`, true); savePlayer(true); if (S.sheet?.kind === 'aviary') refreshSheet(); },
+    done() { if (more) openEgg(); } });
 }
 // On the forms for sending birds: who leads them. Shown only if one is ready there.
 function royalPick(p, nest, event) {
@@ -940,14 +952,14 @@ function royalsAt(p, n) {
 }
 function royalSay(p, b) {
   const t = now(), st = royalState(p, b, t), at = b.nest && p.nests.some((n) => n.id === b.nest) ? esc(nestLabel(p, b.nest)) : '';
-  return { out: 'Out leading a flight', back: `Flying back, ${timeLeft(b.back - t)}`, rest: `Bruised, resting for ${timeLeft(b.rest - t)}`, settle: `Settling in at ${at}, ready in ${timeLeft(b.settle - t)}`, roost: 'At the Rebel Roost', guard: b.guard ? (b.guard.at > t ? `Flying to guard ${esc(b.guard.name)}, lands in ${timeLeft(b.guard.at - t)}` : `Guarding ${esc(b.guard.name)}`) : '', spare: 'No perch, so it can\'t lead', ready: `Ready at ${at}` }[st];
+  return { fresh: 'Ready to open', out: 'Out leading a flight', back: `Flying back, ${timeLeft(b.back - t)}`, rest: `Bruised, resting for ${timeLeft(b.rest - t)}`, settle: `Settling in at ${at}, ready in ${timeLeft(b.settle - t)}`, roost: 'At the Rebel Roost', guard: b.guard ? (b.guard.at > t ? `Flying to guard ${esc(b.guard.name)}, lands in ${timeLeft(b.guard.at - t)}` : `Guarding ${esc(b.guard.name)}`) : '', spare: 'No perch, so it can\'t lead', ready: `Ready at ${at}` }[st];
 }
 function aviaryCard(p) {
-  const b = royalsOf(p).length, e = eggsOf(p).length, wait = eggsOf(p).filter((x) => !x.nest).length;
-  return b || e ? `<button class="def-link" data-act="royal-open"><span class="ui-ic">🥚</span><span><b>Aviary</b><small>${b} Royal Bird${b === 1 ? '' : 's'}${e ? ` · ${e} egg${e === 1 ? '' : 's'}${wait ? ', put one in a nest' : ' hatching'}` : ''}</small></span><i>›</i></button>` : '';
+  const f = freshOnes(p).length, b = royalsOf(p).length - f, e = eggsOf(p).length, wait = eggsOf(p).filter((x) => !x.nest).length;
+  return f ? `<button class="def-link" data-act="royal-open"><span class="ui-ic">🥚</span><span><b>Aviary</b><small>${f === 1 ? 'An egg is' : `${f} eggs are`} ready to open!</small></span><i>›</i></button>` : b || e ? `<button class="def-link" data-act="royal-open"><span class="ui-ic">🥚</span><span><b>Aviary</b><small>${b} Royal Bird${b === 1 ? '' : 's'}${e ? ` · ${e} egg${e === 1 ? '' : 's'}${wait ? ', put one in a nest' : ' hatching'}` : ''}</small></span><i>›</i></button>` : '';
 }
 function aviarySheet() {
-  const p = me(), s = S.sheet, t = now(), eggs = eggsOf(p), birds = royalsOf(p).slice().sort((a, b) => !!b.nest - !!a.nest || !!b.gold - !!a.gold || b.might + b.tough + b.speed - a.might - a.tough - a.speed);
+  const p = me(), s = S.sheet, t = now(), eggs = eggsOf(p), fresh = freshOnes(p), birds = royalsOf(p).filter((b) => !b.fresh).sort((a, b) => !!b.nest - !!a.nest || !!b.gold - !!a.gold || b.might + b.tough + b.speed - a.might - a.tough - a.speed);
   const empty = p.nests.filter((n) => !eggs.some((e) => e.nest === n.id));
   const eggRow = (e) => { const km = Math.min(ROYAL.walk, e.m || 0) / 1000, on = e.nest && p.nests.some((n) => n.id === e.nest); return `<li class="royal-row">${eggPic(e)}<span><b>${ROYALS[e.sp].name} egg${e.good ? ' (better)' : ''}</b><small>${on ? `Hatching at ${esc(nestLabel(p, e.nest))}: ${km.toFixed(1)} of ${ROYAL.walk / 1000} km walked` : e.good ? `No stat under ${ROYAL.goodFrom}` : 'Any stats, 1 to 10'}</small>${on ? `<span class="cv-bar"><i style="width:${(100 * km * 1000) / ROYAL.walk}%"></i></span>` : empty.length ? `<select data-royal="egg:${esc(e.id)}" aria-label="Where to hatch it"><option value="">Choose a nest to hatch it...</option>${empty.map((n) => `<option value="${esc(n.id)}">${esc(nestLabel(p, n.id))}</option>`).join('')}</select>` : '<small>Every nest is already hatching one.</small>'}</span></li>`; };
   const card = (b) => {
@@ -962,6 +974,7 @@ function aviarySheet() {
         ${can && raise.length && others.length ? `<h3>Make it stronger</h3><p class="note">Release a spare Royal Bird to raise one stat by 1, up to ${ROYAL.raiseTo}. The one you release is gone for good.</p><div class="royal-picks">${raise.map(([q, x]) => `<button class="mini ${k === q ? 'go-send' : 'plain'}" data-act="royal-stat" data-stat="${q}">${x.name}</button>`).join('')}</div>${k ? others.map((x) => `<div class="royal-row">${royalPic(x, 40)}<span><b>${royalName(x)}</b><small>${x.might}/${x.tough}/${x.speed}</small></span><button class="mini hot" data-act="royal-release" data-id="${esc(x.id)}">${s.sure === x.id ? 'Tap again to release' : 'Release'}</button></div>`).join('') : ''}` : ''}` : ''}</li>`;
   };
   return `<div class="head" style="--c:#7c3aed"><h2>Aviary</h2><p>Your Royal Birds, won from the Pigeon King</p></div>
+  ${fresh.length ? `<h3>Hatching now</h3><ul class="olist royal-list">${fresh.map((b) => `<li class="royal-row">${eggPic({ good: b.fresh === 2 })}<span><b>${ROYALS[b.sp].name} egg</b><small>It's rocking about. Open it to meet your bird</small></span><button class="mini hot" data-act="royal-hatch" data-id="${esc(b.id)}">Open it</button></li>`).join('')}</ul>` : ''}
   ${eggs.length ? `<h3>Royal Eggs</h3><p class="note">Put one in a nest and walk ${ROYAL.walk / 1000} km. Each nest hatches one at a time, and walking warms them all.</p><ul class="olist royal-list">${eggs.map(eggRow).join('')}</ul>` : ''}
   <h3>Royal Birds</h3>${birds.length ? `<ul class="olist royal-list">${birds.map(card).join('')}</ul>` : '<p class="note">None yet. Hatch an egg to get your first.</p>'}
   ${champCard(p)}
@@ -1048,6 +1061,7 @@ function royalAct(act, btn) {
   if (act === 'stat') { s.raise = btn.dataset.stat; s.sure = null; }
   if (act === 'home') { const b = royalsOf(p).find((x) => x.id === id); if (b?.roost && royalState(p, b, now()) === 'roost') { royalHome(p, b); savePlayer(true); } }
   if (act === 'guard') return sendGuard(p, s);
+  if (act === 'hatch') return openEgg(id);
   if (act === 'unguard') { const b = royalsOf(p).find((x) => x.id === id); if (b?.guard) { guardOff(p, b); savePlayer(true); } }
   if (act === 'release') {
     if (s.sure !== id) s.sure = id;
@@ -1175,7 +1189,7 @@ function roostAct(act, btn) {
   if (act === 'champ') { p.crownTest = (p.crownTest || 0) + Math.max(0, CHAMP.kings - FEATS.crown.of(p)); champTick(p); savePlayer(); return openSheet('aviary'); }
   if (act === 'uncrown') { const c = royalsOf(p).find((b) => isChamp(b) && b.test); if (c) { if (c.guard) guardOff(p, c); p.royal.birds = royalsOf(p).filter((b) => b !== c); } delete p.crownTest; delete p.kingsTest; if (p.feats) { p.feats = { ...p.feats }; delete p.feats.crown; } }
   if (act === 'egg') { const id = uid(); addEggs(p, [{ id, sp: royalOf(id), m: 0, good: 1, test: 1 }]); quick('One pretend Royal Egg', '🥚'); }
-  if (act === 'hatch' && eggsOf(p).length) hatched(p, hatch(p, eggsOf(p).find((e) => e.nest) || eggsOf(p)[0]));
+  if (act === 'hatch' && eggsOf(p).length) { const b = hatch(p, eggsOf(p).find((e) => e.nest) || eggsOf(p)[0]); savePlayer(true); openEgg(b.id); return; }
   if (act === 'unroyal' && p.royal) { for (const b of royalsOf(p)) if (b.test && !isChamp(b) && b.guard) guardOff(p, b); p.royal.eggs = eggsOf(p).filter((x) => !x.test); p.royal.birds = royalsOf(p).filter((x) => !x.test || isChamp(x)); // a pretend champion goes with the pretend wins
   }
   if (act === 'coins') { p.coinsTest = pretendOf(p) + 200; quick('200 pretend King\'s Coins', '👑'); }
