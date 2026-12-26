@@ -1,11 +1,11 @@
 // Expeditions from the Migration Tree: send a flock on a long trip to a real place, then come back later to
 // see how it went. Routes unlock as the Migration Tree levels up. More (or stronger) birds raise the odds.
 // A trip ends one of four ways: great, good, rough (a smaller load, everyone safe) or a disaster (no load, a few birds lost).
-import { hash, seeded } from './rules.js?v=283';
-import { choiceEffect } from './diary.js?v=283';
-import { GOODS } from './goods.js?v=283';
-import { leadHelp } from './leadbird.js?v=283';
-import { eventAt } from './events.js?v=283';
+import { hash, seeded } from './rules.js?v=284';
+import { choiceEffect } from './diary.js?v=284';
+import { GOODS } from './goods.js?v=284';
+import { leadHelp } from './leadbird.js?v=284';
+import { eventAt } from './events.js?v=284';
 
 // Regions of the world, each with famous real places (as [lat, lng]), its own goods and five keepsakes:
 // [id, name, picture, the place it's found at]. The one with no place can turn up anywhere in the region, once that place's own is found.
