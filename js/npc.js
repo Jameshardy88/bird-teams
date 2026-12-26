@@ -8,6 +8,7 @@
 // They play by the same rules as people: same fights, same limits, same rewards for beating them.
 import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=271';
 import { cellOf } from './store.js?v=271';
+import { wetSpot } from './places.js?v=271';
 import { levelFor } from './unlocks.js?v=271';
 import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, growTree, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=271';
 
@@ -317,8 +318,8 @@ export function makeNpcs(g) {
     const st = (claim.n && r.value) || stateOf(cell), news = [], lost = [];
     // What's in the square, kept up to date as the turns go by.
     const spots = new Map();
-    for (const x of Object.values(S.places)) if (cellOf(x.lat, x.lng) === cell) spots.set(x.id, { id: x.id, name: x.name, lat: x.lat, lng: x.lng, res: x.res, look: x.look, owner: null, team: null, birds: {}, pigeons: defaultPigeons(x.id) });
-    for (const o of Object.values(S.outposts)) if (o?.lat != null && cellOf(o.lat, o.lng) === cell) spots.set(o.id, { ...spots.get(o.id), ...o, birds: o.birds || {} });
+    for (const x of Object.values(S.places)) if (!wetSpot(x.id) && cellOf(x.lat, x.lng) === cell) spots.set(x.id, { id: x.id, name: x.name, lat: x.lat, lng: x.lng, res: x.res, look: x.look, owner: null, team: null, birds: {}, pigeons: defaultPigeons(x.id) });
+    for (const o of Object.values(S.outposts)) if (o?.lat != null && cellOf(o.lat, o.lng) === cell && (o.owner || !wetSpot(o.id))) spots.set(o.id, { ...spots.get(o.id), ...o, birds: o.birds || {} });
     const players = real(cell), met = Object.keys(players).some((id) => !st.real?.[id] || st.real[id].team !== players[id].team || t - st.real[id].at > DAY), all = rosterOf(cell), list = () => [...spots.values()];
     const holds = (n) => list().filter((o) => o.owner === n.id);
     const coming = (o) => Object.values(o.inbound || {}).some((x) => x.at > t);
@@ -339,9 +340,9 @@ export function makeNpcs(g) {
     const packs = (n) => owned(n).filter((x) => x.kind !== 'tree');
     const going = all.filter((n) => !staying(n, players) && (holds(n).length || packs(n).length));
     // (Also how one that's ended up with too many puts it right: attacks on two players can land at the same moment.)
-    const over = all.find((n) => holds(n).length > NPC.holdMax);
+    const wet = (o) => wetSpot(o.id), over = all.find((n) => holds(n).length > NPC.holdMax || holds(n).some(wet)); // or holds a spot that's in water
     if (claim.n && (over || (going.length && t - leftAt >= leave))) {
-      const n = over || pick(going), mine = holds(n).sort((a, b) => (a.takenAt || 0) - (b.takenAt || 0)), own = packs(n), o = mine[0], last = mine.length + own.length === 1;
+      const n = over || pick(going), mine = holds(n).sort((a, b) => wet(b) - wet(a) || (a.takenAt || 0) - (b.takenAt || 0)), own = packs(n), o = mine[0], last = mine.length + own.length === 1;
       if (!o) { // outposts first, then whatever they built
         const b = own[0];
         if (await saveStruct(b.id, (cur) => (cur?.owner === n.id ? null : undefined))) { leftAt = t; news.push({ at: t, team: n.team, text: `${teamed(n)} took down their ${STRUCTS[b.kind].name.toLowerCase()}${nearestTo(b)}${last ? ' and moved on to another area' : ''}.` }); }
@@ -353,7 +354,7 @@ export function makeNpcs(g) {
         if (next) return { ...c, owner: next[0] };
         return { ...c, owner: null, team: null, kind: null, birds: {}, stash: null, upgrades: null, pigeonRaid: null, pigeons: defaultPigeons(o.id) };
       });
-      if (x && x.committed && x.value) { if (!over) leftAt = t; spots.set(o.id, x.value); news.push({ at: t, team: n.team, text: last ? `${teamed(n)} has left ${o.name} and moved on to another area.` : over ? `${teamed(n)} has left ${o.name}.` : `${teamed(n)} is packing up and has left ${o.name}.` }); }
+      if (x && x.committed && x.value) { if (!over) leftAt = t; if (wet(o) && !x.value.owner) spots.delete(o.id); else spots.set(o.id, x.value); news.push({ at: t, team: n.team, text: last ? `${teamed(n)} has left ${o.name} and moved on to another area.` : over ? `${teamed(n)} has left ${o.name}.` : `${teamed(n)} is packing up and has left ${o.name}.` }); }
     }
 
     // Players' ambushes catch NPC flocks like anyone else's, worked out as they set off (ambushStrike in app.js).

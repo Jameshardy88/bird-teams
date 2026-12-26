@@ -7,7 +7,7 @@ This is an early test version to see how the rules feel.
 ## How to play
 
 - **Start:** pick a name and a team, then build your main nest where you're standing.
-- **Outposts** are real places from OpenStreetMap (parks, churches, statues, playgrounds), plus "wild spots" where real places are thin. Grey ones are held by pigeons.
+- **Outposts** are real places from OpenStreetMap (parks, churches, statues, playgrounds), plus "wild spots" where real places are thin (never in water: `js/water.js` checks the map). Grey ones are held by pigeons.
 - **Attack:** walk within about 60 m of an outpost, tap it, choose how many birds and attack. Your birds fly from your nearest nest, so there's travel time. Bigger total strength wins.
 - **When you win** an outpost it becomes your **mine**, paying wood, grain, stone or diamonds each hour (more the farther it is from the nest your birds flew from, and each bird counts from its own nest). Upgrades such as a defence tower, scarecrow or gatherers' hut make it stronger or pay more.
 - **Outpost cards** look as if they're made of what the outpost gives: a wooden board, a woven grain sack, a slab of stone or cut crystal.

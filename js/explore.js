@@ -55,6 +55,7 @@ export class Explored {
     for (const [id, v] of this.places) if (id.startsWith('grid-') && !keep(id) && distance({ lat: v[0], lng: v[1] }, at) <= r) { this.places.delete(id); n++; }
     if (n) this.changed();
   }
+  dropWet(wet) { let n = 0; for (const id of [...this.places.keys()]) if (wet(id)) { this.places.delete(id); n++; } if (n) this.changed(); }
   get(id) { const v = this.places.get(id); return v ? { id, lat: v[0], lng: v[1], res: RES[v[2]], name: v[3] || WILD } : null; }
   list() { return [...this.places.keys()].map((id) => this.get(id)); }
   found(trip, ids) { if (!ids.length) return; this.finds[trip] = [...(this.finds[trip] || []), ...ids]; for (const k of Object.keys(this.finds).slice(0, -12)) delete this.finds[k]; this.changed(); }

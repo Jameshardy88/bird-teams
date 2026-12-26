@@ -7,7 +7,7 @@ import {
 } from './rules.js?v=271';
 import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=271';
 import { makeStore, cellOf } from './store.js?v=271';
-import { placesAround, wildIn, realIn } from './places.js?v=271';
+import { placesAround, wildIn, realIn, wetSpot, checkWet } from './places.js?v=271';
 import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=271';
 import { photoFor } from './photos.js?v=271';
 import { GameMap } from './gamemap.js?v=271';
@@ -137,8 +137,10 @@ function outpostView(id) {
   if (!rec) return { ...base, owner: null, team: null, kind: null, birds: {}, pigeons: defaultPigeons(id) };
   return { ...base, ...rec, birds: rec.birds || {} };
 }
+// Wild spots used to turn up in water. Any that somebody holds, or has birds flying to, stay until they're given up.
+const inUse = (o) => !!o && (!!o.owner || Object.values(o.birds || {}).some((n) => n > 0) || Object.values(o.inbound || {}).some((x) => x.at > now()));
 function allOutpostIds() {
-  return new Set([...Object.keys(S.places), ...Object.keys(S.outposts)]);
+  return new Set([...Object.keys(S.places), ...Object.keys(S.outposts)].filter((id) => !wetSpot(id) || inUse(S.outposts[id])));
 }
 function stationedTotal(o) { return Object.values(o.birds || {}).reduce((a, b) => a + b, 0); }
 
@@ -669,7 +671,8 @@ function walkTo(from, to) {
 let explored = null, exploredAt = null; const scoutedOut = new Set();
 function startExploring() {
   if (!S.meId || explored?.key === 'bt-explored-' + S.meId) return explored;
-  explored?.save(); explored = new Explored(S.meId); exploredAt = null; return explored;
+  explored?.save(); explored = new Explored(S.meId); exploredAt = null;
+  const e = explored; checkWet(e.list()).then(() => e.dropWet((id) => wetSpot(id) && !inUse(S.outposts[id]))); return e; // forget ones found in water before
 }
 function rememberPlaces(at, places, real) {
   const e = startExploring(); if (!e) return;

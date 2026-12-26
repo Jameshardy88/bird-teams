@@ -1,5 +1,6 @@
 // Outposts on the map: real places from OpenStreetMap, plus generated spots where real ones are thin.
 import { distance, hash, seeded } from './rules.js?v=271';
+import { inWater, waterFor } from './water.js?v=271';
 
 // The free map-data service has several public copies. If one is busy we try the next.
 const OVERPASS = [
@@ -178,6 +179,16 @@ function wildSpot(i, j) {
   const rnd = seeded(hash(`cell${i}:${j}`)), lat = (i + 0.15 + 0.7 * rnd()) * GRID, lng = (j + 0.15 + 0.7 * rnd()) * GRID;
   return { id: `grid-${i}-${j}`, lat, lng, name: 'Wild spot', res: wildRes(rnd()), look: 'wild' };
 }
+// Is this a wild spot that would be in water? Until the map there has loaded, it's taken to be dry. Real places never count: a pond is meant to be wet.
+const wet = new Map();
+export function wetSpot(id) {
+  if (!id.startsWith('grid-')) return false;
+  const had = wet.get(id); if (had != null) return had;
+  const m = /^grid-(-?\d+)-(-?\d+)$/.exec(id), w = m ? inWater(wildSpot(+m[1], +m[2])) : false; if (w != null) wet.set(id, w); return !!w;
+}
+const around = (lat, lng, m) => { const y = m / 110540, x = m / (111320 * Math.cos((lat * Math.PI) / 180)); return { south: lat - y, north: lat + y, west: lng - x, east: lng + x }; };
+// Finds out about the water round these wild spots, so wetSpot knows.
+export const checkWet = async (list) => { for (const p of list) if (p.id.startsWith('grid-') && !wet.has(p.id)) { await waterFor(around(p.lat, p.lng, 1)); wetSpot(p.id); } };
 function generated(lat, lng, real) {
   const out = [];
   const span = Math.ceil(RADIUS / 600);
@@ -186,7 +197,7 @@ function generated(lat, lng, real) {
     for (let j = cj - span; j <= cj + span; j++) {
       const p = wildSpot(i, j);
       if (distance(p, { lat, lng }) > RADIUS) continue;
-      if (real.some((r) => distance(r, p) < 300)) continue;
+      if (wetSpot(p.id) || real.some((r) => distance(r, p) < 300)) continue;
       out.push(p);
     }
   }
@@ -194,15 +205,16 @@ function generated(lat, lng, real) {
 }
 
 export async function placesAround(lat, lng) {
-  let real = [], error = null;
+  let real = [], error = null; const water = waterFor(around(lat, lng, RADIUS + 100));
   try { real = await fetchReal(lat, lng); } catch (e) { error = e.message || String(e); }
+  await water;
   return { places: [...real, ...generated(lat, lng, real)], error, stale: !!real.stale, real: real.length };
 }
 // For looking over a big area. b: a box { south, west, north, east }. Nothing is saved on the phone, as it can be thousands of places.
 // wildIn: the wild spots, straight away. real: any real places known there, as wild spots keep 300 m from those.
 export function wildIn(b, real) {
   const near = nearIn(300), out = []; for (const s of real) near.add(s);
-  for (let i = Math.floor(b.south / GRID); i <= Math.floor(b.north / GRID); i++) for (let j = Math.floor(b.west / GRID); j <= Math.floor(b.east / GRID); j++) { const w = wildSpot(i, j); if (!near.any(w)) out.push(w); }
+  for (let i = Math.floor(b.south / GRID); i <= Math.floor(b.north / GRID); i++) for (let j = Math.floor(b.west / GRID); j <= Math.floor(b.east / GRID); j++) { const w = wildSpot(i, j); if (!wetSpot(w.id) && !near.any(w)) out.push(w); }
   return out;
 }
 export const realIn = (b) => lookUp(`(${[b.south, b.west, b.north, b.east].map((x) => x.toFixed(4)).join()})`, 2500, 15000);
