@@ -159,6 +159,32 @@ part('shine', sides(ball_((3.3, 54.1, fz(3.3, 54.1) + .75), .34)), (-5, 53, 3), 
 part('blush', sides(ell((5.2, 51.6, fz(5.2, 51.6) + .1), (1.0, .7, .5))), (-8, 49, 3), (8, 54, 13), 160, .18)
 part('beak', smin(.3, path([(0, 52.2, fz(0, 52.2) - .2), (0, 51.9, fz(0, 52.2) + 1.8), (0, 51.2, fz(0, 52.2) + 3.0)], [1.35, 1.0, .25], .4)), (-3, 49, 7), (3, 55, 16), 240, .19, lambda p: S(51, 53, p[:, 1]))
 
+# Bought with King's Coins (coins.js) rather than trade goods.
+item('hat-crown', dict(gold=['#e0951a', '#ffe48a'], velvet=['#8f1530', '#d8395a'], fur=['#e9e2d6', '#ffffff'], spot=['#2b2430', '#2b2430'], ruby=['#d01f3c', '#ff7f8c'], gem=['#1f7fd6', '#8fd4ff']))
+at_ = lambda a, r, y: (np.sin(a) * r, y, np.cos(a) * r - .3)
+eight = np.linspace(0, 2 * np.pi, 8, endpoint=False)
+part('velvet', above(smin(1.5, off(skull, 1.5), ell((0, 53.6, -.3), (8.2, 6.4, 8.0))), 1.5), HL, (13, 63, 13), 900, .34, lambda p: S(50, 60, p[:, 1]))
+part('gold', union(strip(2.7, 1.4, 5.0), *[path([at_(a, 10.6, 51.4), at_(a, 11.4, 54.6), at_(a, 12.2, 58.4)], [2.3, 1.5, .5], .7) for a in eight], *[ball_(at_(a, 12.3, 59.2), 1.15) for a in eight], *[ball_(at_(a + np.pi / 8, 11.2, 54.4), .7) for a in eight]), (-15, 44, -15), (15, 62, 15), 3400, .27, lambda p: S(48, 59, p[:, 1]))
+part('fur', lambda p: strip(3.3, -1.0, 1.7)(p) - .2 * np.sin(np.arctan2(p[:, 2], p[:, 0]) * 28 + p[:, 1] * 1.5), (-15, 42, -15), (15, 55, 15), 1700, .3, lambda p: .5 + .5 * np.sin(np.arctan2(p[:, 2], p[:, 0]) * 28 + p[:, 1] * 1.5))
+rim_ = strip(3.45, -1.0, 1.7)
+part('spot', both(off(rim_, .14), lambda p: np.hypot((((np.arctan2(p[:, 0], p[:, 2]) / (2 * np.pi) * 14) % 1) - .5) * 5.2, (p[:, 1] - line(p) - .35) * .8) - .62, .1), (-15, 42, -15), (15, 55, 15), 500, .2)
+part('ruby', union(*[ell(at_(a, 11.6, 51.9 + .17 * (np.cos(a) * 11.6)), (1.25, 1.45, 1.25)) for a in eight[::2]], ball_((0, 60.6, -.3), 1.0)), (-15, 45, -15), (15, 63, 15), 420, .22, wave)
+part('gem', union(*[ell(at_(a, 11.6, 51.9 + .17 * (np.cos(a) * 11.6)), (1.05, 1.2, 1.05)) for a in eight[1::2]]), (-15, 45, -15), (15, 56, 15), 360, .22, wave)
+
+item('hat-jester', dict(plum=['#5b2a8c', '#9a63cf'], lime=['#5f9e2e', '#b6dd62'], band=['#e0951a', '#ffe08a'], bell=['#f0b429', '#fff0a8'], slot=['#4a2c0a', '#4a2c0a']))
+cap3 = above(smin(1.6, off(skull, 1.7), ell((0, 53.0, -.3), (8.4, 5.6, 8.2))))
+arm3 = lambda s: path([(s * 4.5, 54.4, -.3), (s * 9.6, 59.4, -.3), (s * 15.2, 58.8, .4), (s * 17.8, 53.2, 1.0)], [4.6, 3.4, 2.2, .9], 1.4)
+back3 = path([(0, 55.0, -3.5), (0, 60.6, -8.0), (0, 59.4, -13.4), (0, 53.6, -15.6)], [4.6, 3.4, 2.2, .9], 1.4)
+half = lambda p: p[:, 0]
+part('plum', smin(1.2, both(cap3, lambda p: -half(p) - .02, .05), arm3(1)), (-3, 43, -13), (21, 66, 13), 1700, .33, lambda p: S(48, 61, p[:, 1]))
+part('lime', smin(1.2, both(cap3, lambda p: half(p) - .02, .05), arm3(-1)), (-21, 43, -13), (3, 66, 13), 1700, .33, lambda p: S(48, 61, p[:, 1]))
+part('plum', back3, (-6, 48, -19), (6, 66, 0), 800, .33, lambda p: S(50, 61, p[:, 1]))
+def zig(p): a = np.arctan2(p[:, 0], p[:, 2]) / (2 * np.pi) * 10; return line(p) + 2.7 - 2.4 * np.abs((a % 1) - .5) * 2
+part('band', union(strip(2.6, -.6, 1.3), both(off(skull, 2.35), lambda p: np.maximum(p[:, 1] - zig(p) - 1.2, line(p) - .4 - p[:, 1]), .15)), HL, HH, 1500, .27, wave)
+ends3 = [(18.4, 51.2, 1.1), (-18.4, 51.2, 1.1), (0, 51.6, -16.1)]
+part('bell', union(*[ball_(c, 1.75) for c in ends3], *[hoop(c, 1.75, .28, 1) for c in ends3]), (-21, 48, -19), (21, 55, 4), 800, .24, lambda p: S(49, 53, p[:, 1]))
+part('slot', union(*[box((c[0], c[1] - 1.1, c[2]), (1.35, .75, .22), .1) for c in ends3], *[box((c[0], c[1] - 1.1, c[2]), (.22, .75, 1.9), .1) for c in ends3]), (-21, 48, -19), (21, 52, 4), 300, .16)
+
 # ---------- write them out ----------
 os.makedirs(os.path.join(HERE, '..', 'assets', 'chars', 'gear'), exist_ok=True)
 for name, it in ITEMS.items():

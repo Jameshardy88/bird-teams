@@ -65,6 +65,11 @@ export function raiseStat(p, b, k, spare) {
   if (!b || !ROYAL_STATS[k] || b[k] >= ROYAL.raiseTo || !spare || spare.id === b.id) return false;
   b[k]++; p.royal.birds = royalsOf(p).filter((x) => x.id !== spare.id); return true;
 }
+// Rolls one stat again, 1 to 10, and keeps it only if it's better. Which roll comes next is already settled, so reloading can't change it.
+export function reroll(b, k) {
+  b.rolls = (b.rolls || 0) + 1; const got = 1 + (roll32(`again:${b.id}:${k}:${b.rolls}`) % 10), was = b[k];
+  b[k] = Math.max(was, got); return { got, was };
+}
 // Of n birds beaten, how many are really lost with this much toughness leading them. A part of a bird is a chance of one,
 // taken from the flight's id so that it comes out the same if it's worked out twice.
 export function spared(n, tough, id) {

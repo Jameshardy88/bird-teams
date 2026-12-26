@@ -11,7 +11,7 @@ const loadPart = (f) => (files[f] ||= fetch(`assets/chars/${f}.bin?v=287`).then(
   .catch((e) => { delete files[f]; throw e; }));
 export const preloadKeeper = (body) => loadPart(body === 'f' ? 'keeper_f' : 'keeper');
 // Backpacks and hats with a shape of their own, sculpted by tools/keepergear.py. Each is a small file, fetched only when somebody has it on.
-export const GEAR = { pack: ['vineyard', 'desert', 'blossom', 'toucan', 'reef'], hat: ['viking', 'pharaoh', 'bamboo', 'ranger', 'penguin'] };
+export const GEAR = { pack: ['vineyard', 'desert', 'blossom', 'toucan', 'reef'], hat: ['viking', 'pharaoh', 'bamboo', 'ranger', 'penguin', 'crown', 'jester'] };
 const loadGear = (kind, look) => (GEAR[kind].includes(look[kind]) ? loadPart(`gear/${kind}-${look[kind]}${look.body === 'f' ? '_f' : ''}`).catch(() => null) : null); // if it can't load, they wear an ordinary pack, or no hat
 
 // What each part is made of: its colour, and a second one it fades towards (worn edges, blushed cheeks, lighter feather tips).
@@ -21,7 +21,7 @@ const STUFF = {
   brass: ['#e9b23c', '#ffe08a'], glass: ['#5fb4c9', '#d5f3f7'], white: ['#ffffff', '#ffffff'], iris: ['#7a4a22', '#7a4a22'], mouth: ['#33190f', '#33190f'], lash: ['#3a2015', '#3a2015'],
 };
 const PACKS = { brown: ['#a06a3a', '#7d4c27'], green: ['#6a8a45', '#4c6830'], red: ['#c05546', '#8f382d'], gold: ['#f5c02c', '#d8940f'], diamond: ['#7fdcf4', '#3fa9cf'],
-  vineyard: ['#8a5bb5', '#5a3683'], desert: ['#e8b05c', '#a8521f'], blossom: ['#f7b3ca', '#d9607f'], toucan: ['#3a3a48', '#f59a23'], reef: ['#3cc3d0', '#ee7a86'] };
+  vineyard: ['#8a5bb5', '#5a3683'], desert: ['#e8b05c', '#a8521f'], blossom: ['#f7b3ca', '#d9607f'], toucan: ['#3a3a48', '#f59a23'], reef: ['#3cc3d0', '#ee7a86'], royal: ['#8b4fe0', '#e0a52a'], midnight: ['#2f4584', '#b9c6e8'] };
 const TEAM_FEATHERS = { eagle: ['#8a4f12', '#ffc53d'], owl: ['#1d4fc4', '#8fbcff'], robin: ['#d2480a', '#ffa45c'], flamingo: ['#c81f6b', '#ff9ccb'] };
 const teamOf = (color) => Object.keys(TEAMS).find((k) => TEAMS[k].color === color) || null;
 const c = (x) => new THREE.Color(x);

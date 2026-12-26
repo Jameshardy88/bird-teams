@@ -667,14 +667,14 @@ export const LOOKS = {
   skin: ['#f6d2b4', '#f1c19a', '#d9a07a', '#b97850', '#8d5a3b', '#5e3b26'],
   hair: ['#2b1d14', '#5a3418', '#8a5a2b', '#c98a3c', '#e8c27a', '#b04a2a', '#9aa0a6', '#f2f2f2'],
   legs: ['#3d5a80', '#2f3640', '#6b4f3a', '#5a6e3a', '#8a8f98', '#b4573a'],
-  hat: ['none', 'viking', 'pharaoh', 'bamboo', 'ranger', 'penguin'], // bought with trade goods (goods.js)
-  pack: ['brown', 'none', 'green', 'red', 'gold', 'diamond', 'vineyard', 'desert', 'blossom', 'toucan', 'reef'], // gold and diamond are for inviting friends, the rest after them are bought with trade goods (goods.js)
+  hat: ['none', 'viking', 'pharaoh', 'bamboo', 'ranger', 'penguin', 'crown', 'jester'], // bought with trade goods (goods.js), the last two with King's Coins (coins.js)
+  pack: ['brown', 'none', 'green', 'red', 'gold', 'diamond', 'vineyard', 'desert', 'blossom', 'toucan', 'reef', 'royal', 'midnight'], // gold and diamond are for inviting friends, the rest after them are bought with trade goods (goods.js) or King's Coins (coins.js)
   body: ['m', 'f'],
   hairStyle: ['short', 'buzzed', 'long', 'buns'],
   hood: ['up', 'down'],
   beard: [false, true],
 };
-const PACK_COL = { brown: '#8a5a2b', green: '#4f7a3a', red: '#b4473a', gold: '#f2b705', diamond: '#5fd0f0', vineyard: '#7b4fa3', desert: '#e2a24a', blossom: '#f4a6c0', toucan: '#2f2f3b', reef: '#2fb8c6' };
+const PACK_COL = { brown: '#8a5a2b', green: '#4f7a3a', red: '#b4473a', gold: '#f2b705', diamond: '#5fd0f0', vineyard: '#7b4fa3', desert: '#e2a24a', blossom: '#f4a6c0', toucan: '#2f2f3b', reef: '#2fb8c6', royal: '#6d28d9', midnight: '#22315e' };
 export function personModel(color, look = {}) {
   const o = new THREE.Group();
   shadow(o, 12);
@@ -1597,7 +1597,7 @@ export class PersonView {
   destroy() { this.running = false; this.r.dispose(); this.r.forceContextLoss?.(); }
 }
 
-// Small pictures of players' characters, drawn once from the real 3D models and kept. '' means it couldn't be drawn.
+// Small pictures of players' characters, drawn once from the real 3D models and kept. look.view: 'hat' for a close up of the head, or 'pack' to see them from behind. '' means it couldn't be drawn.
 const personCache = new Map(), personKey = (color, look) => color + JSON.stringify(Object.entries(look || {}).sort());
 export const personThumb = (color, look) => personCache.get(personKey(color, look));
 export async function personThumbs(color, looks) {
@@ -1611,7 +1611,9 @@ export async function personThumbs(color, looks) {
     let group = null;
     try {
       const ch = await buildCharacter(color, look); group = ch.group; animateCharacter(ch, 0.1, 0);
-      group.rotation.y = 0.3; if (ch.walker) { group.position.x = -9; group.scale.setScalar(0.88); } scene.add(group); r.render(scene, cam); // room for a bird at their side
+      group.rotation.y = look.view === 'pack' ? Math.PI + 0.5 : 0.3; if (look.view) ch.pet.visible = false;
+      cam.fov = look.view === 'hat' ? 15 : look.view ? 19 : 22; cam.position.set(0, look.view === 'hat' ? 53 : 36, 160); cam.lookAt(0, look.view === 'hat' ? 49 : 30, 0); cam.updateProjectionMatrix();
+      if (ch.walker) { group.position.x = -9; group.scale.setScalar(0.88); } scene.add(group); r.render(scene, cam); // room for a bird at their side
       personCache.set(key, r.domElement.toDataURL('image/png'));
     } catch { personCache.set(key, ''); setTimeout(() => personCache.delete(key), 60e3); } // the files didn't load: try again later
     if (group) scene.remove(group);
@@ -1663,7 +1665,7 @@ export async function structThumbs(list, team, color) {
     const cam = new THREE.PerspectiveCamera(30, 1, 1, 5000);
     for (const x of want) {
       try {
-        const m = x.up ? upgradeModel({ color, ...x }) : x.kind === 'nest' ? nestTreeModel({ team, color, ...x }) : x.kind === 'camp' ? campMapModel({ team, color, ...x }) : structModel({ team, color, ...x });
+        const m = x.make ? { group: x.make() } : x.up ? upgradeModel({ color, ...x }) : x.kind === 'nest' ? nestTreeModel({ team, color, ...x }) : x.kind === 'camp' ? campMapModel({ team, color, ...x }) : structModel({ team, color, ...x });
         const done = joinUp(m.group, 'thumb' + JSON.stringify({ team, color, ...x }), (q) => q.material === shadowMat || (q.material.map && !q.material.userData.join) || q.material.transparent);
         scene.add(m.group);
         const box = new THREE.Box3().setFromObject(m.group), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
