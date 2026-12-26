@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, dist } from './rules.js?v=286';
+import { distance, dist } from './rules.js?v=287';
 
 // Metres birds can fly from a nest (nest1: at level 1, nest: at level 10) and a waystation. Never lower these: people's routes would break.
 export const REACH = { nest1: 2500, nest: 3500, waystation: 2000 };
