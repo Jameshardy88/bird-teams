@@ -1,12 +1,12 @@
 // Your nest as its own little place: a 3D clearing with the nest in the middle and each building
 // around it. Buildings change look as they level up (levels 1, 4, 7 and 10), and your birds sit on the roost.
 import * as THREE from '../vendor/three.module.min.js';
-import { DAY, GEOM as g, mat, part, birdModel, leafy, kingFigure } from './models.js?v=297';
-import { crown, trunk as trunkShape, joinUp } from './scenery.js?v=297';
-import { groundTile } from './ground.js?v=297';
-import { nestTreeModel } from './nesttree.js?v=297';
-import { royalModel } from './royalshapes.js?v=297';
-import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=297';
+import { DAY, GEOM as g, mat, part, birdModel, leafy, kingFigure } from './models.js?v=299';
+import { crown, trunk as trunkShape, joinUp } from './scenery.js?v=299';
+import { groundTile } from './ground.js?v=299';
+import { nestTreeModel } from './nesttree.js?v=299';
+import { royalModel, ROYAL_FEET } from './royalshapes.js?v=299';
+import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=299';
 
 // Which look a level gets: 0 for levels 1 to 3, 1 for 4 to 6, 2 for 7 to 9, 3 for level 10.
 export const stageOf = (lvl) => (lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0);
@@ -229,7 +229,7 @@ const DECOR = {
 };
 export const decorModel = (id) => { const o = new THREE.Group(); DECOR[id](o); return o; }; // on its own, for its picture
 const DECOR_SPOTS = { chest: -153, throne: 25, topiary: -25, cage: 101,  fountain: 26, palm: -26, pyramid: 85, cactus: -87, lanterns: 150 }, DECOR_R = 106;
-const ROYAL_SPOTS = [[-15, 140], [15, 140], [0, 146]], ROYAL_FEET = { eagle: 5.9, kite: 5.6, snowy: 5.9, barn: 6.1, falcon: 5.7, fisher: 4.9, harpy: 5.9, grey: 5.9, knight: 5.9, scarlet: 6.3 }; // where each perch stands (angle, distance), and how far a bird's feet are below its middle
+const ROYAL_SPOTS = [[-15, 140], [15, 140], [0, 146]]; // where each perch stands (angle, distance)
 const DECOR_NEAR = { throne: 77, topiary: 77 }; // these stand closer in, on the front lawn, and face out towards you
 // The Pigeon King's statue (king.js), in stone, bronze, silver, gold and diamond. Its plinth gets grander too.
 const shine = (color, emissive, specular, shininess, more) => new THREE.MeshPhongMaterial({ color, emissive, emissiveIntensity: 0.35, specular, shininess, side: THREE.DoubleSide, ...more });
