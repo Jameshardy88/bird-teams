@@ -6,11 +6,11 @@
 //     before making it, so two phones never make the same move twice.
 //   - Their attacks are noted on the target like anyone else's (its `inbound` list), and any phone can settle one that has landed.
 // They play by the same rules as people: same fights, same limits, same rewards for beating them.
-import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=287';
-import { cellOf } from './store.js?v=287';
-import { wetSpot } from './places.js?v=287';
-import { levelFor } from './unlocks.js?v=287';
-import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, growTree, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=287';
+import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, guardWorth, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=288';
+import { cellOf } from './store.js?v=288';
+import { wetSpot } from './places.js?v=288';
+import { levelFor } from './unlocks.js?v=288';
+import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, growTree, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=288';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
 export const NPC = {
@@ -107,7 +107,7 @@ export function landAttack(cur, fid, env, t, full = false) {
   if (full || (o.owner || null) !== (x.vs || null) || o.team === x.team) return { next: o, out: { type: 'home', back: x.count } };
   const wave = o.owner ? waveOf(o.birds) : { pigeons: o.pigeons || 0 }, defenders = Object.entries(wave);
   const held = defenders.reduce((a, [, n]) => a + n, 0), reserves = o.owner ? Object.values(o.birds).reduce((a, n) => a + n, 0) - held : 0;
-  const defence = defenders.reduce((a, [id, n]) => a + n * (id === 'pigeons' ? PIGEON.strength : env.strOf(id) * env.bonus(o)), 0) + (o.owner ? env.helpers(o) : 0);
+  const defence = defenders.reduce((a, [id, n]) => a + n * (id === 'pigeons' ? PIGEON.strength : env.strOf(id) * guardWorth(o, id, x.at) * env.bonus(o)), 0) + (o.owner ? env.helpers(o) : 0);
   const r = fight(x.count * (x.str || 1), defence);
   if (!r.attackerWins) {
     const lost = lose(x.count, r.loserLossShare);
@@ -135,7 +135,7 @@ export function landRaid(cur, fid, env) {
   const st = { ...cur, birds: { ...(cur.birds || {}) }, inbound: { ...cur.inbound } }; delete st.inbound[fid];
   if (st.team === x.team || st.owner !== x.vs) return { next: st, out: { type: 'home', back: x.count } };
   const defenders = Object.entries(st.birds).filter(([, n]) => n > 0);
-  const r = fight(x.count * (x.str || 1), defenders.reduce((a, [id, n]) => a + n * env.strOf(id), 0) + env.base(st) + env.helpers(st));
+  const r = fight(x.count * (x.str || 1), defenders.reduce((a, [id, n]) => a + n * env.strOf(id) * guardWorth(st, id, x.at), 0) + env.base(st) + env.helpers(st));
   if (r.attackerWins) {
     const back = x.count - lose(x.count, r.winnerLossShare);
     return { next: null, out: { type: 'down', r, back, lost: x.count - back, goneHome: defenders.map(([id, n]) => ({ id, had: n, back: n - lose(n, r.loserLossShare) })) } };

@@ -56,6 +56,16 @@ export const OUTPOST_UPGRADES = {
   hut: { name: "Gatherers' hut", does: 'This mine pays 50% more.', cost: { wood: 100, grain: 100, stone: 40 }, only: 'mine' },
 };
 // How much harder birds fight at an outpost: defence posts and towers both help.
+// A Royal Bird guarding an outpost or great tree (royal.js) makes its owner's birds there fight harder, from when it lands.
+// Noted on the place itself, so every phone works out the same fight: guard: { player: { b, sp, t: how much, at: when it lands } }.
+export const GUARD_MOST = 0.15;
+export const guardWorth = (o, pid, t) => { const g = o?.guard?.[pid]; return g && g.at <= t ? 1 + Math.min(GUARD_MOST, Math.max(0, Number(g.t) || 0)) : 1; };
+// A guard with none of its owner's birds left there has nobody to guard with. Run on every change to a place.
+export function tidyGuards(o) {
+  if (!o?.guard) return o;
+  const left = Object.entries(o.guard).filter(([pid]) => o.birds?.[pid] > 0), next = { ...o }; delete next.guard;
+  if (left.length) next.guard = Object.fromEntries(left); return next;
+}
 export function outpostDefence(o) { return o?.upgrades?.tower ? 1.5 : 1; }
 // What a mine pays an hour, with its upgrades.
 export function outpostRate(metres, o) { return mineRatePerHour(metres, o.res) * (o.upgrades?.hut ? 1.5 : 1); }

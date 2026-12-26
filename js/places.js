@@ -1,6 +1,6 @@
 // Outposts on the map: real places from OpenStreetMap, plus generated spots where real ones are thin.
-import { distance, hash, seeded } from './rules.js?v=287';
-import { inWater, waterFor } from './water.js?v=287';
+import { distance, hash, seeded } from './rules.js?v=288';
+import { inWater, waterFor } from './water.js?v=288';
 
 // The free map-data service has several public copies. If one is busy we try the next.
 const OVERPASS = [

@@ -1,8 +1,8 @@
 // Royal Birds: won as Royal Eggs from the Pigeon King (king.js), hatched by walking, and kept in the Aviary for good.
 // Each has three stats out of 10, decided by its egg. One can lead each flight. Kept in p.royal: { eggs, birds, dry }.
 //   egg:  { id, sp, good: no stat under 6, nest: where it's hatching, m: metres walked, test: from a pretend event }
-//   bird: { id, sp, might, tough, speed, gold, nest: the perch it's on, settle, back, rest: times, roost: the event it's at, convoy, test }
-import { hash } from './rules.js?v=287';
+//   bird: { id, sp, might, tough, speed, gold, nest: the perch it's on, settle, back, rest: times, roost: the event it's at, guard: the place it's guarding, convoy, test }
+import { hash } from './rules.js?v=288';
 
 export const ROYAL = {
   walk: 5000,       // metres to hatch an egg
@@ -51,11 +51,11 @@ export const worth = (b, k) => (b?.[k] || 0) * (ROYALS[b?.sp]?.best === k ? ROYA
 export const total = (b) => b.might + b.tough + b.speed;
 export const perfect = (b) => total(b) === 30;
 const leading = (p, b) => (p.flights || []).some((f) => f.royal === b.id || f.load?.lead?.id === b.id);
-// What it's up to: 'out' leading, 'back' flying home, 'rest' bruised, 'settle' on a new perch, 'roost', 'spare' with no perch, or 'ready'.
+// What it's up to: 'out' leading, 'back' flying home, 'rest' bruised, 'guard' at an outpost or tree, 'settle' on a new perch, 'roost', 'spare' with no perch, or 'ready'.
 export function royalState(p, b, t) {
   if (leading(p, b)) return 'out';
   if (b.back > t) return 'back'; if (b.rest > t) return 'rest';
-  if (b.roost) return 'roost'; if (!b.nest || !p.nests.some((n) => n.id === b.nest)) return 'spare';
+  if (b.guard) return 'guard'; if (b.roost) return 'roost'; if (!b.nest || !p.nests.some((n) => n.id === b.nest)) return 'spare';
   return b.settle > t ? 'settle' : 'ready';
 }
 // Who can lead from a nest, or from the Roost of an event.
