@@ -12,9 +12,9 @@
 //   cells/link-{code}    a tablet waiting to be linked to a phone (link.js), only while its code is showing.
 //   cells/{cell}/o/{id}  outposts, and cells/{cell}/s/{id} things players built, in squares about 2 km across.
 //                        Each phone only listens to the squares around it, plus squares where it has birds or builds.
-import { askText } from './ask.js?v=276';
-import { FIREBASE_CONFIG } from '../config.js?v=276';
-import { netRec, needRec, needSame } from './structures.js?v=276';
+import { askText } from './ask.js?v=281';
+import { FIREBASE_CONFIG } from '../config.js?v=281';
+import { netRec, needRec, needSame } from './structures.js?v=281';
 
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 // Firebase drops empty lists and objects, so saves and map records are stored as JSON text inside a small wrapper.
@@ -75,6 +75,9 @@ class LocalStore {
   cellsReady() { return true; }
   onList() {}
   setList() {}
+  onTrek() {}
+  postTrek() {}
+  dropTrek() {}
   needCards() {}
   async teamCounts() {
     const c = {}; for (const p of Object.values(this.players)) c[p.team] = (c[p.team] || 0) + 1; return c;
@@ -136,7 +139,7 @@ class FirebaseStore {
   }
   async start(onPlayers, onOutposts, onStructs) {
     this.onPlayers = onPlayers; this.onOutposts = onOutposts; this.onStructs = onStructs || (() => {});
-    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=276`);
+    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=281`);
     const fb = window.firebase;
     this.app = fb.initializeApp(EMULATOR ? EMU_CONFIG : FIREBASE_CONFIG);
     this.auth = this.app.auth();
@@ -179,6 +182,7 @@ class FirebaseStore {
     this.db.ref('private/' + this.uid).off(); this.db.ref('inbox/' + this.uid).off();
     if (this.alertRef) { this.alertRef.off(); this.alertRef = null; }
     for (const name of ['net', 'needs']) this.onList(name, null);
+    this.trekRef?.off(); this.trekRef = null;
     this.takenFn();
     return true;
   }
@@ -204,6 +208,15 @@ class FirebaseStore {
     ref.on('value', (s) => fn(s.val() || {}), () => { if (x.ref === ref) x.wait = setTimeout(() => this.onList(name, team, fn, Math.min(wait * 2, 600e3)), wait); });
   }
   setList(name, team, id, rec) { return this.db.ref(`${name}/${team}/${id}`).set(rec).catch(() => {}); }
+  // The team journey (journey.js): one record per player for each team and week, in cells/trek-<team>-<week>. fn(weeks ago, records) gets this
+  // week's each time one changes, and the two weeks before once.
+  onTrek(team, week, fn) {
+    this.trekRef?.off(); const at = (w) => this.db.ref(`cells/trek-${team}-${w}/s`), ref = this.trekRef = at(week);
+    ref.on('value', (s) => fn(0, s.val() || {}), () => {});
+    for (const ago of [1, 2]) at(week - ago).get().then((s) => { if (this.trekRef === ref) fn(ago, s.val() || {}); }).catch(() => { if (this.trekRef === ref) this.trekMissed = true; });
+  }
+  postTrek(team, week, rec) { if (this.uid && !this.taken) this.db.ref(`cells/trek-${team}-${week}/s/${this.uid}`).set(rec).catch(() => {}); }
+  dropTrek(team, week) { if (this.uid && !this.taken) this.db.ref(`cells/trek-${team}-${week}/s/${this.uid}`).remove().catch(() => {}); }
   // Rivals' birds passing through a square (see allies.js): one short note per player, kept beside the square in cells/air-<square>
   // so that only phones looking at that part of the map ever fetch it. sky(square, notes) is told of every change.
   onSky(fn) { this.sky = fn; for (const [c, x] of this.cells) if (x.air) fn(c, x.air); }

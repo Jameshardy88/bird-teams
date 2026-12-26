@@ -1,6 +1,6 @@
 // Things players build out in the world: territory banners, waystations, bird tables, watchtowers and great trees.
 // They're kept in their own list (S.structs), each with its owner and team, so everyone can see and change them.
-import { distance, dist } from './rules.js?v=276';
+import { distance, dist } from './rules.js?v=281';
 
 // Metres birds can fly from a nest (nest1: at level 1, nest: at level 10) and a waystation. Never lower these: people's routes would break.
 export const REACH = { nest1: 2500, nest: 3500, waystation: 2000 };
@@ -48,7 +48,7 @@ export const STRUCTS = {
   rookery: {
     name: 'Rookery', cost: { wood: 200, grain: 120, stone: 80, gold: 10 }, max: Infinity,
     brief: 'A hidden base where your team gathers birds for a big attack.',
-    does: 'A hidden staging ground for a big push. Anyone on your team can send birds here from anywhere, and from it you can strike anything within ' + dist(STRIKE) + '. Attacks gather for 15 minutes first, and the defenders are warned that an attack is coming somewhere nearby. Other teams can only find it with a scouting tower. It can\'t defend itself: if they find and attack it, 40 to 60% of the birds inside are lost and the rest fly home. One per team within 500 m.',
+    does: 'A hidden staging ground for a big push. Anyone on your team can send birds here from anywhere, and from it you can strike anything within ' + dist(STRIKE) + '. Attacks gather for 15 minutes first, and the defenders are warned that an attack is coming somewhere nearby. You can let teammates lead the birds you send, so whoever is near a target can use them. Other teams can only find it with a scouting tower. It can\'t defend itself: if they find and attack it, 40 to 60% of the birds inside are lost and the rest fly home. One per team within 500 m.',
   },
   scout: {
     name: 'Scouting tower', cost: { wood: 120, stone: 80, gold: 5 }, birds: 2, max: Infinity,
@@ -76,7 +76,13 @@ export const ROOK = {
   cap: (L) => 30 + 20 * ((L || 1) - 1), maxLevel: 5, upgradeCost: (L) => ({ wood: 100 * L, stone: 80 * L, gold: 10 * L }),
   reach: STRIKE, musterMins: 15, lossMin: 0.4, lossMax: 0.6, revealHours: 6,
 };
-export const musterCount = (s, pid) => Object.values(s.muster || {}).reduce((a, m) => a + (!pid || m.pid === pid ? m.n : 0), 0);
+// Birds gathering for an attack: { pid: who leads it, n: birds, by: { player: birds } if some are lent by teammates }.
+export const musterBy = (m) => m.by || { [m.pid]: m.n };
+export const musterCount = (s, pid) => Object.values(s.muster || {}).reduce((a, m) => a + (pid ? musterBy(m)[pid] || 0 : m.n), 0);
+// Birds waiting at a rookery that their owners let teammates lead: lend: { player: birds }, never more than they have there.
+export const lentAt = (s, pid) => Math.min(s?.lend?.[pid] || 0, s?.birds?.[pid] || 0);
+export const lentPool = (s, but) => Object.fromEntries(Object.keys(s?.lend || {}).filter((id) => id !== but && lentAt(s, id) > 0).map((id) => [id, lentAt(s, id)]));
+export const tidyLend = (s) => { const lend = Object.fromEntries(Object.keys(s.lend || {}).map((id) => [id, lentAt(s, id)]).filter(([, n]) => n > 0)); return { ...s, lend: Object.keys(lend).length ? lend : null }; };
 // Scouting towers: within this range, other teams' rookeries show as a rough area; walking within 60 m reveals one.
 export const SCOUT = { range: 400, fuzz: 150, hint: 200, cap: 6 };
 // Birds given to a watchtower or scouting tower belong to it for good: they don't count towards your bird limit, and can't be called home.

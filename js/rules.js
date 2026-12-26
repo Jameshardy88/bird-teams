@@ -78,7 +78,7 @@ export function nestUpgradeCost(level) {
 }
 
 // Extra nests take time to upgrade, so nobody can turn up somewhere with full stores and have a grown nest in minutes. Your
-// first nest and the travel camp are instant. "First" is the oldest one, not the main one, as you can switch which is main.
+// first nest and the travel camp are instant. "First" is the oldest one.
 // Minutes for a nest to reach each level; its buildings take half as long. A nest does one nest upgrade and one building at once.
 export const NEST_WAIT = [0, 0, 10, 30, 60, 120, 240, 480, 720, 1080, 1440];
 export const isExtraNest = (p, n) => !n.camp && n.id !== (p.nests || []).find((x) => !x.camp)?.id;
@@ -109,10 +109,12 @@ export function normaliseNests(p) {
     if (!n.buildings) n.buildings = n === main && p.buildings ? { ...p.buildings } : NEST_BUILDINGS();
     if (!n.level) n.level = n === main ? p.nestLevel || 1 : 1;
   }
+  // Players used to be able to choose their main nest. Now it's always the oldest one.
+  const first = p.nests.find((n) => !n.camp);
+  for (const n of p.nests) n.main = n === first;
   delete p.birdsHome; delete p.buildings; delete p.nestLevel;
   return p;
 }
-// How many birds a nest can house. The main nest starts with room for 50, extra nests 15.
 // The travel camp's own buildings, kept in its kit: { bunks: level, ... }. They start unbuilt (level 0), and can't go above
 // the camp's level. A level costs what a nest building's does (upgradeCost).
 export const CAMP_KIT = {
@@ -130,10 +132,13 @@ export const kitNeeds = (k, level) => level + (CAMP_KIT[k].from || 1) - 1;
 export const kitCost = (k, level) => upgradeCost(kitNeeds(k, level));
 export const campBirdCost = (n) => Object.fromEntries(Object.entries(COST.bird).map(([r, v]) => [r, Math.round(v * (1 - CAMP_KIT.fire.off * kitLevel(n, 'fire')))]));
 export const CAMP_ROOM = 35; // a travel camp's room at level 1, wherever its birds are (5 more a level): see camp.js
+// How many birds a nest houses for its level alone. Your first nest starts with room for 50 and extra nests 15, but extra
+// nests gain more each level, so by the top level they hold the same (95).
+export const nestRoom = (n, level) => (n.main ? 50 + 5 * (level - 1) : 15 + Math.round((80 * (level - 1)) / (MAX_LEVEL - 1)));
 export function nestCap(n) {
   if (n.camp) return CAMP_ROOM + 5 * ((n.level || 1) - 1) + CAMP_KIT.bunks.room * kitLevel(n, 'bunks') - (n.scouts || 0);
   // scouts live at the nest too, so each one takes a place
-  return (n.main ? 50 : 15) + 3 * ((n.buildings?.roost || 1) - 1) + 5 * ((n.level || 1) - 1) + upStat(n, 'room') - (n.scouts || 0);
+  return nestRoom(n, n.level || 1) + 3 * ((n.buildings?.roost || 1) - 1) + upStat(n, 'room') - (n.scouts || 0);
 }
 // Scout birds: trained at a nest's Lookout Tower from an ordinary bird, and they only scout. They fly 3 times as fast
 // (no corridor boost, no rests), see 100 m either side on the way and 250 m while circling the spot 3 times. Upgrades add to
@@ -235,6 +240,16 @@ export function fight(attack, defence) {
   };
 }
 
+// A flock several players sent birds to, by: { player: birds }. How the k that are left split between them, each in line with
+// what they sent. The one leading it always has at least one, as long as there's any left.
+export function shareOut(by, k, lead) {
+  const ids = Object.keys(by), total = ids.reduce((a, id) => a + by[id], 0); k = Math.max(0, Math.min(total, k));
+  const out = Object.fromEntries(ids.map((id) => [id, Math.floor((by[id] * k) / (total || 1))])), over = (id) => (by[id] * k) / (total || 1) - out[id];
+  let left = k - ids.reduce((a, id) => a + out[id], 0);
+  for (const id of [...ids].sort((a, b) => over(b) - over(a) || (a < b ? -1 : 1))) if (left > 0 && out[id] < by[id]) { out[id]++; left--; }
+  if (k > 0 && by[lead] > 0 && !out[lead]) { out[ids.reduce((a, id) => (out[id] > out[a] ? id : a), ids[0])]--; out[lead] = 1; }
+  return out;
+}
 export function lose(count, share) {
   return Math.min(count, Math.ceil(count * share - 0.0001));
 }

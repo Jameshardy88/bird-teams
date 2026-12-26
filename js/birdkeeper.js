@@ -2,11 +2,11 @@
 // or walking at their side if it's a flamingo.
 // They're sculpted by tools/birdkeeper.py into assets/chars/keeper.bin and keeper_f.bin; here they're dressed in your choices and made to move.
 import * as THREE from '../vendor/three.module.min.js';
-import { birdModel, walkingBird, stride } from './birdshapes.js?v=276';
-import { TEAMS } from './rules.js?v=276';
+import { birdModel, walkingBird, stride } from './birdshapes.js?v=281';
+import { TEAMS } from './rules.js?v=281';
 
 const files = {};
-export const preloadKeeper = (body) => { const f = body === 'f' ? 'keeper_f' : 'keeper'; return (files[f] ||= fetch(`assets/chars/${f}.bin?v=276`).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); })
+export const preloadKeeper = (body) => { const f = body === 'f' ? 'keeper_f' : 'keeper'; return (files[f] ||= fetch(`assets/chars/${f}.bin?v=281`).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); })
   .then((b) => { const n = new DataView(b).getUint32(0, true); return { b, at: 4 + n, meta: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) }; })
   .catch((e) => { delete files[f]; throw e; })); };
 
@@ -16,7 +16,8 @@ const STUFF = {
   glove: ['#7a3b20', '#b96f3d'],
   brass: ['#e9b23c', '#ffe08a'], glass: ['#5fb4c9', '#d5f3f7'], white: ['#ffffff', '#ffffff'], iris: ['#7a4a22', '#7a4a22'], mouth: ['#33190f', '#33190f'], lash: ['#3a2015', '#3a2015'],
 };
-const PACKS = { brown: ['#a06a3a', '#7d4c27'], green: ['#6a8a45', '#4c6830'], red: ['#c05546', '#8f382d'], gold: ['#f5c02c', '#d8940f'], diamond: ['#7fdcf4', '#3fa9cf'] };
+const PACKS = { brown: ['#a06a3a', '#7d4c27'], green: ['#6a8a45', '#4c6830'], red: ['#c05546', '#8f382d'], gold: ['#f5c02c', '#d8940f'], diamond: ['#7fdcf4', '#3fa9cf'],
+  vineyard: ['#8a5bb5', '#5a3683'], desert: ['#e8b05c', '#a8521f'], blossom: ['#f7b3ca', '#d9607f'], toucan: ['#3a3a48', '#f59a23'], reef: ['#3cc3d0', '#ee7a86'] };
 const TEAM_FEATHERS = { eagle: ['#8a4f12', '#ffc53d'], owl: ['#1d4fc4', '#8fbcff'], robin: ['#d2480a', '#ffa45c'], flamingo: ['#c81f6b', '#ff9ccb'] };
 const teamOf = (color) => Object.keys(TEAMS).find((k) => TEAMS[k].color === color) || null;
 const c = (x) => new THREE.Color(x);
