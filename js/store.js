@@ -238,6 +238,9 @@ class FirebaseStore {
     const r = await this.db.ref(`cells/king-${sq}/s/${id}`).transaction((cur) => { const v = fn(unpack(cur)); return v === undefined ? undefined : pack(v); });
     return unpack(r.snapshot.val());
   }
+  // Marks that somebody plays near a town (king.js), in cells/kingfolk-<square>. key: a random name, not who you are.
+  putFolk(sq, key, rec) { return this.db.ref(`cells/kingfolk-${sq}/s/${key}`).set(rec); }
+  async getFolk(sq) { return Object.values((await this.db.ref(`cells/kingfolk-${sq}/s`).get()).val() || {}); }
   // Rivals' birds passing through a square (see allies.js): one short note per player, kept beside the square in cells/air-<square>
   // so that only phones looking at that part of the map ever fetch it. sky(square, notes) is told of every change.
   onSky(fn) { this.sky = fn; for (const [c, x] of this.cells) if (x.air) fn(c, x.air); }

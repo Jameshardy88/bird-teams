@@ -7,7 +7,7 @@ import {
 } from './rules.js?v=291';
 import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=291';
 import { makeStore, cellOf } from './store.js?v=291';
-import { placesAround, wildIn, realIn, wetSpot, checkWet } from './places.js?v=291';
+import { placesAround, wildIn, realIn, wetSpot, checkWet, townNear, placesIn } from './places.js?v=291';
 import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=291';
 import { photoFor } from './photos.js?v=291';
 import { GameMap } from './gamemap.js?v=291';
@@ -15,7 +15,7 @@ import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from '
 import { Overview, OV_RADIUS } from './overview.js?v=291';
 import { Explored, EXPLORE_R } from './explore.js?v=291';
 import { makeViews, BEEN } from './mapviews.js?v=291';
-import { STAGES, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, advance, strike, STATUES, kingsBeaten, statueTier } from './king.js?v=291';
+import { STAGES, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, advance, strike, KING_AREAS, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=291';
 import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=291';
 import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=291';
 import { NestScene, stageOf, decorModel } from './nestscene.js?v=291';
@@ -224,7 +224,9 @@ function renderMarkers() {
     seen.add(key);
     if (!markers.has(key)) markers.set(key, map.marker([h.lat, h.lng], { className: 'pin rook-hint', html: '<span class="hit"></span><span class="rh">?</span>', onClick: () => toast(`Your scouting tower has spotted a hidden ${TEAMS[r.team]?.name || 'enemy'} rookery within about ${SCOUT.hint} m of here. Walk around close by to find it.`) }));
   }
+  const eye = map.map?.getCenter?.();
   for (const k of kingsNow(me())) {
+    if (k.sq && ![S.pos, eye].some((c) => c && distance(c, k) < 20000)) continue; // events in the next county aren't worth drawing
     const key = 'king' + k.id; seen.add(key); clear.push({ lat: k.lat, lng: k.lng, r: 26 });
     placeModel(key, 'struct', { kind: 'roost', team: myTeam, color: TEAMS[myTeam].color, size: 1.25 }, [k.lat, k.lng]);
     const n = roostAt(me(), k.id), html = `<span class="hit wide"></span>${n ? `<span class="count" style="background:${TEAMS[myTeam].color}">${n}</span>` : ''}`; let m = markers.get(key);
@@ -625,15 +627,41 @@ const kingT = () => now() + (S.store.clockOff || 0); // the server's clock, so a
 const kingStage = (k, t) => kingStep(k, k.sq ? t + (S.store.clockOff || 0) : t);
 const myKing = (p, k) => (k.sq ? ((p.kings ||= {})[k.id] ||= { sq: k.sq, end: kingEnds(k) }) : k); // your own part in it
 function watchKings(p) {
-  if (!S.store.shared || !testTools()) return;
-  const sqs = [...new Set([...(S.pos ? squaresRound(S.pos) : []), ...p.nests.flatMap(squaresRound), ...Object.values(p.kings || {}).filter((m) => !m.over).map((m) => m.sq)])].sort(), key = sqs.join();
+  if (!S.store.shared) return;
+  const sqs = [...new Set([...(S.pos ? squaresRound(S.pos) : []), ...p.nests.flatMap(squaresRound), ...Object.values(p.kings || {}).filter((m) => !m.over).map((m) => m.sq)])].filter((sq) => testTools() || openIn(sq)).sort(), key = sqs.join();
   if (S.kingKey === key) return;
   S.kingKey = key;
   S.store.onKings(sqs, (sq, list) => {
-    if (list) S.kings.set(sq, list); else S.kings.delete(sq);
+    if (list) S.kings.set(sq, testTools() ? list : Object.fromEntries(Object.entries(list).filter(([, k]) => !k.test))); else S.kings.delete(sq); // only testers see test events
     renderMarkers(); if (['roost', 'mob'].includes(S.sheet?.kind)) refreshSheet(); if (inTown() && me()) overview.refresh(townData());
   });
 }
+// ---- the timetable: events that start by themselves ----
+const openIn = (sq) => kingOn(sq) || (QS.has('emu') && QS.has('kings')); // ?emu&kings: switched on everywhere, on the practice server
+const timetable = () => KING_AREAS.length > 0 || (QS.has('emu') && QS.has('kings'));
+const spot2 = (n) => `${n.lat.toFixed(2)},${n.lng.toFixed(2)}`;
+// Leave a mark by your nearest town, once every three days, and see whether an event is due there.
+async function kingClock(p) {
+  if (!S.store.shared || !p.nests[0] || !(timetable() || testTools()) || S.kingClock > now()) return;
+  S.kingClock = now() + 5 * 60e3; // so a busy map service isn't asked over and over
+  const home = p.nests[0], t = kingT();
+  let f = p.folk; if (!f || f.by !== spot2(home)) { const at = await townNear(home.lat, home.lng); if (!at) return; p = me(); f = p.folk = { key: f?.key || uid() + uid(), by: spot2(home), ...at }; }
+  const sq = kingSq(f.lat, f.lng);
+  if (!(f.at > t - 3 * DAY)) { await S.store.putFolk(sq, f.key, { town: f.town, lat: f.lat, lng: f.lng, at: t }); f.at = t; savePlayer(); }
+  const n = roundOf(t), start = roundStart(n);
+  if (!openIn(sq) || t > start + LATEST * HOUR || !S.kings.has(sq) || S.kings.get(sq)[roundId(sq, n)]) return;
+  await setUpKing(sq, roundId(sq, n), start);
+}
+// Set an event up for everyone in a square: pick the town and the outposts, then hand it to the server. If another phone got there first, theirs stands.
+async function setUpKing(sq, id, start, more = {}) {
+  const at = pickTown(await S.store.getFolk(sq), id, kingT()); if (!at) return null;
+  const spots = pickSpots(await placesIn(at, MOB.range), at, id); if (spots.length < 6) return null;
+  const k = { ...makeKing(id, at, at.town, start, spots), test: false, sq, ...more };
+  for (const [old, x] of Object.entries(S.kings.get(sq) || {})) if (kingEnds(x) < now() - (x.test ? 7 : 60) * DAY) S.store.txKing(sq, old, () => null).catch(() => {}); // long finished
+  return S.store.txKing(sq, id, (cur) => (cur ? undefined : k));
+}
+// Is it any use to you? Near you or a nest, or your birds can get there, or you've joined in. Others are listed, but not announced.
+const kingNear = (p, k) => !!p.kings?.[k.id]?.did || !k.sq || [S.pos, ...p.nests].some((n) => n && distance(n, k) < 30000) || p.nests.some((n) => canFlyFrom(p, n, roostSpot(k)));
 // Have we joined in an event that hasn't arrived from the server yet? Its birds stay put until we know. Not for ever, though.
 function kingPending(p, id) { const m = p.kings?.[id]; return !!m && !m.over && !S.kings.has(m.sq) && (now() < m.end || now() - BOOT < 60e3); }
 // Let everyone's record catch up with the clock. Whoever's phone notices first does it.
@@ -643,14 +671,17 @@ function pushKing(k) {
   S.store.txKing(k.sq, k.id, (cur) => (cur ? advance(cur, kingT()) || undefined : null)).then(() => S.kingBusy.delete(k.id)).catch(() => {});
 }
 function kingTick(p, t) {
-  watchKings(p);
+  watchKings(p); kingClock(p).catch(() => {});
   for (let k of kingsNow(p)) {
     if (k.sq) { if (advance(k, kingT())) { pushKing(k); continue; } } else k = p.kingTest = advance(k, t) || k;
     const mine = myKing(p, k), i = kingStage(k, t);
     if (mine.said === i) continue;
     mine.said = i;
-    if (i === STAGES.length - 1 && k.boss) log(`The Pigeon King has landed at ${k.boss.spot.name}! Everyone attack!`);
-    else if (i < STAGES.length) log(i ? `${STAGES[i].name}. ${STAGES[i].say}` : `The Pigeon King is heading for ${k.name}! The Rebel Roost is open.`);
+    const near = i >= STAGES.length || kingNear(p, k), see = () => openSheet('roost', { id: k.id });
+    if (near && k.sq && i < 4) pop({ title: i ? `Pigeon mobs near ${k.name}!` : 'The Pigeon King is coming!', sub: i ? `${STAGES[i].say} Tap to join in.` : `He's heading for ${k.name}. The first mobs land ${dayClock(stageAt(k, 1))}. Tap to send birds to the Rebel Roost.`, icon: '👑', tap: see });
+    if (near && k.sq && i === 4) pop({ title: 'The Pigeon King has landed!', sub: `He's at ${k.boss ? k.boss.spot.name : k.name}. Tap to join the fight.`, icon: '👑', tap: see });
+    if (!near) { /* too far off to be news */ } else if (i === STAGES.length - 1 && k.boss) log(`The Pigeon King has landed at ${k.boss.spot.name}! Everyone attack!`, !!k.sq);
+    else if (i < STAGES.length) log(i ? `${STAGES[i].name}. ${STAGES[i].say}` : `The Pigeon King is heading for ${k.name}! The Rebel Roost is open.`, !!k.sq); // quiet: the pop-up says it
     else {
       if (k.sq) mine.over = 1; else p.kingTest = null;
       if (p.roosts?.[k.id]) p.roosts = { ...p.roosts, [k.id]: { ...p.roosts[k.id], end: kingEnds(k) } };
@@ -711,7 +742,8 @@ function landRoost(p, f) {
   if (!f.squad) log(`${nBirds(f.count)} landed at the Rebel Roost.`);
 }
 function kingCards(p) {
-  return kingsNow(p).map((k) => { const i = kingStage(k, now()), n = roostAt(p, k.id); return i >= STAGES.length ? '' : `<button class="def-link" data-act="roost-open" data-id="${esc(k.id)}"><span class="ui-ic">👑</span><span><b>The Pigeon King</b><small>${STAGES[i].name} · ${n ? `${nBirds(n)} at the Roost` : 'send birds to the Roost'}</small></span><i>›</i></button>`; }).join('');
+  const far = (k) => Math.min(...[S.pos, ...p.nests].filter(Boolean).map((n) => distance(n, k)));
+  return kingsNow(p).sort((a, b) => far(a) - far(b)).slice(0, 3).map((k) => { const i = kingStage(k, now()), n = roostAt(p, k.id); return i >= STAGES.length ? '' : `<button class="def-link" data-act="roost-open" data-id="${esc(k.id)}"><span class="ui-ic">👑</span><span><b>The Pigeon King${k.sq ? ` near ${esc(k.name)}` : ''}</b><small>${STAGES[i].name} · ${n ? `${nBirds(n)} at the Roost` : 'send birds to the Roost'}</small></span><i>›</i></button>`; }).join('');
 }
 // Everyone who has joined in, whatever their team. The ten who've done the most, and you.
 function kingHelp(p, k) {
@@ -1030,13 +1062,13 @@ const testKing = (p) => p?.kingTest || kingsNow(p).find((k) => k.sq && k.test) |
 function kingTools() {
   const p = me(); if (!p) return '';
   const k = testKing(p), i = k ? kingStage(k, now()) : 0;
-  return `<div class="acct"><b>Pigeon King test</b><small>${k && STAGES[i] ? `${k.sq ? `Shared with every tester, ${helpers(k).length} helping. ` : 'Only you can see it. '}Near ${esc(k.name)}. Stage ${i + 1} of ${STAGES.length}: ${STAGES[i].name}. ${mobsLeft(k).length} mobs left.` : 'Start a pretend event where you are: just for you, or one that every tester nearby can join. You can play it from the rumour to the King.'}</small>${k ? `<button class="ghost" data-act="roost-open" data-id="${esc(k.id)}">Open the Roost</button><button class="ghost" data-act="roost-skip">${i < STAGES.length - 1 ? `Skip to: ${STAGES[i + 1].name}` : 'Skip to the end'}</button>${mobsLeft(k).length ? '<button class="ghost" data-act="roost-clear">Clear one mob</button>' : ''}${foeOf(k, 'king') ? '<button class="ghost" data-act="roost-hit">Take a fifth off the King\'s health</button>' : ''}<button class="ghost" data-act="roost-crowd">Pretend players: ${k.players || 1}<small>Tap to change. Counts from the next wave</small></button><button class="ghost danger" data-act="roost-end">End the event now</button>` : `<button class="ghost" data-act="roost-start">Start one just for me</button>${S.store.shared ? '<button class="ghost" data-act="roost-share">Start a shared one<small>Every tester within about 50 km can join in</small></button>' : ''}`}${statueTier(p) < STATUES.length ? '<button class="ghost" data-act="roost-statue">Pretend wins for the next statue</button>' : ''}${p.crownTest || p.kingsTest ? `<button class="ghost" data-act="roost-uncrown">Undo my ${Math.max(p.crownTest || 0, p.kingsTest || 0)} pretend King win${Math.max(p.crownTest || 0, p.kingsTest || 0) === 1 ? '' : 's'}</button>` : ''}<button class="ghost" data-act="roost-egg">Give me a pretend Royal Egg</button>${eggsOf(p).length ? '<button class="ghost" data-act="roost-hatch">Hatch the next egg now</button>' : ''}${[...eggsOf(p), ...royalsOf(p)].some((x) => x.test) ? '<button class="ghost" data-act="roost-unroyal">Remove my pretend eggs and Royal Birds</button>' : ''}<button class="ghost" data-act="roost-coins">Give me 200 pretend King\'s Coins</button><button class="ghost" data-act="roost-stock">Show the shop\'s next stock</button>${pretendOf(p) || Object.keys(p.gotTest || {}).length || p.stockSkip ? '<button class="ghost" data-act="roost-uncoin">Remove my pretend coins and what they bought</button>' : ''}</div>`;
+  return `<div class="acct"><b>Pigeon King test</b><small>${k && STAGES[i] ? `${k.sq ? `Shared with every tester, ${helpers(k).length} helping. ` : 'Only you can see it. '}Near ${esc(k.name)}. Stage ${i + 1} of ${STAGES.length}: ${STAGES[i].name}. ${mobsLeft(k).length} mobs left.` : `Start a pretend event where you are: just for you, or one that every tester nearby can join. When they're switched on for everyone, the next will start on ${new Date(nextStart(now())).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}. You can play it from the rumour to the King.`}</small>${k ? `<button class="ghost" data-act="roost-open" data-id="${esc(k.id)}">Open the Roost</button><button class="ghost" data-act="roost-skip">${i < STAGES.length - 1 ? `Skip to: ${STAGES[i + 1].name}` : 'Skip to the end'}</button>${mobsLeft(k).length ? '<button class="ghost" data-act="roost-clear">Clear one mob</button>' : ''}${foeOf(k, 'king') ? '<button class="ghost" data-act="roost-hit">Take a fifth off the King\'s health</button>' : ''}<button class="ghost" data-act="roost-crowd">Pretend players: ${k.players || 1}<small>Tap to change. Counts from the next wave</small></button><button class="ghost danger" data-act="roost-end">End the event now</button>` : `<button class="ghost" data-act="roost-start">Start one just for me</button>${S.store.shared ? '<button class="ghost" data-act="roost-share">Start a shared one<small>Every tester within about 50 km can join in</small></button><button class="ghost" data-act="roost-timed">Start one the way the timetable will<small>In a real town near your first nest. Every tester nearby can join in</small></button>' : ''}`}${statueTier(p) < STATUES.length ? '<button class="ghost" data-act="roost-statue">Pretend wins for the next statue</button>' : ''}${p.crownTest || p.kingsTest ? `<button class="ghost" data-act="roost-uncrown">Undo my ${Math.max(p.crownTest || 0, p.kingsTest || 0)} pretend King win${Math.max(p.crownTest || 0, p.kingsTest || 0) === 1 ? '' : 's'}</button>` : ''}<button class="ghost" data-act="roost-egg">Give me a pretend Royal Egg</button>${eggsOf(p).length ? '<button class="ghost" data-act="roost-hatch">Hatch the next egg now</button>' : ''}${[...eggsOf(p), ...royalsOf(p)].some((x) => x.test) ? '<button class="ghost" data-act="roost-unroyal">Remove my pretend eggs and Royal Birds</button>' : ''}<button class="ghost" data-act="roost-coins">Give me 200 pretend King\'s Coins</button><button class="ghost" data-act="roost-stock">Show the shop\'s next stock</button>${pretendOf(p) || Object.keys(p.gotTest || {}).length || p.stockSkip ? '<button class="ghost" data-act="roost-uncoin">Remove my pretend coins and what they bought</button>' : ''}</div>`;
 }
 function roostAct(act, btn) {
   const p = me(), s = S.sheet || {}, k = kingOf(p, btn.dataset.id || s.king || s.id);
   if (act === 'mob') return k ? openSheet('mob', { id: btn.dataset.mob, king: k.id }) : refreshSheet();
   if (act === 'fight') return sendSquad(p, k, s);
-  if (act === 'open') { if (!k) return refreshSheet(); closeNestView(); if (!map.locked && !inTown()) { followMe = false; map.setView([k.lat, k.lng]); } return openSheet('roost', { id: k.id }); }
+  if (act === 'open') { if (!k) return refreshSheet(); closeNestView(); if (!map.locked && !inTown()) { followMe = false; map.setView([k.lat, k.lng]); renderMarkers(); } return openSheet('roost', { id: k.id }); }
   if (act === 'send') {
     if (!k || kingStage(k, now()) >= STAGES.length) return refreshSheet();
     const nest = p.nests.find((x) => x.id === s.from), n = s.count; if (!nest) return refreshSheet();
@@ -1049,6 +1081,11 @@ function roostAct(act, btn) {
   const tk = testKing(p), done = () => { kingTick(p, now()); savePlayer(true); renderMarkers(); refreshSheet(); };
   // Change the test event: in your own save, or for everyone.
   const change = (fn) => { if (!tk) return; if (!tk.sq) { p.kingTest = fn(p.kingTest); return; } S.store.txKing(tk.sq, tk.id, (cur) => (cur ? fn(cur) : null)).then(done).catch(() => toast('That didn\'t reach the server. Try again.')); };
+  if (act === 'timed') {
+    if (tk) return; const f = p.folk; if (!f) { S.kingClock = 0; kingClock(p).catch(() => {}); return toast('Still finding your nearest town. Try again in a few seconds.'); }
+    quick('Setting it up. This can take a few seconds', '👑'); const sq = kingSq(f.lat, f.lng);
+    setUpKing(sq, 'king-' + uid(), kingT(), { test: true }).then((x) => (x ? done() : toast('There aren\'t enough outposts on the map there.'))).catch(() => toast('The map service is busy. Try again in a minute.')); return;
+  }
   if (act === 'start' || act === 'share') {
     if (!S.pos) return toast('Waiting for your location.'); if (tk) return;
     const all = [...allOutpostIds()].map((x) => outpostView(x)).filter((o) => o?.lat != null && distance(o, S.pos) <= MOB.range).sort((a, b) => distance(a, S.pos) - distance(b, S.pos)), near = all.find((o) => !o.id.startsWith('grid-'));
@@ -5090,7 +5127,7 @@ function defenceSheet() {
   }).join('');
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Defence</h2><p>${rated.length ? `${rated.length} attack${rated.length === 1 ? '' : 's'} incoming` : 'No attacks on their way to you'} · ${homeBirds(p)} birds at home</p></div>
   <button class="ghost" data-act="map-danger">🗺️ See all your places on the map</button>
-  ${cards ? `<ul class="raids">${cards}</ul>` : `<p class="note">All quiet. Attacks show here as soon as your Lookout spots them.</p>`}
+  ${kingCards(p)}${cards ? `<ul class="raids">${cards}</ul>` : `<p class="note">All quiet. Attacks show here as soon as your Lookout spots them.</p>`}
   ${helpWantedHtml(p)}${needsHtml(p)}${battlesHtml(p)}`;
 }
 // A small pop-up with a question and a few buttons. Resolves with the chosen button's value (null if dismissed).

@@ -5,7 +5,7 @@
 // nest they came from, so they fight with everything that nest gives them, and nobody else sees them:
 //   p.roosts = { [event id]: { lat, lng, name, end, birds: { [nest id]: how many } } }
 // It can't be attacked, and nothing on the way shoots at birds going there.
-import { fight, lose, hash } from './rules.js?v=291';
+import { fight, lose, hash, distance } from './rules.js?v=291';
 const H = 3600e3;
 export const ROOST_GAP = 10000; // birds can fly the last 10 km to it without a waystation
 
@@ -137,6 +137,33 @@ export function strike(k, id, f, t) {
   const r = fightMob(m, f.count, f.str, Math.random, f.tough); let hit = {};
   if (m.boss) hit = hitKing(k, r.kill, t); else { m.left = Math.max(0, m.left - r.kill); if (m.guard && !m.left && k.boss) hit = hitKing(k, k.boss.max * KING.guardHurts, t); } // a squad already on its way when he moves follows him
   return { m, r, hit, effort: r.kill * (m.guard ? 3 : 1) };
+}
+// ---------- the timetable ----------
+// Events start by themselves every second Wednesday at 9 in the morning, British time, the same day the King's shop changes its
+// stock. There's no server to do it, so the first phone in a square that opens the game after that sets the event up for everyone.
+export const KING_AREAS = []; // squares (kingSq) where events are switched on for all players, or 'all' for everywhere. Empty: testers' events only
+export const kingOn = (sq) => KING_AREAS === 'all' || KING_AREAS.includes(sq);
+const EVERY = 14 * 24 * H, FIRST = Date.UTC(2026, 0, 7, 9);
+const britishHour = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: 'numeric', hourCycle: 'h23' });
+export const roundStart = (n) => { const t = FIRST + n * EVERY; return t - (Number(britishHour.format(t)) - 9) * H; }; // an hour earlier in summer
+export const roundOf = (t) => { let n = Math.floor((t - FIRST) / EVERY); if (roundStart(n + 1) <= t) n++; return n; }; // which event is on now, or was last
+export const nextStart = (t) => roundStart(roundOf(t) + 1);
+export const roundId = (sq, n) => `king-${sq}-r${n}`;
+export const LATEST = STAGES[STAGES.length - 1].at; // hours in: after this it's too late to set one up
+// Who's active: each phone leaves a mark by the town nearest its first nest, under a random name, so it says a player is near that
+// town and not who. marks: [{ town, lat, lng, at }]. Somewhere with at least half as many players as the busiest town may be picked, so it moves about.
+export const ACTIVE_DAYS = 14;
+export function pickTown(marks, seed, t) {
+  const by = new Map();
+  for (const m of marks) if (m?.town && t - m.at < ACTIVE_DAYS * 24 * H) { const x = by.get(m.town) || { town: m.town, lat: m.lat, lng: m.lng, n: 0 }; x.n++; by.set(m.town, x); }
+  const all = [...by.values()], most = Math.max(0, ...all.map((x) => x.n));
+  return all.filter((x) => x.n >= most / 2).sort((a, b) => hash(seed + a.town) - hash(seed + b.town))[0] || null;
+}
+// Outposts for the mobs, spread out so there's walking between them: [{ id, name, lat, lng, res }].
+export function pickSpots(places, at, seed, most = 40) {
+  const out = [], list = places.filter((s) => distance(s, at) <= MOB.range).sort((a, b) => a.id.startsWith('grid-') - b.id.startsWith('grid-') || hash(seed + a.id) - hash(seed + b.id));
+  for (const gap of [400, 200, 60]) for (const s of list) { if (out.length >= most) return out; if (!out.some((q) => distance(q, s) < gap)) out.push({ id: s.id, name: s.name || 'Outpost', lat: s.lat, lng: s.lng, res: s.res || 'grain' }); }
+  return out;
 }
 // The statue for your nests, better the more Kings you've helped to beat, from near or far. Kept as the count: p.stats.kings
 // (and p.kingsTest for pretend events).
