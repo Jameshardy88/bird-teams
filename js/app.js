@@ -15,7 +15,7 @@ import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from '
 import { Overview, OV_RADIUS } from './overview.js?v=290';
 import { Explored, EXPLORE_R } from './explore.js?v=290';
 import { makeViews, BEEN } from './mapviews.js?v=290';
-import { STAGES, makeKing, kingEnds, stageAt, stageOf as kingStage, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, wavesBy, mobsLeft, landWave, mobPower, fightMob, hurtBirds, ROOST_GAP, KING, crownKing, hitKing, foeOf, guardsLeft, kingPay, effortOf, STATUES, kingsBeaten, statueTier } from './king.js?v=290';
+import { STAGES, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, advance, strike, STATUES, kingsBeaten, statueTier } from './king.js?v=290';
 import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=290';
 import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=290';
 import { NestScene, stageOf, decorModel } from './nestscene.js?v=290';
@@ -64,6 +64,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const fmt = (n) => { n = Math.floor(n); return n >= 10000 ? `${(n / 1000).toFixed(n >= 100000 ? 0 : 1)}k` : n.toLocaleString(); };
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const now = () => Date.now();
+const BOOT = Date.now();
 
 // ---------- state ----------
 const S = {
@@ -71,6 +72,7 @@ const S = {
   meId: null,
   players: {},
   outposts: {},        // stored outpost records
+  kings: new Map(),    // shared Pigeon King events, by square
   structs: {},         // things players have built: banners, waystations, bird tables, watchtowers, great trees
   seeds: [],           // great tree spots in the park you're standing in
   places: {},          // outposts found on the map (id -> place)
@@ -612,35 +614,62 @@ function flightTitle(p, f) {
     : f.purpose === 'return' ? ['🪺', `Flying home${nestTo ? ` to ${nestTo}` : ''}`] : f.purpose === 'attack' ? ['⚔️', `Attacking ${spot}`] : ['🐦', `Going to ${spot}`];
 }
 // ---------- the Pigeon King (king.js) ----------
-const kingsNow = (p) => (p?.kingTest ? [p.kingTest] : []);
+const kingsNow = (p) => (p ? [...(p.kingTest ? [p.kingTest] : []), ...[...S.kings.values()].flatMap((l) => Object.values(l)).filter((k) => !p.kings?.[k.id]?.over && (p.kings?.[k.id] || kingStage(k, now()) < STAGES.length))] : []);
 const kingOf = (p, id) => kingsNow(p).find((k) => k.id === id) || null;
+const kingGone = (p, id) => !kingOf(p, id) && !kingPending(p, id);
 const foesOf = (k) => [foeOf(k, 'king'), ...guardsLeft(k), ...mobsLeft(k)].filter(Boolean); // everyone there is to fight, him first
 const foeName = (m) => (m.boss ? 'The Pigeon King' : m.guard ? 'Royal Guards' : 'Pigeon mob');
 const nBirds = (n) => `${n} bird${n === 1 ? '' : 's'}`;
+// Shared events: S.kings = Map(square -> { [id]: event }), for the squares round you and your nests, and any where you've joined in.
+const kingT = () => now() + (S.store.clockOff || 0); // the server's clock, so a phone with the wrong time can't bring a wave down early
+const kingStage = (k, t) => kingStep(k, k.sq ? t + (S.store.clockOff || 0) : t);
+const myKing = (p, k) => (k.sq ? ((p.kings ||= {})[k.id] ||= { sq: k.sq, end: kingEnds(k) }) : k); // your own part in it
+function watchKings(p) {
+  if (!S.store.shared || !testTools()) return;
+  const sqs = [...new Set([...(S.pos ? squaresRound(S.pos) : []), ...p.nests.flatMap(squaresRound), ...Object.values(p.kings || {}).filter((m) => !m.over).map((m) => m.sq)])].sort(), key = sqs.join();
+  if (S.kingKey === key) return;
+  S.kingKey = key;
+  S.store.onKings(sqs, (sq, list) => {
+    if (list) S.kings.set(sq, list); else S.kings.delete(sq);
+    renderMarkers(); if (['roost', 'mob'].includes(S.sheet?.kind)) refreshSheet(); if (inTown() && me()) overview.refresh(townData());
+  });
+}
+// Have we joined in an event that hasn't arrived from the server yet? Its birds stay put until we know. Not for ever, though.
+function kingPending(p, id) { const m = p.kings?.[id]; return !!m && !m.over && !S.kings.has(m.sq) && (now() < m.end || now() - BOOT < 60e3); }
+// Let everyone's record catch up with the clock. Whoever's phone notices first does it.
+function pushKing(k) {
+  if ((S.kingBusy ||= new Map()).get(k.id) > now()) return;
+  S.kingBusy.set(k.id, now() + 10e3);
+  S.store.txKing(k.sq, k.id, (cur) => (cur ? advance(cur, kingT()) || undefined : null)).then(() => S.kingBusy.delete(k.id)).catch(() => {});
+}
 function kingTick(p, t) {
+  watchKings(p);
   for (let k of kingsNow(p)) {
-    let i = kingStage(k, t);
-    while (k.spots && i < STAGES.length && k.waves < wavesBy(i)) k = p.kingTest = landWave(k, k.waves);
-    if (k.spots && i === STAGES.length - 2 && !mobsLeft(k).length) { k.kingAt = t; i++; } // every mob beaten: he can't stay away any longer
-    if (k.spots?.length && i === STAGES.length - 1 && !k.boss) crownKing(k);
-    if (k.said === i) continue;
-    k.said = i;
+    if (k.sq) { if (advance(k, kingT())) { pushKing(k); continue; } } else k = p.kingTest = advance(k, t) || k;
+    const mine = myKing(p, k), i = kingStage(k, t);
+    if (mine.said === i) continue;
+    mine.said = i;
     if (i === STAGES.length - 1 && k.boss) log(`The Pigeon King has landed at ${k.boss.spot.name}! Everyone attack!`);
     else if (i < STAGES.length) log(i ? `${STAGES[i].name}. ${STAGES[i].say}` : `The Pigeon King is heading for ${k.name}! The Rebel Roost is open.`);
-    else { p.kingTest = null; kingOver(p, k); if (['roost', 'mob'].includes(S.sheet?.kind)) closeSheet(); }
+    else {
+      if (k.sq) mine.over = 1; else p.kingTest = null;
+      if (p.roosts?.[k.id]) p.roosts = { ...p.roosts, [k.id]: { ...p.roosts[k.id], end: kingEnds(k) } };
+      kingOver(p, { ...k, did: mine.did }); if (['roost', 'mob'].includes(S.sheet?.kind)) closeSheet();
+    }
     savePlayer(true); renderMarkers(); if (inTown()) overview.refresh(townData());
   }
+  for (const [id, m] of Object.entries(p.kings || {})) if (S.kings.has(m.sq) && !S.kings.get(m.sq)[id] || (m.over && m.end < t - 60 * DAY)) delete p.kings[id]; // called off, or long gone
   // Bruised birds that have had their rest.
   if (p.hurt?.some((h) => h.until <= t && (!h.king || kingOf(p, h.king)))) {
     for (const h of p.hurt) if (h.until <= t) { const k = h.king && kingOf(p, h.king); if (k) addRoost(p, k, h.nest, h.n); else if (!h.king) (p.nests.find((n) => n.id === h.nest) || p.nests[0]).birds += h.n; }
     p.hurt = p.hurt.filter((h) => h.until > t || (h.king && !kingOf(p, h.king))); savePlayer(true); renderHud(); renderMarkers();
   }
   guardTick(p);
-  for (const b of royalsOf(p)) if (b.roost && !kingOf(p, b.roost.id)) { royalHome(p, b); savePlayer(true); }
+  for (const b of royalsOf(p)) if (b.roost && kingGone(p, b.roost.id)) { royalHome(p, b); savePlayer(true); }
   // Over (or called off): everyone goes home, from the moment it ended, even if the game was closed then.
-  for (const h of (p.hurt || []).filter((x) => x.king && !kingOf(p, x.king))) p.roosts = { ...(p.roosts || {}), [h.king]: { ...(p.roosts?.[h.king] || h.at), birds: { ...p.roosts?.[h.king]?.birds, [h.nest]: (p.roosts?.[h.king]?.birds?.[h.nest] || 0) + h.n } } };
-  if (p.hurt?.length) p.hurt = p.hurt.filter((h) => !h.king || kingOf(p, h.king));
-  for (const [id, r] of Object.entries(p.roosts || {})) if (!kingOf(p, id)) { roostHome(p, id, null, Math.max(0, t - (r.end || t))); savePlayer(true); renderFlights(); renderHud(); }
+  for (const h of (p.hurt || []).filter((x) => x.king && kingGone(p, x.king))) p.roosts = { ...(p.roosts || {}), [h.king]: { ...(p.roosts?.[h.king] || h.at), birds: { ...p.roosts?.[h.king]?.birds, [h.nest]: (p.roosts?.[h.king]?.birds?.[h.nest] || 0) + h.n } } };
+  if (p.hurt?.length) p.hurt = p.hurt.filter((h) => !h.king || !kingGone(p, h.king));
+  for (const [id, r] of Object.entries(p.roosts || {})) if (kingGone(p, id)) { roostHome(p, id, null, Math.max(0, t - (r.end || t))); savePlayer(true); renderFlights(); renderHud(); }
 }
 // The event is over: pay everyone who helped for what they did, win or lose.
 function kingOver(p, k) {
@@ -684,6 +713,13 @@ function landRoost(p, f) {
 function kingCards(p) {
   return kingsNow(p).map((k) => { const i = kingStage(k, now()), n = roostAt(p, k.id); return i >= STAGES.length ? '' : `<button class="def-link" data-act="roost-open" data-id="${esc(k.id)}"><span class="ui-ic">👑</span><span><b>The Pigeon King</b><small>${STAGES[i].name} · ${n ? `${nBirds(n)} at the Roost` : 'send birds to the Roost'}</small></span><i>›</i></button>`; }).join('');
 }
+// Everyone who has joined in, whatever their team. The ten who've done the most, and you.
+function kingHelp(p, k) {
+  const all = helpers(k), top = all.filter((w, i) => i < 10 || w.id === p.id);
+  if (!all.length) return '<h3>Who\'s helping</h3><p class="note">Nobody yet. Send birds to the Roost to be the first.</p>';
+  return `<h3>Who's helping</h3><p class="note">${all.length} player${all.length === 1 ? '' : 's'} (${Object.entries(TEAMS).map(([t, d]) => [all.filter((w) => w.t === t).length, d.name]).filter(([n]) => n).map(([n, name]) => `${esc(name)} ${n}`).join(', ')}). More pigeons come when more players help.</p>
+  <ul class="olist">${top.map((w) => `<li style="--c:${TEAMS[w.t]?.color || '#7c3aed'}" class="king-who"><span class="ot"><b>${all.indexOf(w) + 1}. ${esc(w.n)}${w.id === p.id ? ' (you)' : ''}</b></span><small>${w.e ? `${w.e} effort` : 'birds ready'}</small></li>`).join('')}</ul>`;
+}
 function roostSheet() {
   const p = me(), t = now(), k = kingOf(p, S.sheet.id), i = k ? kingStage(k, t) : STAGES.length;
   if (i >= STAGES.length) return '<div class="head" style="--c:#7c3aed"><h2>Rebel Roost</h2></div><p>The Pigeon King has gone, and the Roost has closed.</p>';
@@ -707,6 +743,7 @@ function roostSheet() {
   <div class="royal-row">${royalPic({ sp: royalOf(k.id) }, 52)}<span><b>He's locked up a ${ROYALS[royalOf(k.id)].name.toLowerCase()}</b><small>Beat him to win its Royal Eggs. Royal Guards and fighting in person earn more, and better ones.</small></span></div>
   <p class="note"><b>${STAGES[i].name}.</b> ${STAGES[i].say} ${i < STAGES.length - 1 ? `${STAGES[i + 1].name} in ${timeLeft(stageAt(k, i + 1) - t)}.` : `He leaves in ${timeLeft(kingEnds(k) - t)}.`}</p>
   ${mobBlock}<h3>Send birds</h3>${send}
+  ${k.sq ? kingHelp(p, k) : ''}
   ${rows ? `<h3>Your birds here</h3><ul class="olist">${rows}</ul>${mine.length > 1 ? '<button class="ghost" data-act="roost-home">Call them all home</button>' : ''}` : ''}
   ${royalsOf(p).filter((b) => b.roost?.id === k.id).map((b) => `<div class="royal-row">${royalPic(b, 44)}<span><b>${royalName(b)}</b><small>${royalSay(p, b)}</small></span>${royalState(p, b, t) === 'roost' ? `<button class="mini" data-act="royal-home" data-id="${esc(b.id)}">Call home</button>` : ''}</div>`).join('')}
   ${sore.length ? `<p class="note">Resting: ${sore.map((h) => `${nBirds(h.n)}, ready in ${timeLeft(h.until - t)}`).join('; ')}.</p>` : ''}
@@ -962,17 +999,20 @@ function sendSquad(p, k, s) {
   savePlayer(true); renderFlights(); renderHud(); renderMarkers(); s.count = null; quick(`Squad on its way to ${m.boss ? 'the King' : m.name}`, '⚔️'); refreshSheet();
 }
 // A squad reaches its mob. Whoever is left flies back to where the squad came from, the bruised ones too.
-function landMob(p, f) {
-  const k = kingOf(p, f.target.king), m = foeOf(k, f.target.id), on = k && kingStage(k, now()) < STAGES.length;
-  let count = f.count, hurt = 0;
-  if (on && m?.left > 0) {
-    const r = fightMob(m, count, f.str, Math.random, f.tough); if (!r.won) royalRest(p, f.royal); count -= r.lost; hurt = r.bruised;
-    let hit = {}; if (m.boss) hit = hitKing(k, r.kill, now()); else { m.left = Math.max(0, m.left - r.kill); if (m.guard && !m.left && k.boss) hit = hitKing(k, k.boss.max * KING.guardHurts, now()); } // a squad already on its way when he moves follows him
-    const did = (k.did ||= { kill: 0, fights: 0, here: 0 }), gold = Math.round(r.kill * (m.boss || m.guard ? 3 : MOB.gold[m.wave])); did.effort = (did.effort || 0) + r.kill * (m.guard ? 3 : 1); did.kill += r.kill; did.fights++; if (f.here) did.here++; if (m.guard) did.guards = { ...did.guards, [m.id]: 1 };
+async function landMob(p, f) {
+  let k = kingOf(p, f.target.king), hit = null, count = f.count, hurt = 0;
+  if (k?.sq) { // everyone's event: the server settles whose squad got there first
+    try { k = await S.store.txKing(k.sq, k.id, (cur) => { hit = null; if (!cur) return null; hit = strike(cur, f.target.id, f, kingT()); if (!hit) return undefined; joinKing(cur, p, hit.effort); return cur; }) || k; } catch { hit = null; }
+    p = me();
+  } else if (k) hit = strike(k, f.target.id, f, now());
+  const on = k && (hit || kingStage(k, now()) < STAGES.length);
+  if (hit) {
+    const { m, r } = hit, mine = myKing(p, k); if (!r.won) royalRest(p, f.royal); count -= r.lost; hurt = r.bruised;
+    const did = (mine.did ||= { kill: 0, fights: 0, here: 0 }), gold = Math.round(r.kill * (m.boss || m.guard ? 3 : MOB.gold[m.wave])); did.effort = (did.effort || 0) + hit.effort; did.kill += r.kill; did.fights++; if (f.here) did.here++; if (m.guard) did.guards = { ...did.guards, [m.id]: 1 };
     p.res.gold += gold; gainXp(r.won ? 20 : 10); stat('birdsLost', r.lost);
     const cost = [r.lost ? `${r.lost} lost` : '', hurt ? `${hurt} bruised` : ''].filter(Boolean).join(', ') || 'none hurt';
-    log(`${m.boss ? `Your squad took ${r.kill} off the Pigeon King's health.${hit.won ? '' : ` ${Math.ceil(k.boss.hp)} left.`}` : `${r.won ? 'Your squad won' : 'Your squad was beaten back'} at ${m.name}: ${r.kill} pigeon${r.kill === 1 ? '' : 's'} gone, ${m.left ? `${m.left} left.` : m.guard ? 'and the guards are beaten!' : 'and the mob is beaten!'}`} Your birds: ${cost}. +${gold} gold.`, false, null, { they: r.kill, you: r.lost });
-    if (hit.fled) log(`The Pigeon King has had enough of that spot! He's flown to ${k.boss.spot.name}.`);
+    log(`${m.boss ? `Your squad took ${r.kill} off the Pigeon King's health.${hit.hit.won ? '' : ` ${Math.ceil(k.boss?.hp || 0)} left.`}` : `${r.won ? 'Your squad won' : 'Your squad was beaten back'} at ${m.name}: ${r.kill} pigeon${r.kill === 1 ? '' : 's'} gone, ${m.left ? `${m.left} left.` : m.guard ? 'and the guards are beaten!' : 'and the mob is beaten!'}`} Your birds: ${cost}. +${gold} gold.`, false, null, { they: r.kill, you: r.lost });
+    if (hit.hit.fled) log(`The Pigeon King has had enough of that spot! He's flown to ${k.boss.spot.name}.`);
   } else log(f.target.id === 'king' ? 'The Pigeon King had already gone, so your squad is flying back.' : `The mob at ${f.target.name} had already gone, so your squad is flying back.`);
   if (count > 0) {
     if (f.roost && on) {
@@ -986,10 +1026,11 @@ function landMob(p, f) {
   renderFlights(); renderHud(); renderMarkers();
 }
 // The testers' switches, in Settings.
+const testKing = (p) => p?.kingTest || kingsNow(p).find((k) => k.sq && k.test) || null;
 function kingTools() {
   const p = me(); if (!p) return '';
-  const k = p.kingTest, i = k ? kingStage(k, now()) : 0;
-  return `<div class="acct"><b>Pigeon King test</b><small>${k && STAGES[i] ? `Near ${esc(k.name)}. Stage ${i + 1} of ${STAGES.length}: ${STAGES[i].name}. ${mobsLeft(k).length} mobs left.` : 'Start a pretend event where you are. Only you can see it. You can play it from the rumour to the King.'}</small>${k ? `<button class="ghost" data-act="roost-open" data-id="${esc(k.id)}">Open the Roost</button><button class="ghost" data-act="roost-skip">${i < STAGES.length - 1 ? `Skip to: ${STAGES[i + 1].name}` : 'Skip to the end'}</button>${mobsLeft(k).length ? '<button class="ghost" data-act="roost-clear">Clear one mob</button>' : ''}${foeOf(k, 'king') ? '<button class="ghost" data-act="roost-hit">Take a fifth off the King\'s health</button>' : ''}<button class="ghost" data-act="roost-crowd">Pretend players: ${k.players || 1}<small>Tap to change. Counts from the next wave</small></button><button class="ghost danger" data-act="roost-end">End the event now</button>` : '<button class="ghost" data-act="roost-start">Start one here</button>'}${statueTier(p) < STATUES.length ? '<button class="ghost" data-act="roost-statue">Pretend wins for the next statue</button>' : ''}${p.crownTest || p.kingsTest ? `<button class="ghost" data-act="roost-uncrown">Undo my ${Math.max(p.crownTest || 0, p.kingsTest || 0)} pretend King win${Math.max(p.crownTest || 0, p.kingsTest || 0) === 1 ? '' : 's'}</button>` : ''}<button class="ghost" data-act="roost-egg">Give me a pretend Royal Egg</button>${eggsOf(p).length ? '<button class="ghost" data-act="roost-hatch">Hatch the next egg now</button>' : ''}${[...eggsOf(p), ...royalsOf(p)].some((x) => x.test) ? '<button class="ghost" data-act="roost-unroyal">Remove my pretend eggs and Royal Birds</button>' : ''}<button class="ghost" data-act="roost-coins">Give me 200 pretend King\'s Coins</button><button class="ghost" data-act="roost-stock">Show the shop\'s next stock</button>${pretendOf(p) || Object.keys(p.gotTest || {}).length || p.stockSkip ? '<button class="ghost" data-act="roost-uncoin">Remove my pretend coins and what they bought</button>' : ''}</div>`;
+  const k = testKing(p), i = k ? kingStage(k, now()) : 0;
+  return `<div class="acct"><b>Pigeon King test</b><small>${k && STAGES[i] ? `${k.sq ? `Shared with every tester, ${helpers(k).length} helping. ` : 'Only you can see it. '}Near ${esc(k.name)}. Stage ${i + 1} of ${STAGES.length}: ${STAGES[i].name}. ${mobsLeft(k).length} mobs left.` : 'Start a pretend event where you are: just for you, or one that every tester nearby can join. You can play it from the rumour to the King.'}</small>${k ? `<button class="ghost" data-act="roost-open" data-id="${esc(k.id)}">Open the Roost</button><button class="ghost" data-act="roost-skip">${i < STAGES.length - 1 ? `Skip to: ${STAGES[i + 1].name}` : 'Skip to the end'}</button>${mobsLeft(k).length ? '<button class="ghost" data-act="roost-clear">Clear one mob</button>' : ''}${foeOf(k, 'king') ? '<button class="ghost" data-act="roost-hit">Take a fifth off the King\'s health</button>' : ''}<button class="ghost" data-act="roost-crowd">Pretend players: ${k.players || 1}<small>Tap to change. Counts from the next wave</small></button><button class="ghost danger" data-act="roost-end">End the event now</button>` : `<button class="ghost" data-act="roost-start">Start one just for me</button>${S.store.shared ? '<button class="ghost" data-act="roost-share">Start a shared one<small>Every tester within about 50 km can join in</small></button>' : ''}`}${statueTier(p) < STATUES.length ? '<button class="ghost" data-act="roost-statue">Pretend wins for the next statue</button>' : ''}${p.crownTest || p.kingsTest ? `<button class="ghost" data-act="roost-uncrown">Undo my ${Math.max(p.crownTest || 0, p.kingsTest || 0)} pretend King win${Math.max(p.crownTest || 0, p.kingsTest || 0) === 1 ? '' : 's'}</button>` : ''}<button class="ghost" data-act="roost-egg">Give me a pretend Royal Egg</button>${eggsOf(p).length ? '<button class="ghost" data-act="roost-hatch">Hatch the next egg now</button>' : ''}${[...eggsOf(p), ...royalsOf(p)].some((x) => x.test) ? '<button class="ghost" data-act="roost-unroyal">Remove my pretend eggs and Royal Birds</button>' : ''}<button class="ghost" data-act="roost-coins">Give me 200 pretend King\'s Coins</button><button class="ghost" data-act="roost-stock">Show the shop\'s next stock</button>${pretendOf(p) || Object.keys(p.gotTest || {}).length || p.stockSkip ? '<button class="ghost" data-act="roost-uncoin">Remove my pretend coins and what they bought</button>' : ''}</div>`;
 }
 function roostAct(act, btn) {
   const p = me(), s = S.sheet || {}, k = kingOf(p, btn.dataset.id || s.king || s.id);
@@ -1000,20 +1041,30 @@ function roostAct(act, btn) {
     if (!k || kingStage(k, now()) >= STAGES.length) return refreshSheet();
     const nest = p.nests.find((x) => x.id === s.from), n = s.count; if (!nest) return refreshSheet();
     const fl = sendFlight('roost', { type: 'roost', id: k.id, name: 'the Rebel Roost' }, roostSpot(k), n, nest, { royal: s.royal }); if (!fl) return refreshSheet();
+    if (k.sq) { myKing(p, k); S.store.txKing(k.sq, k.id, (cur) => { if (!cur) return null; if (cur.who?.[p.id]) return undefined; joinKing(cur, p); return cur; }).catch(() => {}); }
     s.count = null; quick('Birds on their way to the Roost', '🐦'); return refreshSheet();
   }
   if (act === 'home') { if (k && roostHome(p, k.id, btn.dataset.nest)) { savePlayer(true); renderFlights(); renderHud(); renderMarkers(); } return refreshSheet(); }
   if (!testTools()) return;
-  if (act === 'start') {
-    if (!S.pos) return toast('Waiting for your location.'); if (p.kingTest) return;
+  const tk = testKing(p), done = () => { kingTick(p, now()); savePlayer(true); renderMarkers(); refreshSheet(); };
+  // Change the test event: in your own save, or for everyone.
+  const change = (fn) => { if (!tk) return; if (!tk.sq) { p.kingTest = fn(p.kingTest); return; } S.store.txKing(tk.sq, tk.id, (cur) => (cur ? fn(cur) : null)).then(done).catch(() => toast('That didn\'t reach the server. Try again.')); };
+  if (act === 'start' || act === 'share') {
+    if (!S.pos) return toast('Waiting for your location.'); if (tk) return;
     const all = [...allOutpostIds()].map((x) => outpostView(x)).filter((o) => o?.lat != null && distance(o, S.pos) <= MOB.range).sort((a, b) => distance(a, S.pos) - distance(b, S.pos)), near = all.find((o) => !o.id.startsWith('grid-'));
     if (!all.length) return toast('Wait for the outposts round you to load, then try again.');
     const spots = all.slice(0, 40).map((o) => ({ id: o.id, name: o.name || 'Outpost', lat: o.lat, lng: o.lng, res: o.res || 'grain' }));
-    p.kingTest = makeKing('king-' + uid(), { lat: S.pos.lat + 0.0006, lng: S.pos.lng }, near && distance(near, S.pos) < 2000 ? near.name : 'your area', now(), spots); // a little north of you, so it's not under your feet
+    const made = makeKing('king-' + uid(), { lat: S.pos.lat + 0.0006, lng: S.pos.lng }, near && distance(near, S.pos) < 2000 ? near.name : 'your area', act === 'share' ? kingT() : now(), spots); // a little north of you, so it's not under your feet
+    if (act === 'share') {
+      made.sq = kingSq(made.lat, made.lng);
+      for (const [id, x] of Object.entries(S.kings.get(made.sq) || {})) if (x.test && kingEnds(x) < now() - 7 * DAY) S.store.txKing(made.sq, id, () => null).catch(() => {}); // old test events
+      S.store.txKing(made.sq, made.id, () => made).then(done).catch(() => toast('That didn\'t reach the server. Try again.')); return;
+    }
+    p.kingTest = made;
   }
-  if (act === 'skip' && p.kingTest) p.kingTest = skipStage(p.kingTest, now());
-  if (act === 'clear' && p.kingTest) { const m = mobsLeft(p.kingTest)[0]; if (m) m.left = 0; }
-  if (act === 'hit' && p.kingTest?.boss) { if (hitKing(p.kingTest, p.kingTest.boss.max / 5, now()).fled) log(`The Pigeon King has flown to ${p.kingTest.boss.spot.name}.`); }
+  if (act === 'skip') change((x) => skipStage(x, x.sq ? kingT() : now()));
+  if (act === 'clear') change((x) => { const m = mobsLeft(x)[0]; if (m) m.left = 0; return x; });
+  if (act === 'hit') change((x) => { if (x.boss) hitKing(x, x.boss.max / 5, x.sq ? kingT() : now()); return x; });
   if (act === 'statue') { p.kingsTest = (p.kingsTest || 0) + Math.max(0, (STATUES[statueTier(p)]?.at ?? 0) - kingsBeaten(p)); savePlayer(); return openSheet('kshop'); }
   if (act === 'uncrown') { delete p.crownTest; delete p.kingsTest; if (p.feats) { p.feats = { ...p.feats }; delete p.feats.crown; } }
   if (act === 'egg') { const id = uid(); addEggs(p, [{ id, sp: royalOf(id), m: 0, good: 1, test: 1 }]); quick('One pretend Royal Egg', '🥚'); }
@@ -1022,9 +1073,9 @@ function roostAct(act, btn) {
   if (act === 'coins') { p.coinsTest = pretendOf(p) + 200; quick('200 pretend King\'s Coins', '👑'); }
   if (act === 'stock') { p.stockSkip = (p.stockSkip || 0) + 1; return savePlayer(), openSheet('kshop'); }
   if (act === 'uncoin') { dropPretend(p, WORN); if (S.pos) setPos(S.pos); renderHud(); }
-  if (act === 'crowd' && p.kingTest) { const c = [1, 5, 20, 50]; p.kingTest.players = c[(c.indexOf(p.kingTest.players || 1) + 1) % c.length]; }
-  if (act === 'end') p.kingTest = null;
-  kingTick(p, now()); savePlayer(true); renderMarkers(); refreshSheet();
+  if (act === 'crowd') change((x) => { const c = [1, 5, 20, 50]; return { ...x, players: c[(c.indexOf(x.players || 1) + 1) % c.length] }; });
+  if (act === 'end') change(() => null);
+  done();
 }
 // Everything you can see in the air: your own birds, your teammates', pigeons coming for your places, your
 // team's NPCs, and rivals where you have eyes. A rival's way isn't drawn, as it would show where they came from.
@@ -3287,7 +3338,7 @@ async function tick() {
   netTick(p); flightChecks(p);
   // flights landing
   if (!S.busy) {
-    const due = (p.flights || []).filter((f) => f.arrive <= t && !f.check && !(f.scout && scoutHeld(p, f, t)));
+    const due = (p.flights || []).filter((f) => f.arrive <= t && !f.check && !(f.scout && scoutHeld(p, f, t)) && !(['roost', 'mob'].includes(f.purpose) && kingPending(p, f.target.king || f.target.id)));
     if (due.length) {
       S.busy = true;
       try { for (const f of due) await landFlight(f); } finally { S.busy = false; }

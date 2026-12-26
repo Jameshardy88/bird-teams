@@ -110,6 +110,34 @@ export function hitKing(k, n, t) {
 // He's fought through the same pages as a mob, under the id 'king'.
 export const foeOf = (k, id) => (id !== 'king' ? k?.mobs?.[id] : k?.boss?.hp > 0 ? { ...k.boss.spot, id: 'king', boss: 1, wave: 2, left: k.boss.hp, size: k.boss.max } : null);
 export const guardsLeft = (k) => Object.values(k.mobs || {}).filter((m) => m.guard && m.left > 0);
+// ---------- one event for everyone ----------
+// A shared event is a single record that everyone's phones read and change, kept by county-sized square (store.js). What you
+// did in it is kept in your own save: p.kings = { [event id]: { sq, end, said, did, over } }. In the record itself, who lists
+// everyone who has joined in: { [player id]: { n: name, t: team, e: effort } }.
+const SQ_LAT = 0.45, SQ_LNG = 0.72; // about 50 km each way in Britain
+export const kingSq = (lat, lng) => `${Math.floor(lat / SQ_LAT)}_${Math.floor(lng / SQ_LNG)}`;
+export const squaresRound = (at) => { const out = []; for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) out.push(kingSq(at.lat + y * SQ_LAT, at.lng + x * SQ_LNG)); return out; };
+export const helpers = (k) => Object.entries(k.who || {}).map(([id, w]) => ({ id, ...w })).sort((a, b) => b.e - a.e);
+export const joinKing = (k, p, effort = 0) => { const w = k.who?.[p.id]; k.who = { ...k.who, [p.id]: { n: p.name, t: p.team, e: Math.round((w?.e || 0) + effort) } }; };
+// What's due by now: waves landing, and the King turning up. Gives back a changed copy, or null if nothing is due. Every phone
+// works it out the same way, so it doesn't matter whose gets there first.
+export function advance(k, t) {
+  if (!k.spots?.length || (k.beaten && k.beaten <= t)) return null;
+  let i = stageOf(k, t), c = null;
+  if (i >= STAGES.length) return null; // too late to matter
+  const edit = () => (c ||= { ...structuredClone(k), players: Math.max(k.players || 1, helpers(k).length) });
+  while ((c || k).waves < wavesBy(i)) c = landWave(edit(), (c || k).waves);
+  if (i === STAGES.length - 2 && !mobsLeft(c || k).length) { edit().kingAt = t; i++; } // every mob beaten: he can't stay away any longer
+  if (i === STAGES.length - 1 && !(c || k).boss) crownKing(edit());
+  return c;
+}
+// A squad strikes. Changes k, and gives back what happened, or null if there was nobody left to fight.
+export function strike(k, id, f, t) {
+  const m = foeOf(k, id); if (!(m?.left > 0) || stageOf(k, t) >= STAGES.length) return null;
+  const r = fightMob(m, f.count, f.str, Math.random, f.tough); let hit = {};
+  if (m.boss) hit = hitKing(k, r.kill, t); else { m.left = Math.max(0, m.left - r.kill); if (m.guard && !m.left && k.boss) hit = hitKing(k, k.boss.max * KING.guardHurts, t); } // a squad already on its way when he moves follows him
+  return { m, r, hit, effort: r.kill * (m.guard ? 3 : 1) };
+}
 // The statue for your nests, better the more Kings you've helped to beat, from near or far. Kept as the count: p.stats.kings
 // (and p.kingsTest for pretend events).
 export const STATUES = [{ name: 'Stone', at: 1 }, { name: 'Bronze', at: 5 }, { name: 'Silver', at: 15 }, { name: 'Gold', at: 40 }, { name: 'Diamond', at: 100 }];

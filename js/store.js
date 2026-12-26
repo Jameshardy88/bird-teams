@@ -10,6 +10,7 @@
 //                        read it. Anyone can write it, as it's the attacker's phone that knocks one out.
 //   needs/{team}/{id}    what that team's towers, trees and rookeries could do with, kept the same way.
 //   cells/link-{code}    a tablet waiting to be linked to a phone (link.js), only while its code is showing.
+//   cells/king-{square}/s/{id}  Pigeon King events (king.js), shared by everyone in a county-sized square.
 //   cells/{cell}/o/{id}  outposts, and cells/{cell}/s/{id} things players built, in squares about 2 km across.
 //                        Each phone only listens to the squares around it, plus squares where it has birds or builds.
 import { askText } from './ask.js?v=290';
@@ -78,6 +79,8 @@ class LocalStore {
   onTrek() {}
   postTrek() {}
   dropTrek() {}
+  onKings() {}
+  async txKing() { return null; }
   needCards() {}
   async teamCounts() {
     const c = {}; for (const p of Object.values(this.players)) c[p.team] = (c[p.team] || 0) + 1; return c;
@@ -183,6 +186,7 @@ class FirebaseStore {
     if (this.alertRef) { this.alertRef.off(); this.alertRef = null; }
     for (const name of ['net', 'needs']) this.onList(name, null);
     this.trekRef?.off(); this.trekRef = null;
+    this.onKings([], () => {});
     this.takenFn();
     return true;
   }
@@ -217,6 +221,23 @@ class FirebaseStore {
   }
   postTrek(team, week, rec) { if (this.uid && !this.taken) this.db.ref(`cells/trek-${team}-${week}/s/${this.uid}`).set(rec).catch(() => {}); }
   dropTrek(team, week) { if (this.uid && !this.taken) this.db.ref(`cells/trek-${team}-${week}/s/${this.uid}`).remove().catch(() => {}); }
+  // Pigeon King events (king.js), in cells/king-<county-sized square>/s. fn(square, { [id]: event }) gets a square's events each time one changes.
+  onKings(squares, fn) {
+    const on = (this.kingRefs ||= new Map());
+    for (const [sq, ref] of on) if (!squares.includes(sq)) { ref.off(); on.delete(sq); fn(sq, null); }
+    for (const sq of squares) {
+      if (on.has(sq)) continue;
+      const ref = this.db.ref(`cells/king-${sq}/s`); on.set(sq, ref);
+      ref.on('value', (s) => fn(sq, Object.fromEntries(Object.entries(s.val() || {}).map(([id, w]) => [id, unpack(w)]).filter(([, k]) => k))), () => {});
+    }
+  }
+  // Change one event. fn gets it, or null if there isn't one, and gives back the new one (null for none, undefined to leave it).
+  // Gives back the event as it is now. The server may ask more than once, if someone else got in first.
+  async txKing(sq, id, fn) {
+    if (!this.uid || this.taken) return null;
+    const r = await this.db.ref(`cells/king-${sq}/s/${id}`).transaction((cur) => { const v = fn(unpack(cur)); return v === undefined ? undefined : pack(v); });
+    return unpack(r.snapshot.val());
+  }
   // Rivals' birds passing through a square (see allies.js): one short note per player, kept beside the square in cells/air-<square>
   // so that only phones looking at that part of the map ever fetch it. sky(square, notes) is told of every change.
   onSky(fn) { this.sky = fn; for (const [c, x] of this.cells) if (x.air) fn(c, x.air); }

@@ -417,3 +417,4 @@ button.swing:active { transform: translateY(2px); }
 #sheet .kshop-row .mini { flex: none; min-width: 80px; } #sheet .kshop-row .mini .kcoin { vertical-align: -3px; }
 #sheet .roll-say { margin: 6px 0; padding: 8px 12px; border-radius: 12px; background: #f1e3c4; font-size: 14.5px; } #sheet .roll-say.up { background: #dcf3cf; }
 #sheet .kshop-pic.locked img { filter: brightness(0) opacity(.35); } #sheet .kshop-row .cv-bar { display: block; width: 100%; align-self: stretch; height: 10px; border: 0; background: #dccdf5; } #sheet .kshop-row .cv-bar i { background: #7c3aed; border-radius: 999px; }
+#sheet .olist li.king-who { --side: var(--c); }
