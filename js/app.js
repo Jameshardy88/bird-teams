@@ -15,7 +15,7 @@ import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from '
 import { Overview, OV_RADIUS } from './overview.js?v=282';
 import { Explored, EXPLORE_R } from './explore.js?v=282';
 import { makeViews, BEEN } from './mapviews.js?v=282';
-import { STAGES, makeKing, kingEnds, stageAt, stageOf as kingStage, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost } from './king.js?v=282';
+import { STAGES, makeKing, kingEnds, stageAt, stageOf as kingStage, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, wavesBy, mobsLeft, landWave, mobPower, fightMob, hurtBirds, ROOST_GAP } from './king.js?v=282';
 import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=282';
 import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=282';
 import { NestScene, stageOf } from './nestscene.js?v=282';
@@ -224,6 +224,12 @@ function renderMarkers() {
     const n = roostAt(me(), k.id), html = `<span class="hit wide"></span>${n ? `<span class="count" style="background:${TEAMS[myTeam].color}">${n}</span>` : ''}`; let m = markers.get(key);
     if (!m) { m = map.marker([k.lat, k.lng], { className: 'pin struct', onClick: () => openSheet('roost', { id: k.id }) }); markers.set(key, m); }
     if (m._sig !== html) { m.setHtml(html); m._sig = html; }
+    for (const b of mobsLeft(k)) {
+      const mk = 'mob' + k.id + b.id, tag = `<span class="count" style="background:${PIGEON_COLOR}">${b.left}</span>`; seen.add(mk); seen.add(mk + 't');
+      placeModel(mk, 'struct', { kind: 'mob', size: 1.25, birds: Math.min(14, Math.max(4, Math.ceil(b.left / 2.5))) }, [b.lat, b.lng]);
+      let q = markers.get(mk + 't'); if (!q) { q = map.marker([b.lat, b.lng], { className: 'pin struct', onClick: () => openSheet('mob', { id: b.id, king: k.id }) }); markers.set(mk + 't', q); }
+      if (q._sig !== tag) { q.setHtml(tag); q._sig = tag; }
+    }
   }
   // Glowing great tree spots, only while you're in a park that can hold one.
   for (const sp of S.seeds) {
@@ -598,7 +604,7 @@ const allyLabel = (f) => `${allyIcon(f)}${esc(f.name)}${f.purpose === 'scout' ? 
 // What one of your flights is doing: [icon, title], the title as HTML.
 function flightTitle(p, f) {
   const toNest = p.nests.find((n) => n.id === f.target?.id), nestTo = toNest ? esc(nestName(toNest, p.nests.indexOf(toNest))) : '', spot = f.target?.type === 'struct' ? esc(f.target.name || 'a structure') : esc(outpostView(f.target?.id)?.name || f.target?.name || 'an outpost');
-  return f.purpose === 'roost' ? ['👑', 'Going to the Rebel Roost'] : f.purpose === 'ambush' ? ['🌩', `Ambush near ${esc(f.target?.name || 'a spot')}`] : f.purpose === 'haul' ? ['📦', `Convoy to ${esc(f.target?.name || 'an outpost')}`] : f.load ? ['📦', 'Convoy flying home'] : f.purpose === 'scout' ? ['🔭', 'Scout'] : f.purpose === 'migrate' ? ['🪺', `Moving to ${nestTo || 'another nest'}`]
+  return f.purpose === 'mob' ? ['⚔️', `Attacking the mob at ${esc(f.target?.name || 'an outpost')}`] : f.purpose === 'roost' ? ['👑', f.squad ? 'Flying back to the Rebel Roost' : 'Going to the Rebel Roost'] : f.purpose === 'ambush' ? ['🌩', `Ambush near ${esc(f.target?.name || 'a spot')}`] : f.purpose === 'haul' ? ['📦', `Convoy to ${esc(f.target?.name || 'an outpost')}`] : f.load ? ['📦', 'Convoy flying home'] : f.purpose === 'scout' ? ['🔭', 'Scout'] : f.purpose === 'migrate' ? ['🪺', `Moving to ${nestTo || 'another nest'}`]
     : f.purpose === 'return' ? ['🪺', `Flying home${nestTo ? ` to ${nestTo}` : ''}`] : f.purpose === 'attack' ? ['⚔️', `Attacking ${spot}`] : ['🐦', `Going to ${spot}`];
 }
 // ---------- the Pigeon King (king.js) ----------
@@ -606,14 +612,24 @@ const kingsNow = (p) => (p?.kingTest ? [p.kingTest] : []);
 const kingOf = (p, id) => kingsNow(p).find((k) => k.id === id) || null;
 const nBirds = (n) => `${n} bird${n === 1 ? '' : 's'}`;
 function kingTick(p, t) {
-  for (const k of kingsNow(p)) {
-    const i = kingStage(k, t); if (k.said === i) continue;
+  for (let k of kingsNow(p)) {
+    let i = kingStage(k, t);
+    while (k.spots && i < STAGES.length && k.waves < wavesBy(i)) k = p.kingTest = landWave(k, k.waves);
+    if (k.spots && i === STAGES.length - 2 && !mobsLeft(k).length) { k.kingAt = t; i++; } // every mob beaten: he can't stay away any longer
+    if (k.said === i) continue;
     k.said = i;
     if (i < STAGES.length) log(i ? `${STAGES[i].name}. ${STAGES[i].say}` : `The Pigeon King is heading for ${k.name}! The Rebel Roost is open.`);
     else { p.kingTest = null; log(`The Pigeon King has left ${k.name}.`); if (S.sheet?.kind === 'roost') closeSheet(); }
     savePlayer(true); renderMarkers(); if (inTown()) overview.refresh(townData());
   }
+  // Bruised birds that have had their rest.
+  if (p.hurt?.some((h) => h.until <= t && (!h.king || kingOf(p, h.king)))) {
+    for (const h of p.hurt) if (h.until <= t) { const k = h.king && kingOf(p, h.king); if (k) addRoost(p, k, h.nest, h.n); else if (!h.king) (p.nests.find((n) => n.id === h.nest) || p.nests[0]).birds += h.n; }
+    p.hurt = p.hurt.filter((h) => h.until > t || (h.king && !kingOf(p, h.king))); savePlayer(true); renderHud(); renderMarkers();
+  }
   // Over (or called off): everyone goes home, from the moment it ended, even if the game was closed then.
+  for (const h of (p.hurt || []).filter((x) => x.king && !kingOf(p, x.king))) p.roosts = { ...(p.roosts || {}), [h.king]: { ...(p.roosts?.[h.king] || h.at), birds: { ...p.roosts?.[h.king]?.birds, [h.nest]: (p.roosts?.[h.king]?.birds?.[h.nest] || 0) + h.n } } };
+  if (p.hurt?.length) p.hurt = p.hurt.filter((h) => !h.king || kingOf(p, h.king));
   for (const [id, r] of Object.entries(p.roosts || {})) if (!kingOf(p, id)) { roostHome(p, id, null, Math.max(0, t - (r.end || t))); savePlayer(true); renderFlights(); renderHud(); }
 }
 // Birds leave the Roost for the nests they came from. late: how long ago they really set off.
@@ -628,8 +644,11 @@ function roostHome(p, id, nestId, late = 0) {
 function landRoost(p, f) {
   const k = kingOf(p, f.target.id);
   if (!k || kingStage(k, now()) >= STAGES.length) { returnHome(f.count, f.toPos, f.fromId); return log('The Pigeon King had already gone, so your birds are flying home.'); }
-  addRoost(p, k, f.fromId, f.count); renderMarkers();
-  log(`${nBirds(f.count)} landed at the Rebel Roost.`);
+  const sore = Math.min(f.count, f.hurt || 0);
+  if (f.count > sore) addRoost(p, k, f.fromId, f.count - sore);
+  if (sore) restBirds(p, f.fromId, sore, k);
+  renderMarkers();
+  if (!f.squad) log(`${nBirds(f.count)} landed at the Rebel Roost.`);
 }
 function kingCards(p) {
   return kingsNow(p).map((k) => { const i = kingStage(k, now()), n = roostAt(p, k.id); return i >= STAGES.length ? '' : `<button class="def-link" data-act="roost-open" data-id="${esc(k.id)}"><span class="ui-ic">👑</span><span><b>The Pigeon King</b><small>${STAGES[i].name} · ${n ? `${nBirds(n)} at the Roost` : 'send birds to the Roost'}</small></span><i>›</i></button>`; }).join('');
@@ -638,7 +657,7 @@ function roostSheet() {
   const p = me(), t = now(), k = kingOf(p, S.sheet.id), i = k ? kingStage(k, t) : STAGES.length;
   if (i >= STAGES.length) return '<div class="head" style="--c:#7c3aed"><h2>Rebel Roost</h2></div><p>The Pigeon King has gone, and the Roost has closed.</p>';
   const at = roostSpot(k), here = S.pos ? distance(S.pos, k) : null, mine = Object.entries(p.roosts?.[k.id]?.birds || {}).filter(([, n]) => n > 0), total = roostAt(p, k.id);
-  const air = (p.flights || []).filter((f) => f.purpose === 'roost' && f.target?.id === k.id), coming = air.reduce((a, f) => a + f.count, 0);
+  const air = (p.flights || []).filter((f) => ['roost', 'mob'].includes(f.purpose) && (f.target?.king || f.target?.id) === k.id), coming = air.reduce((a, f) => a + f.count, 0);
   const nameOf = (id) => { const n = p.nests.find((x) => x.id === id); return n ? esc(nestName(n, p.nests.indexOf(n))) : 'An old nest'; };
   const rows = mine.map(([id, n]) => { const nest = p.nests.find((x) => x.id === id); return `<li class="ok"><span class="ot"><b>${nameOf(id)}</b><small>${nBirds(n)}${nest && nestStrength(nest) > 1 ? ` · ${Math.round((nestStrength(nest) - 1) * 100)}% stronger from its Training Perch` : ''}</small></span><button class="mini" data-act="roost-home" data-nest="${esc(id)}">Call home</button></li>`; }).join('');
   let send = '<p class="note">No birds at home right now.</p>';
@@ -647,23 +666,93 @@ function roostSheet() {
     else { const fly = flyFrom(p, at); send = fly.blocked ? '<p class="note">The nests that can reach it have no birds at home right now.</p>' : `${fly.html}${countPicker(fly.from.birds)}<button class="go" data-act="roost-send">Send ${S.sheet.count} · ${mins(fly.flight)}</button>`; }
   }
   const list = [...STAGES.map((s, j) => [s.name, stageAt(k, j), j]), ['He leaves', kingEnds(k), STAGES.length]];
+  const mobs = mobsLeft(k), sore = (p.hurt || []).filter((h) => h.king === k.id), all = Object.keys(k.mobs || {}).length;
+  const mobRows = mobs.map((m) => `<li class="low"><span class="ot"><b>${esc(m.name)}</b><small>${m.left} of ${m.size} pigeons left · ${metres(distance(k, m))} from the Roost${here == null ? '' : ` · ${metres(distance(S.pos, m))} from you`}</small></span><button class="mini hot" data-act="roost-mob" data-mob="${esc(m.id)}" data-id="${esc(k.id)}">Fight</button></li>`).join('');
+  const mobBlock = all ? `<h3 class="warn-h">Pigeon mobs</h3>${mobRows ? `<p class="note">Each mob is fought ${MOB.group} pigeons at a time, with up to ${MOB.squad} of your birds.</p><ul class="olist">${mobRows}</ul>` : `<p class="note">${all} beaten, none left. ${i < STAGES.length - 1 ? 'Rest your birds before the next wave.' : 'Well fought!'}</p>`}` : '';
   return `<div class="head" style="--c:#7c3aed"><h2>Rebel Roost</h2><p>The Pigeon King is heading for ${esc(k.name)}</p></div>
-  <div class="stats"><div><b>${total}</b><small>your birds here</small></div><div><b>${coming}</b><small>on their way</small></div>${here == null ? '' : `<div><b>${metres(here)}</b><small>from you</small></div>`}</div>
+  <div class="stats"><div><b>${total + sore.reduce((a, h) => a + h.n, 0)}</b><small>your birds here</small></div><div><b>${coming}</b><small>in the air</small></div>${here == null ? '' : `<div><b>${metres(here)}</b><small>from you</small></div>`}</div>
   <p class="note"><b>${STAGES[i].name}.</b> ${STAGES[i].say} ${i < STAGES.length - 1 ? `${STAGES[i + 1].name} in ${timeLeft(stageAt(k, i + 1) - t)}.` : `He leaves in ${timeLeft(kingEnds(k) - t)}.`}</p>
-  <h3>Send birds</h3>${send}
+  ${mobBlock}<h3>Send birds</h3>${send}
   ${rows ? `<h3>Your birds here</h3><ul class="olist">${rows}</ul>${mine.length > 1 ? '<button class="ghost" data-act="roost-home">Call them all home</button>' : ''}` : ''}
+  ${sore.length ? `<p class="note">Resting: ${sore.map((h) => `${nBirds(h.n)}, ready in ${timeLeft(h.until - t)}`).join('; ')}.</p>` : ''}
   <p class="note">This is your own small nest for the event. All four teams have one here, but you only see your own birds. They keep all the strength of the nest they came from, nobody can attack them, and they fly home when it's over.</p>
   <h3>What happens when</h3><ul class="olist king-plan">${list.map(([name, at0, j]) => `<li class="${j === i ? 'low' : 'ok'}"><span class="ot"><b>${name}${j === i ? ' (now)' : ''}</b></span><small>${dayClock(at0)}</small></li>`).join('')}</ul>
   ${guideRow({ type: 'roost', id: k.id, name: 'Rebel Roost', lat: k.lat, lng: k.lng })}`;
+}
+// ---- pigeon mobs ----
+const restBirds = (p, nest, n, k) => { p.hurt = [...(p.hurt || []), { nest, n, until: now() + (MOB.restHours * HOUR) / speed(), ...(k ? { king: k.id, at: { lat: k.lat, lng: k.lng, name: k.name, end: kingEnds(k) } } : {}) }]; };
+const squadsOut = (p, k) => (p.flights || []).filter((f) => f.squad === k.id).length;
+const mobHere = (p, oid) => kingsNow(p).map((k) => (k.mobs?.[oid]?.left > 0 ? `<button class="def-link alarm" data-act="roost-mob" data-mob="${esc(oid)}" data-id="${esc(k.id)}"><span class="ui-ic">👑</span><span><b>Pigeon mob here</b><small>${k.mobs[oid].left} pigeons are sitting on it. Whoever holds it keeps it.</small></span><i>›</i></button>` : '')).join('');
+// Where a squad can come from: your birds at the Roost, or a nest of yours if you're standing at the mob. [{ key, nest, n, from, to, mins, label }]
+function squadSources(p, k, m) {
+  const here = !!S.pos && distance(S.pos, m) <= RANGE.outpostAttack, out = [];
+  const add = (key, nest, n, from, to, label) => { const plan = planFlight(p, from, to); out.push({ key, nest, n, from, to, plan, mins: ((plan.arrive - now())) / 60e3, label }); };
+  const nm = (x) => nestName(x, p.nests.indexOf(x));
+  for (const [id, n] of Object.entries(p.roosts?.[k.id]?.birds || {})) { if (!(n > 0)) continue; const nest = p.nests.find((x) => x.id === id); add('r:' + id, nest || { id }, n, { ...(nest || {}), id, lat: k.lat, lng: k.lng }, { lat: m.lat, lng: m.lng, gap: ROOST_GAP }, `The Roost, from ${nest ? nm(nest) : 'an old nest'}`); }
+  if (here) for (const nest of p.nests) if (nest.birds > 0 && canFlyFrom(p, nest, m)) add('n:' + nest.id, nest, nest.birds, nest, { lat: m.lat, lng: m.lng }, nm(nest));
+  return { here, list: out.sort((a, b) => a.mins - b.mins) };
+}
+function mobSheet() {
+  const p = me(), s = S.sheet, k = kingOf(p, s.king), m = k?.mobs?.[s.id];
+  if (!m || kingStage(k, now()) >= STAGES.length) return '<div class="head" style="--c:#64748b"><h2>Pigeon mob</h2></div><p>The mob has gone.</p>';
+  const back = `<div class="op-nav"><button class="op-back" data-act="roost-open" data-id="${esc(k.id)}">‹ Rebel Roost</button></div>`, head = `${back}<div class="head" style="--c:#64748b"><h2>Pigeon mob</h2><p>${esc(m.name)}</p></div>`;
+  if (!(m.left > 0)) return `${head}<p>Beaten! Every pigeon has gone.</p>`;
+  const { here, list } = squadSources(p, k, m), out = squadsOut(p, k), group = Math.min(MOB.group, m.left);
+  let body;
+  if (out >= MOB.squads) body = `<p class="note">You have ${out} squads out, which is the most at once. Send another when one gets back.</p>`;
+  else if (!list.length) body = `<p class="note">You have no birds ready for this. ${here ? 'Raise more, or wait for some to rest.' : `Send some to the Rebel Roost, or walk within ${RANGE.outpostAttack} m to attack straight from your nests.`}</p>`;
+  else {
+    const x = list.find((q) => q.key === s.src) || list[0], max = Math.min(MOB.squad, x.n); s.src = x.key; if (s.count == null) s.count = max;
+    const pick = countPicker(max, `ready, ${MOB.squad} at most`), str = x.nest.buildings ? nestStrength(x.nest) : 1, r = (s.count * str) / mobPower(m);
+    body = `${list.length > 1 ? `<label class="fly-from"><span>Fly from</span><select id="mobFrom">${list.map((q) => `<option value="${esc(q.key)}" ${q === x ? 'selected' : ''}>${esc(q.label)} · ${nBirds(q.n)} · ${mins(q.mins)}</option>`).join('')}</select></label>` : `<p class="note">From ${esc(x.label.replace('The', 'the'))}.</p>`}${pick}
+      <p class="note"><b>${r > 1.5 ? 'You should win easily.' : r > 1 ? 'You should win, but it will be close.' : 'You would lose this one, but wear them down.'}</b> ${here ? "You're here in person, so this counts towards being a Crownbreaker." : ''}</p>
+      <button class="go danger" data-act="roost-fight">Attack with ${s.count} · ${mins(x.mins)}</button>`;
+  }
+  return `${head}<div class="stats"><div><b>${m.left}</b><small>of ${m.size} pigeons left</small></div><div><b>${group}</b><small>in the next fight</small></div>${S.pos ? `<div><b>${metres(distance(S.pos, m))}</b><small>from you</small></div>` : ''}</div>
+  <h3>Attack</h3>${body}
+  <p class="note">You can have ${MOB.squads} squads out at once${out ? ` (${out} out now)` : ''}. Most beaten birds are only bruised, and need ${MOB.restHours === 1 ? 'an hour' : `${MOB.restHours} hours`} of rest. About 1 in ${Math.round(1 / MOB.lost)} is lost. Whoever holds this outpost keeps it, whatever happens.</p>
+  ${guideRow({ type: 'outpost', id: m.id, name: m.name, lat: m.lat, lng: m.lng })}`;
+}
+function sendSquad(p, k, s) {
+  const m = k?.mobs?.[s.id]; if (!(m?.left > 0) || kingStage(k, now()) >= STAGES.length || squadsOut(p, k) >= MOB.squads) return refreshSheet();
+  const { here, list } = squadSources(p, k, m), x = list.find((q) => q.key === s.src); if (!x) return refreshSheet();
+  const n = Math.min(s.count || 0, MOB.squad, x.n), roost = x.key.startsWith('r:'); if (n < 1) return refreshSheet();
+  if (roost) { const r = p.roosts[k.id]; p.roosts = { ...p.roosts, [k.id]: { ...r, birds: { ...r.birds, [x.nest.id]: r.birds[x.nest.id] - n } } }; if (!roostAt(p, k.id)) takeRoost(p, k.id); } else { x.nest.birds -= n; useWaystations(x.plan.stops); }
+  p.flights = [...(p.flights || []), { id: uid(), purpose: 'mob', squad: k.id, target: { type: 'mob', id: m.id, king: k.id, name: m.name }, from: { lat: x.from.lat, lng: x.from.lng }, fromId: x.nest.id, str: x.nest.buildings ? nestStrength(x.nest) : 1, toPos: x.to, count: n, depart: now(), arrive: x.plan.arrive, stops: x.plan.stops, ...(roost ? { roost: 1 } : {}), ...(here ? { here: 1 } : {}) }];
+  savePlayer(true); renderFlights(); renderHud(); renderMarkers(); s.count = null; quick(`Squad on its way to ${m.name}`, '⚔️'); refreshSheet();
+}
+// A squad reaches its mob. Whoever is left flies back to where the squad came from, the bruised ones too.
+function landMob(p, f) {
+  const k = kingOf(p, f.target.king), m = k?.mobs?.[f.target.id], on = k && kingStage(k, now()) < STAGES.length;
+  let count = f.count, hurt = 0;
+  if (on && m?.left > 0) {
+    const r = fightMob(m, count, f.str); m.left = Math.max(0, m.left - r.kill); count -= r.lost; hurt = r.bruised;
+    const did = (k.did ||= { kill: 0, fights: 0, here: 0 }), gold = Math.round(r.kill * MOB.gold[m.wave]); did.kill += r.kill; did.fights++; if (f.here) did.here++;
+    p.res.gold += gold; gainXp(r.won ? 20 : 10); stat('birdsLost', r.lost);
+    const cost = [r.lost ? `${r.lost} lost` : '', hurt ? `${hurt} bruised` : ''].filter(Boolean).join(', ') || 'none hurt';
+    log(`${r.won ? 'Your squad won' : 'Your squad was beaten back'} at ${m.name}: ${r.kill} pigeons gone, ${m.left ? `${m.left} left.` : 'and the mob is beaten!'} Your birds: ${cost}. +${gold} gold.`, false, null, { they: r.kill, you: r.lost });
+  } else log(`The mob at ${f.target.name} had already gone, so your squad is flying back.`);
+  if (count > 0) {
+    if (f.roost && on) {
+      const nest = p.nests.find((n) => n.id === f.fromId), from = { lat: f.toPos.lat, lng: f.toPos.lng }, to = roostSpot(k), plan = planFlight(p, { ...(nest || {}), id: f.fromId, ...from }, to);
+      p.flights = [...p.flights, { id: uid(), purpose: 'roost', squad: k.id, target: { type: 'roost', id: k.id, name: 'the Rebel Roost' }, from, fromId: f.fromId, toPos: to, count, depart: now(), arrive: plan.arrive, stops: plan.stops, ...(hurt ? { hurt } : {}) }];
+    } else {
+      const had = new Set(p.flights.map((x) => x.id)); returnHome(count, f.toPos, f.fromId);
+      let left = hurt; for (const x of p.flights) if (!had.has(x.id)) { const h = Math.min(left, x.count); if (h) x.hurt = h; left -= h; if (on) x.squad = k.id; }
+    }
+  }
+  renderFlights(); renderHud(); renderMarkers();
 }
 // The testers' switches, in Settings.
 function kingTools() {
   const p = me(); if (!p) return '';
   const k = p.kingTest, i = k ? kingStage(k, now()) : 0;
-  return `<div class="acct"><b>Pigeon King test</b><small>${k && STAGES[i] ? `Near ${esc(k.name)}. Stage ${i + 1} of ${STAGES.length}: ${STAGES[i].name}.` : 'Start a pretend event where you are. Only you can see it. So far only the Roost and the timetable work: there are no mobs or King to fight yet.'}</small>${k ? `<button class="ghost" data-act="roost-open" data-id="${esc(k.id)}">Open the Roost</button><button class="ghost" data-act="roost-skip">${i < STAGES.length - 1 ? `Skip to: ${STAGES[i + 1].name}` : 'Skip to the end'}</button><button class="ghost danger" data-act="roost-end">End the event now</button>` : '<button class="ghost" data-act="roost-start">Start one here</button>'}</div>`;
+  return `<div class="acct"><b>Pigeon King test</b><small>${k && STAGES[i] ? `Near ${esc(k.name)}. Stage ${i + 1} of ${STAGES.length}: ${STAGES[i].name}. ${mobsLeft(k).length} mobs left.` : 'Start a pretend event where you are. Only you can see it. The Roost and the pigeon mobs work, but the King himself isn\'t built yet.'}</small>${k ? `<button class="ghost" data-act="roost-open" data-id="${esc(k.id)}">Open the Roost</button><button class="ghost" data-act="roost-skip">${i < STAGES.length - 1 ? `Skip to: ${STAGES[i + 1].name}` : 'Skip to the end'}</button>${mobsLeft(k).length ? '<button class="ghost" data-act="roost-clear">Clear one mob</button>' : ''}<button class="ghost" data-act="roost-crowd">Pretend players: ${k.players || 1}<small>Tap to change. Counts from the next wave</small></button><button class="ghost danger" data-act="roost-end">End the event now</button>` : '<button class="ghost" data-act="roost-start">Start one here</button>'}</div>`;
 }
 function roostAct(act, btn) {
-  const p = me(), s = S.sheet || {}, k = kingOf(p, btn.dataset.id || s.id);
+  const p = me(), s = S.sheet || {}, k = kingOf(p, btn.dataset.id || s.king || s.id);
+  if (act === 'mob') return k ? openSheet('mob', { id: btn.dataset.mob, king: k.id }) : refreshSheet();
+  if (act === 'fight') return sendSquad(p, k, s);
   if (act === 'open') { if (!k) return refreshSheet(); closeNestView(); if (!map.locked && !inTown()) { followMe = false; map.setView([k.lat, k.lng]); } return openSheet('roost', { id: k.id }); }
   if (act === 'send') {
     if (!k || kingStage(k, now()) >= STAGES.length) return refreshSheet();
@@ -675,10 +764,14 @@ function roostAct(act, btn) {
   if (!testTools()) return;
   if (act === 'start') {
     if (!S.pos) return toast('Waiting for your location.'); if (p.kingTest) return;
-    const near = [...allOutpostIds()].map((x) => outpostView(x)).filter((o) => o?.lat != null && !o.id.startsWith('grid-')).sort((a, b) => distance(a, S.pos) - distance(b, S.pos))[0];
-    p.kingTest = makeKing('king-' + uid(), { lat: S.pos.lat + 0.0006, lng: S.pos.lng }, near && distance(near, S.pos) < 2000 ? near.name : 'your area', now()); // a little north of you, so it's not under your feet
+    const all = [...allOutpostIds()].map((x) => outpostView(x)).filter((o) => o?.lat != null && distance(o, S.pos) <= MOB.range).sort((a, b) => distance(a, S.pos) - distance(b, S.pos)), near = all.find((o) => !o.id.startsWith('grid-'));
+    if (!all.length) return toast('Wait for the outposts round you to load, then try again.');
+    const spots = all.slice(0, 40).map((o) => ({ id: o.id, name: o.name || 'Outpost', lat: o.lat, lng: o.lng, res: o.res || 'grain' }));
+    p.kingTest = makeKing('king-' + uid(), { lat: S.pos.lat + 0.0006, lng: S.pos.lng }, near && distance(near, S.pos) < 2000 ? near.name : 'your area', now(), spots); // a little north of you, so it's not under your feet
   }
   if (act === 'skip' && p.kingTest) p.kingTest = skipStage(p.kingTest, now());
+  if (act === 'clear' && p.kingTest) { const m = mobsLeft(p.kingTest)[0]; if (m) m.left = 0; }
+  if (act === 'crowd' && p.kingTest) { const c = [1, 5, 20, 50]; p.kingTest.players = c[(c.indexOf(p.kingTest.players || 1) + 1) % c.length]; }
   if (act === 'end') p.kingTest = null;
   kingTick(p, now()); savePlayer(true); renderMarkers(); refreshSheet();
 }
@@ -1499,7 +1592,7 @@ function birdsTotal(p) {
   for (const id of Object.keys(S.outposts)) n += S.outposts[id].birds?.[p.id] || 0;
   for (const st of Object.values(S.structs)) if (st && !GIVEN.has(st.kind)) n += (st.birds?.[p.id] || 0) + (st.kind === 'rookery' ? musterCount(st, p.id) : 0); // birds given to towers don't count
   for (const e of p.expeditions || []) n += e.count;
-  return n + roostBirds(p);
+  return n + roostBirds(p) + hurtBirds(p);
 }
 // The closest of your nests to a spot that has at least one bird at home (or the closest at all).
 // What a mine pays you an hour: each bird there earns for how far it is from the nest it flew from, so with birds from
@@ -2574,12 +2667,14 @@ async function landFlight(f) {
   if (f.purpose === 'scout') { shareSeen(p, f, true); if (f.scout?.far) reports.set(f.scout.trail, Date.now()); else quick('Your scout is home', '🔭'); return; }
   if (f.purpose === 'return' || f.purpose === 'migrate') {
     const n = p.nests.find((x) => x.id === f.target.id) || nearestNest(p, f.toPos).nest;
-    n.birds = (n.birds || 0) + f.count;
+    const sore = Math.min(f.count, f.hurt || 0); // bruised by a pigeon mob: they need a rest first
+    n.birds = (n.birds || 0) + f.count - sore; if (sore) restBirds(p, n.id, sore);
     if (f.load) return convoyHome(p, f, n);
     log(`${f.count} bird${f.count > 1 ? 's' : ''} ${f.purpose === 'migrate' ? 'moved in at' : 'got home to'} ${nestName(n, p.nests.indexOf(n))}.`); return;
   }
   if (f.purpose === 'haul') return landHaul(f);
   if (f.purpose === 'roost') return landRoost(p, f);
+  if (f.purpose === 'mob') return landMob(p, f);
   if (f.purpose === 'ambush') return landAmbush(f);
   if (f.purpose === 'raid') { returnHome(f.count, f.toPos, f.fromId); log('Nest raids have ended, so your raiders are flying home.'); return; }
   if (f.target?.type === 'struct') return landStruct(f);
@@ -3350,8 +3445,8 @@ function refreshSheet(fromTick = false) {
   if (S.nv) renderNestView();
   const s = S.sheet; if (!s) return;
   if (fromTick && s.kind === 'dir') return dirPaint();
-  if (fromTick && !['birds', 'defence', 'outpost', 'journal', 'struct', 'camp', 'roost'].includes(s.kind)) return; // avoid redrawing forms every second
-  const html = { roost: roostSheet, camp: campSheet, ambush: ambushSheet, scout: scoutSheet, outpost: outpostSheet, old: oldSheet, explore: () => exploreSheet() + guideRow({ lat: S.sheet.lat, lng: S.sheet.lng }), flag: flagSheet, stop: stopSheet, finds: findsSheet, nest: nestSheet, birds: birdsSheet, dir: dirSheet, defence: defenceSheet, settings: settingsSheet, journal: journalSheet, howto: howtoSheet, teams: teamsSheet, build: buildSheet, struct: () => (S.sheet.back ? `<div class="op-nav">${backBtn()}</div>` : "") + structSheet(), seed: seedSheet }[s.kind]();
+  if (fromTick && !['birds', 'defence', 'outpost', 'journal', 'struct', 'camp', 'roost', 'mob'].includes(s.kind)) return; // avoid redrawing forms every second
+  const html = { roost: roostSheet, mob: mobSheet, camp: campSheet, ambush: ambushSheet, scout: scoutSheet, outpost: outpostSheet, old: oldSheet, explore: () => exploreSheet() + guideRow({ lat: S.sheet.lat, lng: S.sheet.lng }), flag: flagSheet, stop: stopSheet, finds: findsSheet, nest: nestSheet, birds: birdsSheet, dir: dirSheet, defence: defenceSheet, settings: settingsSheet, journal: journalSheet, howto: howtoSheet, teams: teamsSheet, build: buildSheet, struct: () => (S.sheet.back ? `<div class="op-nav">${backBtn()}</div>` : "") + structSheet(), seed: seedSheet }[s.kind]();
   const body = $('#sheetBody'), spot = s.kind === 'outpost' ? outpostView(s.id) : s.kind === 'old' ? explored?.get(s.id) : null;
   body.parentElement.dataset.res = spot ? resOf(spot) : '';
   if (body._html === html) return signTitle();
@@ -4186,11 +4281,11 @@ function flyFrom(p, toPos) {
     + (blocked ? `<p class="note">None of your nests with birds at home has a route here. Birds can only fly ${dist(REACH.nest1)} to ${dist(REACH.nest)} from the nest they leave (more at higher nest levels), or onwards along a chain of waystations from it.</p>` : '');
   return { from, html, flight: flightMinutes(p, from, toPos) / speed(), blocked };
 }
-function countPicker(max) {
+function countPicker(max, where = 'at home') {
   const s = S.sheet; s.max = max;
   if (s.count == null || s.count > max) s.count = Math.min(max, 4);
   if (s.count < 1) s.count = Math.min(1, max);
-  return `<div class="picker"><button data-act="less" aria-label="Fewer birds">−</button><b>${s.count}</b><button data-act="more" aria-label="More birds">+</button><small>of ${max} at home</small></div>`;
+  return `<div class="picker"><button data-act="less" aria-label="Fewer birds">−</button><b>${s.count}</b><button data-act="more" aria-label="More birds">+</button><small>of ${max} ${where}</small></div>`;
 }
 
 // Who has birds at a team outpost: each player's character, name and birds, and how the waves stack up.
@@ -4297,7 +4392,7 @@ function outpostSheet() {
   else if (o.owner && iv.snap?.loot >= 1) actions += `<p class="note">📦 When seen, taking it would have won about ${Math.round(iv.snap.loot)} ${o.res} from their stashes.</p>`;
   const ids = myOutposts(p).map((x) => x.o.id), pos = ids.indexOf(o.id);
   const nav = `<div class="op-nav">${backBtn()}${pos >= 0 && ids.length > 1 ? `<span class="op-step"><button data-act="op-prev" aria-label="Previous outpost">‹</button><small>${pos + 1} of ${ids.length}</small><button data-act="op-next" aria-label="Next outpost">›</button></span>` : ''}</div>`;
-  return `${nav}${photoBlock(o)}${resHead(o, color, esc(o.name), held)}${seenNote}
+  return `${nav}${mobHere(p, o.id)}${photoBlock(o)}${resHead(o, color, esc(o.name), held)}${seenNote}
   <div class="stats four"><div><b>${o.owner ? stationedTotal(o) : o.pigeons}</b><small>${o.owner ? 'birds here' : 'pigeons (half strength)'}</small></div><div><b>${metres(here)}</b><small>from you</small></div><div><b>${mins(flight)}</b><small>flight from nest</small></div>${rateStat(p, o, fly.from)}</div>${guideRow({ type: 'outpost', id: o.id, name: o.name, lat: o.lat, lng: o.lng })}
   ${badgeBlock(p, o)}
   ${tagRow(p, o)}
@@ -4799,7 +4894,7 @@ function birdsSheet() {
   for (const o of Object.values(S.outposts)) if (earnsAt(p, o)) rate[o.res] += mineRate(p, o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich();
   const income = `<div class="income">${RESOURCES.filter((k) => k !== 'gold').map((k) => `<span class="${rate[k] ? '' : 'none'}">${resIcon(k, 22)}<b>${rate[k] ? '+' + rateText(rate[k]) : '0'}</b><small>/hour</small></span>`).join('')}</div>
     <p class="note">${Object.values(rate).some(Boolean) ? 'What your mines bring in each hour, even while the game is closed.' : 'No mines yet. Take an outpost and make it a mine to start earning.'} Gold comes from winning fights.</p>`;
-  const nestRows = p.nests.map((n, i) => `<div class="nest-birds"><span><b>${esc(nestName(n, i))}</b><small>${n.birds} of ${nestCap(n)} at home</small></span>
+  const nestRows = p.nests.map((n, i) => `<div class="nest-birds"><span><b>${esc(nestName(n, i))}</b><small>${n.birds} of ${nestCap(n)} at home${hurtBirds(p, (h) => !h.king && h.nest === n.id) ? ` · ${hurtBirds(p, (h) => !h.king && h.nest === n.id)} resting` : ''}</small></span>
     <button class="mini" data-act="raise" data-nest="${n.id}" ${roomAt(p, n) && afford(p.res, birdCost(n)) ? '' : 'disabled'}>Raise · ${costText(birdCost(n))}</button></div>`).join('');
   // Birds out at watchtowers and great trees
   const posts = structList().filter((x) => x.birds?.[p.id] > 0).sort((x, y) => (x.kind > y.kind) - (x.kind < y.kind));
@@ -4808,12 +4903,12 @@ function birdsSheet() {
   const given = posts.filter((x) => GIVEN.has(x.kind)), lent = posts.filter((x) => !GIVEN.has(x.kind));
   const postsBody = !posts.length ? '<h3>Towers and great trees</h3><ul class="olist"><li class="ok"><span class="ot">None. Send birds to your team\'s watchtowers to guard the area, or to great trees to help them grow.</span></li></ul>'
     : `${lent.length ? `<h3>Still yours</h3><p class="note">You can call these birds home.</p><ul class="olist">${lent.map(postRow).join('')}</ul>` : ''}${given.length ? `<h3>Given to the team</h3><p class="note">These birds stay for good, so they don't use up your room for birds.</p><ul class="olist">${given.map(postRow).join('')}</ul>` : ''}`;
-  const atRoost = roostBirds(p), inOutposts = mineOps.reduce((a, x) => a + (x.o.birds[p.id] || 0), 0), inPosts = atRoost + posts.reduce((a, x) => a + x.birds[p.id], 0);
+  const atRoost = roostBirds(p) + hurtBirds(p, (h) => h.king), resting = hurtBirds(p, (h) => !h.king), inOutposts = mineOps.reduce((a, x) => a + (x.o.birds[p.id] || 0), 0), inPosts = atRoost + posts.reduce((a, x) => a + x.birds[p.id], 0);
   const flying = (p.flights || []).reduce((a, f) => a + ownIn(p, f), 0);
   const hide = { posts: !inPosts && !!lockedAt('tower') && !!lockedAt('tree') };
   const tab = !S.sheet.tab || hide[S.sheet.tab] ? 'all' : S.sheet.tab, stashes = fullStashes(p);
   // The cards along the top say where your birds are, and open that part of the page.
-  const cards = [['all', `<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON.birds}</svg>`, 'Overview', total, 'birds in all'], ['nests', viewIcon('home', 24), 'Nests', homeBirds(p), 'at home'], ['outposts', viewIcon('outposts', 24), 'Outposts', inOutposts, 'in outposts'], ['posts', viewIcon('tower', 24), 'Towers', inPosts, 'in towers and trees'], ['convoys', viewIcon('flying', 24), 'Flying', flying, 'flying']].filter(([k]) => !hide[k]);
+  const cards = [['all', `<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON.birds}</svg>`, 'Overview', total, 'birds in all'], ['nests', viewIcon('home', 24), 'Nests', homeBirds(p) + resting, 'at home'], ['outposts', viewIcon('outposts', 24), 'Outposts', inOutposts, 'in outposts'], ['posts', viewIcon('tower', 24), 'Towers', inPosts, 'in towers and trees'], ['convoys', viewIcon('flying', 24), 'Flying', flying, 'flying']].filter(([k]) => !hide[k]);
   const nav = `<nav class="bsum" aria-label="Parts of your flock" style="--n:${cards.length}">${cards.map(([k, ic, name, n, say]) => `<button class="${tab === k ? 'on' : ''}" data-act="btab-${k}" ${tab === k ? 'aria-current="true"' : ''} aria-label="${name}: ${n} ${say}${k === 'convoys' && stashes ? '. A stash is full' : ''}"><span class="ui-ic">${ic}</span>${k === 'convoys' && stashes ? `<i class="bs-mark">${viewIcon('convoys', 20)}</i>` : ''}<b>${fmt(n)}</b><small>${name}</small></button>`).join('')}</nav>`;
   // What's worth doing next, with a button to the right place
   const short = mineOps.filter(({ st }) => st.send > 0).length, recruit = Math.floor((p.feathers || 0) / FEATHER.perBird);
@@ -5250,7 +5345,7 @@ const campNo = (p, pos = S.pos) => campWhy(p, pos, now(), HOUR / speed(), campBu
 // All the birds based at the camp, wherever they are.
 function campAlive(p) {
   const c = campOf(p); if (!c) return 0;
-  return c.birds + roostBirds(p, c.id) + campFlights(p, c) + campAmbush(p, c) + campMusters(p) + [...campPosts(p), ...campStructs(p)].reduce((a, x) => a + campShare(p, x, x.birds[p.id]), 0);
+  return c.birds + roostBirds(p, c.id) + hurtBirds(p, (h) => h.nest === c.id) + campFlights(p, c) + campAmbush(p, c) + campMusters(p) + [...campPosts(p), ...campStructs(p)].reduce((a, x) => a + campShare(p, x, x.birds[p.id]), 0);
 }
 // Is there room for another bird at a nest? The camp's birds and room are counted apart from your nests'.
 function roomAt(p, n) {
@@ -5637,6 +5732,7 @@ function settingsSheet() {
 // sheet buttons
 $('#sheetBody').addEventListener('change', (e) => {
   if (e.target.id === 'dirSort') { S.dir.sort = e.target.value; return refreshSheet(); }
+  if (e.target.id === 'mobFrom') { S.sheet.src = e.target.value; S.sheet.count = null; return refreshSheet(); }
   if (e.target.id === 'flyFrom') { S.sheet.from = e.target.value; S.sheet.count = null; return refreshSheet(); }
   if (e.target.id === 'moveTo') { S.sheet.to = e.target.value; S.sheet.count = null; return refreshSheet(); }
   if (e.target.id === 'lendTick') { S.sheet.lend = e.target.checked; return; }
@@ -6556,6 +6652,7 @@ const overview = new Overview($('#overview'), {
       if (o) { S.places[id] = { ...o, look: o.look || (id.startsWith('grid-') ? 'wild' : 'banner') }; renderMarkers(); }
       openOutpost(id);
     }
+    else if (kind === 'struct' && id.startsWith('mob:')) { const [, king, at] = id.split(/:(.*?):/); openSheet('mob', { id: at, king }); }
     else if (kind === 'struct' && kingOf(me(), id)) openSheet('roost', { id });
     else if (kind === 'stop' || (kind === 'struct' && !structOf(id))) openSheet('stop', { id });
     else if (kind === 'struct') openSheet('struct', { id });
@@ -6625,7 +6722,7 @@ function townData() {
   }
   const structs = structList().filter((x) => near(x) && (!all || seeHidden(x))).map((x) => ({ id: x.id, kind: x.kind, extra: all, lat: x.lat, lng: x.lng, color: TEAMS[x.team]?.color || '#333',
     badge: x.kind === 'tree' ? x.stage || 1 : x.kind === 'tower' || (all && (x.kind === 'ambush' || x.kind === 'rookery')) ? birdsAt(x) : '' }));
-  for (const k of kingsNow(p)) structs.push({ id: k.id, kind: 'roost', extra: true, lat: k.lat, lng: k.lng, color: '#7c3aed', badge: roostAt(p, k.id) || '' });
+  for (const k of kingsNow(p)) structs.push({ id: k.id, kind: 'roost', extra: true, lat: k.lat, lng: k.lng, color: '#7c3aed', badge: roostAt(p, k.id) || '' }, ...mobsLeft(k).map((m) => ({ id: `mob:${k.id}:${m.id}`, kind: 'mob', extra: true, lat: m.lat, lng: m.lng, color: PIGEON_COLOR, badge: m.left })));
   return {
     me: { lat: here.lat, lng: here.lng, color: TEAMS[p.team].color },
     nests: p.nests.map((n, i) => ({ id: n.id, lat: n.lat, lng: n.lng, name: esc(nestName(n, i)), color: TEAMS[p.team].color })),

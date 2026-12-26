@@ -122,7 +122,7 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - Messages to other players ("Bob took Christ's Pieces") go into a private inbox that only they can read.
 - Outposts and built things are shared, so a determined cheater could still change them. Fully stopping that needs Firebase's paid server functions. That can come later if needed.
 - Solo progress on a phone moves into the shared world the first time that phone signs in. Birds left at solo outposts come home.
-- **Pigeon King (testers only for now):** start a pretend event from Settings, skip through its stages or end it. Only you can see it. Send birds to the Rebel Roost from any nest that can get within 10 km of it by waystation.
+- **Pigeon King (testers only for now):** start a pretend event from Settings, skip through its stages or end it. Only you can see it. Send birds to the Rebel Roost from any nest that can get within 10 km of it by waystation. Pigeon mobs land on outposts in three waves; fight them ten at a time from the Roost, or from your nests if you're standing there. Most beaten birds are only bruised and rest for an hour. The numbers are in `MOB` in `js/king.js`.
 - The test switches (test walk, fast time, rich mode, unlimited resources) are hidden in the shared world, since they'd be cheating.
 
 ## Files
@@ -143,7 +143,7 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - `js/allies.js`: sharing flights with teammates.
 - `js/trails.js`: the ground your scouts have flown over, for the Lookout Tower view and the town map.
 - `js/structures.js`: things players build (banners, waystations, bird tables, watchtowers, great trees), and flight range.
-- `js/king.js`: the Pigeon King event (being built, testers only so far): its timetable and the Rebel Roost, each player's own small nest for the event.
+- `js/king.js`: the Pigeon King event (being built, testers only so far): its timetable, the Rebel Roost (each player's own small nest for the event) and the pigeon mobs.
 - `js/camp.js`: the travel camp: when it can move, and prices.
 - `js/icons.js`: the game's own drawings, shown wherever the code or a message uses an emoji, or an amount like "300 wood". Add a new one to its table.
 - `js/sound.js`: the sound effects, made in code.

@@ -10,7 +10,7 @@ import { birdModel, canLand, settle } from './birdshapes.js?v=282';
 export { birdModel };
 import { buildHouses, setHouseNight } from './houses.js?v=282';
 import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=282';
-import { TEAMS } from './rules.js?v=282';
+import { TEAMS, PIGEON_COLOR } from './rules.js?v=282';
 import { ReachRipples } from './reach.js?v=282';
 import { nestTreeModel } from './nesttree.js?v=282';
 import { campMapModel } from './campscene.js?v=282';
@@ -853,6 +853,12 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     part(g.cyl, dark, [0.7, 22, 0.7], [-6, 19, -6], o);
     const fl = part(g.box, tm, [7, 4.5, 0.4], [-2.4, 27.5, -6], o); fl.userData.flag = true;
     for (let i = 0; i < 2 + level; i++) { const a = (i / (2 + level)) * Math.PI * 2 + 0.4, b = birdModel(team, color, true).group; b.scale.setScalar(0.28); b.position.set(Math.cos(a) * (8 + level), 11.5, Math.sin(a) * (8 + level)); b.rotation.y = -a; o.add(b); }
+  } else if (kind === 'mob') {
+    // A pigeon mob: birds sitting and strutting all round an outpost. birds: how many to draw.
+    for (let i = 0; i < birds; i++) {
+      const a = i * 2.4, r = 25 + ((i * 7) % 5) * 5, b = birdModel('pigeon', PIGEON_COLOR, true).group;
+      b.scale.setScalar(0.95 + ((i * 5) % 4) * 0.12); b.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); b.rotation.y = i * 1.9; o.add(b);
+    }
   } else if (kind === 'roost') {
     // The Rebel Roost: a big shared nest on a round timber deck, inside a ring of sharpened stakes, with all four teams' flags.
     shadow(o, 26);
@@ -985,7 +991,7 @@ const STRUCT_LIGHT = {
   tower: { spots: 4 }, banner: { spots: 2 },
   waystation: { glow: 0.75, reach: 16, pool: 1.3 }, secret: { glow: 0.45, reach: 14, pool: 0.9 }, table: { glow: 0.7, reach: 12, pool: 1.3 }, scout: { glow: 0.7, reach: 18, pool: 1 }, post: { glow: 0.45, reach: 11, pool: 0.9 },
   fire: { glow: 0.9, reach: 9, pool: 3.4, fire: true }, tree: { glow: 0.3, reach: 40, pool: 0.9 }, rookery: null,
-  roost: { glow: 0.85, reach: 26, pool: 2.4 },
+  mob: null, roost: { glow: 0.85, reach: 26, pool: 2.4 },
 };
 // Floodlights: at night and in bad weather every nest and outpost has four spotlights on the ground aimed up
 // at it, with beams you can see, and lights on behind its windows. It's all done in the shader (no real lights), so any
