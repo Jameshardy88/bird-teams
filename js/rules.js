@@ -214,6 +214,16 @@ export function fight(attack, defence) {
   };
 }
 
+// A flock several players sent birds to, by: { player: birds }. How the k that are left split between them, each in line with
+// what they sent. The one leading it always has at least one, as long as there's any left.
+export function shareOut(by, k, lead) {
+  const ids = Object.keys(by), total = ids.reduce((a, id) => a + by[id], 0); k = Math.max(0, Math.min(total, k));
+  const out = Object.fromEntries(ids.map((id) => [id, Math.floor((by[id] * k) / (total || 1))])), over = (id) => (by[id] * k) / (total || 1) - out[id];
+  let left = k - ids.reduce((a, id) => a + out[id], 0);
+  for (const id of [...ids].sort((a, b) => over(b) - over(a) || (a < b ? -1 : 1))) if (left > 0 && out[id] < by[id]) { out[id]++; left--; }
+  if (k > 0 && by[lead] > 0 && !out[lead]) { out[ids.reduce((a, id) => (out[id] > out[a] ? id : a), ids[0])]--; out[lead] = 1; }
+  return out;
+}
 export function lose(count, share) {
   return Math.min(count, Math.ceil(count * share - 0.0001));
 }
