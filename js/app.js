@@ -33,6 +33,7 @@ import {
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, netRec, netStruct, netSame, wayNetwork, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
 } from './structures.js?v=274';
 import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome } from './expeditions.js?v=274';
+import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=274';
 import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=274';
 import { askText } from './ask.js?v=274';
 import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=274';
@@ -2686,6 +2687,7 @@ async function tick() {
   }
   campTick(p); featTick(p);
   // expeditions that have come back
+  for (const e of p.expeditions || []) if (!e.asked && asking(e, t)) { e.asked = true; pop({ title: 'Your flock has a question!', sub: `A message from the trip to ${(destOf(e.dest)?.name || 'far away').replace(/^The /, 'the ')}. Tap to answer.`, icon: '🧭', tap: () => { openExp(e.nest || selNest(p).id); expTrip(e.id); } }); savePlayer(); }
   for (const e of p.expeditions || []) if (!e.told && t >= e.end) { e.told = true; pop({ title: `Your flock is back from ${destOf(e.dest)?.name || 'its expedition'}!`, sub: 'Tap to open the Migration Tree and see how it went.', icon: '🧭', tap: () => openExp(e.nest || selNest(p).id) }); savePlayer(); }
   if (S.exp) renderExp(true);
   // badge points for time spent holding outposts
@@ -3441,12 +3443,14 @@ $('#profClose').onclick = closeProfile;
 $('#who').onclick = () => openProfile();
 function expButton(p, n) {
   const lvl = n.buildings.signal || 1, out = expOf(p, n), ready = out.filter((e) => now() >= e.end).length;
-  return `<button class="go" data-act="exp-open">Expeditions${ready ? ` · ${ready} back!` : ''}<small>${out.length} of ${slotsFor(lvl)} out</small></button>`;
+  return `<button class="go" data-act="exp-open">Expeditions${ready ? ` · ${ready} back!` : ''}<small>${out.some((e) => asking(e, now())) ? 'A flock has a question for you' : `${out.length} of ${slotsFor(lvl)} out`}</small></button>`;
 }
 function openExp(nestId) {
-  S.exp = { nest: nestId, dest: null, mission: 0, count: null, tab: 'go', result: null };
+  S.exp = { nest: nestId, dest: null, trip: null, mission: 0, count: null, tab: 'go', result: null };
   $('#exp').hidden = false; renderExp();
 }
+// Open the diary of one trip.
+function expTrip(id) { S.exp.trip = id; S.exp.dest = null; S.exp.result = null; S.exp.tab = 'go'; renderExp(); $('#exp .exp-panel').scrollTop = 0; }
 function closeExp() { S.exp = null; $('#exp').hidden = true; if (S.nv) renderNestView(); }
 function expTimeLeft(ms) {
   const m = Math.max(0, Math.ceil(ms / 60e3));
@@ -3457,7 +3461,8 @@ function renderExp(fromTick = false) {
   const p = me(), x = S.exp; if (!p || !x) return;
   const n = expNest(p), lvl = n.buildings.signal || 1, t = now();
   $('#exp .exp-sub').textContent = `${nestName(n, p.nests.indexOf(n))} · Migration Tree level ${lvl}`;
-  $('#exp').classList.toggle('picked', !!x.dest && x.tab === 'go' && !x.result); // a smaller map, so the missions fit underneath
+  if (x.trip && !expOf(p, n).some((e) => e.id === x.trip)) x.trip = null;
+  $('#exp').classList.toggle('picked', !!(x.dest || x.trip) && x.tab === 'go' && !x.result); // a smaller map, so the missions fit underneath
   renderExpMap();
   if (fromTick && x.dest && x.tab === 'go') { updateExpTimers(); return; } // don't redraw the form every second
   // the panel underneath
@@ -3465,6 +3470,7 @@ function renderExp(fromTick = false) {
   let body = '';
   if (x.result) body = expResultHtml(x.result);
   else if (x.tab === 'keep') body = keepsakesHtml(p);
+  else if (x.trip) body = expDiaryHtml(expOf(p, n).find((e) => e.id === x.trip));
   else body = x.dest ? expDestHtml(p, n, lvl) + expListHtml(p, n, lvl) : expListHtml(p, n, lvl) + '<p class="note">Tap a place on the map to see its missions.</p>';
   const html = tabs + body;
   const pan = $('#exp .exp-panel');
@@ -3519,7 +3525,7 @@ function renderExpMap() {
   }
   for (const e of expOf(p, n)) {
     const d = destOf(e.dest), r = routeOf(e.dest); if (!d) continue;
-    const a = arc(home, expProject(...d.at)), fr = Math.min(1, (t - e.start) / (e.end - e.start));
+    const a = arc(home, expProject(...d.at)), fr = progressOf(e, t);
     const [fx, fy] = arcAt(a, fr < 0.5 ? fr * 2 : 2 - fr * 2); // out, then home again
     g += `<g transform="translate(${f1(fx)} ${f1(fy)}) scale(${k.toFixed(3)})"><circle r="9" fill="#fffaf0" stroke="${r.color}" stroke-width="2"/><path d="M-6 1q3-4 6 0q3-4 6 0" stroke="${r.color}" stroke-width="2" fill="none" stroke-linecap="round"/></g>`;
   }
@@ -3555,6 +3561,8 @@ function bindExpGestures(mapEl) {
     v.x = ux - (mx * v.w) / r.width; v.y = uy - (my * v.w) / r.width; renderExpMap();
   }, { passive: false });
 }
+// What the list shows buttons for: how many are back, and how many have a question.
+const expNews = (out) => `${out.filter((e) => now() >= e.end).length}/${out.filter((e) => asking(e, now())).length}`;
 function updateExpTimers() {
   const p = me(); if (!p) return;
   for (const el of document.querySelectorAll('#exp [data-end]')) {
@@ -3562,21 +3570,48 @@ function updateExpTimers() {
     el.textContent = left > 0 ? expTimeLeft(left) + ' left' : 'Back!';
   }
   // a flock just came back: redraw so its "See how it went" button shows
-  const ready = expOf(p, expNest(p)).filter((e) => now() >= e.end).length, box = $('#exp .exp-list');
-  if (box && box.dataset.ready !== String(ready)) renderExp();
+  const box = $('#exp .exp-list');
+  if (box && box.dataset.ready !== expNews(expOf(p, expNest(p)))) renderExp();
 }
 function expListHtml(p, n, lvl) {
   const out = expOf(p, n);
   const ready = out.filter((e) => now() >= e.end).length;
   const rows = out.map((e) => {
     const d = destOf(e.dest), r = routeOf(e.dest), back = now() >= e.end;
-    return `<div class="exp-row" style="--c:${r.color}"><span class="exp-dot"></span><div><b>${esc(e.name)}</b><small>${esc(d.name)} · ${e.count} bird${e.count === 1 ? '' : 's'} · ${Math.round(e.chance * 100)}% chance to go well</small></div>
-      ${back ? `<button class="mini" data-act="exp-collect-${e.id}">See how it went</button>` : `<span class="exp-left" data-end="${e.end}">${expTimeLeft(e.end - now())} left</span>`}</div>`;
+    const c = e.pick || back ? choiceEffect(e, r.id).chance : e.chance, ask = !back && asking(e, now());
+    return `<div class="exp-row" style="--c:${r.color}"><span class="exp-dot"></span><div><b>${esc(e.name)}</b><small>${esc(d.name)} · ${birdsText(e.count)} · ${Math.round(c * 100)}% chance to go well</small></div>
+      <span class="exp-side">${back ? `<button class="mini" data-act="exp-collect-${e.id}">See how it went</button>` : `<span class="exp-left" data-end="${e.end}">${expTimeLeft(e.end - now())} left</span><button class="mini${ask ? '' : ' plain'}" data-act="exp-trip-${e.id}">${ask ? 'Answer' : 'Diary'}</button>`}</span></div>`;
   }).join('');
   // loot that doesn't fit is lost, so say so before they open it
   const cap = storageCap(p), full = ready ? ['wood', 'grain', 'stone'].filter((k) => (p.res[k] || 0) >= cap * 0.95) : [];
   const tight = full.length ? `<p class="note">Your storehouse is nearly full of ${listOf(full)}. Use some before you see how it went, or what comes back won't fit.</p>` : '';
-  return `<div class="exp-list" data-ready="${ready}"><p class="exp-slots">${out.length} of ${slotsFor(lvl)} expedition${slotsFor(lvl) === 1 ? '' : 's'} out from this nest</p>${tight}${rows}</div>`;
+  return `<div class="exp-list" data-ready="${expNews(out)}"><p class="exp-slots">${out.length} of ${slotsFor(lvl)} expedition${slotsFor(lvl) === 1 ? '' : 's'} out from this nest</p>${tight}${rows}</div>`;
+}
+const dayClock = (t) => (new Date(t).toDateString() === new Date(now()).toDateString() ? 'Today' : new Date(t).toLocaleDateString('en-GB', { weekday: 'short' })) + ' ' + clock(t);
+function diaryList(lines) {
+  return `<ol class="exp-diary">${lines.map((l) => `<li class="${l.home ? 'home' : ''}"><small>${l.home ? 'You said' : dayClock(l.at)}</small>${esc(l.text)}</li>`).join('')}</ol>`;
+}
+// What an answer does, in a few words.
+function answerSays(e, b) {
+  const says = [];
+  if (b?.sooner) says.push(`home ${expTimeLeft((e.end - now()) * b.sooner)} sooner`);
+  if (b?.load) says.push(`${Math.round((b.load - 1) * 100)}% more supplies`);
+  if (b?.gold) says.push(`${Math.round((b.gold - 1) * 100)}% more gold`);
+  if (b?.goods) says.push('twice the trade goods');
+  if (b?.find) says.push('twice the keepsake chance');
+  if (b?.joins) says.push('it may stay with you');
+  return [...says, `${Math.round(chanceWith(e.chance, b) * 100)}% chance to go well`].join(' · ');
+}
+function expDiaryHtml(e) {
+  const d = destOf(e.dest), r = routeOf(e.dest), t = now(), c = choiceOf(e, r.id), back = t >= e.end;
+  const ask = asking(e, t) ? `<div class="exp-ask"><b>${esc(c.text)}</b>
+      <button class="go alt" data-act="exp-say-safe">${esc(c.safe.name)}<small>${answerSays(e)}</small></button>
+      <button class="go" data-act="exp-say-bold">${esc(c.bold.name)}<small>${answerSays(e, c.bold)}</small></button>
+      <p class="note">It's ${Math.round(e.chance * 100)}% now. If you don't answer in time, they'll play it safe.</p></div>` : '';
+  return `<div class="exp-dest" style="--c:${r.color}"><button class="exp-x" data-act="exp-back" aria-label="Close this diary">✕</button>
+    <h3>${esc(d.name)} <small>${esc(e.name)} · ${birdsText(e.count)} · ${back ? 'back home' : `${expTimeLeft(e.end - t)} left`}</small></h3>
+    ${ask}${diaryList(diaryOf(e, r.id, d.name.replace(/^The /, 'the '), t).reverse())}
+    ${back ? `<button class="go" data-act="exp-collect-${e.id}">See how it went</button>` : ''}</div>`;
 }
 const listOf = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a[0] || '');
 const birdsText = (n) => `${n} bird${n === 1 ? '' : 's'}`;
@@ -3632,9 +3667,10 @@ function expResultHtml(res) {
   return `<div class="exp-result ${res.how}${bad ? ' bad' : ''}"><h3>${esc(title)}</h3><p>${says}</p>
     ${bad ? '' : `<div class="exp-loot">${loot}<span>${r.goods.icon} ${res.goods} ${esc(r.goods.name)}</span></div>`}
     ${missed.length ? `<p class="exp-missed">Your storehouse was full, so ${listOf(missed)} didn't fit.</p>` : ''}
-    ${res.joined ? `<p>${res.stayed ? `${birdsText(res.stayed)} from the lost flock joined you!` : ''}${on ? ` ${birdsText(on)}${res.stayed ? ' more' : ' wanted to stay but'} flew on, as you have no room.` : ''}</p>` : ''}
+    ${res.joined ? `<p>${res.stayed ? `${birdsText(res.stayed)} joined you!` : ''}${on ? ` ${birdsText(on)}${res.stayed ? ' more' : ' wanted to stay but'} flew on, as you have no room.` : ''}</p>` : ''}
     ${ks ? `<div class="exp-found"><span>${ks[2]}</span><div><b>A keepsake!</b><small>${esc(ks[1])}, for your ${esc(r.name)} collection</small></div></div>` : ''}
     ${expAgainHtml(res)}
+    ${res.diary ? `<details class="exp-read"><summary>Read their diary</summary>${diaryList(res.diary)}</details>` : ''}
     <button class="ghost" data-act="exp-ok">Done</button></div>`;
 }
 // The same trip again, with as many of the same number of birds as are home.
@@ -3668,14 +3704,20 @@ function expAct(act, btn) {
   if (act.startsWith('exp-tab-')) { x.tab = act.slice(8); x.result = null; return renderExp(); }
   if (act.startsWith('exp-mis-')) { x.mission = Number(act.slice(8)); x.count = null; return renderExp(); }
   if (act.startsWith('exp-pick-')) { x.count = Math.max(1, Math.min(n.birds, Number(act.slice(9)))); return renderExp(); }
-  if (act === 'exp-back') { x.dest = null; return renderExp(); }
+  if (act.startsWith('exp-trip-')) return expTrip(act.slice(9));
+  if (act.startsWith('exp-say-')) {
+    const e = expOf(p, n).find((z) => z.id === x.trip); if (!e) return renderExp();
+    if (answer(e, routeOf(e.dest).id, act === 'exp-say-bold', now())) savePlayer(true); else toast("Too late, they've already set off for home.");
+    return renderExp();
+  }
+  if (act === 'exp-back') { x.dest = x.trip = null; return renderExp(); }
   if (act === 'exp-less') { x.count = Math.max(1, x.count - 1); return renderExp(); }
   if (act === 'exp-more') { x.count = Math.min(n.birds, x.count + 1); return renderExp(); }
   if (act === 'exp-ok') { x.result = null; return renderExp(); }
   if (act === 'exp-send' || act === 'exp-again') {
     const a = act === 'exp-again' && x.result ? expAgain(p, n, x.result) : null;
     if (act === 'exp-again' ? !a || !sendExp(p, n, x.result.dest, a.i, a.count) : !sendExp(p, n, x.dest, x.mission, x.count)) return renderExp();
-    x.dest = null; x.count = null; x.result = null;
+    x.dest = null; x.trip = null; x.count = null; x.result = null;
     savePlayer(true); renderHud(); renderExp(); $('#exp .exp-panel').scrollTop = 0; return;
   }
   if (act.startsWith('exp-collect-')) {
@@ -3698,14 +3740,14 @@ function expAct(act, btn) {
     if (res.keepsake) { p.keepsakes = p.keepsakes || {}; p.keepsakes[res.keepsake] = now(); }
     if (res.how === 'disaster') { gainXp(5); stat('expFailed'); stat('birdsLost', res.lost); }
     else { p.expDone = (p.expDone || 0) + 1; gainXp(Math.round((10 + e.hours) * { great: 1.5, good: 1, rough: 0.5 }[res.how])); }
-    x.result = { ...res, missed, stayed, dest: e.dest, kind: e.kind || KINDS[r.hours.indexOf(e.hours)]?.id, sent: e.count };
+    x.result = { ...res, missed, stayed, dest: e.dest, kind: e.kind || KINDS[r.hours.indexOf(e.hours)]?.id, sent: e.count, diary: diaryOf(e, r.id, destOf(e.dest).name.replace(/^The /, 'the '), e.end) };
     savePlayer(true); renderHud(); renderExp(); $('#exp .exp-panel').scrollTop = 0; return;
   }
 }
 // tap a place on the expedition map
 $('#exp').addEventListener('click', (ev) => {
   const g = ev.target.closest('.exp-pin'); if (!g || !S.exp || (S.expMoved || 0) > 12) return;
-  S.exp.dest = S.exp.centre = g.dataset.dest; S.exp.mission = 0; S.exp.count = null; S.exp.result = null; S.exp.tab = 'go'; renderExp();
+  S.exp.dest = S.exp.centre = g.dataset.dest; S.exp.trip = null; S.exp.mission = 0; S.exp.count = null; S.exp.result = null; S.exp.tab = 'go'; renderExp();
   $('#exp .exp-panel').scrollTop = 0;
 });
 $('#expClose').onclick = closeExp;

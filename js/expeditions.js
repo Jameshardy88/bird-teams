@@ -2,6 +2,7 @@
 // see how it went. Routes unlock as the Migration Tree levels up. More (or stronger) birds raise the odds.
 // A trip ends one of four ways: great, good, rough (a smaller load, everyone safe) or a disaster (no load, a few birds lost).
 import { hash, seeded } from './rules.js?v=274';
+import { choiceEffect } from './diary.js?v=274';
 
 // Regions of the world, each with famous real places (as [lat, lng]), its own goods and five keepsakes.
 // Farther regions open at higher Migration Tree levels, take longer and pay better (pay: times as much an hour).
@@ -138,18 +139,18 @@ export const routeOpen = (r, signalLevel) => signalLevel >= r.unlock;
 // Work out how a finished expedition went. The dice were rolled when it set off (e.roll), so reloading
 // the game can't change the result. how: great, good, rough or disaster. joined: birds that want to stay with you.
 export function outcome(e, owned = {}) {
-  const r = routeOf(e.dest), d = destOf(e.dest), k = kindOf(e.kind), odds = oddsFor(e.chance, e.kind);
-  const how = e.roll < odds.great ? 'great' : e.roll < e.chance ? 'good' : e.roll < 1 - odds.disaster ? 'rough' : 'disaster';
+  const r = routeOf(e.dest), d = destOf(e.dest), k = kindOf(e.kind), c = choiceEffect(e, r.id), odds = oddsFor(c.chance, e.kind); // c: what your answer on the way changed
+  const how = e.roll < odds.great ? 'great' : e.roll < c.chance ? 'good' : e.roll < 1 - odds.disaster ? 'rough' : 'disaster';
   const out = { how, back: e.count, lost: 0, reward: {}, goods: 0, keepsake: null, joined: 0 };
   if (how === 'disaster') { out.lost = lostInDisaster(e.count, e.hours); out.back -= out.lost; return out; }
   const rnd = seeded(hash('exp' + e.id)), { load, find } = RESULTS[how], ok = how !== 'rough';
-  for (const [what, n] of Object.entries(rewardFor(r, d, k, e.hours))) out.reward[what] = Math.max(1, Math.round(n * load));
+  for (const [what, n] of Object.entries(rewardFor(r, d, k, e.hours))) out.reward[what] = Math.max(1, Math.round(n * load * (what === 'gold' ? c.gold : what === 'feathers' ? 1 : c.load)));
   if (ok && e.hours >= 24 && rnd() < (e.hours >= 40 ? 0.6 : 0.3)) out.reward.diamonds = e.hours >= 40 && rnd() < 0.4 ? 2 : 1;
-  out.goods = Math.max(1, Math.round(e.hours * (0.5 + 0.3 * rnd()) * load * k.goods * (e.kind && d.best === 'goods' ? 1.5 : 1)));
+  out.goods = Math.max(1, Math.round(e.hours * (0.5 + 0.3 * rnd()) * load * c.goods * k.goods * (e.kind && d.best === 'goods' ? 1.5 : 1)));
   if (!ok) return out;
   const missing = r.keepsakes.filter(([id]) => !owned[id]);
-  if (missing.length && rnd() < Math.min(0.9, keepsakeChance(e.dest, e.kind, e.hours, e.luck || 1) * find)) out.keepsake = missing[Math.floor(rnd() * missing.length)][0];
-  if (k.joins) out.joined = joinsFor(d, e.hours) + (how === 'great' ? 1 : 0);
+  if (missing.length && rnd() < Math.min(0.9, keepsakeChance(e.dest, e.kind, e.hours, e.luck || 1) * find * c.find)) out.keepsake = missing[Math.floor(rnd() * missing.length)][0];
+  out.joined = c.joins + (k.joins ? joinsFor(d, e.hours) + (how === 'great' ? 1 : 0) : 0);
   // Lucky finds upgrades: up to an even chance of half as much gold and feathers again.
   if ((e.luck || 1) > 1 && rnd() < e.luck - 1) { out.lucky = true; for (const what of ['gold', 'feathers']) out.reward[what] += Math.max(1, Math.round(out.reward[what] / 2)); }
   return out;
