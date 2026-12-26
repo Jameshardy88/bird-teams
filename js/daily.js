@@ -1,5 +1,6 @@
 // Feathers and forage spots you find while walking, daily challenges, daily streaks and outpost badges.
 import { hash, seeded } from './rules.js?v=272';
+import { inWater } from './water.js?v=272';
 
 // ---------- feathers ----------
 // Feathers appear in "spawns" around you, like wild creatures in other walking games.
@@ -22,6 +23,15 @@ export const FEATHER = {
 const M_LAT = 110540;
 const mLng = (lat) => 111320 * Math.cos((lat * Math.PI) / 180);
 
+// Anything that would float on water goes to a dry spot in the same square instead, or nowhere if there's none to be found.
+const dryAt = new Map(); // what's been worked out: id -> { lat, lng }, or null for nowhere
+function keepDry(key, first, spot) {
+  if (dryAt.has(key)) return dryAt.get(key);
+  let p = first, wet = inWater(p, 3); if (wet == null) return first; // the map for here hasn't loaded yet
+  if (wet) { const rnd = seeded(hash(key + ':dry')); for (let i = 0; wet && i < 12; i++) { p = spot(rnd(), rnd()); wet = inWater(p, 3); if (wet == null) return first; } }
+  if (dryAt.size > 500) dryAt.clear();
+  dryAt.set(key, wet ? null : p); return dryAt.get(key);
+}
 // Spawns on a grid of squares: each square, in each time window, may hold one thing at a spot
 // worked out from the square and the time. make(rnd) decides what's there (or null for nothing).
 // mult: how many times the normal amount turn up (a bird table nearby gives 3). Each extra "layer" of the
@@ -37,7 +47,9 @@ function spawnsNear(pos, t, { cell, windowMins, seed, mult = 1 }, make) {
       const key = `${seed}:${cx}:${cy}:${w}${k ? ':' + k : ''}`, rnd = seeded(hash(key));
       const fx = rnd(), fy = rnd(), what = make(rnd, Math.min(1, mult - k));
       if (!what) continue;
-      const lat = ((cy + 0.1 + fy * 0.8) * cell) / M_LAT, lng = ((cx + 0.1 + fx * 0.8) * cell) / kx;
+      const spot = (x, y) => ({ lat: ((cy + 0.1 + y * 0.8) * cell) / M_LAT, lng: ((cx + 0.1 + x * 0.8) * cell) / kx }), at = keepDry(key, spot(fx, fy), spot);
+      if (!at) continue;
+      const { lat, lng } = at;
       const d = Math.hypot((lat - pos.lat) * M_LAT, (lng - pos.lng) * kx);
       if (d > FEATHER.showWithin) continue;
       out.push({ id: key, lat, lng, until: (w + 1) * win, metres: d, ...what });
