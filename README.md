@@ -54,6 +54,7 @@ This is an early test version to see how the rules feel.
 - **Tablet with no GPS** (such as a Kindle Fire on a phone's hotspot): in Settings, or on the first screen, tap **Link a phone and a tablet** on both, and type the tablet's code into the phone. The tablet's player then walks wherever the phone goes. The phone needs to be signed in as a different player (a guest is fine), with Bird Teams open and its screen on. Only that tablet's player gets the location, and either device can stop it.
 - **Teammates' birds:** you see your teammates' attacks, reinforcements, convoys and scouts flying, with their name, on both maps. Ambushes stay hidden, and paths stop a little short of nests.
 - **Rivals' birds:** other teams' birds, real players' and NPCs', show only while they're where you have eyes: near you, your Lookout Towers, lookout posts, your team's watchtowers, outposts with your birds, and your scouts. You see whose they are, not how many or where they came from. Attack warnings work as before. For real players only the last 1.6 km next to where they're going to or leaving is shared, so nests stay secret.
+- **Profile badges:** each total on your profile's Stats page has five tiers: Bronze, Silver, Gold, Platinum and Diamond. Tap one to see what each needs and pays. Gold and Diamond also give a title, which you pick under Customise. What you'd already done counts. The numbers are in `js/feats.js`.
 - **Birds button:** raise new birds with grain, see who's flying where, and read your news.
 
 ### Test mode (in Settings, the ☰ button)
@@ -117,6 +118,7 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - `js/unlocks.js`: which features open at which level, and how fast. New things open one at a time, at most two a day.
 - `js/app.js`: the game itself.
 - `js/npc.js`: the NPC players. There's no server: whichever phone is open in an area makes their moves, one shared turn at a time. Its numbers (how many, how often they attack) are at the top.
+- `js/feats.js`: the profile badges, their tiers, rewards and titles.
 - `js/link.js`: a phone lending its location to a tablet that has no GPS.
 - `js/places.js`: finds outposts from OpenStreetMap.
 - `js/explore.js`: the ground you've explored and the places found there, for the town map's fog. Kept on the phone only.

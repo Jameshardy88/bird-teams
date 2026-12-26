@@ -18,7 +18,8 @@ import { makeViews, BEEN } from './mapviews.js?v=268';
 import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=268';
 import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=268';
 import { NestScene, stageOf } from './nestscene.js?v=268';
-import { makeInvites, titleOf, packsOf, waiting as giftsWaiting } from './invites.js?v=268';
+import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=268';
+import { makeInvites, packsOf, waiting as giftsWaiting } from './invites.js?v=268';
 import { NEST_LOOKS } from './nesttree.js?v=268';
 import { CAMP_LOOKS } from './campscene.js?v=268';
 import { drawEmoji } from './icons.js?v=268';
@@ -2598,7 +2599,7 @@ async function tick() {
       gain(p, o.res, (rate * rich() * dt * speed()) / HOUR);
     }
   }
-  campTick(p);
+  campTick(p); featTick(p);
   // expeditions that have come back
   for (const e of p.expeditions || []) if (!e.told && t >= e.end) { e.told = true; pop({ title: `Your flock is back from ${destOf(e.dest)?.name || 'its expedition'}!`, sub: 'Tap to open the Migration Tree and see how it went.', icon: '🧭', tap: () => openExp(e.nest || selNest(p).id) }); savePlayer(); }
   if (S.exp) renderExp(true);
@@ -3247,25 +3248,47 @@ const HAT_NAMES = { cap: 'Cap', none: 'None', beanie: 'Beanie', sunhat: 'Sun hat
 const PACK_NAMES = { brown: 'Brown', none: 'None', green: 'Green', red: 'Red', gold: 'Gold', diamond: 'Diamond' };
 function profileStats(p) {
   const st = p.stats || {}, km = (st.walk || 0) / 1000;
-  const won = (st.take || 0) + (st.raid || 0) + (st.defend || 0), lost = (st.lost || 0) + (st.outpostsLost || 0);
-  const tile = (icon, n, label) => `<div class="pt"><span>${icon}</span><b>${n}</b><small>${label}</small></div>`;
+  const won = wins(p), lost = (st.lost || 0) + (st.outpostsLost || 0), open = S.prof?.feat;
+  // Each total has five tiers (feats.js): the ring round its picture shows which you have. Tap one to see them all.
+  const tile = (k, n, label) => {
+    const f = FEATS[k], { n: have, i, next } = featOf(p, k), unit = f.unit || '';
+    return `<button class="pt${open === k ? ' on' : ''}" data-act="feat-${k}" aria-expanded="${open === k}">${featRing(k, i)}<b>${n}</b><small>${label}</small>
+      <span class="pt-to">${featBar(have, next)}<small>${next ? `${big(have)} of ${big(next)}${unit}` : 'Top tier'}</small></span></button>${open === k ? featCard(p, k) : ''}`;
+  };
   return `<div class="pgrid">
-    ${tile('🥾', km < 10 ? km.toFixed(1) + ' km' : Math.round(km) + ' km', 'walked')}
-    ${tile('📍', fmt(st.visit || 0), 'outposts visited')}
-    ${tile('🚩', fmt(st.take || 0), 'outposts taken')}
-    ${tile('⚔️', `${fmt(won)}–${fmt(lost)}`, 'battles won–lost')}
-    ${tile('🪓', fmt(st.raid || 0), 'rival builds knocked down')}
-    ${tile('🛡️', fmt(st.defend || 0), 'pigeon attacks fought off')}
-    ${tile('🤝', fmt(st.help || 0), 'calls for help answered')}
-    ${tile('🐣', fmt(st.raise || 0), 'birds raised')}
-    ${tile('🕊️', fmt(st.birdsLost || 0), 'birds lost in battle')}
-    ${tile(featherIcon(26), fmt(st.feathers || 0), 'feathers collected')}
-    ${tile('🌾', fmt(st.forage || 0), 'forage spots gathered')}
-    ${tile('📦', fmt(st.hauled || 0), 'brought home by convoys')}
-    ${tile('🌩', fmt(st.ambushes || 0), 'ambushes sprung')}
-    ${tile('🔨', fmt(st.build || 0), 'things built')}
-    ${tile('🧭', `${fmt(p.expDone || 0)}`, `expeditions back${st.expFailed ? ` · ${st.expFailed} failed` : ''}`)}
-  </div><p class="note">Counted since profiles were added, so older play isn't included.</p>`;
+    ${tile('walk', km < 10 ? km.toFixed(1) + ' km' : big(km) + ' km', 'walked')}
+    ${tile('visit', big(st.visit || 0), 'outposts visited')}
+    ${tile('take', big(st.take || 0), 'outposts taken')}
+    ${tile('won', `${big(won)}–${big(lost)}`, 'battles won–lost')}
+    ${tile('raid', big(st.raid || 0), 'rival builds knocked down')}
+    ${tile('defend', big(st.defend || 0), 'attacks fought off')}
+    ${tile('help', big(st.help || 0), 'calls for help answered')}
+    ${tile('raise', big(st.raise || 0), 'birds raised')}
+    ${tile('feathers', big(st.feathers || 0), 'feathers collected')}
+    ${tile('forage', big(st.forage || 0), 'forage spots gathered')}
+    ${tile('hauled', big(st.hauled || 0), 'brought home by convoys')}
+    ${tile('ambushes', big(st.ambushes || 0), 'ambushes sprung')}
+    ${tile('build', big(st.build || 0), 'things built')}
+    ${tile('exp', `${big(p.expDone || 0)}`, `expeditions back${st.expFailed ? ` · ${st.expFailed} failed` : ''}`)}
+    <div class="pt"><span class="feat-ic">🕊️</span><b>${big(st.birdsLost || 0)}</b><small>birds lost in battle</small></div>
+  </div><p class="note">Tap one to see its badges. Counted since profiles were added, so older play isn't included.</p>`;
+}
+const big = (n) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}m` : fmt(n).replace('.0k', 'k')); // 5,000, 25k, 2m
+const featRing = (k, i) => `<span class="feat-ic${i >= 0 ? ` ft${i}` : ''}">${k === 'feathers' ? featherIcon(26) : FEATS[k].icon}${i >= 0 ? `<em>${FEAT_TIERS[i].name}</em>` : ''}</span>`;
+const featBar = (n, next) => `<span class="pbar"><i style="width:${next ? Math.min(100, Math.floor((n / next) * 100)) : 100}%"></i></span>`;
+function featCard(p, k) {
+  const f = FEATS[k], { i } = featOf(p, k);
+  return `<div class="feat-card"><b>${f.name}</b><ul>${FEAT_TIERS.map((t, n) => `<li class="${n <= i ? 'got' : ''}"><i class="ft${n}">${n <= i ? '✓' : ''}</i><span><b>${t.name}</b><small>${big(f.at[n])}${f.unit || ''}${titleAt(k, n) ? ` · title: ${titleAt(k, n)}` : ''}</small></span>
+    <span class="feat-r">${Object.entries(t.r).map(([r, v]) => `${resIcon(r, 16)}${v}`).join(' ')}</span></li>`).join('')}</ul></div>`;
+}
+// Pay for any tiers just reached. Several at once (such as the first time, for everything you'd already done) share one pop-up.
+function featTick(p) {
+  const got = claimFeats(p); if (!got.length) return;
+  const r = {}; for (const { i } of got) for (const [k, v] of Object.entries(FEAT_TIERS[i].r)) r[k] = (r[k] || 0) + v;
+  for (const { k, i } of got) log(`${FEAT_TIERS[i].name} badge: ${FEATS[k].name.toLowerCase()}, ${big(FEATS[k].at[i])}${FEATS[k].unit || ''}.`, true);
+  const top = got[got.length - 1], titles = got.filter((x) => x.title), wear = titles.length ? ` You can wear ${titles.length > 1 ? `${titles.length} new titles` : `the title ${titles[0].title}`}: see Customise.` : '';
+  giveReward(r); pop({ title: got.length > 1 ? `${got.length} profile badges!` : `${FEAT_TIERS[top.i].name} badge!`, sub: (got.length > 1 ? 'For everything you\'ve done so far.' : `${FEATS[top.k].name}: ${big(FEATS[top.k].at[top.i])}${FEATS[top.k].unit || ''}.`) + wear, r, icon: featRing(top.k, top.i), tap: () => openProfile() });
+  savePlayer(true); if (S.prof?.tab === 'stats') renderProfile();
 }
 // How to play, in Settings and at the top of your progress.
 const howLink = () => `<button class="def-link" data-act="howto"><span class="ui-ic">${viewIcon('howto', 22)}</span><span><b>How to play</b><small>What everything does, in a sentence each</small></span><i>›</i></button>`;
@@ -3296,7 +3319,9 @@ function profileLook(p) {
     return `<button class="${on ? 'on' : ''} ${txt ? 'word' : ''}" data-act="look-${k}-${i}" ${txt ? '' : `style="background:${v}"`} aria-label="${LOOK_NAMES[k]} ${txt || i + 1}">${txt}</button>`;
   }).join('')}</div></div>`;
   const w = (k) => (v) => k === 'hairStyle' && look.body === 'f' ? HER_HAIR[v] : WORDS[k][v];
-  return `<p class="note">Your cape, scarf and bird always match your team.</p>
+  const titles = titlesOf(p), worn = titleOf(p); // earned with badges on the Stats page, or by inviting friends
+  return `${titles.length ? `<div class="lrow"><b>Title</b><div class="lopts">${['', ...titles].map((t, i) => `<button class="word ${t === worn ? 'on' : ''}" data-act="title-${i}">${t || 'None'}</button>`).join('')}</div></div>` : ''}
+    <p class="note">Your cape, scarf and bird always match your team.</p>
     ${row('body', LOOKS.body, w('body'))}${row('skin', LOOKS.skin)}${row('hairStyle', LOOKS.hairStyle, w('hairStyle'))}${row('hair', LOOKS.hair)}
     ${look.body === 'f' ? '' : row('beard', LOOKS.beard, w('beard'))}${row('legs', LOOKS.legs)}
     ${row('hood', LOOKS.hood, w('hood'))}${row('pack', LOOKS.pack.filter((v) => !['gold', 'diamond'].includes(v) || packsOf(p).includes(v)), (v) => PACK_NAMES[v])}`;
@@ -3317,6 +3342,8 @@ $('#profile').addEventListener('click', (e) => {
   if (act === 'howto') { closeProfile(); return openSheet('howto'); }
   if (act === 'prof-badges') { S.prof.allBadges = true; return renderProfile(); }
   if (act.startsWith('prof-')) { S.prof.tab = act.slice(5); return renderProfile(); }
+  if (act.startsWith('feat-')) { const k = act.slice(5); S.prof.feat = S.prof.feat === k ? null : k; return renderProfile(); }
+  if (act.startsWith('title-')) { p.title = titlesOf(p)[act.slice(6) - 1] || 'none'; savePlayer(true); return renderProfile(); }
   if (act.startsWith('look-')) {
     const [, k, i] = act.split('-'); p.look = { ...(p.look || {}), [k]: LOOKS[k][+i] };
     personView?.show(TEAMS[p.team].color, p.look);

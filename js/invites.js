@@ -26,7 +26,7 @@ const codeFor = (uid, go) => Array.from({ length: 6 }, (_, i) => LETTERS[hash(`f
 // p's friends who count, and what's waiting to be collected.
 export const counted = (p) => Object.values(p.friends || {}).filter((f) => f.ok).length;
 export const waiting = (p) => Object.values(p.friends || {}).filter((f) => f.ok && !f.paid).length + TIERS.filter((t) => counted(p) >= t.n && !(p.inviteTiers || []).includes(t.n)).length;
-export const titleOf = (p) => TIERS.filter((t) => (p.inviteTiers || []).includes(t.n)).pop()?.title || '';
+export const titlesOf = (p) => TIERS.filter((t) => (p.inviteTiers || []).includes(t.n)).map((t) => t.title); // lowest first
 export const packsOf = (p) => TIERS.filter((t) => t.pack && (p.inviteTiers || []).includes(t.n)).map((t) => t.pack);
 
 export function makeInvites({ S, $, esc, toast, pop, me, now, save, resIcon, teams, redraw, installed, isIOS, open }) {
@@ -99,7 +99,7 @@ export function makeInvites({ S, $, esc, toast, pop, me, now, save, resIcon, tea
     const p = me(), t = TIERS.find((x) => x.n === +what), f = p.friends?.[what]; let r = null, title = '', sub = '';
     if (t && what.length < 3) {
       if (counted(p) < t.n || (p.inviteTiers || []).includes(t.n)) return;
-      p.inviteTiers = [...(p.inviteTiers || []), t.n].sort((a, b) => a - b); r = t.r; title = `You're now a ${t.title}`; sub = t.extra ? `And you've unlocked the ${t.extra}: put it on under Customise.` : 'Your new title shows next to your name.';
+      p.inviteTiers = [...(p.inviteTiers || []), t.n].sort((a, b) => a - b); r = t.r; title = `You're now a ${t.title}`; sub = t.extra ? `And you've unlocked the ${t.extra}: put it on under Customise.` : 'Choose which title you wear under Customise.';
     } else if (f?.ok && !f.paid) { f.paid = 1; r = EACH; title = `Thanks for bringing ${f.name}`; }
     if (!r) return;
     give(p, r); save(); pop({ title, sub, icon: '🎁', r }); redraw();

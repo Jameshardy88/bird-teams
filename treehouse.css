@@ -198,7 +198,15 @@ body.in-town #sheet .panel { min-height: 0; max-height: 52vh; }
 /* notes */
 .exp :is(.pt, .pr, .badges li, .olist li, .inv-t, .acct, .exp-row, .exp-dest, .exp-shelf, .exp-result, .exp-found) { border: 2px solid var(--edge); border-radius: 12px; background-color: var(--paper); box-shadow: 0 3px 0 var(--edge), 0 6px 7px #0002; }
 .exp .pgrid { gap: 11px 8px; } .exp :is(.prog, .badges, .olist, .inv-tiers) { gap: 11px; }
-.exp .pt { padding: 9px 5px 10px; } .exp .pt span { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 3px; border-radius: 50%; border: 2px solid var(--amber); background: radial-gradient(circle at 40% 30%, #6b4423, #3a2110); box-shadow: 0 0 0 1.5px #5a3410; } .exp .pt b { font: 20px/1.15 var(--fun); color: var(--carve); }
+.exp .pt { padding: 9px 5px 10px; } .exp .pt .feat-ic { margin: 3px 0; } .exp .pt .feat-ic:has(em) { margin: 0 0 10px; }
+.exp button.pt:active { transform: translateY(2px); } .exp .pt.on { background-color: #ffeebb; }
+.pt-to { width: 100%; margin-top: auto; padding: 2px 5px 0; box-sizing: border-box; } .exp .pt .pbar { height: 9px; margin: 3px 0 3px; } .pt-to small { display: block; white-space: nowrap; }
+.feat-card { grid-column: 1 / -1; padding: 10px 12px; border: 2px solid var(--edge); border-radius: 12px; background: #ffeebb; box-shadow: 0 3px 0 var(--edge); color: #3f240e; }
+.feat-card > b { font: 17px var(--fun); color: #5b3416; } .feat-card ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.feat-card li { display: flex; align-items: center; gap: 9px; padding: 5px 0; } .feat-card li + li { border-top: 1px solid #5b341633; } .feat-card li > span:first-of-type { flex: 1; min-width: 0; }
+.feat-card li b, .feat-card li small { display: block; line-height: 1.25; } .feat-card li b { font-size: 14px; } .feat-card li small { font-size: 12px; font-weight: 700; color: #5b3f20; }
+.feat-card li > i { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--t3); background: linear-gradient(145deg, var(--t1), var(--t2)); color: #2d180a; font: 900 13px Nunito, sans-serif; } .feat-card li:not(.got) > i { opacity: .55; }
+.feat-r { flex: none; display: inline-flex; align-items: center; gap: 4px; font-weight: 800; font-size: 13px; } .exp .pt b { font: 20px/1.15 var(--fun); color: var(--carve); }
 .exp :is(.pt, .pr, .badges, .exp-row, .exp-missions, .exp-shelf h4, .exp-items, .exp-found, .inv-t, .olist, .acct) small, .exp .exp-items i { color: #5b3f20; }
 .exp :is(.pr > b, .exp-shelf h4, .exp-dest h3, .inv-t > div > b) { font: 17px/1.2 var(--fun); color: var(--carve); } .exp .exp-dest h3 { font-size: 20px; } .exp :is(.exp-shelf h4, .exp-dest h3) small { font-family: Nunito, sans-serif; letter-spacing: 0; color: #5b3f20; }
 .exp .pbar { height: 12px; padding: 2px; border-radius: 7px; background: linear-gradient(#2d180a, #5a3618); box-shadow: inset 0 2px 3px #0009, 0 1px 0 #fff9; } .exp .pbar i { border-radius: 4px; background: linear-gradient(#ffd95a, #dd9a1c); box-shadow: inset 0 2px 0 #ffffff70; }
