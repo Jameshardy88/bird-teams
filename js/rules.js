@@ -162,7 +162,8 @@ export const STASH = { share: 1 / 3, fullHours: 168, lootHours: 48, carry: 50, f
 // They fight 50% harder (surprise), cost 2 grain per bird per hour, and wait 1, 3 or 6 hours.
 export const AMBUSH = { range: 150, hours: [1, 3, 6], grain: 2, surprise: 1.5, rivalGap: 500, teamGap: 300, lookShare: 0.5, revealHours: 1, gold: 1, max: (L) => (L >= 5 ? 2 : 1) };
 export const SCOUTS = { speedX: 3, pathR: 100, circleR: 250, laps: 3, keepHours: 2, near: 200, catch: 1 / 3, trip: { grain: 5 }, train: { grain: 40, gold: 5 }, max: (L) => (L >= 10 ? 3 : L >= 5 ? 2 : 1) };
-// Explore trips: a scout flies straight out over ground you've never seen, further than other birds can go, and clears the fog.
+// Explore trips: a scout flies out over ground you've never seen, further than other birds can go, and clears the fog. It can
+// follow joined-up waystations first: how far it can go, the cost and the wide clearing all count from the last one.
 // How far depends on the nest's range upgrades: see NEST_UPS.
 export const EXPLORE = {
   trip: (m) => ({ grain: 5 * Math.max(2, Math.ceil(m / 1609.344)) }), // 5 grain a mile
@@ -172,7 +173,7 @@ export const EXPLORE = {
 // Upgrades bought at a nest's buildings, for that nest. Each building (at) has its own lines, each bought in order, and each
 // building level from 2 opens the next one in every line. values: with none, one, two... bought. key: where the nest keeps its count.
 export const NEST_UPS = {
-  range: { at: 'lookout', key: 'scoutRange', values: [5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 10], // miles an explore trip can go
+  range: { at: 'lookout', key: 'scoutRange', values: [5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 10], // miles an explore trip can go past its nest or the last stop
     names: ['Trail maps', 'Light packs', 'Long haul', 'Tail winds', 'Star charts', 'Night flying', 'Weather sense', 'High flyers', 'World travellers'] },
   speed: { at: 'lookout', key: 'scoutSpeed', values: [3, 3.3, 3.6, 4, 4.3, 4.6, 5, 5.3, 5.6, 6], // times as fast as other birds
     names: ['Quick starts', 'Sleek feathers', 'Strong wings', 'Swift turns', 'Wind riders', 'Storm chasers', 'Falcon training', 'Racing hearts', 'Lightning wings'] },

@@ -278,7 +278,7 @@ export class Overview {
       if (trip) feats.push({ type: 'Feature', properties: { color: '#d98a00', op: 0.1 }, geometry: { type: 'Polygon', coordinates: [circle(trip.from.lat, trip.from.lng, trip.r, 96)] } });
       for (const a of v?.areas || []) feats.push({ type: 'Feature', properties: { color: a.color, op: 0.33 }, geometry: { type: 'Polygon', coordinates: [a.ring] } });
       this.map.getSource('areas').setData({ type: 'FeatureCollection', features: feats });
-      this.map.getSource('links').setData({ type: 'FeatureCollection', features: (v?.lines || (trip ? [{ color: '#7a4a22', dash: true, pts: [trip.from, trip.to].map((q) => [q.lng, q.lat]) }] : [])).map((l) => ({ type: 'Feature', properties: { color: l.color, dash: !!l.dash }, geometry: { type: 'LineString', coordinates: l.pts } })) });
+      this.map.getSource('links').setData({ type: 'FeatureCollection', features: (v?.lines || (trip ? [{ color: '#7a4a22', dash: true, pts: (trip.pts || [trip.from, trip.to]).map((q) => [q.lng, q.lat]) }] : [])).map((l) => ({ type: 'Feature', properties: { color: l.color, dash: !!l.dash }, geometry: { type: 'LineString', coordinates: l.pts } })) });
     }
     // Extra places the "see everything" switch adds: pins if there's room, or dots like the ones found before.
     const extra = v ? [] : (d.extra || []).filter((o) => on[o.res] && on[o.group]), dots = extra.length > 250 ? extra : [];
