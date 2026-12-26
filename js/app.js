@@ -37,6 +37,7 @@ import { GOODS, PACK_IDS, owns, decorOut } from './goods.js?v=278';
 import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=278';
 import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=278';
 import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=278';
+import { MILES, STEPS as TREK_STEPS, journeyOf, trekNow, addTrip, recOf, recSame, standing } from './journey.js?v=278';
 import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=278';
 import { askText } from './ask.js?v=278';
 import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=278';
@@ -271,6 +272,32 @@ function netTick(p) {
   let n = 0; const put = (id, rec) => { if (n++ < 40) S.store.setList('net', p.team, id, rec); };
   for (const [id, st] of Object.entries(S.structs)) { const rec = st?.team === p.team && netRec(st); if (rec && S.store.knows(cellOf(st.lat, st.lng)) && !netSame(rec, S.net[id])) put(id, rec); }
   for (const [id, r] of Object.entries(S.net)) if (!r?.k || (S.store.knows(cellOf(r.lat, r.lng)) && (!netRec(S.structs[id]) || S.structs[id].team !== p.team)) || (r.k === 'w' && wayFadesIn(netStruct(id, r, p.team), now()) < -86400e3)) put(id, null);
+}
+// The team journey: listen to this week's, and keep your own record there right.
+function trekTick(p) {
+  if (lockedAt('signal')) return;
+  const mine = trekNow(p, now()), key = `${p.team}-${mine.w}`;
+  if (S.trekKey !== key) {
+    S.trekKey = key; S.treks = [null, null, null];
+    S.store.onTrek(p.team, mine.w, (ago, recs) => {
+      if (S.trekKey !== key) return;
+      S.treks[ago] = recs; trekTell(me()); if (S.exp) renderExp(true);
+    });
+    S.store.dropTrek(p.team, mine.w - 4); // nobody looks that far back
+  }
+  if (S.treks[0] && mine.h && !recSame(S.treks[0][p.id], recOf(p, mine))) S.store.postTrek(p.team, mine.w, recOf(p, mine));
+}
+// ago: 0 for this week, 1 for last. Null until everyone's records are here.
+function trekAt(p, ago) {
+  if (!S.store.shared) return standing(p.id, ago ? p.trekWas : p.trek, {}, {}, true);
+  return S.treks?.[ago] && S.treks[ago + 1] ? standing(p.id, ago ? p.trekWas : p.trek, S.treks[ago], S.treks[ago + 1]) : null;
+}
+// Say so, once, when the team gets to a stop and there's a present waiting for you.
+function trekTell(p) {
+  if (!p || lockedAt('signal')) return;
+  const k = trekNow(p, now()), s = trekAt(p, 0); if (!s || !s.due.length || (k.told || 0) >= s.reached) return;
+  k.told = s.reached; savePlayer();
+  pop({ title: `Your team reached ${journeyOf(k.w).stops[s.reached - 1]}!`, sub: 'There\'s a present waiting on the expeditions page.', icon: '🧭', tap: () => openExp(selNest(p).id) });
 }
 function needsTidy(p) {
   let n = 0; const t = now(), put = (id, rec) => { if (n++ < 40) S.store.setList('needs', p.team, id, rec); };
@@ -2706,6 +2733,7 @@ async function tick() {
   for (const e of p.expeditions || []) if (!e.told && t >= e.end) { e.told = true; pop({ title: `Your flock is back from ${destOf(e.dest)?.name || 'its expedition'}!`, sub: 'Tap to open the Migration Tree and see how it went.', icon: '🧭', tap: () => openExp(e.nest || selNest(p).id) }); savePlayer(); }
   // a new week: say what's on, once
   if (!lockedAt('signal') && p.expWeek !== weekOf(t)) { p.expWeek = weekOf(t); const on = eventsNow(t); pop({ title: 'This week in the world', sub: `${on.map((v) => v.name).join(', and ')}. Better expeditions until Monday.`, icon: '🧭', tap: () => openExp(selNest(p).id) }); savePlayer(); }
+  trekTick(p); trekTell(p);
   if (S.exp) renderExp(true);
   // badge points for time spent holding outposts
   for (const o of Object.values(S.outposts)) if (o.birds?.[p.id] > 0) badgePoints(o, (BADGE_POINTS.perHour * dt * speed()) / HOUR);
@@ -3491,7 +3519,7 @@ function renderExp(fromTick = false) {
   else if (x.tab === 'shop') body = shopHtml(p);
   else if (x.tab === 'lead') body = leadHtml(p);
   else if (x.trip) body = expDiaryHtml(expOf(p, n).find((e) => e.id === x.trip));
-  else body = x.dest ? expDestHtml(p, n, lvl) + expListHtml(p, n, lvl) : expListHtml(p, n, lvl) + eventsHtml(p, lvl) + '<p class="note">Or tap any place on the map to see its missions.</p>';
+  else body = x.dest ? expDestHtml(p, n, lvl) + expListHtml(p, n, lvl) : expListHtml(p, n, lvl) + trekHtml(p) + eventsHtml(p, lvl) + '<p class="note">Or tap any place on the map to see its missions.</p>';
   const html = tabs + body;
   const pan = $('#exp .exp-panel');
   if (pan._html !== html) { pan.innerHTML = html; pan._html = html; }
@@ -3648,6 +3676,27 @@ function expOddsHtml(chance, m, count, safe) {
   return `<div class="exp-bar" aria-hidden="true">${['great', 'good', 'rough', 'disaster'].map((k) => `<i class="${k}" style="flex:${o[k].toFixed(3)}"></i>`).join('')}</div>
     <ul class="exp-odds">${row('great', 'Great', 'half as much again, better keepsake chance')}${row('good', 'Good', 'everything above')}${row('rough', 'Rough', 'a smaller load, all birds safe')}${row('disaster', 'Disaster', safe ? 'no load, but the cocoa keeps every bird safe' : `no load, and ${lost} of ${birdsText(count)} lost`)}</ul>`;
 }
+// The team journey: how far we've got, what each stop gives, and who's helping. Last week's too, while there's a present left in it.
+function trekHtml(p) {
+  const t = now(), k = trekNow(p, t), s = trekAt(p, 0), was = p.trekWas?.h ? trekAt(p, 1) : null, solo = !S.store.shared, j = journeyOf(k.w), mi = (h) => fmt(Math.floor(h * MILES));
+  const gift = (i) => Object.entries(TREK_STEPS[i]).map(([r, v]) => `${resIconOr(r)} ${v}`).join(' ');
+  const old = was?.due.length ? `<div class="exp-found"><span>🎁</span><div><b>Last week: ${esc(journeyOf(k.w - 1).name)}</b><small>${was.due.map(gift).join(' ')}</small></div><button class="mini" data-act="exp-trek-was">Collect</button></div>` : '';
+  if (!s) return `<div class="exp-week"><p class="exp-slots">Your team's journey</p><p class="exp-extra">Finding out how far everyone has flown…</p>${old}</div>`;
+  const top = s.who.slice(0, 5), more = s.who.length - top.length;
+  return `<div class="exp-week"><p class="exp-slots">${solo ? 'This week\'s journey' : 'Your team\'s journey'}<small>${expDays(weekEnds(t) - t)} left</small></p>${old}<div class="exp-trek" style="--c:${TEAMS[p.team].color}"><b>${esc(j.name)}</b><span>${esc(j.text)}</span>
+    <span class="pbar"><i style="width:${Math.min(100, (s.done / s.goal) * 100)}%"></i></span><small>${s.done >= s.goal ? `You made it! ${mi(s.done)} miles flown` : `${mi(s.done)} of ${mi(s.goal)} miles`}</small>
+    <ol>${j.stops.map((x, i) => `<li class="${i < s.reached ? 'on' : ''}"><i>${i < s.reached ? '✓' : i + 1}</i><div><b>${esc(x)}</b><small>${gift(i)}</small></div>${k.got.includes(i) ? '<small>Collected</small>' : s.due.includes(i) ? `<button class="mini" data-act="exp-trek-${i}">Collect</button>` : `<small>${i < s.reached ? 'Finish a trip first' : `${mi(Math.ceil(s.at[i] - s.done))} to go`}</small>`}</li>`).join('')}</ol>
+    ${solo ? '' : `<small>${top.length ? `Flown by ${listOf([...top.map((x) => `${x.me ? 'you' : esc(x.name)} (${mi(x.h)})`), ...(more ? [`${more} more`] : [])])}` : 'Nobody has set off yet. Be the first!'}</small>`}
+    <small>Every trip you finish this week adds 100 miles for each hour away${solo ? '.' : ', and everyone who helps gets the same presents.'}</small></div></div>`;
+}
+function trekTake(p, which) {
+  const ago = which === 'was' ? 1 : 0, s = trekAt(p, ago), k = ago ? p.trekWas : trekNow(p, now()); if (!s || !k) return;
+  const take = ago ? s.due : s.due.filter((i) => i === Number(which)); if (!take.length) return renderExp();
+  k.got = [...k.got, ...take]; const sum = {};
+  for (const i of take) for (const [r, v] of Object.entries(TREK_STEPS[i])) { sum[r] = (sum[r] || 0) + v; if (r === 'feathers') p.feathers = (p.feathers || 0) + v; else gain(p, r, v); }
+  toast(`A present from the journey: ${listOf(Object.entries(sum).map(([r, v]) => `${v} ${r}`))}.`);
+  savePlayer(true); renderHud(); renderExp();
+}
 // What's on this week, each a button to its place.
 function eventsHtml(p, lvl) {
   const t = now();
@@ -3763,6 +3812,7 @@ function expResultHtml(res) {
     ${ks ? `<div class="exp-found"><span>${ks[2]}</span><div><b>A keepsake!</b><small>${esc(ks[1])}, for your ${esc(r.name)} collection</small></div></div>` : ''}
     ${res.postcard ? `<div class="exp-found"><span>★</span><div><b>A postcard: ${esc(res.postcard)}</b><small>With a present of ${POSTCARD.gold} gold and ${POSTCARD.diamonds} diamonds. Look out for next week's!</small></div></div>` : ''}
     ${res.led ? `<div class="exp-found">${leadPic(me())}<div><b>${esc(res.led.name)} ${res.led.level ? `reached level ${res.led.level}!` : `gained ${res.led.xp} experience`}</b><small>${res.led.level ? 'There\'s a new skill point to spend, on the Leader page.' : 'Thanks for leading the way.'}</small></div></div>` : ''}
+    ${res.miles ? `<p class="exp-extra">+${fmt(res.miles)} miles for ${S.store.shared ? "your team's" : "this week's"} journey</p>` : ''}
     ${res.setDone ? `<div class="exp-found"><span>🏆</span><div><b>${esc(r.name)} set complete!</b><small>You can wear the title ${esc(GOODS[r.id].set.title)}, and from now on: ${esc(GOODS[r.id].set.says)}.</small></div></div>` : ''}
     ${expAgainHtml(res)}
     ${res.diary ? `<details class="exp-read"><summary>Read their diary</summary>${diaryList(res.diary)}</details>` : ''}
@@ -3802,6 +3852,7 @@ function expAct(act, btn) {
   if (act.startsWith('exp-tab-')) { x.tab = act.slice(8); x.result = null; return renderExp(); }
   if (act.startsWith('exp-mis-')) { x.mission = Number(act.slice(8)); x.count = null; return renderExp(); }
   if (act.startsWith('exp-lead-') || act.startsWith('exp-learn-')) return leadAct(p, act);
+  if (act.startsWith('exp-trek-')) return trekTake(p, act.slice(9));
   if (act.startsWith('exp-go-')) { x.dest = x.centre = act.slice(7); x.trip = null; x.mission = 0; x.count = null; renderExp(); $('#exp .exp-panel').scrollTop = 0; return; }
   if (act.startsWith('exp-kit-')) { const id = act.slice(8); x.kit = x.kit === id ? null : id; return renderExp(); }
   if (act.startsWith('exp-buy-') || act.startsWith('exp-use-')) {
@@ -3851,6 +3902,7 @@ function expAct(act, btn) {
     if (res.goods) { p.goods = p.goods || {}; p.goods[r.goods.id] = (p.goods[r.goods.id] || 0) + res.goods; }
     if (hoping) p.expDry = { ...p.expDry, [r.id]: res.keepsake ? 0 : dry + 1 };
     if (res.keepsake) { p.keepsakes = p.keepsakes || {}; p.keepsakes[res.keepsake] = now(); if (setDone(p, r)) { res.setDone = true; log(`${r.name} keepsakes complete: you've earned the title ${GOODS[r.id].set.title}.`, true); } }
+    res.miles = addTrip(p, e.hours, now()); trekTick(p);
     if (e.lead && p.lead) {
       const was = leadLevel(p.lead), xp = xpFor(e.hours, res.how); p.lead.xp = (p.lead.xp || 0) + xp;
       res.led = { name: p.lead.name, xp, level: leadLevel(p.lead) > was ? leadLevel(p.lead) : 0 };

@@ -75,6 +75,9 @@ class LocalStore {
   cellsReady() { return true; }
   onList() {}
   setList() {}
+  onTrek() {}
+  postTrek() {}
+  dropTrek() {}
   needCards() {}
   async teamCounts() {
     const c = {}; for (const p of Object.values(this.players)) c[p.team] = (c[p.team] || 0) + 1; return c;
@@ -179,6 +182,7 @@ class FirebaseStore {
     this.db.ref('private/' + this.uid).off(); this.db.ref('inbox/' + this.uid).off();
     if (this.alertRef) { this.alertRef.off(); this.alertRef = null; }
     for (const name of ['net', 'needs']) this.onList(name, null);
+    this.trekRef?.off(); this.trekRef = null;
     this.takenFn();
     return true;
   }
@@ -204,6 +208,15 @@ class FirebaseStore {
     ref.on('value', (s) => fn(s.val() || {}), () => { if (x.ref === ref) x.wait = setTimeout(() => this.onList(name, team, fn, Math.min(wait * 2, 600e3)), wait); });
   }
   setList(name, team, id, rec) { return this.db.ref(`${name}/${team}/${id}`).set(rec).catch(() => {}); }
+  // The team journey (journey.js): one record per player for each team and week, in cells/trek-<team>-<week>. fn(weeks ago, records) gets this
+  // week's each time one changes, and the two weeks before once.
+  onTrek(team, week, fn) {
+    this.trekRef?.off(); const at = (w) => this.db.ref(`cells/trek-${team}-${w}/s`), ref = this.trekRef = at(week);
+    ref.on('value', (s) => fn(0, s.val() || {}), () => {});
+    for (const ago of [1, 2]) at(week - ago).get().then((s) => { if (this.trekRef === ref) fn(ago, s.val() || {}); }).catch(() => { if (this.trekRef === ref) this.trekMissed = true; });
+  }
+  postTrek(team, week, rec) { if (this.uid && !this.taken) this.db.ref(`cells/trek-${team}-${week}/s/${this.uid}`).set(rec).catch(() => {}); }
+  dropTrek(team, week) { if (this.uid && !this.taken) this.db.ref(`cells/trek-${team}-${week}/s/${this.uid}`).remove().catch(() => {}); }
   // Rivals' birds passing through a square (see allies.js): one short note per player, kept beside the square in cells/air-<square>
   // so that only phones looking at that part of the map ever fetch it. sky(square, notes) is told of every change.
   onSky(fn) { this.sky = fn; for (const [c, x] of this.cells) if (x.air) fn(c, x.air); }
