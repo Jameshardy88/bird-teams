@@ -34,7 +34,7 @@ import {
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, joinedSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, netRec, netStruct, netSame, wayNetwork, needRec, needOld, needSame, askOn, ASK_HOURS, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
 } from './structures.js?v=284';
 import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=284';
-import { GOODS, PACK_IDS, owns, decorOut } from './goods.js?v=284';
+import { GOODS, WORN, PACK_IDS, owns, decorOut } from './goods.js?v=284';
 import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=284';
 import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=284';
 import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=284';
@@ -3681,7 +3681,7 @@ function closeProfile() {
 const LOOK_NAMES = { body: 'Character', skin: 'Skin', hair: 'Hair colour', hairStyle: 'Hairstyle', beard: 'Beard', legs: 'Trousers', hood: 'Goggles', hat: 'Hat', pack: 'Backpack' };
 const WORDS = { body: { m: 'Man', f: 'Woman' }, hairStyle: { short: 'Windswept', buzzed: 'Buzzed', long: 'Long', buns: 'Bun' }, hood: { up: 'On', down: 'Off' }, beard: { false: 'None', true: 'Beard' } };
 const HER_HAIR = { short: 'Bob', buzzed: 'Buzzed', long: 'Braid', buns: 'Buns' };
-const HAT_NAMES = { cap: 'Cap', none: 'None', beanie: 'Beanie', sunhat: 'Sun hat' };
+const HAT_NAMES = { none: 'None', ...Object.fromEntries(Object.values(GOODS).map((g) => [g.hat.id, g.hat.name.replace(/ (hat|helmet|headdress)$/, '')])) };
 const PACK_NAMES = { brown: 'Brown', none: 'None', green: 'Green', red: 'Red', gold: 'Gold', diamond: 'Diamond', ...Object.fromEntries(Object.values(GOODS).map((g) => [g.pack.id, g.pack.name.replace(' backpack', '')])) };
 function profileStats(p) {
   const st = p.stats || {}, km = (st.walk || 0) / 1000;
@@ -3762,7 +3762,7 @@ function profileLook(p) {
     <p class="note">Your cape, scarf and bird always match your team.</p>
     ${row('body', LOOKS.body, w('body'))}${row('skin', LOOKS.skin)}${row('hairStyle', LOOKS.hairStyle, w('hairStyle'))}${row('hair', LOOKS.hair)}
     ${look.body === 'f' ? '' : row('beard', LOOKS.beard, w('beard'))}${row('legs', LOOKS.legs)}
-    ${row('hood', LOOKS.hood, w('hood'))}${row('pack', LOOKS.pack.filter((v) => (PACK_IDS.includes(v) ? owns(p, 'pack', v) : !['gold', 'diamond'].includes(v) || packsOf(p).includes(v))), (v) => PACK_NAMES[v])}`;
+    ${row('hood', LOOKS.hood, w('hood'))}${LOOKS.hat.some((v) => owns(p, 'hat', v)) ? row('hat', LOOKS.hat.filter((v) => v === 'none' || owns(p, 'hat', v)), (v) => HAT_NAMES[v]) : ''}${row('pack', LOOKS.pack.filter((v) => (PACK_IDS.includes(v) ? owns(p, 'pack', v) : !['gold', 'diamond'].includes(v) || packsOf(p).includes(v))), (v) => PACK_NAMES[v])}`;
 }
 function renderProfile() {
   const p = me(), x = S.prof; if (!p || !x) return;
@@ -4084,19 +4084,18 @@ function keepsakesHtml(p) {
       <p class="exp-goods${done ? ' done' : ''}">${done ? '✓ Set complete:' : 'Finish the set for'} the title ${esc(set.title)}, and ${esc(set.says)}.</p></div>`;
   }).join('')}</div>`;
 }
-// Things to buy with trade goods. Backpacks and decorations are yours for good.
+// Things to buy with trade goods. Backpacks, hats and decorations are yours for good.
 function shopHtml(p) {
-  const worn = p.look?.pack;
   const row = (r, kind, it, note, has) => {
-    const have = p.goods?.[r.goods.id] || 0, on = kind === 'pack' ? worn === it.id : !p.decorOff?.[it.id];
+    const have = p.goods?.[r.goods.id] || 0, on = WORN[kind] ? p.look?.[kind] === it.id : !p.decorOff?.[it.id];
     return `<div class="exp-buy"><div><b>${esc(it.name)}</b><small>${note}</small></div>${has
-      ? `<button class="mini plain" data-act="exp-use-${kind}-${r.id}">${kind === 'pack' ? (on ? 'Take off' : 'Wear') : on ? 'Put away' : 'Put out'}</button>`
+      ? `<button class="mini plain" data-act="exp-use-${kind}-${r.id}">${WORN[kind] ? (on ? 'Take off' : 'Wear') : on ? 'Put away' : 'Put out'}</button>`
       : `<button class="mini" data-act="exp-buy-${kind}-${r.id}" ${have >= it.price ? '' : 'disabled'}>${r.goods.icon} ${it.price}</button>`}</div>`;
   };
   return `<div class="exp-keep"><p class="note">Spend what your flocks bring back. Gather trips bring the most.</p>${ROUTES.map((r) => {
     const g = GOODS[r.id];
     return `<div class="exp-shelf" style="--c:${r.color}"><h4>${r.goods.icon} ${fmt(p.goods?.[r.goods.id] || 0)} ${esc(r.goods.name)} <small>${esc(r.name)}</small></h4>
-      ${row(r, 'pack', g.pack, 'For your character to wear', owns(p, 'pack', g.pack.id))}${row(r, 'decor', g.decor, 'Stands beside all your nests', owns(p, 'decor', g.decor.id))}
+      ${row(r, 'pack', g.pack, 'For your character to wear', owns(p, 'pack', g.pack.id))}${row(r, 'hat', g.hat, 'For your character to wear', owns(p, 'hat', g.hat.id))}${row(r, 'decor', g.decor, 'Stands beside all your nests', owns(p, 'decor', g.decor.id))}
       <div class="exp-buy"><div><b>${esc(g.kit.name)}</b><small>For one trip: ${esc(g.kit.says)}. Pick it when you send a flock.</small></div><span class="exp-cost">${r.goods.icon} ${g.kit.price}</span></div></div>`;
   }).join('')}</div>`;
 }
@@ -4164,9 +4163,9 @@ function expAct(act, btn) {
     if (does === 'buy') {
       if (owns(p, kind, it.id) || (p.goods?.[r.goods.id] || 0) < it.price) return;
       p.goods[r.goods.id] -= it.price; p.got = { ...p.got, [`${kind}-${it.id}`]: now() };
-      toast(kind === 'pack' ? `${it.name} bought. Tap Wear to put it on.` : `${it.name} bought. It's standing beside your nests.`);
+      toast(WORN[kind] ? `${it.name} bought. Tap Wear to put it on.` : `${it.name} bought. It's standing beside your nests.`);
     } else if (!owns(p, kind, it.id)) return;
-    else if (kind === 'pack') { p.look = { ...(p.look || {}), pack: p.look?.pack === it.id ? 'brown' : it.id }; if (S.pos) setPos(S.pos); }
+    else if (WORN[kind]) { p.look = { ...(p.look || {}), [kind]: p.look?.[kind] === it.id ? WORN[kind] : it.id }; if (S.pos) setPos(S.pos); }
     else p.decorOff = { ...p.decorOff, [it.id]: !p.decorOff?.[it.id] };
     savePlayer(true); renderHud(); return renderExp();
   }
