@@ -110,6 +110,11 @@ export function hitKing(k, n, t) {
 // He's fought through the same pages as a mob, under the id 'king'.
 export const foeOf = (k, id) => (id !== 'king' ? k?.mobs?.[id] : k?.boss?.hp > 0 ? { ...k.boss.spot, id: 'king', boss: 1, wave: 2, left: k.boss.hp, size: k.boss.max } : null);
 export const guardsLeft = (k) => Object.values(k.mobs || {}).filter((m) => m.guard && m.left > 0);
+// The statue for your nests, better the more Kings you've helped to beat, from near or far. Kept as the count: p.stats.kings
+// (and p.kingsTest for pretend events).
+export const STATUES = [{ name: 'Stone', at: 1 }, { name: 'Bronze', at: 5 }, { name: 'Silver', at: 15 }, { name: 'Gold', at: 40 }, { name: 'Diamond', at: 100 }];
+export const kingsBeaten = (p) => (p?.stats?.kings || 0) + (p?.kingsTest || 0);
+export const statueTier = (p) => STATUES.filter((s) => kingsBeaten(p) >= s.at).length; // 0 for none yet
 export const effortOf = (k) => k.did?.effort || 0;
 export function kingPay(k) {
   const e = Math.min(KING.pay.top, Math.round(effortOf(k))); if (!e) return null;

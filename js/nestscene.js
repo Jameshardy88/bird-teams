@@ -1,7 +1,7 @@
 // Your nest as its own little place: a 3D clearing with the nest in the middle and each building
 // around it. Buildings change look as they level up (levels 1, 4, 7 and 10), and your birds sit on the roost.
 import * as THREE from '../vendor/three.module.min.js';
-import { DAY, GEOM as g, mat, part, birdModel, leafy } from './models.js?v=289';
+import { DAY, GEOM as g, mat, part, birdModel, leafy, kingFigure } from './models.js?v=289';
 import { crown, trunk as trunkShape, joinUp } from './scenery.js?v=289';
 import { groundTile } from './ground.js?v=289';
 import { nestTreeModel } from './nesttree.js?v=289';
@@ -229,6 +229,21 @@ const DECOR = {
 export const decorModel = (id) => { const o = new THREE.Group(); DECOR[id](o); return o; }; // on its own, for its picture
 const DECOR_SPOTS = { chest: -153, throne: 25, topiary: -25, cage: 101,  fountain: 26, palm: -26, pyramid: 85, cactus: -87, lanterns: 150 }, DECOR_R = 106;
 const DECOR_NEAR = { throne: 77, topiary: 77 }; // these stand closer in, on the front lawn, and face out towards you
+// The Pigeon King's statue (king.js), in stone, bronze, silver, gold and diamond. Its plinth gets grander too.
+const shine = (color, emissive, specular, shininess, more) => new THREE.MeshPhongMaterial({ color, emissive, emissiveIntensity: 0.35, specular, shininess, side: THREE.DoubleSide, ...more });
+const METALS = [new THREE.MeshLambertMaterial({ color: '#b9b3a6', side: THREE.DoubleSide, name: 'statue' }), shine('#a8652c', '#4a2208', '#ffcf9a', 45), shine('#c3ccd6', '#4a5564', '#ffffff', 80), shine('#ffc21a', '#a86a00', '#fff2b0', 75), shine('#8fe6ff', '#1a7fb8', '#ffffff', 120, { flatShading: true })];
+METALS.forEach((metal, i) => {
+  DECOR['statue' + (i + 1)] = (o) => {
+    const trim = i ? metal : mat(STONE2), w = 10 + i * 0.5;
+    part(g.box, mat(STONE2), [w * 2 + 5, 2.4, w * 2 + 5], [0, 1.2, 0], o); part(g.box, mat(STONE), [w * 1.8, 9, w * 1.8], [0, 6.9, 0], o); part(g.box, mat(STONE2), [w * 2 + 2.4, 1.8, w * 2 + 2.4], [0, 12.2, 0], o);
+    part(g.box, trim, [11, 4.6, 0.8], [0, 6.9, w * 0.9 + 0.3], o); // the name plate
+    if (i > 0) for (const x of [-1, 1]) for (const z of [-1, 1]) part(g.ball, trim, [1.7, 1.7, 1.7], [x * w, 14.4, z * w], o);
+    if (i > 1) part(g.box, mat(STONE), [w * 2 + 7.5, 1.2, w * 2 + 7.5], [0, 0.6, 0], o);
+    if (i > 2) for (const x of [-1, 1]) { part(g.cyl, mat(DARKWOOD), [0.6, 17, 0.6], [x * (w + 3), 9, w + 2.5], o); part(g.box, mat(i > 3 ? '#1f6fb0' : '#a3172a'), [5, 9, 0.5], [x * (w + 3), 12, w + 2.9], o); part(g.ball, trim, [1.2, 1.2, 1.2], [x * (w + 3), 18, w + 2.5], o); }
+    const him = kingFigure(metal); him.scale.setScalar(0.52); him.position.set(0, 13.1, 0); o.add(him);
+  };
+  DECOR_SPOTS['statue' + (i + 1)] = 0; DECOR_NEAR['statue' + (i + 1)] = 96; // in the middle of the path, just inside the gate
+});
 
 // Where each building stands around the nest (angle from the front, in degrees).
 // The keepsake shelf: a wooden dresser with a shelf for each region of the world.

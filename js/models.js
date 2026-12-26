@@ -797,6 +797,20 @@ function patrolOf(o, paths, team, color, { size, flap, bank, lands }, rangeM) {
     };
   }) };
 }
+// The Pigeon King himself. metal: make him all of one material, for his statue (nestscene.js).
+export function kingFigure(metal) {
+  const him = new THREE.Group(), b = birdModel('pigeon', PIGEON_COLOR, true).group, K = 4.6; b.scale.setScalar(K); him.add(b);
+  const pos = b.children[0].children[0].geometry.attributes.position; let top = -1e9, z = 0, low = 1e9;
+  for (let i = 0; i < pos.count; i++) { low = Math.min(low, pos.getY(i)); if (pos.getY(i) > top) { top = pos.getY(i); z = pos.getZ(i); } }
+  b.position.y = -low * K; top -= low; // feet on the ground
+  const crown = new THREE.Group(); crown.position.set(0, (top - 0.6) * K, (z - 0.4) * K); crown.rotation.x = -0.12; him.add(crown);
+  part(g.cyl, shinyGold, [9, 6, 9], [0, 2, 0], crown); part(g.ball, mat('#a3172a'), [7.6, 5.5, 7.6], [0, 5, 0], crown);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, x = Math.cos(a) * 8.4, c = Math.sin(a) * 8.4; part(g.cone, shinyGold, [2.6, 9, 2.6], [x, 8.5, c], crown); part(g.ball, mat(i % 2 ? '#d5304a' : '#3f8fe0'), [1.4, 1.4, 1.4], [x * 1.09, 2.4, c * 1.09], crown); part(g.ball, shinyGold, [1.2, 1.2, 1.2], [x, 13.4, c], crown); }
+  const cloak = new THREE.Mesh(new THREE.CylinderGeometry(15, 32, 62, 14, 1, true, Math.PI * 0.62, Math.PI * 0.76), mat('#b3202f', { side: THREE.DoubleSide })); cloak.position.set(0, 32, -5); him.add(cloak);
+  for (let i = 0; i < 13; i++) { const a = Math.PI * (0.62 + (0.76 * i) / 12), f = part(g.ball, mat('#fbf3e6'), [3.8, 3.2, 3.8], [Math.sin(a) * 32, 2.6, Math.cos(a) * 32 - 5], him); f.scale.y = 3 + (i % 2); }
+  if (metal) him.traverse((x) => { if (x.isMesh) x.material = metal; });
+  return him;
+}
 function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, rangeM = 0 }) {
   const o = new THREE.Group();
   const wood = mat('#8a5a2b'), dark = mat('#6b4423'), tm = mat(color), stone = mat('#cfc9bf');
@@ -861,15 +875,7 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     }
   } else if (kind === 'king') {
     // The Pigeon King: a pigeon as tall as a house, in a gold crown and a red cloak, with a ruff of white fur.
-    const him = new THREE.Group(), b = birdModel('pigeon', PIGEON_COLOR, true).group, K = 4.6; him.position.set(-52, 0, 26); o.add(him); shadow(him, 34); b.scale.setScalar(K); him.add(b); // beside the outpost, not inside it
-    const pos = b.children[0].children[0].geometry.attributes.position; let top = -1e9, z = 0, low = 1e9;
-    for (let i = 0; i < pos.count; i++) { low = Math.min(low, pos.getY(i)); if (pos.getY(i) > top) { top = pos.getY(i); z = pos.getZ(i); } }
-    b.position.y = -low * K; top -= low; // feet on the ground
-    const crown = new THREE.Group(); crown.position.set(0, (top - 0.6) * K, (z - 0.4) * K); crown.rotation.x = -0.12; him.add(crown);
-    part(g.cyl, shinyGold, [9, 6, 9], [0, 2, 0], crown); part(g.ball, mat('#a3172a'), [7.6, 5.5, 7.6], [0, 5, 0], crown);
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, x = Math.cos(a) * 8.4, c = Math.sin(a) * 8.4; part(g.cone, shinyGold, [2.6, 9, 2.6], [x, 8.5, c], crown); part(g.ball, mat(i % 2 ? '#d5304a' : '#3f8fe0'), [1.4, 1.4, 1.4], [x * 1.09, 2.4, c * 1.09], crown); part(g.ball, shinyGold, [1.2, 1.2, 1.2], [x, 13.4, c], crown); }
-    const cloak = new THREE.Mesh(new THREE.CylinderGeometry(15, 32, 62, 14, 1, true, Math.PI * 0.62, Math.PI * 0.76), mat('#b3202f', { side: THREE.DoubleSide })); cloak.position.set(0, 32, -5); him.add(cloak);
-    for (let i = 0; i < 13; i++) { const a = Math.PI * (0.62 + (0.76 * i) / 12), f = part(g.ball, mat('#fbf3e6'), [3.8, 3.2, 3.8], [Math.sin(a) * 32, 2.6, Math.cos(a) * 32 - 5], him); f.scale.y = 3 + (i % 2); }
+    const him = kingFigure(); him.position.set(-52, 0, 26); o.add(him); shadow(him, 34); // beside the outpost, not inside it
   } else if (kind === 'guard') {
     // Royal Guards: big pigeons in steel helmets with a red plume, each with a spear.
     for (let i = 0; i < birds; i++) {

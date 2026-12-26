@@ -15,7 +15,7 @@ import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from '
 import { Overview, OV_RADIUS } from './overview.js?v=289';
 import { Explored, EXPLORE_R } from './explore.js?v=289';
 import { makeViews, BEEN } from './mapviews.js?v=289';
-import { STAGES, makeKing, kingEnds, stageAt, stageOf as kingStage, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, wavesBy, mobsLeft, landWave, mobPower, fightMob, hurtBirds, ROOST_GAP, KING, crownKing, hitKing, foeOf, guardsLeft, kingPay, effortOf } from './king.js?v=289';
+import { STAGES, makeKing, kingEnds, stageAt, stageOf as kingStage, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, wavesBy, mobsLeft, landWave, mobPower, fightMob, hurtBirds, ROOST_GAP, KING, crownKing, hitKing, foeOf, guardsLeft, kingPay, effortOf, STATUES, kingsBeaten, statueTier } from './king.js?v=289';
 import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=289';
 import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=289';
 import { NestScene, stageOf, decorModel } from './nestscene.js?v=289';
@@ -649,6 +649,10 @@ function kingOver(p, k) {
   log(won ? `The Pigeon King has been chased out of ${k.name}!` : `The Pigeon King got away from ${k.name}. Better luck next time.`, !!r);
   if (!r) return;
   giveReward(r); gainXp(won ? 200 : 60);
+  if (won) { // it counts towards the statue wherever you helped from
+    const had = statueTier(p); if (k.test) p.kingsTest = (p.kingsTest || 0) + 1; else stat('kings');
+    const i = statueTier(p); if (i > had) pop({ title: had ? `Your statue is now ${STATUES[i - 1].name.toLowerCase()}!` : 'You\'ve won a statue!', sub: `The Pigeon King, in ${STATUES[i - 1].name.toLowerCase()}. It's standing by the gate at all your nests.`, icon: '👑', tap: () => openSheet('kshop') });
+  }
   const coins = coinsFor(k); if (k.test) p.coinsTest = pretendOf(p) + coins; else p.coins = coinsOf(p) + coins;
   if (coins) pop({ title: `${coins} King's Coins!`, sub: 'Spend them in the King\'s shop. Tap to see what\'s in stock.', icon: coinPic(36), tap: () => openSheet('kshop') });
   // Royal Eggs: one for helping to win, one for each guard mob you helped to beat, and one for being there, which makes them all better ones.
@@ -832,7 +836,11 @@ function kshopCard(p, always) { // on the home page once you've earned any, and 
   return always || coinsOf(p) || pretendOf(p) || COIN_ITEMS.some((x) => owns(p, x.kind, x.id)) ? `<button class="def-link" data-act="kshop-open"><span class="ui-ic">${coinPic(26)}</span><span><b>King's shop</b><small>${nCoins(coinsOf(p))}${pretendOf(p) ? ` and ${fmt(pretendOf(p))} pretend` : ''} · new stock in ${timeLeft(stockEnds(now()) - now())}</small></span><i>›</i></button>` : '';
 }
 const kshopLook = (p, it) => ({ ...cleanLook(p.look), hat: 'none', pack: 'none', hood: 'down', [it.kind]: it.id, view: it.kind });
-const decorPics = COIN_ITEMS.filter((x) => x.kind === 'decor').map((x) => ({ kind: 'coin-' + x.id, make: () => decorModel(x.id) }));
+const decorPics = [...COIN_ITEMS.filter((x) => x.kind === 'decor').map((x) => x.id), ...STATUES.map((_, i) => 'statue' + (i + 1))].map((id) => ({ kind: 'coin-' + id, make: () => decorModel(id) }));
+function statueRow(p, pics) {
+  const i = statueTier(p), n = kingsBeaten(p), next = STATUES[i], pic = pics?.['coin-statue' + (i || 1)], off = p.decorOff?.statue;
+  return `<h3>Your statue</h3><ul class="olist kshop-list"><li class="kshop-row"><span class="kshop-pic${i ? '' : ' locked'}">${pic ? `<img src="${pic}" alt="">` : ''}</span><span class="ot"><b>${i ? `${STATUES[i - 1].name} Pigeon King` : 'The Pigeon King'}</b><small>${i ? 'Stands by the gate at all your nests' : 'Help beat him once to win this statue for your nests'}</small>${next ? `${i ? `<small>${n} of ${next.at} Kings beaten for ${next.name.toLowerCase()}</small>` : ''}<span class="cv-bar"><i style="width:${Math.min(100, Math.round((n / next.at) * 100))}%"></i></span>` : `<small>${n} Kings beaten. As grand as it gets!</small>`}</span>${i ? `<button class="mini plain" data-act="kshop-statue">${off ? 'Put out' : 'Put away'}</button>` : ''}</li></ul>`;
+}
 let kshopBusy = false;
 function kshopSheet() {
   const p = me(), t = now(), color = TEAMS[p.team].color, stock = stockNow(t, p.stockSkip), mine = COIN_ITEMS.filter((x) => owns(p, x.kind, x.id) && !stock.includes(x)), later = COIN_ITEMS.filter((x) => !stock.includes(x) && !mine.includes(x));
@@ -850,6 +858,7 @@ function kshopSheet() {
   };
   return `<div class="head" style="--c:#7c3aed"><h2>King's shop</h2><p>Loot from the Pigeon King's hoard</p></div>
   <p class="kshop-purse">${purse(p)}</p>
+  ${statueRow(p, pics)}
   <h3>In stock</h3><p class="note">New stock in ${timeLeft(stockEnds(t) - t)}. Anything you buy is yours for good.</p><ul class="olist kshop-list">${stock.map(row).join('')}</ul>
   ${mine.length ? `<h3>Yours already</h3><ul class="olist kshop-list">${mine.map(row).join('')}</ul>` : ''}
   ${later.length ? `<p class="note"><b>Coming next:</b> ${later.map((x) => x.name.toLowerCase()).join(', ')}.</p>` : ''}
@@ -859,6 +868,7 @@ function kshopSheet() {
 function kshopAct(act, btn) {
   const p = me(), it = COIN_ITEMS.find((x) => x.id === btn.dataset.id);
   if (act === 'open') return openSheet('kshop');
+  if (act === 'statue') { p.decorOff = { ...p.decorOff, statue: !p.decorOff?.statue }; savePlayer(true); return refreshSheet(); }
   if (!it) return;
   if (act === 'buy') {
     if (!stockNow(now(), p.stockSkip).includes(it) || !buyItem(p, it, now())) return refreshSheet();
@@ -979,7 +989,7 @@ function landMob(p, f) {
 function kingTools() {
   const p = me(); if (!p) return '';
   const k = p.kingTest, i = k ? kingStage(k, now()) : 0;
-  return `<div class="acct"><b>Pigeon King test</b><small>${k && STAGES[i] ? `Near ${esc(k.name)}. Stage ${i + 1} of ${STAGES.length}: ${STAGES[i].name}. ${mobsLeft(k).length} mobs left.` : 'Start a pretend event where you are. Only you can see it. You can play it from the rumour to the King.'}</small>${k ? `<button class="ghost" data-act="roost-open" data-id="${esc(k.id)}">Open the Roost</button><button class="ghost" data-act="roost-skip">${i < STAGES.length - 1 ? `Skip to: ${STAGES[i + 1].name}` : 'Skip to the end'}</button>${mobsLeft(k).length ? '<button class="ghost" data-act="roost-clear">Clear one mob</button>' : ''}${foeOf(k, 'king') ? '<button class="ghost" data-act="roost-hit">Take a fifth off the King\'s health</button>' : ''}<button class="ghost" data-act="roost-crowd">Pretend players: ${k.players || 1}<small>Tap to change. Counts from the next wave</small></button><button class="ghost danger" data-act="roost-end">End the event now</button>` : '<button class="ghost" data-act="roost-start">Start one here</button>'}${p.crownTest ? `<button class="ghost" data-act="roost-uncrown">Undo my ${p.crownTest} pretend Crownbreaker win${p.crownTest === 1 ? '' : 's'}</button>` : ''}<button class="ghost" data-act="roost-egg">Give me a pretend Royal Egg</button>${eggsOf(p).length ? '<button class="ghost" data-act="roost-hatch">Hatch the next egg now</button>' : ''}${[...eggsOf(p), ...royalsOf(p)].some((x) => x.test) ? '<button class="ghost" data-act="roost-unroyal">Remove my pretend eggs and Royal Birds</button>' : ''}<button class="ghost" data-act="roost-coins">Give me 200 pretend King\'s Coins</button><button class="ghost" data-act="roost-stock">Show the shop\'s next stock</button>${pretendOf(p) || Object.keys(p.gotTest || {}).length || p.stockSkip ? '<button class="ghost" data-act="roost-uncoin">Remove my pretend coins and what they bought</button>' : ''}</div>`;
+  return `<div class="acct"><b>Pigeon King test</b><small>${k && STAGES[i] ? `Near ${esc(k.name)}. Stage ${i + 1} of ${STAGES.length}: ${STAGES[i].name}. ${mobsLeft(k).length} mobs left.` : 'Start a pretend event where you are. Only you can see it. You can play it from the rumour to the King.'}</small>${k ? `<button class="ghost" data-act="roost-open" data-id="${esc(k.id)}">Open the Roost</button><button class="ghost" data-act="roost-skip">${i < STAGES.length - 1 ? `Skip to: ${STAGES[i + 1].name}` : 'Skip to the end'}</button>${mobsLeft(k).length ? '<button class="ghost" data-act="roost-clear">Clear one mob</button>' : ''}${foeOf(k, 'king') ? '<button class="ghost" data-act="roost-hit">Take a fifth off the King\'s health</button>' : ''}<button class="ghost" data-act="roost-crowd">Pretend players: ${k.players || 1}<small>Tap to change. Counts from the next wave</small></button><button class="ghost danger" data-act="roost-end">End the event now</button>` : '<button class="ghost" data-act="roost-start">Start one here</button>'}${statueTier(p) < STATUES.length ? '<button class="ghost" data-act="roost-statue">Pretend wins for the next statue</button>' : ''}${p.crownTest || p.kingsTest ? `<button class="ghost" data-act="roost-uncrown">Undo my ${Math.max(p.crownTest || 0, p.kingsTest || 0)} pretend King win${Math.max(p.crownTest || 0, p.kingsTest || 0) === 1 ? '' : 's'}</button>` : ''}<button class="ghost" data-act="roost-egg">Give me a pretend Royal Egg</button>${eggsOf(p).length ? '<button class="ghost" data-act="roost-hatch">Hatch the next egg now</button>' : ''}${[...eggsOf(p), ...royalsOf(p)].some((x) => x.test) ? '<button class="ghost" data-act="roost-unroyal">Remove my pretend eggs and Royal Birds</button>' : ''}<button class="ghost" data-act="roost-coins">Give me 200 pretend King\'s Coins</button><button class="ghost" data-act="roost-stock">Show the shop\'s next stock</button>${pretendOf(p) || Object.keys(p.gotTest || {}).length || p.stockSkip ? '<button class="ghost" data-act="roost-uncoin">Remove my pretend coins and what they bought</button>' : ''}</div>`;
 }
 function roostAct(act, btn) {
   const p = me(), s = S.sheet || {}, k = kingOf(p, btn.dataset.id || s.king || s.id);
@@ -1004,7 +1014,8 @@ function roostAct(act, btn) {
   if (act === 'skip' && p.kingTest) p.kingTest = skipStage(p.kingTest, now());
   if (act === 'clear' && p.kingTest) { const m = mobsLeft(p.kingTest)[0]; if (m) m.left = 0; }
   if (act === 'hit' && p.kingTest?.boss) { if (hitKing(p.kingTest, p.kingTest.boss.max / 5, now()).fled) log(`The Pigeon King has flown to ${p.kingTest.boss.spot.name}.`); }
-  if (act === 'uncrown') { delete p.crownTest; if (p.feats) { p.feats = { ...p.feats }; delete p.feats.crown; } }
+  if (act === 'statue') { p.kingsTest = (p.kingsTest || 0) + Math.max(0, (STATUES[statueTier(p)]?.at ?? 0) - kingsBeaten(p)); savePlayer(); return openSheet('kshop'); }
+  if (act === 'uncrown') { delete p.crownTest; delete p.kingsTest; if (p.feats) { p.feats = { ...p.feats }; delete p.feats.crown; } }
   if (act === 'egg') { const id = uid(); addEggs(p, [{ id, sp: royalOf(id), m: 0, good: 1, test: 1 }]); quick('One pretend Royal Egg', '🥚'); }
   if (act === 'hatch' && eggsOf(p).length) hatched(p, hatch(p, eggsOf(p).find((e) => e.nest) || eggsOf(p)[0]));
   if (act === 'unroyal' && p.royal) { for (const b of royalsOf(p)) if (b.test && b.guard) guardOff(p, b); p.royal.eggs = eggsOf(p).filter((x) => !x.test); p.royal.birds = royalsOf(p).filter((x) => !x.test); }
