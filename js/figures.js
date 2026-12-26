@@ -1,7 +1,7 @@
 // Sculpted figures for the walking map: the bronze statue and the scarecrow. Rounded shapes with their colours painted on,
 // each made once and drawn many times, like the trees and rocks in scenery.js.
 import * as THREE from '../vendor/three.module.min.js';
-import { noise, smooth, paint, step, PAINTED } from './scenery.js?v=292';
+import { noise, smooth, paint, step, PAINTED } from './scenery.js?v=293';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), C = (c) => new THREE.Color(c);
 const reshape = (geo, f) => { const p = geo.attributes.position, a = V(); for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i); f(a); p.setXYZ(i, a.x, a.y, a.z); } return geo; };
