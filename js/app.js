@@ -1,55 +1,55 @@
-import { ADMIN_IDS } from '../config.js?v=297';
+import { ADMIN_IDS } from '../config.js?v=300';
 import {
   SHARE, remoteAt, remoteAfter, waveOf, TEAMS, PIGEON_COLOR, MILE, dist, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, guardWorth, tidyGuards, outpostRate, COVER_BONUS,
   mineRatePerHour, rateText, levelForNest, levelReward, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, shareOut, defaultPigeons, distance, nearestNest, canAfford, pay,
   CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeWait, workOn, startWork, finishWork, nestRoom, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap as nestStores, lookoutMinutes,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=297';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=297';
-import { makeStore, cellOf } from './store.js?v=297';
-import { placesAround, wildIn, realIn, wetSpot, checkWet, townNear, placesIn } from './places.js?v=297';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=297';
-import { photoFor } from './photos.js?v=297';
-import { GameMap } from './gamemap.js?v=297';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=297';
-import { Overview, OV_RADIUS } from './overview.js?v=297';
-import { Explored, EXPLORE_R } from './explore.js?v=297';
-import { makeViews, BEEN } from './mapviews.js?v=297';
-import { STAGES, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=297';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=297';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=297';
-import { NestScene, stageOf, decorModel } from './nestscene.js?v=297';
-import { COINS, COIN_ITEMS, coinsFor, stockNow, stockEnds, coinsOf, pretendOf, payCoins, buyItem, dropPretend, coinPic } from './coins.js?v=297';
-import { ROYAL, ROYALS, ROYAL_STATS, royalOf, royalsOf, eggsOf, addEggs, perches, perchFree, warm, hatch, worth, perfect, royalState, canLead, spares, CHAMP, champOf, isChamp, earnChamp, raiseStat, reroll, spared, royalPic, eggPic } from './royal.js?v=297';
-import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=297';
-import { makeInvites, packsOf, waiting as giftsWaiting } from './invites.js?v=297';
-import { NEST_LOOKS } from './nesttree.js?v=297';
-import { CAMP_LOOKS } from './campscene.js?v=297';
-import { drawEmoji } from './icons.js?v=297';
-import { sound, startSounds } from './sound.js?v=297';
-import { showHatch } from './hatch.js?v=297';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=297';
-import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=297';
-import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=297';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=297';
+} from './rules.js?v=300';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=300';
+import { makeStore, cellOf } from './store.js?v=300';
+import { placesAround, wildIn, realIn, wetSpot, checkWet, townNear, placesIn } from './places.js?v=300';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=300';
+import { photoFor } from './photos.js?v=300';
+import { GameMap } from './gamemap.js?v=300';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=300';
+import { Overview, OV_RADIUS } from './overview.js?v=300';
+import { Explored, EXPLORE_R } from './explore.js?v=300';
+import { makeViews, BEEN } from './mapviews.js?v=300';
+import { STAGES, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=300';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=300';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, trailPast, trailLength, pathR, spotR, trailLine } from './trails.js?v=300';
+import { NestScene, stageOf, decorModel } from './nestscene.js?v=300';
+import { COINS, COIN_ITEMS, coinsFor, stockNow, stockEnds, coinsOf, pretendOf, payCoins, buyItem, dropPretend, coinPic } from './coins.js?v=300';
+import { ROYAL, ROYALS, ROYAL_STATS, royalOf, royalsOf, eggsOf, addEggs, perches, perchFree, warm, hatch, worth, perfect, royalState, canLead, spares, CHAMP, champOf, isChamp, earnChamp, raiseStat, reroll, spared, royalPic, eggPic } from './royal.js?v=300';
+import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=300';
+import { makeInvites, packsOf, waiting as giftsWaiting } from './invites.js?v=300';
+import { NEST_LOOKS } from './nesttree.js?v=300';
+import { CAMP_LOOKS } from './campscene.js?v=300';
+import { drawEmoji } from './icons.js?v=300';
+import { sound, startSounds } from './sound.js?v=300';
+import { showHatch } from './hatch.js?v=300';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=300';
+import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=300';
+import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=300';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=300';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterBy, musterCount, lentAt, lentPool, tidyLend, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, joinedSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, netRec, netStruct, netSame, wayNetwork, needRec, needOld, needSame, askOn, ASK_HOURS, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=297';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=297';
-import { GOODS, WORN, PACK_IDS, owns, decorOut } from './goods.js?v=297';
-import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=297';
-import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=297';
-import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=297';
-import { MILES, STEPS as TREK_STEPS, journeyOf, trekNow, addTrip, recOf, recSame, standing } from './journey.js?v=297';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=297';
-import { askText } from './ask.js?v=297';
-import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=297';
-import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=297';
-import { makeLink } from './link.js?v=297';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=297';
-import { HAZE_TO } from './haze.js?v=297';
-import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=297';
+} from './structures.js?v=300';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=300';
+import { GOODS, WORN, PACK_IDS, owns, decorOut } from './goods.js?v=300';
+import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=300';
+import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=300';
+import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=300';
+import { MILES, STEPS as TREK_STEPS, journeyOf, trekNow, addTrip, recOf, recSame, standing } from './journey.js?v=300';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=300';
+import { askText } from './ask.js?v=300';
+import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=300';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=300';
+import { makeLink } from './link.js?v=300';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=300';
+import { HAZE_TO } from './haze.js?v=300';
+import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=300';
 // Before daily challenges open, the day's record is an empty one (off), so nothing counts towards them or shows.
 function dailyFor(p) {
   if (!lockedAt('daily', p)) { if (p.daily?.off) p.daily = null; return dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c)); }
@@ -1380,14 +1380,14 @@ function exploreTick() {
   }
   for (const tr of p.trails || []) {
     const landed = reports.has(tr.id), sig = `${tr.id} ${Math.round(tr.d / 150)} ${tr.full} ${landed}`; if (scoutedOut.has(sig)) continue; scoutedOut.add(sig);
-    const line = trailLine(tr), end = trailEnd(tr), path = { ...tr, full: false }, wide = EXPLORE.wide(tr.sight || 1);
-    const over = tr.far ? (q) => trailGap(path, q).gap + pathR(tr) <= EXPLORE.pathR * wide || (tr.full && distance(q, tr.spot) <= EXPLORE.spotR * wide) : (q) => trailGap(tr, q).gap <= 0;
-    const under = tr.far ? over : (q) => trailGap(tr, q).gap <= 190; // any square the flight clips
+    const line = trailLine(tr), end = trailEnd(tr), path = trailPast(tr), wide = EXPLORE.wide(tr.sight || 1);
+    const over = tr.far ? (q) => trailGap(tr, q).gap <= 0 || trailGap(path, q).gap + pathR(tr) <= EXPLORE.pathR * wide || (tr.full && distance(q, tr.spot) <= EXPLORE.spotR * wide) : (q) => trailGap(tr, q).gap <= 0;
+    const under = (q) => trailGap(tr, q).gap <= 190 || (tr.far && over(q)); // any square the flight clips
     const along = (gap, from = gap) => { const out = []; let next = from, gone = 0; for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i], L = distance(a, b); for (; next <= gone + L; next += gap) { const k = (next - gone) / L; out.push({ lat: a.lat + (b.lat - a.lat) * k, lng: a.lng + (b.lng - a.lng) * k }); } gone += L; } return out; };
     for (const q of [line[0], ...along(500), end]) e.mark(q, q === end && tr.far ? 2600 : 1700, under);
     e.found(tr.id, e.add([...allOutpostIds()].map(outpostView).filter((o) => o?.lat != null && over(o))));
-    // Look up the places there: round the spot, and on far trips every so often along the way (each look covers 2.5 km round it).
-    for (const at of [...(tr.far ? along(4200, 2100) : []), ...(tr.full ? [tr.spot] : tr.far && landed ? [end] : [])]) findPlaces(tr.id, at, over);
+    // Look up the places there: round the spot, and on far trips every so often past the last stop (each look covers 2.5 km round it).
+    for (const at of [...(tr.far ? along(4200, (tr.lead || 0) + 2100) : []), ...(tr.full ? [tr.spot] : tr.far && landed ? [end] : [])]) findPlaces(tr.id, at, over);
   }
   for (const [id, since] of reports) if (!([...lookups.values()].some((x) => x.trip === id && x.busy)) || Date.now() - since > 60e3) { reports.delete(id); reportFinds(id); }
 }
@@ -1423,30 +1423,45 @@ function findsSheet() {
 }
 // ---------- explore trips: send a scout over the fog ----------
 const exploreRange = (n) => upStat(n, 'range') * MILE;
+// An explore trip follows waystations joined to the nest for as long as it likes, then flies on up to the scout's range from the
+// last one. Gives the stops on the way ([] straight from the nest) and leg, how far past the last one it goes. null: too far.
+function exploreWay(p, n, at) {
+  const stops = routeVia(p, routeList(), n, { lat: at.lat, lng: at.lng, gap: exploreRange(n) }, now()); if (!stops) return null;
+  const pts = [n, ...stops, at], leg = distance(pts[pts.length - 2], at);
+  return { stops, leg, total: planDistance(n, stops, at) };
+}
+// For the town map: the way there, and a circle showing how far the scout can go from the last stop. If it's too far, that's
+// from the joined-up stop nearest the spot.
+function exploreTrip(p, n, at) {
+  const way = exploreWay(p, n, at), list = routeList();
+  const near = way ? null : joinedSources(p, list, now()).filter((s) => s.kind !== 'nest').sort((a, b) => distance(a, at) - distance(b, at)).slice(0, 20).find((s) => distance(s, at) < distance(n, at) && routeVia(p, list, n, s, now()));
+  const via = way ? way.stops : near ? [...routeVia(p, list, n, near, now()), near] : [], from = via[via.length - 1] || n;
+  return { from: { lat: from.lat, lng: from.lng }, to: at, r: exploreRange(n), pts: [n, ...via, at].map((q) => ({ lat: q.lat, lng: q.lng })) };
+}
 function exploreFrom(p, at, want) {
   const all = p.nests.slice().sort((a, b) => distance(a, at) - distance(b, at)), have = all.filter((n) => (n.scouts || 0) > 0);
   if (!have.length) return { why: 'You need a scout first', tower: all.find((n) => !n.camp) };
-  const near = have.filter((n) => distance(n, at) <= exploreRange(n));
+  const ways = new Map(have.map((n) => [n, exploreWay(p, n, at)])), near = have.filter((n) => ways.get(n)).sort((a, b) => ways.get(a).total - ways.get(b).total);
   if (!near.length) { const n = have.sort((a, b) => distance(a, at) - exploreRange(a) - (distance(b, at) - exploreRange(b)))[0]; return { why: 'Too far for your scouts', tower: n, n, far: true }; }
   const ok = near.filter((n) => scoutsFree(p, n) > 0);
   if (!ok.length) return { why: 'Your scouts in range are all out', n: near[0] };
-  const n = ok.find((x) => x.id === want) || ok[0]; return { ok, n, plan: scoutPlan(p, n, at, now(), true) };
+  const n = ok.find((x) => x.id === want) || ok[0]; return { ok, n, way: ways.get(n), plan: scoutPlan(p, n, at, now(), true) };
 }
 const exploreName = (p, n, at) => `a spot ${metres(distance(n, at))} ${dirTo(n, at)} of ${nestName(n, p.nests.indexOf(n))}`;
 function openExplore(at) {
   openSheet('explore', { lat: at.lat, lng: at.lng }); const opt = exploreFrom(me(), at), n = opt.n || opt.tower;
-  overview.setTrip(n ? { from: { lat: n.lat, lng: n.lng }, to: at, r: exploreRange(n) } : null);
+  overview.setTrip(n ? exploreTrip(me(), n, at) : null);
 }
 function exploreSheet() {
   const p = me(), s = S.sheet, at = { lat: s.lat, lng: s.lng }, lk = lockedAt('scouts'), opt = exploreFrom(p, at, s.nest), n = opt.n || opt.tower;
   const head = `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Explore here</h2><p>${metres(distance(n, at))} from ${esc(nestName(n, p.nests.indexOf(n)))}</p></div>`;
   if (lk) return `${head}<p class="note">🔒 Scouts: ${lockWhy('scouts')}.</p>`;
-  const wide = EXPLORE.wide(upStat(n, 'sight')), about = doesHtml({ brief: 'Send a scout to clear the fog and find new places.', does: `A scout flies straight there and back, clearing the fog for ${dist(EXPLORE.pathR * wide)} either side and ${dist(EXPLORE.spotR * wide)} round the spot. You'll see what places are there, but not who holds them unless it flies right over. Enemy watchtowers may catch it.` });
-  if (!opt.plan) return `${head}${about}${opt.far ? `<p class="note">The amber circle shows how far they can go: ${dist(exploreRange(n))}.${!n.camp && upRank(n, 'range') < NEST_UPS.range.names.length ? ' Buy range upgrades at the Lookout Tower to go further.' : ''}</p>` : ''}<button class="go" disabled>${opt.why}</button>${opt.tower ? `<button class="go alt" data-act="fog-tower-${opt.tower.id}">${opt.tower.camp ? 'Go to your camp' : 'Go to the Lookout Tower'}</button>` : ''}`;
-  const pl = opt.plan, m = (ms) => mins((ms * speed()) / 60e3), cost = EXPLORE.trip(distance(n, at));
+  const wide = EXPLORE.wide(upStat(n, 'sight')), about = doesHtml({ brief: 'Send a scout to clear the fog and find new places.', does: `A scout can follow waystations joined to its nest for as far as they go, then fly up to ${dist(exploreRange(n))} past the last one. From there it clears the fog for ${dist(EXPLORE.pathR * wide)} either side and ${dist(EXPLORE.spotR * wide)} round the spot. You'll see what places are there, but not who holds them unless it flies right over. Enemy watchtowers may catch it.` });
+  if (!opt.plan) return `${head}${about}${opt.far ? `<p class="note">The amber circle shows how far they can go: ${dist(exploreRange(n))} from a nest, or from a waystation or great tree joined to it.${!n.camp && upRank(n, 'range') < NEST_UPS.range.names.length ? ' Buy range upgrades at the Lookout Tower to go further.' : ''}</p>` : ''}<button class="go" disabled>${opt.why}</button>${opt.tower ? `<button class="go alt" data-act="fog-tower-${opt.tower.id}">${opt.tower.camp ? 'Go to your camp' : 'Go to the Lookout Tower'}</button>` : ''}`;
+  const pl = opt.plan, m = (ms) => mins((ms * speed()) / 60e3), cost = EXPLORE.trip(opt.way.leg), hops = opt.way.stops.length;
   const chips = opt.ok.length > 1 ? `<div class="fchips">${opt.ok.map((x) => `<button class="fchip ${x === n ? 'on' : ''}" data-act="scout-nest-${x.id}">${esc(nestName(x, p.nests.indexOf(x)))}</button>`).join('')}</div>` : '';
   return `${head}${about}${chips}<div class="stats"><div><b>${m(pl.cFrom - pl.depart)}</b><small>to get there</small></div><div><b>${m(pl.arrive - pl.depart)}</b><small>whole trip</small></div><div><b>${scoutsFree(p, n)}</b><small>scouts ready</small></div></div>
-  <button class="go" data-act="fog-send" data-nest="${n.id}" ${afford(p.res, cost) ? '' : 'disabled'}>Send a scout to explore<small>${costText(cost)}</small></button>`;
+  ${hops ? `<p class="note">It follows ${hops} of your team's stops, then flies ${dist(opt.way.leg)} past the last one. You only pay for that last part.</p>` : ''}<button class="go" data-act="fog-send" data-nest="${n.id}" ${afford(p.res, cost) ? '' : 'disabled'}>Send a scout to explore<small>${costText(cost)}</small></button>`;
 }
 // Upgrades at a nest's buildings: one in each line opens at each building level, and each is bought separately.
 const upPct = (v) => `${Math.round(v * 100)}%`, birdOff = (v) => 1 - (v.grain + v.wood) / (COST.bird.grain + COST.bird.wood);
@@ -2911,9 +2926,9 @@ function scoutButton(p, at, name) {
 const scoutSpot = (at) => { const n = spotName(at); return n === 'Park' ? 'that spot' : n; };
 // The scout's whole trip: out along the normal route (no rests), 3 laps round the spot, then home the same way.
 const scoutMsPerM = (speedX) => (travelMinutes(2000) * 60e3) / 2000 / (speedX || SCOUTS.speedX) / speed();
-// far: an explore trip, straight there and back.
+// far: an explore trip, which can go on well past the last stop.
 function scoutPlan(p, n, at, t0 = now(), far = false) {
-  const route = ((!far && routeVia(p, routeList(), n, at, t0)) || []).map((x) => ({ lat: x.lat, lng: x.lng }));
+  const route = ((far ? exploreWay(p, n, at)?.stops : routeVia(p, routeList(), n, at, t0)) || []).map((x) => ({ lat: x.lat, lng: x.lng }));
   const R = SCOUTS.circleR, last = route.length ? route[route.length - 1] : n;
   const kx = 111320 * Math.cos((at.lat * Math.PI) / 180), ky = 110540;
   let a0 = Math.atan2((last.lng - at.lng) * kx, (last.lat - at.lat) * ky);
@@ -2951,29 +2966,30 @@ function sendScout(n, at, name, far = false) {
   const p = me();
   if (lockedAt('scouts')) return;
   if (!n || scoutsFree(p, n) < 1) return toast("That nest's scouts are all out.");
-  if (far && distance(n, at) > exploreRange(n)) return toast(`That's further than this nest's scouts can go (${dist(exploreRange(n))}).`);
+  const way = far && exploreWay(p, n, at);
+  if (far && !way) return toast(`That's further than this nest's scouts can go: ${dist(exploreRange(n))} from the nest, or from a stop joined to it.`);
   if (!far && !canFlyFrom(p, n, at)) return toast('No route from that nest. Scouts follow the same routes as other birds.');
-  const cost = far ? EXPLORE.trip(distance(n, at)) : SCOUTS.trip;
+  const cost = far ? EXPLORE.trip(way.leg) : SCOUTS.trip;
   if (!afford(p.res, cost)) return toast(`This scout trip needs ${costText(cost)}.`);
   spend(p.res, cost);
   tried('scouts');
   const plan = scoutPlan(p, n, at, now(), far);
   const fl = { id: uid(), purpose: 'scout', target: { type: 'spot' }, from: { lat: n.lat, lng: n.lng }, fromId: n.id, toPos: { lat: n.lat, lng: n.lng }, count: 1,
     depart: plan.depart, arrive: plan.arrive, stops: plan.stops, scout: { lat: at.lat, lng: at.lng, name: name || scoutSpot(at), cFrom: plan.cFrom, cTo: plan.cTo, last: plan.depart, speedX: upStat(n, 'speed'), sight: upStat(n, 'sight'), ...(far ? { far: true } : {}) } };
-  const way = trailOf(p, fl); // far off, the map has to load before we know what might catch it: see scoutTick
-  if (far || !S.store.cellsReady(way?.cells)) fl.scout.late = true; else { const c = scoutCatch(p, fl); if (c) Object.assign(fl.scout, c); }
+  const trail = trailOf(p, fl); // far off, the map has to load before we know what might catch it: see scoutTick
+  if (far || !S.store.cellsReady(trail?.cells)) fl.scout.late = true; else { const c = scoutCatch(p, fl); if (c) Object.assign(fl.scout, c); }
   p.flights = [...(p.flights || []), fl];
   watchCell(at);
   savePlayer(true); renderFlights(); renderHud();
   pop({ title: `Scout on its way to ${fl.scout.name}`, sub: 'Tap to fly with it.', icon: '🔭', tap: () => startRide(fl.id) });
   return fl;
 }
-// Call a scout home early: it turns round where it is and flies straight back the way it came.
+// Call a scout home early: it turns round where it is and flies back the way it came.
 function recallScout(id) {
   const p = me(), f = (p.flights || []).find((x) => x.id === id && x.purpose === 'scout'); if (!f) return;
   const n = p.nests.find((x) => x.id === f.fromId) || nearestNest(p, f.toPos).nest, t = now(), here = flightAt(f, t);
   { const tr = trailOf(p, f); if (tr) { growTrail(tr, f, t); tr.back = true; } }
-  const back = ((!f.scout.far && routeVia(p, routeList(), n, here, t)) || []).slice().reverse(), mpm = scoutMsPerM(f.scout.speedX);
+  const back = ((f.scout.far ? exploreWay(p, n, here)?.stops : routeVia(p, routeList(), n, here, t)) || []).slice().reverse(), mpm = scoutMsPerM(f.scout.speedX);
   let tt = t, prev = here;
   f.stops = back.map((x) => { tt += distance(prev, x) * mpm; prev = x; return { lat: x.lat, lng: x.lng, arr: tt, dep: tt }; });
   f.arrive = tt + distance(prev, n) * mpm; f.depart = t; f.from = { lat: here.lat, lng: here.lng };
@@ -3019,7 +3035,7 @@ function trailOf(p, f) {
   if (!f.scout) return null;
   let tr = (p.trails || []).find((x) => x.id === f.scout.trail);
   if (!tr && !f.scout.trail) {
-    f.scout.trail = uid(); tr = newTrail(f.scout.trail, f); if (f.scout.far) tr.far = true;
+    f.scout.trail = uid(); tr = newTrail(f.scout.trail, f); if (f.scout.far) { tr.far = true; tr.lead = trailLength(tr.pts.slice(0, -1)); }
     p.trails = [...(p.trails || []), tr].slice(-12); syncWatch(p);
   }
   return tr;
@@ -3420,11 +3436,28 @@ function busyButton(n, k) {
   return `<button class="go" disabled>${w.k === k ? `Level ${w.to} on the way<small>ready in ${left}</small>` : `Upgrade<small>busy with the ${workName(w.k)}: ${left}</small>`}</button>`;
 }
 const waitNote = (p, n, k, to) => { const m = upgradeWait(p, n, k, to); return m ? ` · ${waitText(m)}` : ''; };
+// Opening the game: has the shared world sent the squares your birds and builds are in? Until then, what your mines earned while you were away
+// can't be worked out, so it waits (p.paidAt stays put and nothing is lost). If one square never comes, the rest are paid after 2 minutes.
+let settledIn = false;
+function settleIn(p) {
+  if (settledIn) return true;
+  const cells = Object.keys(p.watch || {});
+  if (S.store.shared && cells.length && !cells.every((c) => S.store.knows(c)) && !(Date.now() - openedAt > 120e3 && cells.some((c) => S.store.knows(c)))) return false;
+  settledIn = true; cutCache.at = 0; // which mines are cut off may have been worked out before your waystations were in
+  // Now it's known what's where, forget old squares with nothing of yours left in them.
+  if (S.store.shared) {
+    const keep = new Set(myCells());
+    p.watch = Object.fromEntries(Object.entries(p.watch || {}).filter(([c, t]) => keep.has(c) || !S.store.knows(c) || now() - t < 3 * 86400000));
+    for (const c of keep) p.watch[c] ||= now();
+    syncWatch(p);
+  }
+  return true;
+}
 async function tick() {
   const p = me();
   if (!p || S.taken) return;
   // Mines keep paying while the game is closed: pay for all the time since we last paid.
-  const t = now(), dt = Math.max(0, t - (p.paidAt || t)); p.paidAt = t;
+  const t = now(), dt = settleIn(p) ? Math.max(0, t - (p.paidAt || t)) : 0; if (settledIn) p.paidAt = t;
   for (const k of RESOURCES) if (p.res[k] == null) p.res[k] = k === 'stone' ? START.stone : 0; // players from before stone and diamonds
   sweepDrops(); renderDrops(); stepsTick(p, t); unlockTick(p, t);
   launchMusters(p); revealRookeries(p);
@@ -6531,7 +6564,7 @@ async function onAct(e) {
     if (fl && S.look?.pick) { closeSheet(); endLookout(); return; }
     return refreshSheet();
   }
-  if (act.startsWith('scout-nest-')) { S.sheet.nest = act.slice(11); if (S.sheet.kind === 'explore') { const n = p.nests.find((x) => x.id === S.sheet.nest); overview.setTrip({ from: { lat: n.lat, lng: n.lng }, to: { lat: S.sheet.lat, lng: S.sheet.lng }, r: exploreRange(n) }); } return refreshSheet(); }
+  if (act.startsWith('scout-nest-')) { S.sheet.nest = act.slice(11); if (S.sheet.kind === 'explore') { const n = p.nests.find((x) => x.id === S.sheet.nest); if (n) overview.setTrip(exploreTrip(p, n, { lat: S.sheet.lat, lng: S.sheet.lng })); } return refreshSheet(); }
   if (act === 'fog-send') { const at = { lat: S.sheet.lat, lng: S.sheet.lng }, n = p.nests.find((x) => x.id === btn.dataset.nest); if (n && sendScout(n, at, exploreName(p, n, at), true)) { closeSheet(); overview.refresh(townData()); } return; }
   if (act === 'fog-here') { const at = { lat: S.sheet.lat, lng: S.sheet.lng }; closeSheet(); if (S.look) endLookout(); goTown(at); return openExplore(at); }
   if (act === 'fog-old') { const o = explored?.get(S.sheet?.id); return o && openExplore({ lat: o.lat, lng: o.lng }); }
@@ -7308,7 +7341,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 297;
+const APP_VERSION = 300;
 async function checkForUpdate() {
   if (S.taken) return; // opening the game again here would take over from the other device
   try {
@@ -7413,11 +7446,14 @@ async function main() {
           toast('Your solo progress has moved into the shared world. Birds left at outposts have come home.');
         }
       }
-      // Watch the squares where my birds and builds are, and forget old ones with nothing of mine left in them.
+      // Watch the squares where my birds and builds are. Old ones with nothing of mine left in them are forgotten once they've loaded (settleIn).
       const p = me();
       if (p) {
         const keep = new Set(myCells());
-        p.watch = Object.fromEntries(Object.entries(p.watch || {}).filter(([c, t]) => keep.has(c) || now() - t < 3 * 86400000));
+        p.watch = { ...(p.watch || {}) };
+        // Squares used to be forgotten too soon. Find any outposts you sent birds to that are missing from the list, if you've explored there.
+        if (!p.watchMended) for (const id of Object.keys(p.postFrom || {})) { const o = startExploring()?.get(id); if (o) keep.add(cellOf(o.lat, o.lng)); }
+        p.watchMended = true;
         for (const c of keep) p.watch[c] ||= now();
         syncWatch(p);
       }
@@ -7446,13 +7482,14 @@ function mergeMe(local, remote) {
 // What changed since you last played (an hour or more ago), shown once everything that happened has been worked out.
 const AWAY = { least: 3600e3, wait: 8000 };
 let awayFrom = null;
-function noteAway(since) {
+function noteAway(since, had = null) { // had: what you had then, if the game was open behind other apps and may have been earning since
   const p = me(); if (!p || !since || Date.now() - since < AWAY.least || awayFrom) return;
-  awayFrom = { since, res: { ...p.res }, lost: p.stats?.birdsLost || 0 };
+  awayFrom = { since, res: had?.res || { ...p.res }, lost: had?.lost ?? (p.stats?.birdsLost || 0) };
   setTimeout(showAway, AWAY.wait);
 }
 function showAway() {
   const a = awayFrom, p = me(); if (!a || !p || document.hidden) { awayFrom = null; return; }
+  if (!settledIn) return setTimeout(showAway, 3000); // your mines haven't been paid for it yet
   if (popQueue.length || document.querySelector('.ask, .lvlup') || S.sheet || S.nv || S.prof || S.exp || inTown()) return setTimeout(showAway, 3000); // wait until you're back at the map
   awayFrom = null;
   const got = RESOURCES.map((k) => [k, Math.floor((p.res[k] || 0) - (a.res[k] || 0))]).filter(([, v]) => v > 0);
@@ -7474,8 +7511,8 @@ function showAway() {
   });
   document.body.appendChild(box); box.querySelector('.go').focus();
 }
-let hidAt = 0;
-document.addEventListener('visibilitychange', () => { if (document.hidden) hidAt = Date.now(); else { noteAway(hidAt); hidAt = 0; } });
+let hidAt = 0, hidWith = null;
+document.addEventListener('visibilitychange', () => { if (document.hidden) { const p = me(); hidAt = Date.now(); hidWith = p && settledIn ? { res: { ...p.res }, lost: p.stats?.birdsLost || 0 } : null; } else { noteAway(hidAt, hidWith); hidAt = 0; } });
 
 startSounds(() => S.settings.sound !== false);
 drawEmoji(); // the game's own drawings instead of the phone's emoji

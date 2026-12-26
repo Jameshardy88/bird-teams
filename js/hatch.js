@@ -1,8 +1,8 @@
 // The moment a Royal Egg opens: it fills the screen, you tap it until it breaks, and the bird stands there while its three stats
 // count up. Golden ones glow through the cracks and keep sparkling. Which bird it is was settled long before (hatch in royal.js).
 import * as THREE from '../vendor/three.module.min.js';
-import { royalModel, ROYAL_FEET } from './royalshapes.js?v=297';
-import { sound } from './sound.js?v=297';
+import { royalModel, ROYAL_FEET } from './royalshapes.js?v=300';
+import { sound } from './sound.js?v=300';
 
 const TAPS = 3, WAIT = 3.5; // taps to open it, and how many seconds before it cracks a bit more by itself
 const still = matchMedia('(prefers-reduced-motion: reduce)');

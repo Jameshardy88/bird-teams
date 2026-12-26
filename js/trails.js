@@ -1,7 +1,7 @@
 // Scout trails: the strip of ground a scout has flown over, kept for as long as what it saw stays known.
 // The Lookout Tower's view and the town map both open up along them.
-import { distance, SCOUTS } from './rules.js?v=297';
-import { cellOf } from './store.js?v=297';
+import { distance, SCOUTS } from './rules.js?v=300';
+import { cellOf } from './store.js?v=300';
 
 // How far a scout sees either side on the way, and from the spot it circles (it flies a ring circleR out and sees either side
 // of that). sight: how many times as far as an ordinary scout, from upgrades. Kept on the trail.
@@ -37,6 +37,9 @@ export function trailLine(tr) {
   }
   return out;
 }
+// Just the part past the last stop on the way, for an explore trip: that's where it clears the most fog. lead: how long the way
+// up to that stop is, kept on the trail (nothing if it flew straight from the nest).
+export const trailPast = (tr) => ({ ...tr, pts: tr.pts.slice(-2), d: Math.max(0, tr.d - (tr.lead || 0)), full: false });
 // The best place to look at a trail from: the spot it circled, or as far as it got.
 export const trailEnd = (tr) => (tr.full ? tr.spot : trailLine(tr).pop());
 

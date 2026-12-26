@@ -58,10 +58,11 @@ export function waterFor(b) {
   return Promise.all(jobs);
 }
 // true: in water or right at its edge, false: dry, null: not known yet (the map for it is asked for).
-export function inWater(p) {
+// bank: how many metres from the edge still count.
+export function inWater(p, bank = BANK) {
   const X = xOf(p.lng), Y = yOf(p.lat), tx = Math.floor(X), ty = Math.floor(Y), key = `${tx}/${ty}`, list = tiles.get(key);
   if (!list) { need(key); return null; }
-  const x = X - tx, y = Y - ty, pad = BANK / ((40075016 * Math.cos((p.lat * Math.PI) / 180)) / N);
+  const x = X - tx, y = Y - ty, pad = bank / ((40075016 * Math.cos((p.lat * Math.PI) / 180)) / N);
   for (const { box, rings } of list) {
     if (x < box[0] - pad || x > box[2] + pad || y < box[1] - pad || y > box[3] + pad) continue;
     let inside = false;
