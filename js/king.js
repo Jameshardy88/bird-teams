@@ -5,7 +5,7 @@
 // nest they came from, so they fight with everything that nest gives them, and nobody else sees them:
 //   p.roosts = { [event id]: { lat, lng, name, end, birds: { [nest id]: how many } } }
 // It can't be attacked, and nothing on the way shoots at birds going there.
-import { fight, lose, hash, distance } from './rules.js?v=302';
+import { fight, lose, hash, distance } from './rules.js?v=303';
 const H = 3600e3;
 export const ROOST_GAP = 10000; // birds can fly the last 10 km to it without a waystation
 
@@ -60,6 +60,7 @@ export const MOB = {
   group: 10, squad: 10, squads: 3, // pigeons in a fight, birds in a squad, and squads one player can have out at once
   strength: [0.6, 0.8, 0.95],  // how hard one pigeon fights, wave by wave, next to a bird with no training
   groups: [2, 5, 8],           // tens of pigeons in each wave for one player...
+  least: [4, 6, 8],            // ...but always about this many mobs, however few are playing: smaller ones if need be
   crowd: 0.85,                 // ...and for more, times players to this power
   each: [1, 2, 3], eachMax: 6, // tens of pigeons in one mob
   lost: 0.1,                   // of the birds beaten in a fight, how many are lost. The rest are bruised
@@ -79,9 +80,9 @@ export const mobsLeft = (k) => Object.values(k.mobs || {}).filter((m) => m.left 
 // Land one wave. The places come from the event's own id, so they'd be the same on every phone. Empty places go first.
 export function landWave(k, w) {
   const n = Math.max(1, k.players || 1), wild = (s) => s.id.startsWith('grid-');
-  let groups = Math.round(MOB.groups[w] * n ** MOB.crowd);
+  let groups = Math.max(MOB.least[w], Math.round(MOB.groups[w] * n ** MOB.crowd));
   const kept = guardSpots(k), free = k.spots.filter((s) => !(k.mobs[s.id]?.left > 0) && !kept.includes(s)).sort((a, b) => !!k.mobs[a.id] - !!k.mobs[b.id] || wild(a) - wild(b) || hash(k.id + a.id) - hash(k.id + b.id)), mobs = { ...k.mobs };
-  const each = Math.max(Math.min(MOB.eachMax, MOB.each[w] + Math.floor(n / 10)), Math.min(MOB.eachMax * 2, Math.ceil(groups / (free.length || 1)))); // too few places: bigger mobs
+  const each = Math.max(Math.min(MOB.eachMax, MOB.each[w] + Math.floor(n / 10), Math.max(1, Math.round(groups / MOB.least[w]))), Math.min(MOB.eachMax * 2, Math.ceil(groups / (free.length || 1)))); // too few places: bigger mobs
   let j = 0;
   for (const s of free) { if (groups < 1) break; const g = Math.min(each, groups), sort = sortFor(k, w, j++); groups -= g; mobs[s.id] = { ...s, wave: w, size: g * MOB.group, left: g * MOB.group, ...(sort ? { sort } : {}) }; }
   if (groups > 0) { const on = Object.keys(mobs).filter((id) => mobs[id].left > 0 && !mobs[id].guard).sort(); for (let i = 0; on.length && groups > 0; i++, groups--) { const id = on[i % on.length], m = mobs[id]; mobs[id] = { ...m, size: m.size + MOB.group, left: m.left + MOB.group }; } } // every place is taken: they join the mobs already there
