@@ -1,9 +1,11 @@
 // Expeditions from the Migration Tree: send a flock on a long trip to a real place, then come back later to
 // see how it went. Routes unlock as the Migration Tree levels up. More (or stronger) birds raise the odds.
 // A trip ends one of four ways: great, good, rough (a smaller load, everyone safe) or a disaster (no load, a few birds lost).
-import { hash, seeded } from './rules.js?v=278';
-import { choiceEffect } from './diary.js?v=278';
-import { GOODS } from './goods.js?v=278';
+import { hash, seeded } from './rules.js?v=279';
+import { choiceEffect } from './diary.js?v=279';
+import { GOODS } from './goods.js?v=279';
+import { leadHelp } from './leadbird.js?v=279';
+import { eventAt } from './events.js?v=279';
 
 // Regions of the world, each with famous real places (as [lat, lng]), its own goods and five keepsakes:
 // [id, name, picture, the place it's found at]. The one with no place can turn up anywhere in the region, once that place's own is found.
@@ -118,10 +120,14 @@ export function keepsakeAt(destId, owned = {}) {
 export const setDone = (p, r) => r.keepsakes.every(([id]) => p?.keepsakes?.[id]);
 export const setBonus = (p, key) => ROUTES.reduce((a, r) => a + (GOODS[r.id].set[key] && setDone(p, r) ? GOODS[r.id].set[key] : 0), 0);
 export const setTitles = (p) => ROUTES.filter((r) => setDone(p, r)).map((r) => GOODS[r.id].set.title);
-// What finished sets and supplies (kit: a region's id, or nothing) do for a trip that sets off now.
-export function extrasFor(p, kit) {
-  const k = GOODS[kit]?.kit || {};
-  return { chance: k.chance || 0, quick: 1 - (1 - setBonus(p, 'quick')) * (1 - (k.quick || 0)), gold: 1 + setBonus(p, 'gold') + (k.gold || 0), load: 1 + setBonus(p, 'load'), find: 1 + (k.find || 0), safe: !!k.safe };
+// What finished sets, supplies (kit: a region's id, or nothing), your lead bird (lead: is it going?) and the week's events
+// do for a trip to dest that sets off at t.
+export function extrasFor(p, { kit = null, lead = false, dest = null, t = 0 } = {}) {
+  const k = GOODS[kit]?.kit || {}, l = leadHelp(lead ? p.lead : null), v = (dest && eventAt(dest, t)) || {}, all = (key) => 1 + (k[key] || 0) + (l[key] || 0) + (v[key] || 0);
+  return {
+    chance: (k.chance || 0) + l.chance, quick: 1 - (1 - setBonus(p, 'quick')) * (1 - (k.quick || 0)) * (1 - l.quick),
+    gold: all('gold') + setBonus(p, 'gold'), load: all('load') + setBonus(p, 'load'), find: all('find'), goods: all('goods'), joins: v.joins || 0, safe: !!k.safe,
+  };
 }
 // The chance of a keepsake on a good trip (while there are any left to find there).
 // dry: trips to the region since you last found one. Each makes it a little likelier.
@@ -160,16 +166,16 @@ export function outcome(e, owned = {}, dry = 0) {
   const r = routeOf(e.dest), d = destOf(e.dest), k = kindOf(e.kind), c = choiceEffect(e, r.id), odds = oddsFor(c.chance, e.kind); // c: what your answer on the way changed
   const how = e.roll < odds.great ? 'great' : e.roll < c.chance ? 'good' : e.roll < 1 - odds.disaster ? 'rough' : 'disaster';
   const out = { how, back: e.count, lost: 0, reward: {}, goods: 0, keepsake: null, joined: 0 };
-  const x = { gold: 1, load: 1, find: 1, ...e.extra }; // finished sets and supplies, as they were when it set off
+  const x = { gold: 1, load: 1, find: 1, goods: 1, joins: 0, ...e.extra }; // what extrasFor said when it set off
   if (how === 'disaster') { out.lost = x.safe ? 0 : lostInDisaster(e.count, e.hours); out.back -= out.lost; return out; }
   const rnd = seeded(hash('exp' + e.id)), { load, find } = RESULTS[how], ok = how !== 'rough';
   for (const [what, n] of Object.entries(rewardFor(r, d, k, e.hours))) out.reward[what] = Math.max(1, Math.round(n * load * (what === 'gold' ? c.gold * x.gold : what === 'feathers' ? 1 : c.load * x.load)));
   if (ok && e.hours >= 24 && rnd() < (e.hours >= 40 ? 0.6 : 0.3)) out.reward.diamonds = e.hours >= 40 && rnd() < 0.4 ? 2 : 1;
-  out.goods = Math.max(1, Math.round(e.hours * (0.5 + 0.3 * rnd()) * load * c.goods * k.goods * (e.kind && d.best === 'goods' ? 1.5 : 1)));
+  out.goods = Math.max(1, Math.round(e.hours * (0.5 + 0.3 * rnd()) * load * c.goods * x.goods * k.goods * (e.kind && d.best === 'goods' ? 1.5 : 1)));
   if (!ok) return out;
   const next = keepsakeAt(e.dest, owned);
   if (next && rnd() < Math.min(0.9, keepsakeChance(e.dest, e.kind, e.hours, e.luck || 1, dry) * find * c.find * x.find)) out.keepsake = next[0];
-  out.joined = c.joins + (k.joins ? joinsFor(d, e.hours) + (how === 'great' ? 1 : 0) : 0);
+  out.joined = c.joins + x.joins + (k.joins ? joinsFor(d, e.hours) + (how === 'great' ? 1 : 0) : 0);
   // Lucky finds upgrades: up to an even chance of half as much gold and feathers again.
   if ((e.luck || 1) > 1 && rnd() < e.luck - 1) { out.lucky = true; for (const what of ['gold', 'feathers']) out.reward[what] += Math.max(1, Math.round(out.reward[what] / 2)); }
   return out;

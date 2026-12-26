@@ -1,6 +1,6 @@
 // The diary a flock keeps on an expedition, and the one choice you can make while it's away. Everything is worked out from
 // the trip's id and the time, so nothing is saved except your answer: e.pick is { bold, at, f } (f: how far along they were).
-import { hash, seeded } from './rules.js?v=278';
+import { hash, seeded } from './rules.js?v=279';
 
 // How far through the trip (0 to 1) each thing happens. You can answer from ask until close.
 export const WHEN = { off: 0, leg: 0.1, ask: 0.2, leg2: 0.35, arrive: 0.5, close: 0.85, after: 0.88, near: 0.95 };
@@ -118,7 +118,7 @@ export function choiceEffect(e, region) {
 export function diaryOf(e, region, placeName, t) {
   const s = storyOf(e, region), f = progressOf(e, t), out = [], c = s.choice;
   const add = (when, text, home = false) => { if (f >= when) out.push({ at: timeAt(e, when), text, home }); };
-  add(WHEN.off, `Off we go! Next stop, ${placeName}.`);
+  add(WHEN.off, `Off we go!${e.lead ? ` ${e.lead} is in front.` : ''} Next stop, ${placeName}.`);
   add(WHEN.leg, s.leg);
   add(WHEN.ask, c.text);
   if (e.pick) add(e.pick.f, c[e.pick.bold ? 'bold' : 'safe'].name, true);
