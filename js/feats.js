@@ -1,6 +1,7 @@
 // Lifetime badges on your profile's Stats page: five tiers for each running total, each paying once, and titles to wear.
 // Change the numbers here. at: what each tier needs. titles: earned at Gold and at Diamond (at most 24 letters).
-import { titlesOf as inviteTitles } from './invites.js?v=275';
+import { titlesOf as inviteTitles } from './invites.js?v=278';
+import { setTitles } from './expeditions.js?v=278';
 
 export const FEAT_TIERS = [
   { name: 'Bronze', r: { gold: 10 } },
@@ -47,10 +48,10 @@ export function claimFeats(p) {
 }
 export const titleAt = (k, i) => (i === GOLD ? FEATS[k].titles[0] : i === DIAMOND ? FEATS[k].titles[1] : '');
 
-// Every title a player can wear, best first: badges from the highest tier down, then the ones for inviting friends.
+// Every title a player can wear, best first: badges from the highest tier down, then finished keepsake sets, then the ones for inviting friends.
 export function titlesOf(p) {
   const got = Object.keys(FEATS).map((k) => [k, featOf(p, k).i]), at = (t) => got.filter(([, i]) => i >= t).map(([k]) => titleAt(k, t));
-  return [...at(DIAMOND), ...at(GOLD), ...inviteTitles(p).reverse()];
+  return [...at(DIAMOND), ...at(GOLD), ...setTitles(p).reverse(), ...inviteTitles(p).reverse()];
 }
 // The one they wear: their pick (p.title, 'none' for no title), or the best they have until they choose.
 export function titleOf(p) {

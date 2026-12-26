@@ -1,11 +1,11 @@
 // Your nest as its own little place: a 3D clearing with the nest in the middle and each building
 // around it. Buildings change look as they level up (levels 1, 4, 7 and 10), and your birds sit on the roost.
 import * as THREE from '../vendor/three.module.min.js';
-import { DAY, GEOM as g, mat, part, birdModel, leafy } from './models.js?v=275';
-import { crown, trunk as trunkShape, joinUp } from './scenery.js?v=275';
-import { groundTile } from './ground.js?v=275';
-import { nestTreeModel } from './nesttree.js?v=275';
-import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=275';
+import { DAY, GEOM as g, mat, part, birdModel, leafy } from './models.js?v=278';
+import { crown, trunk as trunkShape, joinUp } from './scenery.js?v=278';
+import { groundTile } from './ground.js?v=278';
+import { nestTreeModel } from './nesttree.js?v=278';
+import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=278';
 
 // Which look a level gets: 0 for levels 1 to 3, 1 for 4 to 6, 2 for 7 to 9, 3 for level 10.
 export const stageOf = (lvl) => (lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0);
@@ -126,6 +126,43 @@ const BUILD = {
     return { o, top: 62 * s };
   },
 };
+
+// Decorations bought with trade goods from expeditions (see goods.js), and where they stand: in the gaps between the buildings.
+const DECOR = {
+  fountain(o) {
+    part(g.cyl, mat(STONE2), [13, 4, 13], [0, 2, 0], o); part(g.cyl, mat('#7cc7dd'), [11, 0.8, 11], [0, 4, 0], o);
+    part(g.cyl, mat(STONE), [2.4, 12, 2.4], [0, 8, 0], o); part(g.cyl, mat(STONE2), [6.5, 1.8, 6.5], [0, 13, 0], o); part(g.cyl, mat('#7cc7dd'), [5.6, 0.6, 5.6], [0, 14, 0], o);
+    part(g.ball, mat('#c8edf6'), [1.8, 3.4, 1.8], [0, 16.5, 0], o);
+  },
+  pyramid(o) {
+    for (let i = 0; i < 6; i++) part(g.box, mat(i % 2 ? '#e3c27c' : '#d9b46a'), [27 - i * 4.4, 3.4, 27 - i * 4.4], [0, 1.7 + i * 3.4, 0], o);
+    part(ROOF, mat('#ffc61a'), [2.6, 3.6, 2.6], [0, 22.2, 0], o);
+  },
+  lanterns(o) {
+    for (const x of [-11, 11]) { part(g.cyl, mat(DARKWOOD), [1.1, 24, 1.1], [x, 12, 0], o); part(g.ball, mat(GOLD), [1.6, 1.6, 1.6], [x, 24.6, 0], o); }
+    part(g.box, mat(DARKWOOD), [24, 1, 1], [0, 22.5, 0], o);
+    const red = glow('#e8402f', 0.35);
+    for (const [x, y] of [[-7, 17], [0, 16], [7, 17]]) { part(g.cyl, mat('#3b2a1a'), [0.2, 5, 0.2], [x, y + 3.5, 0], o); part(g.ball, red, [2.9, 3.3, 2.9], [x, y, 0], o); for (const s of [-1, 1]) part(g.cyl, mat(GOLD), [1.5, 0.8, 1.5], [x, y + s * 3.1, 0], o); }
+  },
+  cactus(o) {
+    part(g.cyl, mat('#dcb377'), [13, 1.6, 13], [0, 0.8, 0], o);
+    const green = mat('#5f9a4a'), arm = (x, y, z, h, r) => { part(g.cyl, green, [r, h, r], [x, y + h / 2, z], o); part(g.ball, green, [r, r, r], [x, y + h, z], o); };
+    arm(0, 1, 0, 20, 3); arm(7, 9, 0, 7, 1.9); arm(-6.6, 6, 0, 8, 1.9); arm(6, 1, 7, 5, 2.4); arm(-6, 1, 6, 3.4, 2.8);
+    part(g.box, green, [6, 2.6, 2.6], [4.6, 9.4, 0], o); part(g.box, green, [6, 2.6, 2.6], [-4.4, 6.6, 0], o);
+    for (const [x, y, z] of [[0, 24.4, 0], [7, 18, 0], [-6, 7.4, 6]]) part(g.ball, mat('#f48fb1'), [1.5, 1.2, 1.5], [x, y, z], o);
+    for (const [x, z] of [[9, -5], [-9, -3], [0, 10]]) part(g.rock, mat('#c98f5e'), [2.2, 1.6, 2], [x, 2, z], o);
+  },
+  palm(o) {
+    part(g.cyl, mat('#efdba6'), [12, 1.4, 12], [0, 0.7, 0], o);
+    for (let i = 0; i < 6; i++) part(g.cyl, mat(i % 2 ? '#a87b4c' : '#96693d'), [1.9 - i * 0.12, 5, 1.9 - i * 0.12], [i * i * 0.18, 3.2 + i * 4.6, 0], o);
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2, m = mat(i % 2 ? '#6fae4c' : '#5c9c40');
+      for (const [d, y, l] of [[4.5, 29.4, 9], [11, 27.2, 7]]) { const f = part(g.box, m, [l, 0.8, 3.4], [4.6 + Math.cos(a) * d, y, Math.sin(a) * d], o); f.rotation.order = 'YZX'; f.rotation.y = -a; f.rotation.z = d > 5 ? -0.6 : -0.08; }
+    }
+    for (const [x, z] of [[2.6, 1.6], [6.4, 1.2], [4.4, -2]]) part(g.ball, mat('#7a4f2b'), [1.6, 1.6, 1.6], [x, 27.4, z], o);
+  },
+};
+const DECOR_SPOTS = { fountain: 26, palm: -26, pyramid: 85, cactus: -87, lanterns: 150 }, DECOR_R = 106;
 
 // Where each building stands around the nest (angle from the front, in degrees).
 // The keepsake shelf: a wooden dresser with a shelf for each region of the world.
@@ -266,7 +303,8 @@ export class NestScene {
     o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   }
   // Show a nest, or your travel camp: n has level, birds, buildings (kit for a camp). Only parts whose look changed are rebuilt.
-  show(n, { team, color, shelf }) {
+  show(n, { team, color, shelf, decor = [] }) {
+    this.decorate(n.camp ? [] : decor);
     const camp = !!n.camp;
     if (this.camp !== camp) { // swapping between a nest and the camp: clear the old buildings away
       for (const p of Object.values(this.parts)) { this.scene.remove(p.o); p.unjoin?.(); }
@@ -323,6 +361,19 @@ export class NestScene {
     }
     this.perchBirds(n.birds, team, color);
     this.team = team;
+  }
+  // Put out the decorations you own. They're only for show, so they aren't among the parts you can tap.
+  decorate(list) {
+    this.decor ||= {};
+    for (const [k, d] of Object.entries(this.decor)) if (!list.includes(k)) { this.scene.remove(d.o); d.unjoin?.(); delete this.decor[k]; }
+    for (const k of list) {
+      if (this.decor[k] || !DECOR[k]) continue;
+      const o = new THREE.Group(), a = (DECOR_SPOTS[k] * Math.PI) / 180; DECOR[k](o);
+      const unjoin = joinUp(o, 'decor' + k, (m) => m.material.map && !m.material.userData.join || m.material.transparent);
+      o.position.set(Math.sin(a) * DECOR_R, 0.7, Math.cos(a) * DECOR_R); o.rotation.y = a + Math.PI;
+      o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+      this.scene.add(o); this.decor[k] = { o, unjoin };
+    }
   }
   // Birds at home sit on the roost (or, at a camp, on the rails and the bunk tents); a couple more circle above when there are lots.
   perchBirds(count, team, color) {

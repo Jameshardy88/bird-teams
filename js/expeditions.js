@@ -1,16 +1,19 @@
 // Expeditions from the Migration Tree: send a flock on a long trip to a real place, then come back later to
 // see how it went. Routes unlock as the Migration Tree levels up. More (or stronger) birds raise the odds.
 // A trip ends one of four ways: great, good, rough (a smaller load, everyone safe) or a disaster (no load, a few birds lost).
-import { hash, seeded } from './rules.js?v=275';
+import { hash, seeded } from './rules.js?v=278';
+import { choiceEffect } from './diary.js?v=278';
+import { GOODS } from './goods.js?v=278';
 
-// Regions of the world, each with famous real places (as [lat, lng]), its own goods and five keepsakes.
+// Regions of the world, each with famous real places (as [lat, lng]), its own goods and five keepsakes:
+// [id, name, picture, the place it's found at]. The one with no place can turn up anywhere in the region, once that place's own is found.
 // Farther regions open at higher Migration Tree levels, take longer and pay better (pay: times as much an hour).
 // best: what a place is known for, so trips there bring more of it (see BEST).
 export const ROUTES = [
   {
     id: 'europe', name: 'Europe', color: '#2f6db0', unlock: 1, pay: 1, hours: [6, 10, 16], res: { grain: 1, wood: 0.5 },
     goods: { id: 'olives', name: 'olives', icon: '🫒' },
-    keepsakes: [['eiffel', 'Eiffel Tower charm', '\uE001'], ['coin', 'Roman coin', '🪙'], ['henge', 'Stonehenge pebble', '🪨'], ['bead', 'Viking bead', '📿'], ['tulip', 'Dutch tulip bulb', '🌷']],
+    keepsakes: [['eiffel', 'Eiffel Tower charm', '\uE001', 'eiffel'], ['coin', 'Roman coin', '🪙', 'colosseum'], ['henge', 'Stonehenge pebble', '🪨', 'stonehenge'], ['bead', 'Viking bead', '📿', 'fjords'], ['tulip', 'Dutch tulip bulb', '🌷']],
     dests: [
       { id: 'stonehenge', name: 'Stonehenge', best: 'stone', at: [51.18, -1.83] },
       { id: 'eiffel', name: 'The Eiffel Tower, Paris', best: 'gold', at: [48.86, 2.29] },
@@ -21,7 +24,7 @@ export const ROUTES = [
   {
     id: 'africa', name: 'Africa and the Middle East', color: '#c2410c', unlock: 3, pay: 1.1, hours: [10, 16, 24], res: { stone: 1, grain: 0.4 },
     goods: { id: 'spice', name: 'spices', icon: '🌶️' },
-    keepsakes: [['sand', 'Pyramid sand', '🏜️'], ['scarab', 'Scarab charm', '🪲'], ['rose', 'Petra rose stone', '🏺'], ['mist', 'Waterfall mist in a bottle', '💧'], ['lion', "Lion's whisker", '🦁']],
+    keepsakes: [['sand', 'Pyramid sand', '🏜️', 'giza'], ['scarab', 'Scarab charm', '🪲'], ['rose', 'Petra rose stone', '🏺', 'petra'], ['mist', 'Waterfall mist in a bottle', '💧', 'victoria'], ['lion', "Lion's whisker", '🦁', 'serengeti']],
     dests: [
       { id: 'giza', name: 'The Pyramids of Giza', best: 'stone', at: [29.98, 31.13] },
       { id: 'petra', name: 'Petra', best: 'gold', at: [30.33, 35.44] },
@@ -32,7 +35,7 @@ export const ROUTES = [
   {
     id: 'asia', name: 'Asia', color: '#b91c1c', unlock: 5, pay: 1.2, hours: [14, 24, 36], res: { wood: 1, stone: 0.4 },
     goods: { id: 'tea', name: 'tea leaves', icon: '🍵' },
-    keepsakes: [['brick', 'Great Wall brick', '🧱'], ['lantern', 'Paper lantern', '🏮'], ['blossom', 'Cherry blossom', '🌸'], ['lotus', 'Lotus seed', '🪷'], ['jade', 'Jade pebble', '💚']],
+    keepsakes: [['brick', 'Great Wall brick', '🧱', 'wall'], ['lantern', 'Paper lantern', '🏮'], ['blossom', 'Cherry blossom', '🌸', 'fuji'], ['lotus', 'Lotus seed', '🪷', 'angkor'], ['jade', 'Jade pebble', '💚', 'taj']],
     dests: [
       { id: 'taj', name: 'The Taj Mahal', best: 'gold', at: [27.17, 78.04] },
       { id: 'angkor', name: 'Angkor Wat', best: 'keepsake', at: [13.41, 103.87] },
@@ -43,7 +46,7 @@ export const ROUTES = [
   {
     id: 'americas', name: 'The Americas', color: '#15803d', unlock: 7, pay: 1.3, hours: [16, 28, 40], res: { wood: 1, grain: 0.6 },
     goods: { id: 'cocoa', name: 'cocoa beans', icon: '🫘' },
-    keepsakes: [['liberty', 'Statue of Liberty pin', '🗽'], ['fossil', 'Canyon fossil', '🦴'], ['llama', 'Llama wool', '🦙'], ['toucan', 'Toucan feather', '🦜'], ['maple', 'Maple leaf', '🍁']],
+    keepsakes: [['liberty', 'Statue of Liberty pin', '🗽', 'liberty'], ['fossil', 'Canyon fossil', '🦴', 'canyon'], ['llama', 'Llama wool', '🦙', 'machu'], ['toucan', 'Toucan feather', '🦜', 'amazon'], ['maple', 'Maple leaf', '🍁']],
     dests: [
       { id: 'liberty', name: 'The Statue of Liberty, New York', best: 'gold', at: [40.69, -74.04] },
       { id: 'canyon', name: 'The Grand Canyon', best: 'stone', at: [36.1, -112.1] },
@@ -54,7 +57,7 @@ export const ROUTES = [
   {
     id: 'south', name: 'Oceania and Antarctica', color: '#7c3aed', unlock: 9, pay: 1.4, hours: [20, 36, 48], res: { stone: 1, wood: 0.5 },
     goods: { id: 'coconut', name: 'coconuts', icon: '🥥' },
-    keepsakes: [['opera', 'Opera House shell', '🐚'], ['coral', 'Coral chip', '🪸'], ['roo', 'Kangaroo paw print', '🦘'], ['penguin', 'Penguin feather', '🐧'], ['kiwi', 'Kiwi feather', '🥝']],
+    keepsakes: [['opera', 'Opera House shell', '🐚', 'sydney'], ['coral', 'Coral chip', '🪸', 'reef'], ['roo', 'Kangaroo paw print', '🦘', 'uluru'], ['penguin', 'Penguin feather', '🐧', 'antarctica'], ['kiwi', 'Kiwi feather', '🥝']],
     dests: [
       { id: 'uluru', name: 'Uluru', best: 'stone', at: [-25.34, 131.04] },
       { id: 'reef', name: 'The Great Barrier Reef', best: 'goods', at: [-18.29, 147.7] },
@@ -106,10 +109,26 @@ function rewardFor(r, d, k, hours) {
 }
 // How many birds may join you after an escort trip.
 const joinsFor = (d, hours) => Math.round(hours / 16) + (d.best === 'birds' ? 1 : 0);
+// The keepsake you'd find next at a place, or null once there's nothing left there for you.
+export function keepsakeAt(destId, owned = {}) {
+  const list = routeOf(destId).keepsakes.filter(([id]) => !owned[id]);
+  return list.find((k) => k[3] === destId) || list.find((k) => !k[3]) || null;
+}
+// Finished sets (every keepsake of a region), and what they add up to. key: store, gold, quick, load or slots (see goods.js).
+export const setDone = (p, r) => r.keepsakes.every(([id]) => p?.keepsakes?.[id]);
+export const setBonus = (p, key) => ROUTES.reduce((a, r) => a + (GOODS[r.id].set[key] && setDone(p, r) ? GOODS[r.id].set[key] : 0), 0);
+export const setTitles = (p) => ROUTES.filter((r) => setDone(p, r)).map((r) => GOODS[r.id].set.title);
+// What finished sets and supplies (kit: a region's id, or nothing) do for a trip that sets off now.
+export function extrasFor(p, kit) {
+  const k = GOODS[kit]?.kit || {};
+  return { chance: k.chance || 0, quick: 1 - (1 - setBonus(p, 'quick')) * (1 - (k.quick || 0)), gold: 1 + setBonus(p, 'gold') + (k.gold || 0), load: 1 + setBonus(p, 'load'), find: 1 + (k.find || 0), safe: !!k.safe };
+}
 // The chance of a keepsake on a good trip (while there are any left to find there).
-export function keepsakeChance(destId, kind, hours, luck = 1) {
+// dry: trips to the region since you last found one. Each makes it a little likelier.
+const DRY = 0.02;
+export function keepsakeChance(destId, kind, hours, luck = 1, dry = 0) {
   const k = kindOf(kind), d = destOf(destId);
-  return Math.min(0.9, (0.06 + hours / 400) * k.find * (k !== PLAIN && d?.best === 'keepsake' ? 1.5 : 1) * luck);
+  return Math.min(0.9, (0.06 + hours / 400 + DRY * dry) * k.find * (k !== PLAIN && d?.best === 'keepsake' ? 1.5 : 1) * luck);
 }
 
 // Chance of a good or great trip for a flock of a given strength: at least 15%, at most 95%.
@@ -137,19 +156,20 @@ export const routeOpen = (r, signalLevel) => signalLevel >= r.unlock;
 
 // Work out how a finished expedition went. The dice were rolled when it set off (e.roll), so reloading
 // the game can't change the result. how: great, good, rough or disaster. joined: birds that want to stay with you.
-export function outcome(e, owned = {}) {
-  const r = routeOf(e.dest), d = destOf(e.dest), k = kindOf(e.kind), odds = oddsFor(e.chance, e.kind);
-  const how = e.roll < odds.great ? 'great' : e.roll < e.chance ? 'good' : e.roll < 1 - odds.disaster ? 'rough' : 'disaster';
+export function outcome(e, owned = {}, dry = 0) {
+  const r = routeOf(e.dest), d = destOf(e.dest), k = kindOf(e.kind), c = choiceEffect(e, r.id), odds = oddsFor(c.chance, e.kind); // c: what your answer on the way changed
+  const how = e.roll < odds.great ? 'great' : e.roll < c.chance ? 'good' : e.roll < 1 - odds.disaster ? 'rough' : 'disaster';
   const out = { how, back: e.count, lost: 0, reward: {}, goods: 0, keepsake: null, joined: 0 };
-  if (how === 'disaster') { out.lost = lostInDisaster(e.count, e.hours); out.back -= out.lost; return out; }
+  const x = { gold: 1, load: 1, find: 1, ...e.extra }; // finished sets and supplies, as they were when it set off
+  if (how === 'disaster') { out.lost = x.safe ? 0 : lostInDisaster(e.count, e.hours); out.back -= out.lost; return out; }
   const rnd = seeded(hash('exp' + e.id)), { load, find } = RESULTS[how], ok = how !== 'rough';
-  for (const [what, n] of Object.entries(rewardFor(r, d, k, e.hours))) out.reward[what] = Math.max(1, Math.round(n * load));
+  for (const [what, n] of Object.entries(rewardFor(r, d, k, e.hours))) out.reward[what] = Math.max(1, Math.round(n * load * (what === 'gold' ? c.gold * x.gold : what === 'feathers' ? 1 : c.load * x.load)));
   if (ok && e.hours >= 24 && rnd() < (e.hours >= 40 ? 0.6 : 0.3)) out.reward.diamonds = e.hours >= 40 && rnd() < 0.4 ? 2 : 1;
-  out.goods = Math.max(1, Math.round(e.hours * (0.5 + 0.3 * rnd()) * load * k.goods * (e.kind && d.best === 'goods' ? 1.5 : 1)));
+  out.goods = Math.max(1, Math.round(e.hours * (0.5 + 0.3 * rnd()) * load * c.goods * k.goods * (e.kind && d.best === 'goods' ? 1.5 : 1)));
   if (!ok) return out;
-  const missing = r.keepsakes.filter(([id]) => !owned[id]);
-  if (missing.length && rnd() < Math.min(0.9, keepsakeChance(e.dest, e.kind, e.hours, e.luck || 1) * find)) out.keepsake = missing[Math.floor(rnd() * missing.length)][0];
-  if (k.joins) out.joined = joinsFor(d, e.hours) + (how === 'great' ? 1 : 0);
+  const next = keepsakeAt(e.dest, owned);
+  if (next && rnd() < Math.min(0.9, keepsakeChance(e.dest, e.kind, e.hours, e.luck || 1, dry) * find * c.find * x.find)) out.keepsake = next[0];
+  out.joined = c.joins + (k.joins ? joinsFor(d, e.hours) + (how === 'great' ? 1 : 0) : 0);
   // Lucky finds upgrades: up to an even chance of half as much gold and feathers again.
   if ((e.luck || 1) > 1 && rnd() < e.luck - 1) { out.lucky = true; for (const what of ['gold', 'feathers']) out.reward[what] += Math.max(1, Math.round(out.reward[what] / 2)); }
   return out;
