@@ -15,7 +15,7 @@ import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from '
 import { Overview, OV_RADIUS } from './overview.js?v=300';
 import { Explored, EXPLORE_R } from './explore.js?v=300';
 import { makeViews, BEEN } from './mapviews.js?v=300';
-import { STAGES, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=300';
+import { STAGES, SORTS, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=300';
 import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=300';
 import { newTrail, growTrail, trailKnown, trailEnd, trailGap, trailPast, trailLength, pathR, spotR, trailLine } from './trails.js?v=300';
 import { NestScene, stageOf, decorModel } from './nestscene.js?v=300';
@@ -24,7 +24,7 @@ import { ROYAL, ROYALS, ROYAL_STATS, royalOf, royalsOf, eggsOf, addEggs, perches
 import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=300';
 import { makeInvites, packsOf, waiting as giftsWaiting } from './invites.js?v=300';
 import { NEST_LOOKS } from './nesttree.js?v=300';
-import { CAMP_LOOKS } from './campscene.js?v=300';
+import { CAMP_LOOKS, tentPic } from './campscene.js?v=300';
 import { drawEmoji } from './icons.js?v=300';
 import { sound, startSounds } from './sound.js?v=300';
 import { showHatch } from './hatch.js?v=300';
@@ -195,7 +195,7 @@ function renderMarkers() {
       seen.add(key);
       clear.push({ lat: n.lat, lng: n.lng, r: n.camp ? 17 : CLEAR_R.nest + (n.level || 1) });
       const color = TEAMS[p.team]?.color || '#333';
-      placeModel(key, n.camp ? 'camp' : 'nest', { team: p.team, color, ...(n.camp ? { kit: n.kit || {} } : {}), level: n.level || 1, size: n.camp ? 1.15 + 0.012 * ((n.level || 1) - 1) : 1.4 }, [n.lat, n.lng]);
+      placeModel(key, n.camp ? 'camp' : 'nest', { team: p.team, color, ...(n.camp ? { kit: n.kit || {}, ...(p.tent ? { skin: p.tent } : {}) } : {}), level: n.level || 1, size: n.camp ? 1.15 + 0.012 * ((n.level || 1) - 1) : 1.4 }, [n.lat, n.lng]);
       const html = '<span class="hit wide"></span>'; // no label: tap it to see its name
       let m = markers.get(key);
       if (!m) { m = map.marker([n.lat, n.lng], { className: 'pin nest', onClick: () => openNest(n.id) }); markers.set(key, m); }
@@ -235,7 +235,7 @@ function renderMarkers() {
     if (m._sig !== html) { m.setHtml(html); m._sig = html; }
     for (const b of foesOf(k)) {
       const mk = 'mob' + k.id + b.id, tag = `<span class="count" style="background:${b.boss ? '#b3202f' : PIGEON_COLOR}">${b.left}</span>`; seen.add(mk); seen.add(mk + 't');
-      placeModel(mk, 'struct', b.boss ? { kind: 'king', size: 1.25 } : b.guard ? { kind: 'guard', size: 1.25, birds: Math.max(2, Math.ceil(b.left / 4)) } : { kind: 'mob', size: 1.25, birds: Math.min(14, Math.max(4, Math.ceil(b.left / 2.5))) }, [b.lat, b.lng]);
+      placeModel(mk, 'struct', b.boss ? { kind: 'king', size: 1.25 } : b.guard ? { kind: 'guard', size: 1.25, birds: Math.max(2, Math.ceil(b.left / 4)) } : { kind: 'mob', size: 1.25, ...(b.sort ? { sort: b.sort } : {}), birds: Math.min(14, Math.max(4, Math.ceil(b.left / 2.5))) }, [b.lat, b.lng]);
       let q = markers.get(mk + 't'); if (!q) { q = map.marker([b.lat, b.lng], { className: 'pin struct', onClick: () => openSheet('mob', { id: b.id, king: k.id }) }); markers.set(mk + 't', q); }
       q.setLatLng([b.lat, b.lng]); if (q._sig !== tag) { q.setHtml(tag); q._sig = tag; }
     }
@@ -621,7 +621,7 @@ const kingsNow = (p) => (p ? [...(p.kingTest ? [p.kingTest] : []), ...[...S.king
 const kingOf = (p, id) => kingsNow(p).find((k) => k.id === id) || null;
 const kingGone = (p, id) => !kingOf(p, id) && !kingPending(p, id);
 const foesOf = (k) => [foeOf(k, 'king'), ...guardsLeft(k), ...mobsLeft(k)].filter(Boolean); // everyone there is to fight, him first
-const foeName = (m) => (m.boss ? 'The Pigeon King' : m.guard ? 'Royal Guards' : 'Pigeon mob');
+const foeName = (m) => (m.boss ? 'The Pigeon King' : m.guard ? 'Royal Guards' : SORTS[m.sort]?.name || 'Pigeon mob');
 const nBirds = (n) => `${n} bird${n === 1 ? '' : 's'}`;
 // Shared events: S.kings = Map(square -> { [id]: event }), for the squares round you and your nests, and any where you've joined in.
 const kingT = () => now() + (S.store.clockOff || 0); // the server's clock, so a phone with the wrong time can't bring a wave down early
@@ -796,7 +796,7 @@ function roostSheet() {
   }
   const list = [...STAGES.map((s, j) => [s.name, stageAt(k, j), j]), ['He leaves', kingEnds(k), STAGES.length]];
   const mobs = mobsLeft(k), sore = (p.hurt || []).filter((h) => h.king === k.id), all = Object.values(k.mobs || {}).filter((m) => !m.guard).length;
-  const mobRows = mobs.map((m) => `<li class="low"><span class="ot"><b>${esc(m.name)}</b><small>${m.left} of ${m.size} pigeons left · ${metres(distance(k, m))} from the Roost${here == null ? '' : ` · ${metres(distance(S.pos, m))} from you`}</small></span><button class="mini hot" data-act="roost-mob" data-mob="${esc(m.id)}" data-id="${esc(k.id)}">Fight</button></li>`).join('');
+  const mobRows = mobs.map((m) => `<li class="low"><span class="ot"><b>${esc(m.name)}</b><small>${m.sort ? `<b class="mob-sort ${m.sort}">${m.sort === 'fast' ? 'Speedy' : 'Armoured'}</b> ` : ''}${m.left} of ${m.size} pigeons left · ${metres(distance(k, m))} from the Roost${here == null ? '' : ` · ${metres(distance(S.pos, m))} from you`}</small></span><button class="mini hot" data-act="roost-mob" data-mob="${esc(m.id)}" data-id="${esc(k.id)}">Fight</button></li>`).join('');
   const boss = foeOf(k, 'king'), guards = guardsLeft(k), foeRow = (m, sub) => `<li class="low"><span class="ot"><b>${m.boss ? 'At' : 'Royal Guards at'} ${esc(m.name)}</b><small>${sub} · ${metres(distance(k, m))} from the Roost${here == null ? '' : ` · ${metres(distance(S.pos, m))} from you`}</small></span><button class="mini hot" data-act="roost-mob" data-mob="${esc(m.id)}" data-id="${esc(k.id)}">Fight</button></li>`;
   const bossBlock = `${boss ? `<h3 class="warn-h">The Pigeon King</h3>${kingBar(k)}<ul class="olist">${foeRow(boss, `${boss.left} of ${boss.size} health left`)}</ul>` : ''}${guards.length ? `<h3>Royal Guards</h3><p class="note">Only for well-trained birds. Beat them to weaken the King.</p><ul class="olist">${guards.map((m) => foeRow(m, `${m.left} of ${m.size} guards left`)).join('')}</ul>` : ''}`;
   const mobBlock = bossBlock + (all ? `<h3 class="warn-h">Pigeon mobs</h3>${mobRows ? `<p class="note">Each mob is fought ${MOB.group} pigeons at a time, with up to ${MOB.squad} of your birds.</p><ul class="olist">${mobRows}</ul>` : `<p class="note">${all} beaten, none left. ${i < STAGES.length - 1 ? 'Rest your birds before the next wave.' : 'Well fought!'}</p>`}` : '');
@@ -988,6 +988,8 @@ function kshopCard(p, always) { // on the home page once you've earned any, and 
 }
 const kshopLook = (p, it) => ({ ...cleanLook(p.look), hat: 'none', pack: 'none', hood: 'down', [it.kind]: it.id, view: it.kind });
 const decorPics = [...COIN_ITEMS.filter((x) => x.kind === 'decor').map((x) => x.id), ...STATUES.map((_, i) => 'statue' + (i + 1))].map((id) => ({ kind: 'coin-' + id, make: () => decorModel(id) }));
+const tentPics = COIN_ITEMS.filter((x) => x.kind === 'tent').map(({ id }) => ({ kind: 'coin-' + id, make: () => tentPic(me().team, TEAMS[me().team].color, id) }));
+const shopPics = [...decorPics, ...tentPics];
 function statueRow(p, pics) {
   const i = statueTier(p), n = kingsBeaten(p), next = STATUES[i], pic = pics?.['coin-statue' + (i || 1)], off = p.decorOff?.statue;
   return `<h3>Your statue</h3><ul class="olist kshop-list"><li class="kshop-row"><span class="kshop-pic${i ? '' : ' locked'}">${pic ? `<img src="${pic}" alt="">` : ''}</span><span class="ot"><b>${i ? `${STATUES[i - 1].name} Pigeon King` : 'The Pigeon King'}</b><small>${i ? 'Stands by the gate at all your nests' : 'Help beat him once to win this statue for your nests'}</small>${next ? `${i ? `<small>${n} of ${next.at} Kings beaten for ${next.name.toLowerCase()}</small>` : ''}<span class="cv-bar"><i style="width:${Math.min(100, Math.round((n / next.at) * 100))}%"></i></span>` : `<small>${n} Kings beaten. As grand as it gets!</small>`}</span>${i ? `<button class="mini plain" data-act="kshop-statue">${off ? 'Put out' : 'Put away'}</button>` : ''}</li></ul>`;
@@ -995,16 +997,16 @@ function statueRow(p, pics) {
 let kshopBusy = false;
 function kshopSheet() {
   const p = me(), t = now(), color = TEAMS[p.team].color, stock = stockNow(t, p.stockSkip), mine = COIN_ITEMS.filter((x) => owns(p, x.kind, x.id) && !stock.includes(x)), later = COIN_ITEMS.filter((x) => !stock.includes(x) && !mine.includes(x));
-  const looks = COIN_ITEMS.filter((x) => x.kind !== 'decor').map((x) => kshopLook(p, x)), missing = looks.filter((l) => personThumb(color, l) == null), pics = structThumbsReady(decorPics, p.team, color);
+  const looks = COIN_ITEMS.filter((x) => WORN[x.kind]).map((x) => kshopLook(p, x)), missing = looks.filter((l) => personThumb(color, l) == null), pics = structThumbsReady(shopPics, p.team, color);
   if ((missing.length || !pics) && !kshopBusy) {
     kshopBusy = true;
-    Promise.all([pics || structThumbs(decorPics, p.team, color), missing.length ? personThumbs(color, missing) : null]).catch(() => {}).finally(() => { kshopBusy = false; if (S.sheet?.kind === 'kshop') refreshSheet(); });
+    Promise.all([pics || structThumbs(shopPics, p.team, color), missing.length ? personThumbs(color, missing) : null]).catch(() => {}).finally(() => { kshopBusy = false; if (S.sheet?.kind === 'kshop') refreshSheet(); });
   }
   const row = (it) => {
-    const has = owns(p, it.kind, it.id), on = WORN[it.kind] ? p.look?.[it.kind] === it.id : !p.decorOff?.[it.id], short = it.price - Math.max(coinsOf(p), pretendOf(p));
-    const pic = it.kind === 'decor' ? pics?.['coin-' + it.id] : personThumb(color, kshopLook(p, it));
-    return `<li class="kshop-row"><span class="kshop-pic ${it.kind}">${pic ? `<img src="${pic}" alt="">` : ''}</span><span class="ot"><b>${it.name}</b><small>${it.kind === 'decor' ? 'Stands beside all your nests' : 'For your character to wear'}</small>${!has && short > 0 ? `<small>${fmt(short)} more to go</small>` : ''}</span>${has
-      ? `<button class="mini plain" data-act="kshop-use" data-id="${it.id}">${WORN[it.kind] ? (on ? 'Take off' : 'Wear') : on ? 'Put away' : 'Put out'}</button>`
+    const has = owns(p, it.kind, it.id), tent = it.kind === 'tent', on = tent ? p.tent === it.id : WORN[it.kind] ? p.look?.[it.kind] === it.id : !p.decorOff?.[it.id], short = it.price - Math.max(coinsOf(p), pretendOf(p));
+    const pic = !WORN[it.kind] ? pics?.['coin-' + it.id] : personThumb(color, kshopLook(p, it));
+    return `<li class="kshop-row"><span class="kshop-pic ${it.kind}">${pic ? `<img src="${pic}" alt="">` : ''}</span><span class="ot"><b>${it.name}</b><small>${tent ? 'A new look for your travel camp' : it.kind === 'decor' ? 'Stands beside all your nests' : 'For your character to wear'}</small>${!has && short > 0 ? `<small>${fmt(short)} more to go</small>` : ''}</span>${has
+      ? `<button class="mini plain" data-act="kshop-use" data-id="${it.id}">${tent ? (on ? 'Take down' : 'Put up') : WORN[it.kind] ? (on ? 'Take off' : 'Wear') : on ? 'Put away' : 'Put out'}</button>`
       : stock.includes(it) ? `<button class="mini" data-act="kshop-buy" data-id="${it.id}" ${short > 0 ? 'disabled' : ''}>${coinPic(16)} ${it.price}</button>` : ''}</li>`;
   };
   return `<div class="head" style="--c:#7c3aed"><h2>King's shop</h2><p>Loot from the Pigeon King's hoard</p></div>
@@ -1023,9 +1025,10 @@ function kshopAct(act, btn) {
   if (!it) return;
   if (act === 'buy') {
     if (!stockNow(now(), p.stockSkip).includes(it) || !buyItem(p, it, now())) return refreshSheet();
-    quick(`${it.name} is yours`, '👑'); toast(WORN[it.kind] ? 'Tap Wear to put it on.' : "It's standing beside your nests.");
+    quick(`${it.name} is yours`, '👑'); toast(it.kind === 'tent' ? 'Tap Put up to use it for your travel camp.' : WORN[it.kind] ? 'Tap Wear to put it on.' : "It's standing beside your nests.");
   } else if (act === 'use' && owns(p, it.kind, it.id)) {
-    if (WORN[it.kind]) { p.look = { ...(p.look || {}), [it.kind]: p.look?.[it.kind] === it.id ? WORN[it.kind] : it.id }; if (S.pos) setPos(S.pos); }
+    if (it.kind === 'tent') { if (p.tent === it.id) delete p.tent; else { p.tent = it.id; if (!campOf(p)) toast("You'll see it when you set up your travel camp."); } renderMarkers(); }
+    else if (WORN[it.kind]) { p.look = { ...(p.look || {}), [it.kind]: p.look?.[it.kind] === it.id ? WORN[it.kind] : it.id }; if (S.pos) setPos(S.pos); }
     else p.decorOff = { ...p.decorOff, [it.id]: !p.decorOff?.[it.id] };
   }
   savePlayer(true); renderHud(); refreshSheet();
@@ -1100,7 +1103,7 @@ function mobSheet() {
       <button class="go danger" data-act="roost-fight">Attack with ${s.count} · ${mins(x.mins)}</button>`;
   }
   return `${head}<div class="stats"><div><b>${m.left}</b><small>of ${m.size} ${m.boss ? 'health left' : m.guard ? 'guards left' : 'pigeons left'}</small></div>${m.boss ? '' : `<div><b>${group}</b><small>in the next fight</small></div>`}${S.pos ? `<div><b>${metres(distance(S.pos, m))}</b><small>from you</small></div>` : ''}</div>
-  ${m.guard ? `<p class="note">They fight twice as hard as any other pigeon, so bring your best-trained birds. You don't have to beat them, but every group you beat takes ${Math.round(KING.guardHurts * 100)}% off the King's health.</p>` : m.boss ? '<p class="note">Everyone on every team is fighting him together. Each time he loses a third of his health, he flies somewhere new.</p>' : ''}<h3>Attack</h3>${body}
+  ${m.guard ? `<p class="note">They fight twice as hard as any other pigeon, so bring your best-trained birds. You don't have to beat them, but every group you beat takes ${Math.round(KING.guardHurts * 100)}% off the King's health.</p>` : SORTS[m.sort] ? `<p class="note"><b>${SORTS[m.sort].name}.</b> ${SORTS[m.sort].say} They pay ${Math.round((SORTS[m.sort].pay - 1) * 100)}% more.</p>` : m.boss ? '<p class="note">Everyone on every team is fighting him together. Each time he loses a third of his health, he flies somewhere new.</p>' : ''}<h3>Attack</h3>${body}
   <p class="note">You can have ${MOB.squads} squads out at once${out ? ` (${out} out now)` : ''}. Most beaten birds are only bruised, and need ${MOB.restHours === 1 ? 'an hour' : `${MOB.restHours} hours`} of rest. About 1 in ${Math.round(1 / MOB.lost)} is lost. Whoever holds this outpost keeps it, whatever happens.</p>
   ${guideRow({ type: m.boss ? 'roost' : 'outpost', id: m.boss ? k.id : m.id, name: m.boss ? 'The Pigeon King' : m.name, lat: m.lat, lng: m.lng })}`;
 }
@@ -1123,7 +1126,7 @@ async function landMob(p, f) {
   const on = k && (hit || kingStage(k, now()) < STAGES.length);
   if (hit) {
     const { m, r } = hit, mine = myKing(p, k); if (!r.won) royalRest(p, f.royal); count -= r.lost; hurt = r.bruised;
-    const did = (mine.did ||= { kill: 0, fights: 0, here: 0 }), gold = Math.round(r.kill * (m.boss || m.guard ? 3 : MOB.gold[m.wave])); did.effort = (did.effort || 0) + hit.effort; did.kill += r.kill; did.fights++; if (f.here) did.here++; if (m.guard) did.guards = { ...did.guards, [m.id]: 1 };
+    const did = (mine.did ||= { kill: 0, fights: 0, here: 0 }), gold = Math.round(r.kill * (m.boss || m.guard ? 3 : MOB.gold[m.wave] * (SORTS[m.sort]?.pay || 1))); did.effort = (did.effort || 0) + hit.effort; did.kill += r.kill; did.fights++; if (f.here) did.here++; if (m.guard) did.guards = { ...did.guards, [m.id]: 1 };
     p.res.gold += gold; gainXp(r.won ? 20 : 10); stat('birdsLost', r.lost);
     const cost = [r.lost ? `${r.lost} lost` : '', hurt ? `${hurt} bruised` : ''].filter(Boolean).join(', ') || 'none hurt';
     log(`${m.boss ? `Your squad took ${r.kill} off the Pigeon King's health.${hit.hit.won ? '' : ` ${Math.ceil(k.boss?.hp || 0)} left.`}` : `${r.won ? 'Your squad won' : 'Your squad was beaten back'} at ${m.name}: ${r.kill} pigeon${r.kill === 1 ? '' : 's'} gone, ${m.left ? `${m.left} left.` : m.guard ? 'and the guards are beaten!' : 'and the mob is beaten!'}`} Your birds: ${cost}. +${gold} gold.`, false, null, { they: r.kill, you: r.lost });
@@ -4700,7 +4703,7 @@ function renderNestView() {
   const p = me(), n = p.nests.find((x) => x.camp && x.id === S.nv.nest) || selNest(p), i = p.nests.indexOf(n), team = TEAMS[p.team], sel = S.nv.sel, NAMES = n.camp ? CAMP_NAMES : NV_NAMES;
   const own = p.keepsakes || {}, keepTotal = ROUTES.reduce((a, r) => a + r.keepsakes.length, 0), keepHave = ROUTES.reduce((a, r) => a + r.keepsakes.filter(([id]) => own[id]).length, 0);
   const shelf = ROUTES.map((r) => ({ color: r.color, items: r.keepsakes.map(([id, , icon]) => (own[id] ? icon : '')) }));
-  nestScene.show(n, { team: p.team, color: team.color, decor: decorOut(p), royals: royalsAt(p, n) }); nestScene.select(sel);
+  nestScene.show(n, { team: p.team, color: team.color, decor: decorOut(p), royals: royalsAt(p, n), tent: p.tent }); nestScene.select(sel);
   const lv = (k) => (k === 'nest' ? n.level : n.camp ? kitLevel(n, k) || '+' : k === 'shelf' ? `${keepHave}/${keepTotal}` : n.buildings[k] || 1);
   const labels = Object.keys(NAMES).map((k) => `<button class="nv-label" data-k="${k}" data-act="nv-${k}"><b>${NAMES[k]}${workOn(n, k)?.k === k ? ' 🔨' : ''}</b><i>${(n.camp ? kitLocked(n, k) : lockedAt(k)) ? "🔒" : lv(k)}</i></button>`).join('');
   const lab = $('#nestView .nv-labels'); if (lab._html !== labels) { lab.innerHTML = labels; lab._html = labels; }

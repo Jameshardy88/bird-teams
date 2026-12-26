@@ -66,6 +66,14 @@ export const MOB = {
   restHours: 1,                // how long bruised birds need
   gold: [1, 1.5, 2],           // for each pigeon beaten
 };
+// From the second wave on, some mobs are out of the ordinary. power: how hard they fight next to a plain mob of the same wave.
+// bruise: how many more of your birds get bruised (no more are lost). pay: gold and effort for each one beaten.
+export const SORTS = {
+  fast: { name: 'Speedy pigeons', power: 1, bruise: 1.6, pay: 1.25, say: 'They dart about, so more of your birds get bruised. No more are lost than usual.' },
+  armour: { name: 'Armoured pigeons', power: 1.3, bruise: 1, pay: 1.5, say: 'Their helmets and shields make them tougher. Bring trained birds, or wear them down a few at a time.' },
+};
+// j: which mob of the wave it is. One in three of the second wave and every other one of the third, taking turns.
+const sortFor = (k, w, j) => { const n = w === 1 && j % 3 === 1 ? (j - 1) / 3 : w === 2 && j % 2 === 0 ? j / 2 : -1; return n < 0 ? null : (n + (hash(k.id + 'sort') > hash(k.id + 'tros') ? 1 : 0)) % 2 ? 'fast' : 'armour'; };
 export const wavesBy = (i) => Math.min(3, Math.max(0, i)); // how many waves have landed by stage i
 export const mobsLeft = (k) => Object.values(k.mobs || {}).filter((m) => m.left > 0 && !m.guard).sort((a, b) => a.wave - b.wave || b.left - a.left);
 // Land one wave. The places come from the event's own id, so they'd be the same on every phone. Empty places go first.
@@ -74,7 +82,8 @@ export function landWave(k, w) {
   let groups = Math.round(MOB.groups[w] * n ** MOB.crowd);
   const kept = guardSpots(k), free = k.spots.filter((s) => !(k.mobs[s.id]?.left > 0) && !kept.includes(s)).sort((a, b) => !!k.mobs[a.id] - !!k.mobs[b.id] || wild(a) - wild(b) || hash(k.id + a.id) - hash(k.id + b.id)), mobs = { ...k.mobs };
   const each = Math.max(Math.min(MOB.eachMax, MOB.each[w] + Math.floor(n / 10)), Math.min(MOB.eachMax * 2, Math.ceil(groups / (free.length || 1)))); // too few places: bigger mobs
-  for (const s of free) { if (groups < 1) break; const g = Math.min(each, groups); groups -= g; mobs[s.id] = { ...s, wave: w, size: g * MOB.group, left: g * MOB.group }; }
+  let j = 0;
+  for (const s of free) { if (groups < 1) break; const g = Math.min(each, groups), sort = sortFor(k, w, j++); groups -= g; mobs[s.id] = { ...s, wave: w, size: g * MOB.group, left: g * MOB.group, ...(sort ? { sort } : {}) }; }
   if (groups > 0) { const on = Object.keys(mobs).filter((id) => mobs[id].left > 0 && !mobs[id].guard).sort(); for (let i = 0; on.length && groups > 0; i++, groups--) { const id = on[i % on.length], m = mobs[id]; mobs[id] = { ...m, size: m.size + MOB.group, left: m.left + MOB.group }; } } // every place is taken: they join the mobs already there
   // His Royal Guards come with the last wave. They're a choice: nobody has to beat them for the King to appear.
   if (w === 2) for (const s of kept) mobs[s.id] = { ...s, wave: w, guard: 1, size: KING.guardSize, left: KING.guardSize };
@@ -83,11 +92,12 @@ export function landWave(k, w) {
 // One squad against the next ten. hurt: birds beaten, some lost and the rest bruised.
 // The spots kept free for his guards all along, so a crowd of mobs can't leave them nowhere to stand.
 const guardSpots = (k) => k.spots.slice().sort((a, b) => hash(k.id + 'guard' + a.id) - hash(k.id + 'guard' + b.id)).slice(0, Math.min(KING.guards, Math.floor(k.spots.length / 3)));
-export const mobPower = (m) => (m.boss ? KING.power : Math.min(MOB.group, m.left) * (m.guard ? KING.guardStrength : MOB.strength[m.wave]));
+export const mobPower = (m) => (m.boss ? KING.power : Math.min(MOB.group, m.left) * (m.guard ? KING.guardStrength : MOB.strength[m.wave] * (SORTS[m.sort]?.power || 1)));
 export function fightMob(m, count, str, rnd = Math.random, tough = 0) { // tough: from a Royal Bird leading them
   const group = Math.min(MOB.group, m.left), r = fight(count * str, mobPower(m)), beaten = lose(count, r.attackerWins ? r.winnerLossShare : r.loserLossShare) * (1 - tough), hurt = Math.floor(beaten) + (rnd() < beaten % 1 ? 1 : 0);
+  const worse = Math.min(count, Math.round(hurt * (SORTS[m.sort]?.bruise || 1)));
   const x = hurt * MOB.lost, lost = Math.min(hurt, Math.floor(x) + (rnd() < x % 1 ? 1 : 0)); // a part of a bird is a chance of one
-  return { won: r.attackerWins, kill: m.boss ? Math.min(m.left, KING.most, Math.max(1, Math.round((MOB.group * count * str) / KING.power))) : r.attackerWins ? group : Math.min(group, lose(group, r.winnerLossShare)), lost, bruised: hurt - lost };
+  return { won: r.attackerWins, kill: m.boss ? Math.min(m.left, KING.most, Math.max(1, Math.round((MOB.group * count * str) / KING.power))) : r.attackerWins ? group : Math.min(group, lose(group, r.winnerLossShare)), lost, bruised: worse - lost };
 }
 // Bruised birds: p.hurt = [{ nest, n, until, king }]. king: the event whose Roost they're resting at, or none if they're at their nest.
 export const hurtBirds = (p, test = () => true) => (p.hurt || []).reduce((a, h) => a + (test(h) ? h.n : 0), 0);
@@ -145,7 +155,7 @@ export function strike(k, id, f, t) {
   const m = foeOf(k, id); if (!(m?.left > 0) || stageOf(k, t) >= STAGES.length) return null;
   const r = fightMob(m, f.count, f.str, Math.random, f.tough); let hit = {};
   if (m.boss) hit = hitKing(k, r.kill, t); else { m.left = Math.max(0, m.left - r.kill); if (m.guard && !m.left && k.boss) hit = hitKing(k, k.boss.max * KING.guardHurts, t); } // a squad already on its way when he moves follows him
-  return { m, r, hit, effort: r.kill * (m.guard ? 3 : 1) };
+  return { m, r, hit, effort: m.guard ? r.kill * 3 : Math.round(r.kill * (SORTS[m.sort]?.pay || 1)) };
 }
 // ---------- the timetable ----------
 // Events start by themselves every second Wednesday at 9 in the morning, British time, the same day the King's shop changes its

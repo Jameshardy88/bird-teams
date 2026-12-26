@@ -830,7 +830,23 @@ export function kingFigure(metal) {
   if (metal) him.traverse((x) => { if (x.isMesh) x.material = metal; });
   return him;
 }
-function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, rangeM = 0, guards }) {
+// Dress a pigeon for a speedy or armoured mob. It faces +z.
+function dressMob(b, sort, i) {
+  const pos = b.children[0].children[0].geometry.attributes.position; let top = -1e9, z = 0; for (let j = 0; j < pos.count; j++) if (pos.getY(j) > top) { top = pos.getY(j); z = pos.getZ(j); }
+  const hz = z - 0.7;
+  if (sort === 'armour') {
+    const steel = mat('#aebccb'), rim = mat('#6f7f92');
+    part(g.ball, steel, [4, 3.4, 4.1], [0, top - 0.7, hz], b); part(g.cyl, rim, [4.6, 0.7, 4.6], [0, top - 1.2, hz], b); part(g.cone, rim, [0.9, 2.6, 0.9], [0, top + 3.4, hz], b);
+    const s = part(g.cyl, steel, [4.6, 0.9, 4.6], [i % 2 ? 4 : -4, top - 9, hz + 2], b); s.rotation.set(Math.PI / 2, 0, i % 2 ? -0.5 : 0.5); part(g.ball, mat('#ffc61a'), [1.5, 1.5, 1.5], [i % 2 ? 4.3 : -4.3, top - 9, hz + 2.8], b);
+  } else {
+    const red = mat('#e02f3f'), glass = mat('#8fe3ff', { emissive: '#4fc3f7', emissiveIntensity: 0.4 });
+    for (const x of [-1.9, 1.9]) { part(g.ball, mat('#3a2110'), [1.9, 1.9, 1.1], [x, top - 1.9, hz + 3], b); part(g.ball, glass, [1.35, 1.35, 1.2], [x, top - 1.9, hz + 3.4], b); }
+    part(g.cyl, mat('#3a2110'), [3.8, 0.9, 3.8], [0, top - 1.9, hz], b);
+    part(g.cyl, red, [3.9, 1.6, 3.9], [0, top - 6, hz - 0.4], b);
+    for (const [x, l, a] of [[-1.3, 11, 0.12], [1.2, 9, -0.1]]) { const t = part(g.box, red, [1.9, 0.5, l], [x, top - 4.8, hz - 4 - l / 2], b); t.rotation.set(0.2, a, 0); }
+  }
+}
+function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, rangeM = 0, guards, sort }) {
   const o = new THREE.Group();
   const wood = mat('#8a5a2b'), dark = mat('#6b4423'), tm = mat(color), stone = mat('#cfc9bf');
   let spin = null, patrolBirds = null, fairy = null;
@@ -887,10 +903,12 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     const fl = part(g.box, tm, [7, 4.5, 0.4], [-2.4, 27.5, -6], o); fl.userData.flag = true;
     for (let i = 0; i < 2 + level; i++) { const a = (i / (2 + level)) * Math.PI * 2 + 0.4, b = birdModel(team, color, true).group; b.scale.setScalar(0.28); b.position.set(Math.cos(a) * (8 + level), 11.5, Math.sin(a) * (8 + level)); b.rotation.y = -a; o.add(b); }
   } else if (kind === 'mob') {
-    // A pigeon mob: birds sitting and strutting all round an outpost. birds: how many to draw.
+    // A pigeon mob: birds sitting and strutting all round an outpost. birds: how many to draw. sort: 'fast' ones wear racing goggles and
+    // a red scarf blowing behind, 'armour' ones a steel helmet and a shield (SORTS in king.js).
     for (let i = 0; i < birds; i++) {
       const a = i * 2.4, r = 25 + ((i * 7) % 5) * 5, b = birdModel('pigeon', PIGEON_COLOR, true).group;
       b.scale.setScalar(0.95 + ((i * 5) % 4) * 0.12); b.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); b.rotation.y = i * 1.9; o.add(b);
+      if (sort) dressMob(b, sort, i);
     }
   } else if (kind === 'king') {
     // The Pigeon King: a pigeon as tall as a house, in a gold crown and a red cloak, with a ruff of white fur.

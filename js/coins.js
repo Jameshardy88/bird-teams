@@ -1,17 +1,19 @@
 // King's Coins: everyone who helps at a Pigeon King event (king.js) earns some, and this is what they buy. Decorations and things
 // to wear are only for show, and yours for good. The one thing for keen collectors is rolling a Royal Bird's stat again.
 // Kept in p.coins, and p.coinsTest for coins from pretend events. What you've bought is in p.got, the same as things from the
-// expedition shop (goods.js), and p.gotTest marks what pretend coins paid for.
+// expedition shop (goods.js), p.tent is the look your travel camp has on, and p.gotTest marks what pretend coins paid for.
 export const COINS = { win: 30, here: 20, lose: 10, per: 5, most: 60, reroll: 60 }; // per: a coin for every 5 points of effort, up to 60 more
 export const COIN_ITEMS = [ // shelf: they take turns, so everything is back within four weeks
   { kind: 'decor', id: 'chest', name: 'Treasure chest', price: 120, shelf: 0 },
   { kind: 'decor', id: 'throne', name: 'Royal throne', price: 200, shelf: 0 },
   { kind: 'hat', id: 'crown', name: 'Royal crown', price: 300, shelf: 0 },
   { kind: 'pack', id: 'royal', name: 'Royal purple backpack', price: 90, shelf: 0 },
+  { kind: 'tent', id: 'bigtop', name: 'Royal big top', price: 160, shelf: 0 },
   { kind: 'decor', id: 'topiary', name: 'Pigeon topiary', price: 140, shelf: 1 },
   { kind: 'decor', id: 'cage', name: 'Golden cage', price: 180, shelf: 1 },
   { kind: 'hat', id: 'jester', name: 'Jester hat', price: 220, shelf: 1 },
   { kind: 'pack', id: 'midnight', name: 'Midnight backpack', price: 90, shelf: 1 },
+  { kind: 'tent', id: 'starry', name: 'Starry night tent', price: 160, shelf: 1 },
 ];
 export const coinIds = (kind) => COIN_ITEMS.filter((x) => x.kind === kind).map((x) => x.id);
 // What one event pays. Losing still pays, and being there in person pays a little more.
@@ -41,6 +43,7 @@ export function buyItem(p, it, t) {
 export function dropPretend(p, worn) {
   for (const key of Object.keys(p.gotTest || {})) {
     const [kind, id] = key.split('-'); p.got = { ...p.got }; delete p.got[key];
+    if (kind === 'tent' && p.tent === id) delete p.tent;
     if (p.look?.[kind] === id) p.look = { ...p.look, [kind]: worn[kind] };
   }
   delete p.coinsTest; delete p.gotTest; delete p.stockSkip;

@@ -386,7 +386,7 @@ export class NestScene {
     o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   }
   // Show a nest, or your travel camp: n has level, birds, buildings (kit for a camp). Only parts whose look changed are rebuilt.
-  show(n, { team, color, shelf, decor = [], royals = [] }) {
+  show(n, { team, color, shelf, decor = [], royals = [], tent }) {
     this.royalPerches(royals);
     this.decorate(n.camp ? [] : decor);
     const camp = !!n.camp;
@@ -408,9 +408,9 @@ export class NestScene {
       return built;
     };
     // the nest itself grows with each level, and gains something new
-    const nk = `nest:${n.level}:${team}`;
+    const nk = `nest:${n.level}:${team}${camp && tent ? ':' + tent : ''}`;
     if (this.parts.nest?.key !== nk) {
-      const c = camp ? campTent({ team, color, level: n.level, lantern: LANTERN }) : nestTreeModel({ team, color, level: n.level });
+      const c = camp ? campTent({ team, color, level: n.level, lantern: LANTERN, skin: tent }) : nestTreeModel({ team, color, level: n.level });
       if (camp) c.group = c.o;
       c.group.traverse((m) => { if (m.material?.name === 'window') m.material = LANTERN; }); // windows and lamps glow at night, like the other buildings
       const grew = !!this.parts.nest && this.parts.nest.lvl < n.level;

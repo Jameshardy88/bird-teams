@@ -37,12 +37,33 @@ function flags(o, colors, a, b, n = 7) {
   }
 }
 
-// The tent in the middle.
-export function campTent({ team, color, level, lantern }) {
-  const o = new THREE.Group(), cloth = mat(color), cream = mat(CREAM), pole = level >= 10 ? mat(GOLD) : dark(), spots = [], banners = [];
+// Looks for the tent from the King's shop (coins.js). The banners and flags stay in your team's colour.
+export const TENTS = { bigtop: { cloth: '#6d28d9', trim: '#ffc61a', poles: GOLD }, starry: { cloth: '#2a45d8', trim: '#c9d6ff', poles: '#c3cbe0' } };
+const star = (() => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2, r = i % 2 ? 0.42 : 1; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } return new THREE.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: false }); })();
+const moon = (() => { const s = new THREE.Shape(); s.absarc(0, 0, 1, 0.9, Math.PI * 2 - 0.9, false); s.absarc(0.62, 0, 0.78, Math.PI * 2 - 1.75, 1.75, true); return new THREE.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: false }); })();
+// Something flat on the slope of a ridge tent. s: which side. up: 0 at the ground, 1 at the ridge.
+function onSlope(o, geo, m, size, [w, h], s, up, z) {
+  const q = part(geo, m, [size, size, 1.6], [s * (w / 2) * (1 - up), 0.6 + h * up, z], o);
+  q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(s * h, w / 2, 0).normalize()); return q;
+}
+// The tent in the middle. skin: one of TENTS, or none.
+export function campTent({ team, color, level, lantern, skin }) {
+  const k = TENTS[skin], o = new THREE.Group(), cloth = mat(k?.cloth || color), cream = mat(k?.trim || CREAM), pole = level >= 10 ? mat(GOLD) : k ? mat(k.poles) : dark(), spots = [], banners = [];
   const W = 42 + level, H = 38 + level, L = 46, F = L / 2 - 4;
   part(g.cyl, mat('#cdb684'), [44, 1, 44], [0, 0.4, 0], o);
   tent(o, cloth, cream, [W, H, L], 0, -4);
+  if (skin === 'bigtop') { // gold stripes, a scalloped edge and a crown on top
+    for (let z = -23; z <= 14; z += 9.2) part(prism, cream, [W + 0.9, H + 0.5, 3.6], [0, 0.6, z], o);
+    for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const f = part(g.cone, mat(i % 2 ? k.cloth : k.trim), [2.7, 4.6, 0.7], [s * (W / 2 + 0.3), 3.4, -24 + i * 5], o); f.rotation.set(Math.PI, Math.PI / 2, 0); }
+    const y = H + 3; part(g.cyl, cream, [4.6, 3.4, 4.6], [0, y, -4], o); part(g.ball, mat('#d5304a'), [3.6, 3, 3.6], [0, y + 1.6, -4], o);
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; part(g.cone, cream, [1.4, 5, 1.4], [Math.sin(a) * 4, y + 3.6, -4 + Math.cos(a) * 4], o); part(g.ball, mat('#fff3d2'), [0.8, 0.8, 0.8], [Math.sin(a) * 4, y + 6.4, -4 + Math.cos(a) * 4], o); }
+  } else if (skin === 'starry') { // stars and a moon on both sides
+    const gold = mat('#ffd75e', { emissive: '#ffb820', emissiveIntensity: 0.45 });
+    for (const s of [-1, 1]) {
+      onSlope(o, moon, gold, 6.4, [W, H], s, 0.55, s * 9 - 4);
+      for (const [u, z, r] of [[0.2, -20, 2.6], [0.36, -10, 1.7], [0.62, -19, 2], [0.18, 1, 1.8], [0.42, 12, 2.4], [0.72, 2, 1.6], [0.16, 14, 1.5], [0.8, -12, 1.4], [0.3, -2, 1.3]]) if (Math.hypot(z - (s * 9 - 4), (u - 0.55) * H) > 8) onSlope(o, star, gold, r, [W, H], s, u, z);
+    }
+  }
   for (const z of [F + 1.5, -L / 2 - 5.5]) { part(g.cyl, pole, [1.1, H + 5, 1.1], [0, (H + 5) / 2, z], o); if (level >= 10) part(g.ball, mat(GOLD), [2, 2, 2], [0, H + 5.5, z], o); }
   for (const s of [-1, 1]) for (const z of [-20, 0, 14]) { // guy ropes and pegs
     rod(o, cream, 0.25, [s * W * 0.27, H * 0.46, z], [s * (W / 2 + 7), 0.8, z]);
@@ -182,10 +203,10 @@ export const campBuilding = (k, stage, color, lantern) => (stage < 0 ? plot() : 
 
 // The camp on the main map: the same tent at the same level, with small versions of the buildings you've built round it.
 const MAP_SPOTS = { bunks: -52, fire: 52, pack: 118, glass: -122, whistle: 180 };
-export function campMapModel({ team, color, level = 1, kit = {} }) {
+export function campMapModel({ team, color, level = 1, kit = {}, skin }) {
   const o = new THREE.Group(), s = new THREE.Group(), lantern = win('#ffd36b'); o.add(s);
   shadow(o, Object.values(kit).some(Boolean) ? 45 : 34); // the floodlights stand just outside this, clear of the buildings
-  const t = campTent({ team, color, level, lantern }); t.o.scale.setScalar(0.72); s.add(t.o);
+  const t = campTent({ team, color, level, lantern, skin }); t.o.scale.setScalar(0.72); s.add(t.o);
   for (const [k, deg] of Object.entries(MAP_SPOTS)) {
     if (!kit[k]) continue;
     const a = (deg * Math.PI) / 180, b = campBuilding(k, kitStage(k, kit[k]), color, lantern).o;
@@ -193,6 +214,9 @@ export function campMapModel({ team, color, level = 1, kit = {} }) {
   }
   return { group: o, spin: null, sway: null };
 }
+
+// Just the tent, for its picture in the shop.
+export const tentPic = (team, color, skin) => campTent({ team, color, level: 5, lantern: win('#ffd36b'), skin }).o;
 
 // Round the clearing: pegs and rope instead of a wall, with flags, then lanterns, then golden tops.
 export function campRope(o, R, stage, color, lantern) {
