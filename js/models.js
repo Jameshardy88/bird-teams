@@ -859,6 +859,27 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
       const a = i * 2.4, r = 25 + ((i * 7) % 5) * 5, b = birdModel('pigeon', PIGEON_COLOR, true).group;
       b.scale.setScalar(0.95 + ((i * 5) % 4) * 0.12); b.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); b.rotation.y = i * 1.9; o.add(b);
     }
+  } else if (kind === 'king') {
+    // The Pigeon King: a pigeon as tall as a house, in a gold crown and a red cloak, with a ruff of white fur.
+    const him = new THREE.Group(), b = birdModel('pigeon', PIGEON_COLOR, true).group, K = 4.6; him.position.set(-52, 0, 26); o.add(him); shadow(him, 34); b.scale.setScalar(K); him.add(b); // beside the outpost, not inside it
+    const pos = b.children[0].children[0].geometry.attributes.position; let top = -1e9, z = 0, low = 1e9;
+    for (let i = 0; i < pos.count; i++) { low = Math.min(low, pos.getY(i)); if (pos.getY(i) > top) { top = pos.getY(i); z = pos.getZ(i); } }
+    b.position.y = -low * K; top -= low; // feet on the ground
+    const crown = new THREE.Group(); crown.position.set(0, (top - 0.6) * K, (z - 0.4) * K); crown.rotation.x = -0.12; him.add(crown);
+    part(g.cyl, shinyGold, [9, 6, 9], [0, 2, 0], crown); part(g.ball, mat('#a3172a'), [7.6, 5.5, 7.6], [0, 5, 0], crown);
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, x = Math.cos(a) * 8.4, c = Math.sin(a) * 8.4; part(g.cone, shinyGold, [2.6, 9, 2.6], [x, 8.5, c], crown); part(g.ball, mat(i % 2 ? '#d5304a' : '#3f8fe0'), [1.4, 1.4, 1.4], [x * 1.09, 2.4, c * 1.09], crown); part(g.ball, shinyGold, [1.2, 1.2, 1.2], [x, 13.4, c], crown); }
+    const cloak = new THREE.Mesh(new THREE.CylinderGeometry(15, 32, 62, 14, 1, true, Math.PI * 0.62, Math.PI * 0.76), mat('#b3202f', { side: THREE.DoubleSide })); cloak.position.set(0, 32, -5); him.add(cloak);
+    for (let i = 0; i < 13; i++) { const a = Math.PI * (0.62 + (0.76 * i) / 12), f = part(g.ball, mat('#fbf3e6'), [3.8, 3.2, 3.8], [Math.sin(a) * 32, 2.6, Math.cos(a) * 32 - 5], him); f.scale.y = 3 + (i % 2); }
+  } else if (kind === 'guard') {
+    // Royal Guards: big pigeons in steel helmets with a red plume, each with a spear.
+    for (let i = 0; i < birds; i++) {
+      const a = i * 2.1 + 0.5, r = 29 + (i % 2) * 8, m = new THREE.Group(), b = birdModel('pigeon', PIGEON_COLOR, true).group; m.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); m.rotation.y = Math.PI / 2 - a; o.add(m);
+      b.scale.setScalar(1.7); m.add(b);
+      const pos = b.children[0].children[0].geometry.attributes.position; let top = -1e9, z = 0, low = 1e9; for (let j = 0; j < pos.count; j++) { low = Math.min(low, pos.getY(j)); if (pos.getY(j) > top) { top = pos.getY(j); z = pos.getZ(j); } }
+      b.position.y = -low * 1.7; top -= low;
+      const hy = (top - 0.9) * 1.7, hz = (z - 0.7) * 1.7; part(g.ball, shinyGold, [6.4, 5.4, 6.6], [0, hy, hz], m); part(g.cyl, shinyGold, [7.6, 1, 7.6], [0, hy - 0.6, hz], m); part(g.ball, mat('#d5304a'), [1.4, 4.6, 6.2], [0, hy + 5, hz - 1.6], m);
+      part(g.cyl, dark, [0.8, 34, 0.8], [11, 17, 2], m); part(g.cone, mat('#dfe6ee'), [2.2, 7, 2.2], [11, 37, 2], m);
+    }
   } else if (kind === 'roost') {
     // The Rebel Roost: a big shared nest on a round timber deck, inside a ring of sharpened stakes, with all four teams' flags.
     shadow(o, 26);
@@ -991,7 +1012,7 @@ const STRUCT_LIGHT = {
   tower: { spots: 4 }, banner: { spots: 2 },
   waystation: { glow: 0.75, reach: 16, pool: 1.3 }, secret: { glow: 0.45, reach: 14, pool: 0.9 }, table: { glow: 0.7, reach: 12, pool: 1.3 }, scout: { glow: 0.7, reach: 18, pool: 1 }, post: { glow: 0.45, reach: 11, pool: 0.9 },
   fire: { glow: 0.9, reach: 9, pool: 3.4, fire: true }, tree: { glow: 0.3, reach: 40, pool: 0.9 }, rookery: null,
-  mob: null, roost: { glow: 0.85, reach: 26, pool: 2.4 },
+  mob: null, guard: null, king: { spots: 4 }, roost: { glow: 0.85, reach: 26, pool: 2.4 },
 };
 // Floodlights: at night and in bad weather every nest and outpost has four spotlights on the ground aimed up
 // at it, with beams you can see, and lights on behind its windows. It's all done in the shader (no real lights), so any
