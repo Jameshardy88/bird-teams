@@ -3189,7 +3189,7 @@ function openNest(id) {
   closeSheet();
   const n = p.nests.find((x) => x.id === id) || (S.nv && p.nests.find((x) => x.id === S.nv.nest)) || (S.pos ? nearestNest(p, S.pos).nest : p.nests.find((x) => x.main) || p.nests[0]);
   S.nv = { nest: n.id, sel: nvSel(p, n, S.nv) || (!n.camp && ['nest', 'raise'].includes(stepNow(p)?.id) ? 'nest' : null) }; // First steps: straight to the button you need
-  $('#nestView').hidden = false; document.body.classList.add('in-nest'); map.world.paused = true;
+  $('#nestView').hidden = false; document.body.classList.add('in-nest'); $('#nestView canvas').after(sky.canvas); map.world.paused = true;
   if (!nestScene) {
     nestScene = new NestScene($('#nestView'));
     nestScene.onPick = (k) => { S.nv.sel = k; S.nv.list = false; if (k) nvTapped(); renderNestView(); };
@@ -3207,7 +3207,7 @@ function openCamp() {
 }
 function closeNestView() {
   if (!S.nv) return;
-  S.nv = null; $('#nestView').hidden = true; document.body.classList.remove('in-nest'); nestScene?.destroy(); nestScene = null; $('#nestView .nv-labels')._html = null;
+  S.nv = null; $('#nestView').hidden = true; document.body.classList.remove('in-nest'); document.body.append(sky.canvas); nestScene?.destroy(); nestScene = null; $('#nestView .nv-labels')._html = null;
   map.world.paused = false; map.map.triggerRepaint(); // start the map drawing again (above: the scene empties the labels, so they're drawn again next time)
 }
 const NV_NAMES = { nest: 'Nest', ...Object.fromEntries(Object.entries(BUILDINGS).map(([k, b]) => [k, b.name])) }; // keepsakes live on the profile and the Migration Tree, not in the nest
