@@ -11,7 +11,7 @@ const loadPart = (f) => (files[f] ||= fetch(`assets/chars/${f}.bin?v=286`).then(
   .catch((e) => { delete files[f]; throw e; }));
 export const preloadKeeper = (body) => loadPart(body === 'f' ? 'keeper_f' : 'keeper');
 // Backpacks and hats with a shape of their own, sculpted by tools/keepergear.py. Each is a small file, fetched only when somebody has it on.
-export const GEAR = { pack: ['vineyard', 'desert', 'blossom', 'toucan', 'reef'], hat: ['viking', 'pharaoh', 'bamboo', 'ranger', 'penguin'] };
+export const GEAR = { pack: ['vineyard', 'desert', 'blossom', 'toucan', 'reef', 'gold', 'diamond'], hat: ['viking', 'pharaoh', 'bamboo', 'ranger', 'penguin'] };
 const loadGear = (kind, look) => (GEAR[kind].includes(look[kind]) ? loadPart(`gear/${kind}-${look[kind]}${look.body === 'f' ? '_f' : ''}`).catch(() => null) : null); // if it can't load, they wear an ordinary pack, or no hat
 
 // What each part is made of: its colour, and a second one it fades towards (worn edges, blushed cheeks, lighter feather tips).
