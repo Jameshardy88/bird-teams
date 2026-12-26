@@ -1,19 +1,19 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { towerPatrol, ambushPatrol } from './patrols.js?v=267';
-import { buildCharacter, animateCharacter } from './character.js?v=267';
-import { teamCloth } from './art.js?v=267';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=267';
-import { statueFigure, scarecrowFigure, towerRoof, archDoor, thatchRoof, heap, barrel, barrow } from './figures.js?v=267';
-import { birdModel, canLand, settle } from './birdshapes.js?v=267';
+import { towerPatrol, ambushPatrol } from './patrols.js?v=268';
+import { buildCharacter, animateCharacter } from './character.js?v=268';
+import { teamCloth } from './art.js?v=268';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=268';
+import { statueFigure, scarecrowFigure, towerRoof, archDoor, thatchRoof, heap, barrel, barrow } from './figures.js?v=268';
+import { birdModel, canLand, settle } from './birdshapes.js?v=268';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=267';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=267';
-import { TEAMS } from './rules.js?v=267';
-import { ReachRipples } from './reach.js?v=267';
-import { nestTreeModel } from './nesttree.js?v=267';
-import { campMapModel } from './campscene.js?v=267';
+import { buildHouses, setHouseNight } from './houses.js?v=268';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=268';
+import { TEAMS } from './rules.js?v=268';
+import { ReachRipples } from './reach.js?v=268';
+import { nestTreeModel } from './nesttree.js?v=268';
+import { campMapModel } from './campscene.js?v=268';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
