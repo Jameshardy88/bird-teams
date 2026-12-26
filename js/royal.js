@@ -14,12 +14,12 @@ export const ROYAL = {
 };
 export const ROYAL_STATS = { might: { name: 'Might', says: 'hits harder' }, tough: { name: 'Toughness', says: 'loses fewer birds' }, speed: { name: 'Speed', says: 'flies faster' } };
 export const ROYALS = {
-  eagle: { name: 'Golden eagle', best: 'might', body: '#7a4a24', head: '#b9782f', face: '#c98b3d', breast: '#8d5a2c', eye: '#ffb52e', beak: '#3a3230', hook: 1 },
-  kite: { name: 'Red kite', best: 'might', body: '#a8431f', head: '#d9d3c8', face: '#e9e4da', breast: '#c4602f', eye: '#ffd23f', beak: '#e0a43a', hook: 1 },
-  snowy: { name: 'Snowy owl', best: 'tough', body: '#e9edf2', head: '#f7f9fc', face: '#ffffff', breast: '#f2f5f9', eye: '#ffc928', beak: '#3a3f48', owl: 1, spots: '#8a94a3' },
-  barn: { name: 'Barn owl', best: 'tough', body: '#d09a4e', head: '#dcaa62', face: '#fff6ea', breast: '#fbeedb', eye: '#2a2226', beak: '#e8c9a4', owl: 1, spots: '#8d6a3a' },
-  falcon: { name: 'Peregrine falcon', best: 'speed', body: '#4c5d73', head: '#35425a', face: '#f3efe6', breast: '#eee6d6', eye: '#241f26', beak: '#ffc93a', hook: 1, mask: 1, spots: '#4c5d73' },
-  fisher: { name: 'Kingfisher', best: 'speed', body: '#1583c4', head: '#1f9ad6', face: '#f08a35', breast: '#f0862e', eye: '#241f26', beak: '#2d2a33', long: 1 },
+  eagle: { name: 'Golden eagle', best: 'might' },
+  kite: { name: 'Red kite', best: 'might' },
+  snowy: { name: 'Snowy owl', best: 'tough' },
+  barn: { name: 'Barn owl', best: 'tough' },
+  falcon: { name: 'Peregrine falcon', best: 'speed' },
+  fisher: { name: 'Kingfisher', best: 'speed' },
 };
 const KINDS = Object.keys(ROYALS);
 export const royalOf = (eventId) => KINDS[hash(eventId + 'royal') % KINDS.length]; // the one this King has locked up
@@ -76,16 +76,11 @@ export function spared(n, tough, id) {
   if (!tough || n < 1) return n;
   const x = n * tough; return n - Math.min(n, Math.floor(x) + ((roll32(id + 'tough') % 1000) / 1000 < x % 1 ? 1 : 0));
 }
-// Its portrait. Golden ones are gold all over, with sparkles.
+// Its portrait, drawn from its 3D model (royalshapes.js, tools/royalpics.js). Golden ones are gold all over, with sparkles.
+let pics = 0;
 export function royalPic(b, size = 64) {
-  const g = b.gold, k = ROYALS[b.sp] || ROYALS.eagle, c = g ? { ...k, body: '#d99a12', head: '#ffc832', face: k.owl || k.mask ? '#fff0b8' : '#ffd95e', breast: '#ffdf7a', spots: '#c98a10', beak: '#8a5a08' } : k;
-  const dots = c.spots ? [[24, 50], [32, 53], [40, 50], [28, 57], [36, 57]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="1.6" ry="1.1" fill="${c.spots}" opacity=".7"/>`).join('') : '';
-  const face = c.owl ? `<path d="M32 38C22 41 15 33 17 25c2-6 10-7 15-2 5-5 13-4 15 2 2 8-5 16-15 13z" fill="${c.face}"/>` : c.mask ? `<path d="M20 31c3 8 21 8 24 0l-3 9H23z" fill="${c.face}"/>` : `<ellipse cx="32" cy="32" rx="${c.long ? 11 : 10}" ry="7" fill="${c.face}"/>`;
-  const beak = c.long ? `<path d="M29 29h6l-3 17z" fill="${c.beak}"/>` : c.owl ? `<path d="M29.5 29h5L32 35z" fill="${c.beak}"/>` : `<path d="M28 28q4-2 8 0-.5 5-4 9-3.500-4-4-9z" fill="${c.beak}"/>`;
-  const r = c.owl ? 4.4 : 3.2, eye = (x) => `<circle cx="${x}" cy="26" r="${r}" fill="${c.eye}"/><circle cx="${x}" cy="26" r="${r * 0.55}" fill="#1a1518"/><circle cx="${x - 1}" cy="24.800" r="1" fill="#fff"/>`;
+  const g = b.gold, sp = ROYALS[b.sp] ? b.sp : 'eagle', id = `rp${++pics}`;
   const star = (x, y, s) => `<path d="M${x} ${y - s}l${s * 0.28} ${s * 0.72} ${s * 0.72} ${s * 0.28}-${s * 0.72} ${s * 0.28}-${s * 0.28} ${s * 0.72}-${s * 0.28}-${s * 0.72}-${s * 0.72}-${s * 0.28} ${s * 0.72}-${s * 0.28}z" fill="#fff" stroke="#e0a43a" stroke-width=".5"/>`;
-  return `<svg class="royal-pic" width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="${g ? 'Golden-feathered ' : ''}${k.name}"><circle cx="32" cy="32" r="31" fill="${g ? '#7a4fd0' : '#bfe0ee'}"/><clipPath id="rc"><circle cx="32" cy="32" r="31"/></clipPath><g clip-path="url(#rc)">
-  <path d="M8 66c0-18 8-28 24-28s24 10 24 28z" fill="${c.body}"/><path d="M20 66c0-15 4-23 12-23s12 8 12 23z" fill="${c.breast}"/>${dots}<circle cx="32" cy="26" r="16" fill="${c.head}"/>${face}${c.hook && !c.mask ? `<path d="M19 21l9 3M45 21l-9 3" stroke="${c.body}" stroke-width="2.200" stroke-linecap="round"/>` : ''}${eye(c.owl ? 24.5 : 25)}${eye(c.owl ? 39.5 : 39)}${beak}
-  <path d="M22 13l2 5h16l2-5-5 3-5-6-5 6z" fill="#ffc61a" stroke="#a86a00" stroke-width="1" stroke-linejoin="round"/></g>${g ? star(11, 17, 6) + star(53, 22, 5) + star(50, 48, 4) : ''}<circle cx="32" cy="32" r="30.5" fill="none" stroke="${g ? '#ffc61a' : '#6b421f'}" stroke-width="3"/></svg>`;
+  return `<svg class="royal-pic" width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="${g ? 'Golden-feathered ' : ''}${ROYALS[sp].name}"><clipPath id="${id}"><circle cx="32" cy="32" r="30"/></clipPath><circle cx="32" cy="32" r="31" fill="${g ? '#6d42c4' : '#a9d5ea'}"/><circle cx="32" cy="24" r="20" fill="#fff" opacity="${g ? 0.16 : 0.3}"/><image href="assets/royal/${sp}${g ? '-gold' : ''}.webp" x="2" y="3" width="60" height="60" clip-path="url(#${id})"/>${g ? star(11, 17, 6) + star(53, 22, 5) + star(51, 47, 4) : ''}<circle cx="32" cy="32" r="30.5" fill="none" stroke="${g ? '#ffc61a' : '#6b421f'}" stroke-width="3"/></svg>`;
 }
 export const eggPic = (e, size = 48) => `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4c9 0 15 14 15 24a15 15 0 0 1-30 0C9 18 15 4 24 4z" fill="${e.good ? '#8f63e0' : '#5fa8d8'}" stroke="#3a2414" stroke-width="2"/><path d="M11 24l6 5 7-6 7 6 6-5" fill="none" stroke="#ffc61a" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="35" r="2.500" fill="#ffc61a"/><ellipse cx="18" cy="14" rx="3" ry="5" fill="#fff" opacity=".45" transform="rotate(25 18 14)"/></svg>`;

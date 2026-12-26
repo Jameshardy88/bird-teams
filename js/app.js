@@ -901,6 +901,12 @@ function royalPick(p, nest, event) {
 }
 const pc = (b, k) => `${Math.round(worth(b, k) * 100)}%`;
 const royalPower = (b) => `${pc(b, 'might')} stronger, ${pc(b, 'tough')} fewer birds beaten, ${pc(b, 'speed')} faster`;
+// What stands on a nest's Royal Perches for everyone to see: one for each perch, empty while its bird is away. None until you've won something.
+function royalsAt(p, n) {
+  if (!royalsOf(p).length && !eggsOf(p).length) return [];
+  const here = royalsOf(p).filter((b) => b.nest === n.id), t = now(), home = (b) => ['ready', 'settle', 'rest'].includes(royalState(p, b, t));
+  return Array.from({ length: perches(n) }, (_, i) => (here[i] && home(here[i]) ? { sp: here[i].sp, gold: here[i].gold ? 1 : 0 } : null));
+}
 function royalSay(p, b) {
   const t = now(), st = royalState(p, b, t), at = b.nest && p.nests.some((n) => n.id === b.nest) ? esc(nestLabel(p, b.nest)) : '';
   return { out: 'Out leading a flight', back: `Flying back, ${timeLeft(b.back - t)}`, rest: `Bruised, resting for ${timeLeft(b.rest - t)}`, settle: `Settling in at ${at}, ready in ${timeLeft(b.settle - t)}`, roost: 'At the Rebel Roost', guard: b.guard ? (b.guard.at > t ? `Flying to guard ${esc(b.guard.name)}, lands in ${timeLeft(b.guard.at - t)}` : `Guarding ${esc(b.guard.name)}`) : '', spare: 'No perch, so it can\'t lead', ready: `Ready at ${at}` }[st];
@@ -4606,7 +4612,7 @@ function renderNestView() {
   const p = me(), n = p.nests.find((x) => x.camp && x.id === S.nv.nest) || selNest(p), i = p.nests.indexOf(n), team = TEAMS[p.team], sel = S.nv.sel, NAMES = n.camp ? CAMP_NAMES : NV_NAMES;
   const own = p.keepsakes || {}, keepTotal = ROUTES.reduce((a, r) => a + r.keepsakes.length, 0), keepHave = ROUTES.reduce((a, r) => a + r.keepsakes.filter(([id]) => own[id]).length, 0);
   const shelf = ROUTES.map((r) => ({ color: r.color, items: r.keepsakes.map(([id, , icon]) => (own[id] ? icon : '')) }));
-  nestScene.show(n, { team: p.team, color: team.color, decor: decorOut(p) }); nestScene.select(sel);
+  nestScene.show(n, { team: p.team, color: team.color, decor: decorOut(p), royals: royalsAt(p, n) }); nestScene.select(sel);
   const lv = (k) => (k === 'nest' ? n.level : n.camp ? kitLevel(n, k) || '+' : k === 'shelf' ? `${keepHave}/${keepTotal}` : n.buildings[k] || 1);
   const labels = Object.keys(NAMES).map((k) => `<button class="nv-label" data-k="${k}" data-act="nv-${k}"><b>${NAMES[k]}${workOn(n, k)?.k === k ? ' 🔨' : ''}</b><i>${(n.camp ? kitLocked(n, k) : lockedAt(k)) ? "🔒" : lv(k)}</i></button>`).join('');
   const lab = $('#nestView .nv-labels'); if (lab._html !== labels) { lab.innerHTML = labels; lab._html = labels; }

@@ -5,6 +5,7 @@ import { DAY, GEOM as g, mat, part, birdModel, leafy, kingFigure } from './model
 import { crown, trunk as trunkShape, joinUp } from './scenery.js?v=294';
 import { groundTile } from './ground.js?v=294';
 import { nestTreeModel } from './nesttree.js?v=294';
+import { royalModel } from './royalshapes.js?v=294';
 import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=294';
 
 // Which look a level gets: 0 for levels 1 to 3, 1 for 4 to 6, 2 for 7 to 9, 3 for level 10.
@@ -228,6 +229,7 @@ const DECOR = {
 };
 export const decorModel = (id) => { const o = new THREE.Group(); DECOR[id](o); return o; }; // on its own, for its picture
 const DECOR_SPOTS = { chest: -153, throne: 25, topiary: -25, cage: 101,  fountain: 26, palm: -26, pyramid: 85, cactus: -87, lanterns: 150 }, DECOR_R = 106;
+const ROYAL_SPOTS = [[-15, 140], [15, 140], [0, 146]], ROYAL_FEET = { eagle: 5.9, kite: 5.6, snowy: 5.9, barn: 6.1, falcon: 5.7, fisher: 4.9 }; // where each perch stands (angle, distance), and how far a bird's feet are below its middle
 const DECOR_NEAR = { throne: 77, topiary: 77 }; // these stand closer in, on the front lawn, and face out towards you
 // The Pigeon King's statue (king.js), in stone, bronze, silver, gold and diamond. Its plinth gets grander too.
 const shine = (color, emissive, specular, shininess, more) => new THREE.MeshPhongMaterial({ color, emissive, emissiveIntensity: 0.35, specular, shininess, side: THREE.DoubleSide, ...more });
@@ -384,7 +386,8 @@ export class NestScene {
     o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   }
   // Show a nest, or your travel camp: n has level, birds, buildings (kit for a camp). Only parts whose look changed are rebuilt.
-  show(n, { team, color, shelf, decor = [] }) {
+  show(n, { team, color, shelf, decor = [], royals = [] }) {
+    this.royalPerches(royals);
     this.decorate(n.camp ? [] : decor);
     const camp = !!n.camp;
     if (this.camp !== camp) { // swapping between a nest and the camp: clear the old buildings away
@@ -467,6 +470,24 @@ export class NestScene {
       o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
       this.scene.add(o); this.decor[k] = { o, unjoin };
     }
+  }
+  // Royal Birds (royal.js) out on the front lawn, each on its own perch. list: one for each perch here, { sp, gold }, or null while it's empty.
+  royalPerches(list) {
+    const sig = JSON.stringify(list); if (this.royalSig === sig) return;
+    this.royalSig = sig; for (const r of this.royals || []) { this.scene.remove(r.o); r.unjoin(); }
+    this.royals = list.map((who, i) => {
+      const o = new THREE.Group(), stand = new THREE.Group(), [deg, r] = ROYAL_SPOTS[i], a = (deg * Math.PI) / 180, gold = mat(GOLD); o.add(stand);
+      part(g.cyl, mat(STONE2), [6, 1.6, 6], [0, 0.8, 0], stand); part(g.cyl, mat(STONE), [4.6, 1.6, 4.6], [0, 2.4, 0], stand); part(g.cyl, mat(DARKWOOD), [1, 14, 1], [0, 10, 0], stand); part(g.cyl, gold, [1.7, 1.2, 1.7], [0, 4, 0], stand); part(g.cyl, gold, [1.5, 1, 1.5], [0, 15.4, 0], stand);
+      part(g.cyl, mat(WOOD), [1, 15, 1], [0, 17, 0], stand).rotation.z = Math.PI / 2; for (const s of [-1, 1]) part(g.ball, gold, [1.6, 1.6, 1.6], [s * 8, 17, 0], stand);
+      part(g.box, mat('#7c3aed'), [6.4, 6, 0.4], [0, 12.6, 1.3], stand); part(g.box, gold, [6.8, 0.7, 0.5], [0, 9.500, 1.3], stand);
+      const unjoin = joinUp(stand, 'royalperch', (m) => m.material.transparent); let b = null; const stars = [];
+      if (who) {
+        b = royalModel(who.sp, !!who.gold, true); b.group.scale.setScalar(0.62); const box = new THREE.Box3().setFromObject(b.group); b.group.position.y = 18 + 0.62 * ROYAL_FEET[who.sp]; b.top = box.max.y; o.add(b.group);
+        if (who.gold) for (let k = 0; k < 5; k++) { const m = new THREE.Mesh(g.ball, new THREE.MeshBasicMaterial({ color: '#fffbe0' })); m.position.set(Math.sin(k * 2.5) * 7, 20 + k * 3.2, Math.cos(k * 2.5) * 4 + 3); m.userData.move = true; o.add(m); stars.push(m); }
+      }
+      o.scale.setScalar(1.75); o.position.set(Math.sin(a) * r, 0.7, Math.cos(a) * r); o.rotation.y = a * 0.5; if (b) b.group.rotation.x = -0.3; o.traverse((m) => { if (m.isMesh && !stars.includes(m)) { m.castShadow = true; m.receiveShadow = true; } });
+      this.scene.add(o); return { o, b, stars, unjoin };
+    });
   }
   // Birds at home sit on the roost (or, at a camp, on the rails and the bunk tents); a couple more circle above when there are lots.
   perchBirds(count, team, color) {
@@ -593,6 +614,11 @@ export class NestScene {
       b.group.rotation.y = -a;
       for (const wg of b.wings) wg.rotation.z = wg.userData.side * Math.sin(t * b.flap + b.ph) * b.amp;
     }
+    (this.royals || []).forEach(({ b, stars }, i) => {
+      if (!b) return;
+      b.body.rotation.y = Math.sin(t * 0.55 + i * 2) * 0.45; b.body.position.y = Math.max(0, Math.sin(t * 2.1 + i * 3)) * 0.35;
+      stars.forEach((m, k) => m.scale.setScalar(Math.max(0.001, Math.sin(t * 2.6 + k * 1.9)) ** 4 * 0.75));
+    });
     const flame = this.parts.fire?.flame; if (flame) flame.scale.set(1, 1 + Math.sin(t * 9) * 0.07 + Math.sin(t * 5.3) * 0.06, 1);
     this.renderer.render(this.scene, this.camera);
     this.placeLabels();
