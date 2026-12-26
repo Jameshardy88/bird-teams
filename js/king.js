@@ -5,7 +5,7 @@
 // nest they came from, so they fight with everything that nest gives them, and nobody else sees them:
 //   p.roosts = { [event id]: { lat, lng, name, end, birds: { [nest id]: how many } } }
 // It can't be attacked, and nothing on the way shoots at birds going there.
-import { fight, lose, hash, distance } from './rules.js?v=294';
+import { fight, lose, hash, distance } from './rules.js?v=295';
 const H = 3600e3;
 export const ROOST_GAP = 10000; // birds can fly the last 10 km to it without a waystation
 

@@ -2,7 +2,7 @@
 // Each has three stats out of 10, decided by its egg. One can lead each flight. Kept in p.royal: { eggs, birds, dry }.
 //   egg:  { id, sp, good: no stat under 6, nest: where it's hatching, m: metres walked, test: from a pretend event }
 //   bird: { id, sp, might, tough, speed, gold, nest: the perch it's on, settle, back, rest: times, roost: the event it's at, guard: the place it's guarding, convoy, test }
-import { hash } from './rules.js?v=294';
+import { hash } from './rules.js?v=295';
 
 export const ROYAL = {
   walk: 5000,       // metres to hatch an egg

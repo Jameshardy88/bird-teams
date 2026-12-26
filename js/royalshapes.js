@@ -1,7 +1,7 @@
 // The six Royal Birds (royal.js) in 3D: each its own shape and markings, all with a little crown. Built from the same parts as the team birds.
 import * as THREE from '../vendor/three.module.min.js';
-import { noise, paint, step } from './scenery.js?v=294';
-import { birdOf, C, featherMap, loft, ball, flat, quills, ragged, mottle, eyes, tail, folded } from './birdshapes.js?v=294';
+import { noise, paint, step } from './scenery.js?v=295';
+import { birdOf, C, featherMap, loft, ball, flat, quills, ragged, mottle, eyes, tail, folded } from './birdshapes.js?v=295';
 
 const CROWN = '#ffc414';
 // A crown sitting on a head: a band that flares into five points, a pearl on each, and a jewel at the front.
