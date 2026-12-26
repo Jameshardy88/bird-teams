@@ -10,6 +10,15 @@ function places(n, shares) {
   return out.map(([c, k]) => ({ c, turn: (k + rnd(c, 1) + (rnd(c * 9 + k, 2) - 0.5) * 0.3) / count[c] * Math.PI * 2, way: c % 2 ? -1 : 1 }));
 }
 
+// Pigeons wheeling over a mobbed outpost, in three rings one above the other, so you can spot the place from streets away.
+// wide: how many times as big, for the King's own flock.
+export function mobPatrol(n, wide = 1) {
+  return places(n, [3, 4, 5]).map(({ c, turn, way }, i) => (t) => {
+    const r = [42, 64, 86][c] * wide, a = turn + (way * 36 * t) / r;
+    return { x: Math.cos(a) * r, y: ([70, 112, 154][c] + Math.sin(t * 0.7 + i) * 5) * wide, z: Math.sin(a) * r, down: 0, way };
+  });
+}
+
 // Watchtower: wide circles, and the birds take turns to come in, rest on the platform (at height top) and set off again.
 // The outer circles are lower, so a bird coming in passes under the ones circling closer. down: 0 out circling, 1 on the platform.
 export function towerPatrol(n, top) {

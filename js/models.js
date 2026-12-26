@@ -1,7 +1,7 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { towerPatrol, ambushPatrol } from './patrols.js?v=302';
+import { towerPatrol, ambushPatrol, mobPatrol } from './patrols.js?v=302';
 import { buildCharacter, animateCharacter } from './character.js?v=302';
 import { teamCloth } from './art.js?v=302';
 import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=302';
@@ -910,9 +910,11 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
       b.scale.setScalar(0.95 + ((i * 5) % 4) * 0.12); b.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); b.rotation.y = i * 1.9; o.add(b);
       if (sort) dressMob(b, sort, i);
     }
+    patrolBirds = patrolOf(o, mobPatrol(Math.min(16, birds + 8)), 'pigeon', PIGEON_COLOR, { size: 1.7, flap: 1, bank: 0.3 }, 1);
   } else if (kind === 'king') {
     // The Pigeon King: a pigeon as tall as a house, in a gold crown and a red cloak, with a ruff of white fur.
     const him = kingFigure(); him.position.set(-52, 0, 26); o.add(him); shadow(him, 34); // beside the outpost, not inside it
+    patrolBirds = patrolOf(o, mobPatrol(18, 1.4), 'pigeon', PIGEON_COLOR, { size: 1.9, flap: 1, bank: 0.3 }, 1);
   } else if (kind === 'guard') {
     // Royal Guards: big pigeons in steel helmets with a red plume, each with a spear.
     for (let i = 0; i < birds; i++) {
