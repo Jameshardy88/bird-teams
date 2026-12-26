@@ -27,6 +27,12 @@ export const stageAt = (k, i) => (i === STAGES.length - 1 && k.kingAt ? k.kingAt
 // The truce: from the first wave until he's gone, no team can attack another anywhere the mobs land. Pigeons are still fair game,
 // and so are places nobody holds. at: a spot. t: when birds would land there.
 export const truced = (k, at, t) => !k.beaten && t >= stageAt(k, 1) && t < kingEnds(k) && distance(k, at) <= MOB.range;
+// Beat him and pigeons leave the area alone for a week: everywhere in the event's square, and anywhere the mobs could land.
+// Pretend events only give an hour, so testers' own games go back to normal.
+export const CALM = { hours: 7 * 24, testHours: 1 };
+export const calmEnds = (k) => (k?.beaten ? k.beaten + (k.test ? CALM.testHours : CALM.hours) * H : 0);
+export const calmed = (k, at, t) => !!k?.beaten && t >= k.beaten && t < calmEnds(k) && inCalm(k, at);
+export const inCalm = (k, at) => (k.sq || kingSq(k.lat, k.lng)) === kingSq(at.lat, at.lng) || distance(k, at) <= MOB.range;
 export const stageOf = (k, t) => { if (k.beaten && k.beaten <= t) return STAGES.length; let i = 0; while (i < STAGES.length && stageAt(k, i + 1) <= t) i++; return i; }; // STAGES.length: it's over
 // Testing: jump to the start of the next stage, by moving the whole event back in time.
 export const skipStage = (k, t) => ({ ...k, start: k.start - (stageAt(k, stageOf(k, t) + 1) - t) });

@@ -15,7 +15,7 @@ import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from '
 import { Overview, OV_RADIUS } from './overview.js?v=293';
 import { Explored, EXPLORE_R } from './explore.js?v=293';
 import { makeViews, BEEN } from './mapviews.js?v=293';
-import { STAGES, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, advance, strike, truced, KING_AREAS, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=293';
+import { STAGES, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=293';
 import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=293';
 import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=293';
 import { NestScene, stageOf, decorModel } from './nestscene.js?v=293';
@@ -628,7 +628,7 @@ const kingStage = (k, t) => kingStep(k, k.sq ? t + (S.store.clockOff || 0) : t);
 const myKing = (p, k) => (k.sq ? ((p.kings ||= {})[k.id] ||= { sq: k.sq, end: kingEnds(k) }) : k); // your own part in it
 function watchKings(p) {
   if (!S.store.shared) return;
-  const sqs = [...new Set([...(S.pos ? squaresRound(S.pos) : []), ...p.nests.flatMap(squaresRound), ...Object.values(p.kings || {}).filter((m) => !m.over).map((m) => m.sq)])].filter((sq) => testTools() || openIn(sq)).sort(), key = sqs.join();
+  const sqs = [...new Set([...(S.pos ? squaresRound(S.pos) : []), ...p.nests.flatMap(squaresRound), ...Object.values(S.outposts || {}).filter((o) => o?.owner === p.id).map((o) => kingSq(o.lat, o.lng)), ...Object.values(p.kings || {}).filter((m) => !m.over).map((m) => m.sq)])].filter((sq) => testTools() || openIn(sq)).sort(), key = sqs.join();
   if (S.kingKey === key) return;
   S.kingKey = key;
   S.store.onKings(sqs, (sq, list) => {
@@ -670,6 +670,21 @@ const truceSay = (k) => `There's a truce near ${k.name} until ${dayClock(kingEnd
 function truceHtml(p, at, mins) {
   const k = truceAt(at, now() + mins * 60e3); if (!k) return '';
   return `<h3>🤝 Truce</h3><p class="note">${esc(truceSay(k))}. All four teams are fighting him together, so nobody can attack each other's places here.</p><button class="def-link" data-act="roost-open" data-id="${esc(k.id)}"><span class="ui-ic">👑</span><span><b>Fight the pigeons instead</b><small>Open the Rebel Roost</small></span><i>›</i></button>`;
+}
+// ---- the pigeon-free week ----
+const beatenKings = (p = me()) => [p?.calmTest, ...[...S.kings.values()].flatMap((l) => Object.values(l))].filter((k) => k?.beaten);
+const kingClockAt = (k, t) => t + (k.sq ? S.store.clockOff || 0 : 0);
+// The beaten event keeping pigeons away from a spot at a time, or null.
+const calmAt = (at, t = now()) => beatenKings().find((k) => calmed(k, at, kingClockAt(k, t))) || null;
+const calmLeft = (k) => timeLeft(calmEnds(k) - kingClockAt(k, now())).replace(/ 0 (h|min)$/, '');
+// When the last quiet spell at a spot finished (0: none), so pigeons don't all pile in the moment it does.
+const calmOver = (at, t) => Math.max(0, ...beatenKings().filter((k) => inCalm(k, at)).map((k) => calmEnds(k) - kingClockAt(k, 0)).filter((e) => e <= t));
+// Just opened, and the events here haven't arrived yet: hold the pigeons until we know.
+const calmUnknown = (at) => { const sq = kingSq(at.lat, at.lng); return S.store.shared && (testTools() || openIn(sq)) && !S.kings.has(sq) && now() - BOOT < 60e3; };
+function calmCards(p) {
+  const mine = Object.values(S.outposts || {}).filter((o) => o?.owner === p.id);
+  return beatenKings(p).filter((k) => calmEnds(k) > kingClockAt(k, now()) && [S.pos, ...p.nests, ...mine].some((n) => n && inCalm(k, n))).slice(0, 2)
+    .map((k) => `<p class="note">🛡️ <b>No pigeon attacks around ${esc(k.name)}</b> for another ${calmLeft(k)}, because the Pigeon King was beaten there. Other teams can still attack.</p>`).join('');
 }
 // Have we joined in an event that hasn't arrived from the server yet? Its birds stay put until we know. Not for ever, though.
 function kingPending(p, id) { const m = p.kings?.[id]; return !!m && !m.over && !S.kings.has(m.sq) && (now() < m.end || now() - BOOT < 60e3); }
@@ -714,8 +729,13 @@ function kingTick(p, t) {
 // The event is over: pay everyone who helped for what they did, win or lose.
 function kingOver(p, k) {
   const r = kingPay(k), e = Math.round(effortOf(k)), won = !!k.beaten, there = won && k.did?.here > 0;
+  if (won && !k.sq) p.calmTest = { name: k.name, lat: k.lat, lng: k.lng, beaten: k.beaten, test: true };
   if (there) { if (k.test) p.crownTest = (p.crownTest || 0) + 1; else stat('crown'); }
   log(won ? `The Pigeon King has been chased out of ${k.name}!` : `The Pigeon King got away from ${k.name}. Better luck next time.`, !!r);
+  if (won && [...p.nests, ...Object.values(S.outposts || {}).filter((o) => o?.owner === p.id)].some((n) => inCalm(k, n))) {
+    const span = k.test ? `${CALM.testHours} hour (it's a week in real events)` : 'a whole week';
+    log(`No pigeon attacks around ${k.name} for ${span}.`, true); pop({ title: 'The pigeons have fled!', sub: `None of your outposts around ${k.name} will be attacked by pigeons for ${span}.`, icon: '🛡️' });
+  }
   if (!r) return;
   giveReward(r); gainXp(won ? 200 : 60);
   if (won) { // it counts towards the statue wherever you helped from
@@ -789,6 +809,7 @@ function roostSheet() {
   ${royalsOf(p).filter((b) => b.roost?.id === k.id).map((b) => `<div class="royal-row">${royalPic(b, 44)}<span><b>${royalName(b)}</b><small>${royalSay(p, b)}</small></span>${royalState(p, b, t) === 'roost' ? `<button class="mini" data-act="royal-home" data-id="${esc(b.id)}">Call home</button>` : ''}</div>`).join('')}
   ${sore.length ? `<p class="note">Resting: ${sore.map((h) => `${nBirds(h.n)}, ready in ${timeLeft(h.until - t)}`).join('; ')}.</p>` : ''}
   <p class="note">🤝 <b>Truce:</b> from the first wave until he's gone, no team can attack another within ${MOB.range / 1000} km of the Roost, and ambushes and watchtowers there leave rivals alone. You can still take places held by pigeons.</p>
+  <p class="note">🛡️ <b>If he's beaten:</b> pigeons won't attack any outpost in the area for a week, whoever holds it.</p>
   <p class="note">This is your own small nest for the event. All four teams have one here, but you only see your own birds. They keep all the strength of the nest they came from, nobody can attack them, and they fly home when it's over.</p>
   <h3>What happens when</h3><ul class="olist king-plan">${list.map(([name, at0, j]) => `<li class="${j === i ? 'low' : 'ok'}"><span class="ot"><b>${name}${j === i ? ' (now)' : ''}</b></span><small>${dayClock(at0)}</small></li>`).join('')}</ul>
   ${kshopCard(p, true)}
@@ -3472,8 +3493,9 @@ const pigeonPending = new Set();
 // Birds you add before then join the fight.
 async function pigeonCheck(o, t) {
   const every = (PIGEON.checkEveryHours * HOUR * (o.upgrades?.scarecrow ? PIGEON.scarecrowSlow : 1)) / speed(), warn = ((PIGEON.warnMinutes + lookoutMinutes(me())) * 60e3) / speed();
-  const raid = o.pigeonRaid;
-  if (raid ? t < raid.at : t - (o.lastPigeonCheck || 0) < every) return;
+  const raid = o.pigeonRaid, off = !!raid && !!calmAt(o, raid.at), quietTill = calmOver(o, t); // off: the Pigeon King was beaten before they got here
+  if (calmUnknown(o) || (!raid && calmAt(o, t))) return;
+  if (raid ? t < raid.at && !off : t - Math.max(o.lastPigeonCheck || 0, quietTill) < every) return;
   if (pigeonPending.has(o.id)) return;
   pigeonPending.add(o.id);
   const p = me();
@@ -3484,7 +3506,7 @@ async function pigeonCheck(o, t) {
       if (!cur || cur.owner !== p.id) return undefined;
       const r0 = cur.pigeonRaid;
       if (!r0) {
-        const due = (cur.lastPigeonCheck || 0) + every;
+        const due = Math.max(cur.lastPigeonCheck || 0, quietTill) + every;
         if (t < due) return undefined;
         const start = Math.max(due, t - warn);
         cur.lastPigeonCheck = start;
@@ -3497,6 +3519,7 @@ async function pigeonCheck(o, t) {
         outcome = { type: 'warn', pigeons, at: start + warn, team: cur.team };
         return cur;
       }
+      if (calmAt(cur, r0.at)) { outcome = { type: 'calm' }; return { ...cur, pigeonRaid: null, lastPigeonCheck: Math.min(t, r0.at) }; }
       if (t < r0.at) return undefined;
       const pigeons = r0.count;
       cur = landHelp(cur, r0.at); // an NPC teammate's birds may have got there in time
@@ -3518,6 +3541,7 @@ async function pigeonCheck(o, t) {
   } finally { pigeonPending.delete(o.id); }
   if (outcome?.type === 'warn' && outcome.at > now()) S.store.postAlert(outcome.team, { kind: 'outpost', tid: o.id, name: o.name, lat: o.lat, lng: o.lng, at: outcome.at, who: 'Pigeons', count: outcome.pigeons, owner: me().id });
   if (outcome?.type === 'lost') for (const [pid, n, had] of outcome.others) notify(pid, { birds: Math.max(0, n), lat: o.lat, lng: o.lng, pop: 'warn', icon: '🐦', title: `Pigeons took back ${o.name}`, oid: o.id, def: { res: 'lost', name: o.name, who: 'Pigeons', count: outcome.pigeons, lost: Math.max(0, had - n), back: Math.max(0, n), kill: outcome.kill }, text: `Pigeons took back ${o.name}. ` + (n > 0 ? `${n} of your birds there flew home.` : `Your ${had} birds there were beaten.`) });
+  if (outcome?.type === 'calm') { logAt(o, `The pigeons heading for ${o.name} turned back. The Pigeon King has been beaten.`, true); renderFlights(); renderMarkers(); }
   if (outcome?.type === 'warn') {
     const m = Math.max(1, Math.round((outcome.at - now()) / 60000));
     logAt(o, `${outcome.pigeons} pigeons are heading for ${o.name}! They attack in about ${m} min. Send birds to help.`, true);
@@ -4719,6 +4743,7 @@ function outpostSheet() {
     const why = [placeBoost(p, o) > 1 ? `What you earn here includes +${Math.round((placeBoost(p, o) - 1) * 100)}% from your team's territory.` : '', postShares(p, o).length > 1 ? 'Your birds here flew from different nests, and each earns for the distance from its own, so the hourly rate is the average.' : '', mineCut(p, o) ? '<b>Cut off:</b> none of your nests has a route here any more, so it pays half until one does (fix or rebuild the waystations on the way).' : ''].filter(Boolean);
     if (why.length) actions += `<p class="note">${why.join(' ')}</p>`;
   }
+  if (friendly && calmAt(o)) actions += `<p class="note">🛡️ No pigeon attacks here for another ${calmLeft(calmAt(o))}: the Pigeon King was beaten near ${esc(calmAt(o).name)}. Other teams can still attack.</p>`;
   if (homeBirds(p) > 0 && !canReach(p, o)) actions += `<h3>${friendly ? 'Send birds here' : 'Attack'}</h3><p class="note">${tooFarNote}</p>${campOffer(p)}`;
   else if (homeBirds(p) > 0) {
     if (friendly) {
@@ -5150,7 +5175,7 @@ function defenceSheet() {
   }).join('');
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Defence</h2><p>${rated.length ? `${rated.length} attack${rated.length === 1 ? '' : 's'} incoming` : 'No attacks on their way to you'} · ${homeBirds(p)} birds at home</p></div>
   <button class="ghost" data-act="map-danger">🗺️ See all your places on the map</button>
-  ${kingCards(p)}${cards ? `<ul class="raids">${cards}</ul>` : `<p class="note">All quiet. Attacks show here as soon as your Lookout spots them.</p>`}
+  ${kingCards(p)}${calmCards(p)}${cards ? `<ul class="raids">${cards}</ul>` : `<p class="note">All quiet. Attacks show here as soon as your Lookout spots them.</p>`}
   ${helpWantedHtml(p)}${needsHtml(p)}${battlesHtml(p)}`;
 }
 // A small pop-up with a question and a few buttons. Resolves with the chosen button's value (null if dismissed).
