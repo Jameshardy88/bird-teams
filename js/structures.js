@@ -204,6 +204,22 @@ export const netStruct = (id, r, team) => ({ id, net: true, kind: NET_KIND[r.k],
 // Do two records say the same? Being used is only worth passing on once a day: it decides when a waystation fades, two weeks on.
 export const netSame = (a, b) => !!a && !!b && ['k', 'lat', 'lng', 's', 'd', 'r'].every((k) => (a[k] || 0) === (b[k] || 0)) && Math.abs((a.u || a.b || 0) - (b.u || b.b || 0)) < DAY;
 
+// What a building could do with from its team, for the Team needs list (needs/{team}/{id}, kept the same way as the network
+// list): what it is, where, and how many birds it wants (n). Null if it's fine. Nothing about any enemies near it.
+// A tower is short at half full or less, a grown tree with no birds is open to attack, and a rookery's builder has to ask.
+export const ASK_HOURS = 24;
+export function needRec(st, t = Date.now()) {
+  if (!st?.team || st.lat == null) return null;
+  const have = birdsAt(st), at = { lat: st.lat, lng: st.lng }, npc = String(st.owner || '').startsWith('npc-');
+  if ((st.kind === 'tower' || st.kind === 'scout') && !npc) { const cap = st.kind === 'tower' ? towerCap(st) : SCOUT.cap; return have * 2 <= cap ? { ...at, k: st.kind, n: cap - have, e: have ? 0 : 1, at: t } : null; }
+  if (st.kind === 'tree' && have < 1 && ((st.stage || 1) > 1 || st.fell > t - 2 * DAY)) return { ...at, k: 'tree', n: 5, s: st.stage || 1, ...(st.fell > t - 2 * DAY ? { f: st.fell } : {}), at: t };
+  if (st.kind === 'rookery' && askOn(st, t)) { const n = Math.max(0, ROOK.cap(st.level) - have - musterCount(st)); return n ? { ...at, k: 'rookery', n, at: st.ask.at, ...(st.ask.by ? { by: st.ask.by } : {}), ...(st.ask.nm ? { nm: st.ask.nm } : {}) } : null; }
+  return null;
+}
+export const askOn = (st, t) => (st.ask?.at || 0) + ASK_HOURS * HOUR > t;
+export const needOld = (r, t) => r.k === 'rookery' && r.at + ASK_HOURS * HOUR <= t;
+export const needSame = (a, b) => !!a && !!b && ['k', 'lat', 'lng', 'n', 'e', 's', 'f', 'by', 'nm'].every((k) => (a[k] || 0) === (b[k] || 0));
+
 // Places sorted into squares, so what's near a spot can be found without looking at all of them.
 const SQ = 0.05;
 class Near {
@@ -338,7 +354,7 @@ export function routeFast(p, all, from, to, minsPerM, t = Date.now()) {
   }
   const stops = []; for (let y = best; y && y.prev; y = y.prev) stops.unshift(g.src[y.u]);
   const found = best ? stops.map((s) => ({ lat: s.lat, lng: s.lng, kind: s.kind, id: s.id })) : null;
-  if (g.fast.size > 200) g.fast.clear();
+  if (g.fast.size > 2000) g.fast.clear();
   g.fast.set(memo, found); return found;
 }
 // The whole network, for drawing: every stop, whether it's working (out: knocked out) and joined to one of your nests, and the

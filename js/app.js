@@ -30,7 +30,7 @@ import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks,
 import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=273';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterCount, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
-  birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, netRec, netStruct, netSame, wayNetwork, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
+  birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, netRec, netStruct, netSame, wayNetwork, needRec, needOld, needSame, askOn, ASK_HOURS, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
 } from './structures.js?v=273';
 import { ROUTES, routeOf, destOf, missionsAt, chanceFor, lostOnFail, slotsFor, routeOpen, outcome } from './expeditions.js?v=273';
 import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=273';
@@ -242,7 +242,7 @@ const structList = () => [...allStructures(S.structs, now(), speed()), ...secret
 // The same for finding routes: only your team's waystations and great trees and your own secret ones, but wherever they are,
 // even in squares of the map this phone hasn't loaded (S.net, the team's network list). Those are only for routes and the
 // Routes view: nothing else is known about the ground round them. In a loaded square, what's really there is what counts.
-S.net = {}; S.netOn = false; S.netTeam = null;
+S.net = {}; S.netOn = false; S.netTeam = null; S.needs = {}; S.needsOn = false;
 const netFar = (p) => allStructures(Object.fromEntries(Object.entries(S.net).filter(([id, r]) => r?.k && !S.structs[id] && !S.store.knows?.(cellOf(r.lat, r.lng))).map(([id, r]) => [id, netStruct(id, r, p.team)])), now(), speed());
 const freshRoutes = (p) => [...structList().filter((s) => s.kind === 'secret' || ((s.kind === 'waystation' || s.kind === 'tree') && s.team === p.team)), ...netFar(p)];
 const routeMemo = { at: 0, sig: '', list: [] };
@@ -258,11 +258,20 @@ function routeList() {
 // waystations from before there was a list get into it.
 let netAt = 0;
 function netTick(p) {
-  if (S.netTeam !== p.team) { S.netTeam = p.team; S.net = {}; S.netOn = false; S.store.onNet(p.team, (all) => { if (S.netTeam !== p.team) return; S.net = all; S.netOn = true; netAt = Date.now(); if (inTown()) overview.refresh(townData()); }); }
-  if (!S.netOn || Date.now() - netAt < 8000) return; netAt = Date.now();
-  let n = 0; const put = (id, rec) => { if (n++ < 40) S.store.setNet(p.team, id, rec); };
+  if (S.netTeam !== p.team) { S.netTeam = p.team; S.net = {}; S.netOn = false; S.needs = {}; S.needsOn = false;
+    S.store.onList('needs', p.team, (all) => { if (S.netTeam !== p.team) return; S.needs = all; S.needsOn = true; if (S.sheet?.kind === 'defence') refreshSheet(true); });
+    S.store.onList('net', p.team, (all) => { if (S.netTeam !== p.team) return; S.net = all; S.netOn = true; netAt = Date.now(); if (inTown()) overview.refresh(townData()); }); }
+  if (Date.now() - netAt < 8000) return; netAt = Date.now();
+  if (S.needsOn) needsTidy(p);
+  if (!S.netOn) return;
+  let n = 0; const put = (id, rec) => { if (n++ < 40) S.store.setList('net', p.team, id, rec); };
   for (const [id, st] of Object.entries(S.structs)) { const rec = st?.team === p.team && netRec(st); if (rec && S.store.knows(cellOf(st.lat, st.lng)) && !netSame(rec, S.net[id])) put(id, rec); }
   for (const [id, r] of Object.entries(S.net)) if (!r?.k || (S.store.knows(cellOf(r.lat, r.lng)) && (!netRec(S.structs[id]) || S.structs[id].team !== p.team)) || (r.k === 'w' && wayFadesIn(netStruct(id, r, p.team), now()) < -86400e3)) put(id, null);
+}
+function needsTidy(p) {
+  let n = 0; const t = now(), put = (id, rec) => { if (n++ < 40) S.store.setList('needs', p.team, id, rec); };
+  for (const [id, st] of Object.entries(S.structs)) { const rec = st?.team === p.team && needRec(st, t); if (rec && S.store.knows(cellOf(st.lat, st.lng)) && !needSame(rec, S.needs[id])) put(id, rec); }
+  for (const [id, r] of Object.entries(S.needs)) if (!r?.k || needOld(r, t) || (S.store.knows(cellOf(r.lat, r.lng)) && (S.structs[id]?.team !== p.team || !needRec(S.structs[id], t)))) put(id, null);
 }
 const structOf = (id) => S.structs[id] || secretList(me()).find((x) => x.id === id);
 const buildCost = (p, k) => (k === 'secret' ? secretCost((p.secrets || []).length) : STRUCTS[k].cost);
@@ -1314,7 +1323,7 @@ async function openPlace(ref, back = 'journal') {
   const o = outpostView(ref.id); if (!map.locked) { followMe = false; map.setView([o.lat, o.lng]); }
   openOutpost(o.id); S.sheet.back = back; refreshSheet(); $('#sheet .panel').scrollTop = 0;
 }
-const backBtn = () => (S.sheet?.back === 'dir' ? '<button class="op-back" data-act="dir">‹ Directory</button>' : S.sheet?.back === 'journal' ? '<button class="op-back" data-act="journal-back">‹ Journal</button>' : S.sheet?.back === 'battles' ? '<button class="op-back" data-act="battles">‹ Battles</button>' : '<button class="op-back" data-act="op-all">‹ All my outposts</button>');
+const backBtn = () => (S.sheet?.back === 'defence' ? '<button class="op-back" data-act="defence">‹ Defence</button>' : S.sheet?.back === 'dir' ? '<button class="op-back" data-act="dir">‹ Directory</button>' : S.sheet?.back === 'journal' ? '<button class="op-back" data-act="journal-back">‹ Journal</button>' : S.sheet?.back === 'battles' ? '<button class="op-back" data-act="battles">‹ Battles</button>' : '<button class="op-back" data-act="op-all">‹ All my outposts</button>');
 
 // ---------- birds ----------
 function birdsTotal(p) {
@@ -2551,7 +2560,7 @@ async function landStruct(f) {
       const stage = cur.stage || 1;
       const gold = Math.round((cur.kind === 'tree' ? TREE.gold(stage) : 10 + 2 * defenders.reduce((a, [, n]) => a + n, 0)) * Math.max(0.4, r.lootShare));
       out = { type: 'won', survivors, goneHome, gold, st: { ...cur }, down: cur.kind === 'tree' && stage > 1 };
-      if (out.down) return { ...cur, stage: stage - 1, visits: 0, birds: {} };
+      if (out.down) return { ...cur, stage: stage - 1, visits: 0, birds: {}, fell: now() };
       // Waystations aren't destroyed: they're knocked out for a while.
       if (cur.kind === 'waystation') { out.knocked = true; return { ...cur, disabledUntil: now() + (WAY.outHours * HOUR) / speed(), birds: {} }; }
       return null;
@@ -3967,12 +3976,37 @@ function gotAlert(a) {
   }
   if (['birds', 'defence'].includes(S.sheet?.kind)) refreshSheet(true);
 }
+// Team needs: your team's places that could do with birds, wherever they are, as long as yours can fly there. The most urgent
+// first, then the quickest to reach. Only what's wanted and how far off it is: nothing about what's round it.
+const NEEDS_SHOWN = 6;
+function teamNeeds(p) {
+  const t = now(), going = new Set((p.flights || []).filter((f) => f.target?.type === 'struct').map((f) => f.target.id));
+  const all = S.store.shared ? S.needs : Object.fromEntries(Object.values(S.structs).filter((st) => st?.team === p.team).map((st) => [st.id, needRec(st, t)]));
+  const out = [];
+  for (const [id, r] of Object.entries(all)) {
+    if (!r?.k || needOld(r, t) || going.has(id)) continue; // your birds are on their way already
+    const at = { id, lat: r.lat, lng: r.lng }, nest = p.nests.filter((n) => n.birds > 0 && canFlyFrom(p, n, at)).map((n) => ({ n, mins: flightMinutes(p, n, at) / speed() })).sort((a, b) => a.mins - b.mins)[0];
+    if (nest) out.push({ id, r, mins: nest.mins, rank: r.k === 'rookery' ? 0 : r.f ? 1 : r.e ? 2 : 3 });
+  }
+  return out.sort((a, b) => a.rank - b.rank || a.mins - b.mins);
+}
+const NEED_ICON = { tower: '🗼', scout: '🔭', tree: '🌳', rookery: '🪶' };
+function needsHtml(p) {
+  if (!homeBirds(p)) return '';
+  const list = teamNeeds(p), show = S.sheet?.allNeeds ? list : list.slice(0, NEEDS_SHOWN), from = S.pos || p.nests[0]; if (!list.length) return '';
+  const birds = (n) => `${n} bird${n === 1 ? '' : 's'}`;
+  const say = (r) => (r.k === 'rookery' ? `${esc(r.by || 'A teammate')} is asking for up to ${birds(r.n)}, ready for an attack.`
+    : r.k === 'tree' ? (r.f ? 'It was just knocked down a stage, and has no birds defending it.' : 'No birds defending it.')
+    : r.e ? `Not working: it has no birds. Room for ${r.n}.` : `Short of birds. Room for ${r.n} more.`);
+  const rows = show.map(({ id, r, mins: m, rank }) => `<li class="${rank < 3 ? 'low' : 'ok'}"><span class="ot"><b>${NEED_ICON[r.k]} ${r.k === 'tree' ? STAGE_NAMES[r.s || 1] : STRUCTS[r.k].name}</b><small>${say(r)}</small><small class="st">${r.nm ? `${esc(r.nm)}, ` : ''}${metres(distance(from, r))} ${dirTo(from, r)} · ${mins(m)} by air</small></span><button class="mini" data-act="need-${esc(id)}">Send birds</button></li>`).join('');
+  return `<h3>Team needs</h3><ul class="olist">${rows}</ul>${list.length > show.length ? `<button class="ghost" data-act="needs-all">Show ${list.length - show.length} more</button>` : ''}`;
+}
 function helpWantedHtml(p) {
   const gone = (a) => { const rec = a.kind === 'struct' ? S.structs[a.tid] : S.outposts[a.tid]; return rec && rec.team !== p.team; };
   const all = Object.values(S.alerts || {}).filter((a) => a.at > now()), musters = all.filter((a) => a.kind === 'muster');
   const fires = all.filter((a) => a.kind === 'fire' && S.structs[a.fid] && !lockedAt('fire'));
   const strike = fires.length ? `<h3 class="warn-h">Team strikes</h3><ul class="olist">${fires.map((a) => `<li><span class="ot"><b>🔥 ${esc(a.name)}</b><small>${esc(a.who)}'s signal fire: everyone lands together at ${clock(a.at)} (in ${timeLeft(a.at - now())}).</small></span><button class="mini hot" data-act="stgo-${esc(a.fid)}">Join</button></li>`).join('')}</ul>` : '';
-  const list = all.filter((a) => a.kind !== 'muster' && a.kind !== 'fire' && !gone(a)).sort((x, y) => x.at - y.at);
+  const list = all.filter((a) => a.kind !== 'muster' && a.kind !== 'fire' && !gone(a) && helpOption(p, a)).sort((x, y) => x.at - y.at); // only what your birds can get to in time
   const warn = musters.length ? `<h3 class="warn-h">Attacks being prepared</h3><ul class="olist">${musters.map((a) => `<li class="low"><span class="ot"><b>Near ${esc(a.name)}</b><small>${esc(a.who)} birds gathering at a hidden rookery. Expect an attack within about ${dist(ROOK.reach)} in roughly ${timeLeft(a.at - now())}.</small></span></li>`).join('')}</ul>` : '';
   if (!list.length) return strike + warn;
   const rows = list.map((a) => {
@@ -4212,7 +4246,7 @@ function defenceSheet() {
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Defence</h2><p>${rated.length ? `${rated.length} attack${rated.length === 1 ? '' : 's'} incoming` : 'No attacks on their way to you'} · ${homeBirds(p)} birds at home</p></div>
   <button class="ghost" data-act="map-danger">🗺️ See all your places on the map</button>
   ${cards ? `<ul class="raids">${cards}</ul>` : `<p class="note">All quiet. Attacks show here as soon as your Lookout spots them.</p>`}
-  ${helpWantedHtml(p)}${battlesHtml(p)}`;
+  ${helpWantedHtml(p)}${needsHtml(p)}${battlesHtml(p)}`;
 }
 // A small pop-up with a question and a few buttons. Resolves with the chosen button's value (null if dismissed).
 function askChoice({ title, text, html, buttons, at }) {
@@ -4518,7 +4552,7 @@ function structBirds(p, st, here) {
       const fly = flyFrom(p, st);
       if (friendly) {
         const room = st.kind === 'tower' ? Math.max(0, towerCap(st) - birdsAt(st)) : st.kind === 'scout' ? Math.max(0, SCOUT.cap - birdsAt(st)) : st.kind === 'rookery' ? Math.max(0, ROOK.cap(st.level) - birdsAt(st) - musterCount(st)) : Infinity;
-        html += room > 0 ? `<h3>Send birds to defend it</h3>${fly.html}${ambushWarn(p, fly.from, st)}${countPicker(Math.min(fly.from.birds, room))}<button class="go" data-act="st-station">Send ${S.sheet.count} · ${mins(fly.flight)}</button>` : '<p class="note">It\'s full. Upgrade it to hold more birds.</p>';
+        html += room > 0 ? `<h3>${st.kind === 'rookery' ? 'Send birds here' : 'Send birds to defend it'}</h3>${fly.html}${ambushWarn(p, fly.from, st)}${countPicker(Math.min(fly.from.birds, room))}<button class="go" data-act="st-station">Send ${S.sheet.count} · ${mins(fly.flight)}</button>` : '<p class="note">It\'s full. Upgrade it to hold more birds.</p>';
       } else {
         html += `<h3>Attack</h3>${fly.html}${ambushWarn(p, fly.from, st, st.id)}${countPicker(fly.from.birds)}`;
         const reach = st.kind === 'ambush' ? Infinity : st.kind === 'banner' ? BANNER.radius : BUILD_NEAR;
@@ -4589,6 +4623,11 @@ function structSheet() {
       if (stationed) body += `<p class="note">Waiting here: ${stationed}.</p>`;
       for (const m of gathering) body += `<p class="note alarm-note">${esc(m.name || 'A teammate')}'s ${m.n} birds are gathering to attack ${esc(m.tname || 'a target')}: they set off in ${timeLeft(m.at - t)}.</p>`;
       body += `<p class="note">Hidden from other teams unless their scouting tower is near and someone walks right up to it. It can't defend itself: if it's found and attacked, 40 to 60% of the birds here are lost.${(st.seen && Object.values(st.seen).some((x) => x > t)) ? ' <b>Another team has found it!</b>' : ''}</p>`;
+      if (st.owner === p.id) {
+        const full = birdsAt(st) + musterCount(st) >= ROOK.cap(L), on = askOn(st, t);
+        if (on) body += `<p class="note">✓ You're asking your team for birds${full ? ', but it\'s full now' : ''}. It stops by itself in ${timeLeft(st.ask.at + ASK_HOURS * HOUR - t)}.</p><button class="ghost" data-act="rook-ask">Stop asking</button>`;
+        else if (!full) body += `<button class="go alt" data-act="rook-ask">Ask my team for birds<small>Shows on their Defence page for ${ASK_HOURS} hours</small></button>`;
+      } else if (askOn(st, t)) body += `<p class="note"><b>${esc(st.ask.by || 'Its builder')} is asking for birds here.</b></p>`;
       if (L < ROOK.maxLevel) { const c = ROOK.upgradeCost(L); body += here > BUILD_NEAR ? `<button class="go" disabled>Walk within ${BUILD_NEAR} m to upgrade (${metres(here)} away)</button>` : `<button class="go alt" data-act="rook-up" ${afford(p.res, c) ? '' : 'disabled'}>Upgrade to level ${L + 1}: holds ${ROOK.cap(L + 1)} · ${costText(c)}</button>`; }
     } else body += `<p class="note">You've found ${TEAMS[st.team]?.name} team's rookery${birdsAt(st) + musterCount(st) ? `, with ${birdsAt(st) + musterCount(st)} birds inside` : ''}. It can't defend itself: any attack destroys it, and 40 to 60% of the birds inside are lost.</p>`;
     body += structBirds(p, st, here);
@@ -5320,6 +5359,21 @@ async function onAct(e) {
   if (act === 'hunt-stop') { S.hunt = null; huntTick(); return refreshSheet(); }
   if (act === 'seeds-toggle') { S.showSeeds = !S.showSeeds; if (S.pos) updateSeeds(S.pos, true); return refreshSheet(); }
   if (act.startsWith('seedgo-')) { const [la, ln] = act.slice(7).split('_').map(Number); return openSheet('seed', { lat: la, lng: ln }); }
+  if (act === 'needs-all') { s.allNeeds = true; return refreshSheet(); }
+  if (act.startsWith('need-')) { // its own page, to choose how many birds and from which nest
+    const id = act.slice(5), r = S.needs[id] || S.structs[id], from = S.sheet; if (!r) return refreshSheet();
+    if (!S.structs[id]) { btn.disabled = true; if (!(await loadSpot(r))) { btn.disabled = false; return toast("Couldn't load that place. Check your connection and try again."); } }
+    if (S.sheet !== from) return; // you've moved on
+    if (S.structs[id]?.team !== p.team) { delete S.needs[id]; toast("That isn't there any more."); return refreshSheet(); }
+    openSheet('struct', { id, back: 'defence' }); $('#sheet .panel').scrollTop = 0; return;
+  }
+  if (act === 'rook-ask') {
+    const st = S.structs[s.id]; if (!st || st.owner !== p.id) return;
+    const on = askOn(st, now()), nm = spotName(st);
+    const r = await S.store.txStruct(s.id, (cur) => (cur && cur.owner === p.id ? { ...cur, ask: on ? null : { at: now(), by: p.name, ...(nm !== 'Park' ? { nm } : {}) } } : undefined));
+    if (r.committed && !on) toast('Your team can see it now, under Team needs on their Defence page.');
+    return refreshSheet();
+  }
   if (act.startsWith('stgo-')) {
     if (S.sheet?.kind !== 'nest') closeNestView(); // it's out on the map
     const st = structOf(act.slice(5));
