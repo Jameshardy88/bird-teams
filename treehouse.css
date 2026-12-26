@@ -402,7 +402,7 @@ button.swing:active { transform: translateY(2px); }
 
 /* Royal Birds */
 #sheet .royal-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin: 8px 0; background: none; border: 0; padding: 0; box-shadow: none; color: inherit; font: inherit; }
-#sheet .royal-row > svg { flex: none; } #sheet .royal-row > span { flex: 1; min-width: 0; } #sheet .royal-row b, #sheet .royal-row small { display: block; } #sheet .royal-row select { width: 100%; margin-top: 6px; }
+#sheet .royal-row > svg { flex: none; } #sheet .royal-row > span { flex: 1; min-width: 0; } #sheet .royal-row b, #sheet .royal-row small { display: block; } #sheet .royal-row select { width: 100%; margin-top: 6px; } #sheet .royal-row .cv-bar { display: block; margin: 6px 0 0; }
 #sheet .royal-list > li { display: block; } #sheet .royal-list > li.royal-row { display: flex; padding: 10px 12px; }
 #sheet .royal-card.gold { background: linear-gradient(#fff6d2, #ffe9a3); }
 #sheet .royal-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } #sheet .royal-stats div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; } #sheet .royal-stats .cv-bar { grid-column: 1 / -1; display: block; margin: 3px 0 0; }
