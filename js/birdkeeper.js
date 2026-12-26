@@ -13,7 +13,7 @@ export const preloadKeeper = (body) => { const f = body === 'f' ? 'keeper_f' : '
 // What each part is made of: its colour, and a second one it fades towards (worn edges, blushed cheeks, lighter feather tips).
 const STUFF = {
   linen: ['#f3e6c8', '#c9ab77'], leather: ['#8a5630', '#c08a52'], strap: ['#5a3a22', '#8a5c34'], boot: ['#6e4326', '#a8713f'], sole: ['#3a2616', '#3a2616'],
-  glove: ['#c98f52', '#edc48a'],
+  glove: ['#7a3b20', '#b96f3d'],
   brass: ['#e9b23c', '#ffe08a'], glass: ['#5fb4c9', '#d5f3f7'], white: ['#ffffff', '#ffffff'], iris: ['#7a4a22', '#7a4a22'], mouth: ['#33190f', '#33190f'], lash: ['#3a2015', '#3a2015'],
 };
 const PACKS = { brown: ['#a06a3a', '#7d4c27'], green: ['#6a8a45', '#4c6830'], red: ['#c05546', '#8f382d'], gold: ['#f5c02c', '#d8940f'], diamond: ['#7fdcf4', '#3fa9cf'] };
@@ -32,12 +32,12 @@ function paints(color, look) {
 const wears = (opt, look) => !opt || (opt === 'beard' ? !!look.beard : opt === 'goggles' ? look.hood !== 'down' : opt === 'pack' ? look.pack !== 'none' : opt === 'hair:' + (look.hairStyle || (look.body === 'f' ? 'long' : 'short')));
 
 // A flamingo walks, so nobody needs a glove to stand it on: that arm is swapped for a mirrored copy of the other one.
-const GLOVE_ARM = ['cuff L', 'forearm L', 'glove', 'glove trim'], BARE_ARM = ['cuff R', 'hand R'];
+const GLOVE_ARM = (n) => n === 'cuff L' || n === 'forearm L' || n.startsWith('glove'), BARE_ARM = ['cuff R', 'hand R'];
 
 // All the parts he's wearing, joined into one mesh so he's cheap to draw.
 function dress({ b, at, meta }, color, look, bare) {
   let use = meta.parts.filter((p) => wears(p.opt, look));
-  if (bare) use = [...use.filter((p) => !GLOVE_ARM.includes(p.name)), ...use.filter((p) => BARE_ARM.includes(p.name)).map((p) => ({ ...p, flip: true }))];
+  if (bare) use = [...use.filter((p) => !GLOVE_ARM(p.name)), ...use.filter((p) => BARE_ARM.includes(p.name)).map((p) => ({ ...p, flip: true }))];
   const bone = (k) => meta.bones.findIndex((q) => q[0] === k), armL = bone('armL'), foreL = bone('foreL'), foreR = bone('foreR'), sh0 = meta.bones[armL][2], eL = meta.bones[foreL][2], eR = meta.bones[foreR][2];
   const n = use.reduce((a, p) => a + p.n, 0), tn = use.reduce((a, p) => a + p.t, 0), col = paints(color, look);
   const pos = new Float32Array(n * 3), nor = new Int8Array(n * 3), rgb = new Float32Array(n * 3), si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4), idx = n > 65535 ? new Uint32Array(tn) : new Uint16Array(tn);

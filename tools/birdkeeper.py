@@ -197,15 +197,36 @@ hand = smin(.7, cap(mid(ER, HR, .3), tuple(wr + V(0, .8, -.4)), 2.35, 1.75), ell
 fing = [path([tuple(wr + V(-.5, -2.6, 2.2 - i * 1.25)), tuple(wr + V(-.3, -4.5 + .25 * abs(i - 1.2), 2.4 - i * 1.15)), tuple(wr + V(1.2, -5.0 + .25 * abs(i - 1.2), 2.2 - i * 1.1))], [.95, .92, .74]) for i in range(4)]
 thumb = path([tuple(wr + V(.7, -.6, 2.3)), tuple(wr + V(1.2, -2.2, 3.7)), tuple(wr + V(1.3, -3.7, 3.7))], [1.0, .95, .75])
 add('hand R', 'skin', about(smin(.35, hand, thumb, *fing), wr), (-18, 11, -4), (-7, 26, 10), rigid('foreR'), 1000, .28, lambda p: S(17, 14, p[:, 1]) * .35)
-# left: a big falconer's glove
+# left: a falconer's gauntlet. Thick dark leather, with a stiff cuff that flares out over the sleeve, a strap at the wrist and a tassel
 wl = V(*HL); u = (wl - V(*EL)) / np.linalg.norm(wl - V(*EL))
-gaunt = cut(cap(tuple(wl - u * 6.2), tuple(wl - u * .6), 3.75, 2.5), cap(tuple(wl - u * 12), tuple(wl - u * 6.0), 3.0, 3.0), .3)
-fist = smin(.7, gaunt, ell(tuple(wl + V(0, .1, 1.0)), (2.75, 2.45, 2.8)))
-fg = [path([tuple(wl + V(1.9 - i * 1.3, 1.5, 2.4)), tuple(wl + V(1.9 - i * 1.3, .6, 4.0)), tuple(wl + V(1.8 - i * 1.25, -1.3, 3.5))], [1.0, 1.05, .9]) for i in range(4)]
-gt = path([tuple(wl + V(-2.2, .9, .6)), tuple(wl + V(-2.7, .6, 2.8)), tuple(wl + V(-1.2, -.3, 4.5))], [1.15, 1.1, .9])
-add('glove', 'glove', about(smin(.35, fist, gt, *fg), wl, .92), (6, 20, -5), (23, 36, 17), rigid('foreL'), 1200, .3, lambda p: S(28.4, 31.4, p[:, 1]) * .55)
-gc = wl - u * 6.0
-add('glove trim', 'team', about(lambda p: (lambda q, t: np.hypot(np.linalg.norm(q - t[:, None] * u, axis=1) - 3.7, t) - .62)(p - gc, (p - gc) @ u), wl, .92), (6, 18, -6), (22, 36, 12), rigid('foreL'), 420, .3)
+gx = np.cross(V(0, 1, 0), u); gx /= np.linalg.norm(gx); gy = np.cross(u, gx)              # across the arm, and up from it
+def along(p): q = p - wl; t = q @ u; return t, np.linalg.norm(q - t[:, None] * u, axis=1), np.arctan2(q @ gy, q @ gx)
+CT, CR = (-6.6, -5.0, -3.2, -1.8), (4.95, 4.15, 3.15, 2.6)                                # how wide the cuff is, from its mouth to the wrist
+def cuffw(t): return np.interp(t, CT, CR)
+def shellcuff(p):
+    t, r, _ = along(p); return np.maximum(np.abs(r - cuffw(t)) - .42, np.maximum(CT[0] - t, t + 1.4)) * .85
+def hoop(t0, R, h, w):                   # a flat band round the arm: h thick, w wide
+    def f(p):
+        t, r, _ = along(p); a, b = np.abs(r - R) - h + .2, np.abs(t - t0) - w + .2
+        return np.hypot(np.maximum(a, 0), np.maximum(b, 0)) + np.minimum(np.maximum(a, b), 0) - .2
+    return f
+def on(t, a, r): return tuple(wl + u * t + (gx * np.cos(a) + gy * np.sin(a)) * r)         # a place on the glove: how far along, how far round, how far out
+glove = lambda f: about(f, wl, .92)
+GB = ((4, 17, -7), (25, 38, 18)); gauntlet = rigid('foreL')
+palm = smin(.7, cap(tuple(wl - u * 4.6), tuple(wl - u * .4), 2.7, 2.35), ell(tuple(wl + V(0, .1, 1.0)), (2.75, 2.4, 2.8)))
+fg = [path([tuple(wl + V(2.4 - i * 1.65, 1.3 - .12 * (i == 3), 2.5)), tuple(wl + V(2.45 - i * 1.68, .75, 4.5 - .25 * abs(i - 1.2))), tuple(wl + V(2.35 - i * 1.6, -1.4, 4.0 - .25 * abs(i - 1.2)))], [.84, .92, .76]) for i in range(4)]
+gt = path([tuple(wl + V(-2.3, .9, .4)), tuple(wl + V(-3.35, .1, 2.6)), tuple(wl + V(-2.3, -1.2, 5.0))], [1.1, 1.1, .85])
+add('glove', 'glove', glove(smin(.08, smin(.5, palm, shellcuff), smin(.3, palm, gt), *fg)), *GB, gauntlet, 2200, .22,
+    lambda p: np.clip(S(29.6, 31.4, p[:, 1]) * .55 + S(-5.2, -6.4, along(p)[0]) * .3, 0, 1))          # worn pale on top, where the bird stands
+add('glove rim', 'team', glove(hoop(CT[0] + .1, CR[0], .62, .62)), *GB, gauntlet, 420, .28)
+add('glove strap', 'strap', glove(hoop(-1.7, 2.75, .42, .62)), *GB, gauntlet, 300, .24)
+ba = .35                                                                                   # the buckle faces out and a little up
+add('glove buckle', 'brass', glove(cut(ell(on(-1.7, ba, 3.2), (1.15, 1.15, 1.15)), ell(on(-1.7, ba, 3.75), (.62, .62, .62)), .15)), *GB, gauntlet, 140, .2)
+stitch = [cap(on(-5.35, a - .1, cuffw(-5.35) + .42), on(-5.35, a + .1, cuffw(-5.35) + .42), .17) for a in np.arange(14) / 14 * 2 * np.pi]
+stitch += [cap(tuple(wl + V(1.5 - i * 1.5, 2.32 - .16 * abs(i - 1), z)), tuple(wl + V(1.5 - i * 1.5, 2.3 - .16 * abs(i - 1), z + .5)), .16) for i in range(3) for z in (-.1, .9, 1.9)]
+add('glove stitches', 'linen', glove(union(*stitch)), *GB, gauntlet, 700, .13, solid=False)
+tk = V(*on(CT[0] + .3, -np.pi / 2 + .35, CR[0] + .5))
+add('glove tassel', 'team', glove(smin(.25, ell(tuple(tk - V(0, .5, 0)), (.62, .62, .62)), *[cap(tuple(tk - V(0, .8, 0)), tuple(tk + V(x, -3.5, z)), .34, .3) for x, z in ((-.5, 0), (.5, .1), (0, .5), (0, -.5))])), *GB, gauntlet, 320, .24, lambda p: S(tk[1] - 1.5, tk[1] - 3.4, p[:, 1]) * .7)
 
 # leather waistcoat, open at the front
 vest = cut(off(torso, .75), union(lambda p: np.where(p[:, 2] > 0, np.abs(p[:, 0]) - (1.1 + np.clip(p[:, 1] - 23, 0, 20) * .33), 9.), sides(ell((9.4, 30.8, 0), (3.2, 5.2, 4.2)))), .4)
