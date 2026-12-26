@@ -35,6 +35,8 @@ import {
 import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=277';
 import { GOODS, PACK_IDS, owns, decorOut } from './goods.js?v=277';
 import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=277';
+import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=277';
+import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=277';
 import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=277';
 import { askText } from './ask.js?v=277';
 import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=277';
@@ -2702,6 +2704,8 @@ async function tick() {
   // expeditions that have come back
   for (const e of p.expeditions || []) if (!e.asked && asking(e, t)) { e.asked = true; pop({ title: 'Your flock has a question!', sub: `A message from the trip to ${(destOf(e.dest)?.name || 'far away').replace(/^The /, 'the ')}. Tap to answer.`, icon: '🧭', tap: () => { openExp(e.nest || selNest(p).id); expTrip(e.id); } }); savePlayer(); }
   for (const e of p.expeditions || []) if (!e.told && t >= e.end) { e.told = true; pop({ title: `Your flock is back from ${destOf(e.dest)?.name || 'its expedition'}!`, sub: 'Tap to open the Migration Tree and see how it went.', icon: '🧭', tap: () => openExp(e.nest || selNest(p).id) }); savePlayer(); }
+  // a new week: say what's on, once
+  if (!lockedAt('signal') && p.expWeek !== weekOf(t)) { p.expWeek = weekOf(t); const on = eventsNow(t); pop({ title: 'This week in the world', sub: `${on.map((v) => v.name).join(', and ')}. Better expeditions until Monday.`, icon: '🧭', tap: () => openExp(selNest(p).id) }); savePlayer(); }
   if (S.exp) renderExp(true);
   // badge points for time spent holding outposts
   for (const o of Object.values(S.outposts)) if (o.birds?.[p.id] > 0) badgePoints(o, (BADGE_POINTS.perHour * dt * speed()) / HOUR);
@@ -3480,13 +3484,14 @@ function renderExp(fromTick = false) {
   renderExpMap();
   if (fromTick && x.dest && x.tab === 'go') { updateExpTimers(); return; } // don't redraw the form every second
   // the panel underneath
-  const tabs = `<div class="exp-tabs"><button class="${x.tab === 'go' ? 'on' : ''}" data-act="exp-tab-go">Expeditions</button><button class="${x.tab === 'keep' ? 'on' : ''}" data-act="exp-tab-keep">Keepsakes</button><button class="${x.tab === 'shop' ? 'on' : ''}" data-act="exp-tab-shop">Shop</button></div>`;
+  const tabs = `<div class="exp-tabs"><button class="${x.tab === 'go' ? 'on' : ''}" data-act="exp-tab-go">Trips</button><button class="${x.tab === 'keep' ? 'on' : ''}" data-act="exp-tab-keep">Keepsakes</button><button class="${x.tab === 'shop' ? 'on' : ''}" data-act="exp-tab-shop">Shop</button><button class="${x.tab === 'lead' ? 'on' : ''}" data-act="exp-tab-lead">Leader${p.lead && !pointsLeft(p.lead) ? '' : ' <i class="inv-dot">!</i>'}</button></div>`;
   let body = '';
   if (x.result) body = expResultHtml(x.result);
   else if (x.tab === 'keep') body = keepsakesHtml(p);
   else if (x.tab === 'shop') body = shopHtml(p);
+  else if (x.tab === 'lead') body = leadHtml(p);
   else if (x.trip) body = expDiaryHtml(expOf(p, n).find((e) => e.id === x.trip));
-  else body = x.dest ? expDestHtml(p, n, lvl) + expListHtml(p, n, lvl) : expListHtml(p, n, lvl) + '<p class="note">Tap a place on the map to see its missions.</p>';
+  else body = x.dest ? expDestHtml(p, n, lvl) + expListHtml(p, n, lvl) : expListHtml(p, n, lvl) + eventsHtml(p, lvl) + '<p class="note">Or tap any place on the map to see its missions.</p>';
   const html = tabs + body;
   const pan = $('#exp .exp-panel');
   if (pan._html !== html) { pan.innerHTML = html; pan._html = html; }
@@ -3543,6 +3548,10 @@ function renderExpMap() {
     const a = arc(home, expProject(...d.at)), fr = progressOf(e, t);
     const [fx, fy] = arcAt(a, fr < 0.5 ? fr * 2 : 2 - fr * 2); // out, then home again
     g += `<g transform="translate(${f1(fx)} ${f1(fy)}) scale(${k.toFixed(3)})"><circle r="9" fill="#fffaf0" stroke="${r.color}" stroke-width="2"/><path d="M-6 1q3-4 6 0q3-4 6 0" stroke="${r.color}" stroke-width="2" fill="none" stroke-linecap="round"/></g>`;
+  }
+  for (const v of eventsNow(t)) { // a star by the places with something on this week
+    const [px, py] = expProject(...destOf(v.dest).at);
+    g += `<path transform="translate(${f1(px)} ${f1(py)}) scale(${k.toFixed(3)})" d="M10 -17l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z" fill="#ffd23d" stroke="#6b3f08" stroke-width="1.6" stroke-linejoin="round" pointer-events="none"/>`;
   }
   g += label;
   const dyn = svg.querySelector('.exp-dyn'); if (dyn._html !== g) { dyn.innerHTML = g; dyn._html = g; }
@@ -3639,6 +3648,47 @@ function expOddsHtml(chance, m, count, safe) {
   return `<div class="exp-bar" aria-hidden="true">${['great', 'good', 'rough', 'disaster'].map((k) => `<i class="${k}" style="flex:${o[k].toFixed(3)}"></i>`).join('')}</div>
     <ul class="exp-odds">${row('great', 'Great', 'half as much again, better keepsake chance')}${row('good', 'Good', 'everything above')}${row('rough', 'Rough', 'a smaller load, all birds safe')}${row('disaster', 'Disaster', safe ? 'no load, but the cocoa keeps every bird safe' : `no load, and ${lost} of ${birdsText(count)} lost`)}</ul>`;
 }
+// What's on this week, each a button to its place.
+function eventsHtml(p, lvl) {
+  const t = now();
+  return `<div class="exp-week"><p class="exp-slots">This week in the world<small>${expDays(weekEnds(t) - t)} left</small></p>${eventsNow(t).map((v) => {
+    const d = destOf(v.dest), r = routeOf(v.dest), open = routeOpen(r, lvl), got = p.postcards?.[eventKey(v, t)];
+    return `<button class="exp-event" style="--c:${r.color}" data-act="exp-go-${v.dest}"><b>★ ${esc(v.name)}</b><span>${esc(v.text)}</span><small>${esc(shortName(d))}: ${eventSays(v)}${open ? '' : ` · opens at Migration Tree level ${r.unlock}`}</small><small>${got ? '✓ Postcard collected' : `First trip back: a postcard, ${POSTCARD.gold} gold and ${POSTCARD.diamonds} diamonds`}</small></button>`;
+  }).join('')}</div>`;
+}
+const expDays = (ms) => { const h = Math.ceil(ms / HOUR); return h > 48 ? `${Math.floor(h / 24)} days` : `${h} hour${h === 1 ? '' : 's'}`; };
+// Your lead bird, on the card for sending a flock.
+function leadPick(p, led) {
+  if (!p.lead) return '<button class="exp-lead" data-act="exp-tab-lead"><span><b>Name your lead bird</b><small>It goes in front, and learns skills from every trip.</small></span><i>›</i></button>';
+  const away = leadAway(p), L = leadLevel(p.lead);
+  return `<button class="exp-lead ${led ? 'on' : ''}" data-act="exp-lead-go" ${away ? 'disabled' : ''} aria-pressed="${led}">${leadPic(p)}<span><b>${esc(p.lead.name)}, level ${L}</b><small>${away ? `Away leading the trip to ${esc(shortName(destOf(away.dest)))}` : led ? 'Leading this trip. Tap to leave at home.' : 'Staying at home. Tap to lead this trip.'}</small></span>${away ? '' : `<i>${led ? '✓' : ''}</i>`}</button>`;
+}
+const leadPic = (p) => `<img src="assets/birds/${p.team}.webp" alt="">`;
+const LEAD_NAMES = ['Pip', 'Scout', 'Biscuit', 'Captain', 'Maple', 'Skye'];
+function leadHtml(p) {
+  const l = p.lead;
+  if (!l) return `<div class="exp-dest exp-leader" style="--c:var(--amber)">${leadPic(p)}<h3>Your lead bird</h3><p>Pick one special bird to go in front on expeditions. It gets better with every trip, it takes no room in your nest, and it always comes home.</p><button class="go" data-act="exp-lead-name">Choose a name</button></div>`;
+  const L = leadLevel(l), next = leadNext(l), pts = pointsLeft(l), away = leadAway(p);
+  return `<div class="exp-dest exp-leader" style="--c:var(--amber)">${leadPic(p)}<h3>${esc(l.name)} <small>Level ${L}${L >= LEAD_TOP ? ', the top level' : ''} · ${away ? `away leading the trip to ${esc(shortName(destOf(away.dest)))}` : 'at home, ready to go'}</small></h3>
+    ${next ? `<span class="pbar"><i style="width:${Math.round(((next.at - next.from) / (next.need - next.from)) * 100)}%"></i></span><p class="exp-extra">${fmt(next.need - next.at)} more experience to level ${L + 1}. A good trip gives 1 for every hour.</p>` : ''}
+    <p class="exp-extra">${pts ? `<b>${pts} skill point${pts === 1 ? '' : 's'} to spend!</b>` : L >= LEAD_TOP ? 'Every skill point is spent.' : 'Each new level gives a skill point.'}</p>
+    <div>${SKILLS.map((s) => { const k = rankOf(l, s.id); return `<div class="exp-buy"><div><b>${s.name} <span class="exp-pips">${'●'.repeat(k)}${'○'.repeat(RANKS - k)}</span></b><small>Each step: ${s.says}</small></div><button class="mini" data-act="exp-learn-${s.id}" ${pts && k < RANKS ? '' : 'disabled'}>${k >= RANKS ? 'Full' : 'Learn'}</button></div>`; }).join('')}</div>
+    <p class="note">These only help on trips ${esc(l.name)} leads, and any trip ${esc(l.name)} leads is 2 points likelier to go well.</p>
+    <div class="exp-two"><button class="ghost" data-act="exp-lead-name">Change name</button><button class="ghost" data-act="exp-lead-forget" ${SKILLS.some((s) => rankOf(l, s.id)) ? '' : 'disabled'}>Pick skills again<small>${FORGET.gold} gold</small></button></div></div>`;
+}
+async function leadAct(p, act) {
+  if (act === 'exp-lead-go') { S.exp.lead = S.exp.lead === false; return renderExp(); }
+  if (act === 'exp-lead-name') {
+    const name = cleanName(await askText({ title: p.lead ? 'A new name' : 'Name your lead bird', text: `Up to ${NAME_MAX} letters. Only you can see it.`, placeholder: LEAD_NAMES[hash(p.id) % LEAD_NAMES.length], ok: 'Save' }));
+    if (!name) return;
+    if (p.lead) p.lead.name = name; else p.lead = { name, xp: 0, skills: {} };
+  } else if (act === 'exp-lead-forget') {
+    if (!SKILLS.some((s) => rankOf(p.lead, s.id))) return;
+    if (!afford(p.res, FORGET)) return toast(`That costs ${FORGET.gold} gold.`);
+    spend(p.res, FORGET); p.lead.skills = {};
+  } else if (!learn(p.lead, act.slice(10))) return;
+  savePlayer(true); renderHud(); if (S.exp) renderExp();
+}
 // Supplies to take on a trip, one kind at a time, paid for with trade goods when the flock sets off.
 const canKit = (p, id) => (p.goods?.[ROUTES.find((r) => r.id === id).goods.id] || 0) >= GOODS[id].kit.price;
 function kitHtml(p, x) {
@@ -3651,21 +3701,22 @@ function expDestHtml(p, n, lvl) {
   if (!routeOpen(r, lvl)) return `<div class="exp-dest" style="--c:${r.color}">${shut}<h3>${esc(d.name)} <small>${esc(r.name)} · known for ${BEST[d.best]}</small></h3><p class="note">Locked. Upgrade this nest's Migration Tree to level ${r.unlock} to open ${r.name}.</p></div>`;
   const ms = missionsAt(d.id), m = ms[x.mission] || ms[0], each = nestStrength(n);
   if (x.kit && !canKit(p, x.kit)) x.kit = null;
-  const ex = extrasFor(p, x.kit);
+  const led = leadHome(p) && x.lead !== false, ex = extrasFor(p, { kit: x.kit, lead: led, dest: d.id, t: now() }), on = eventAt(d.id, now());
   const full = expOf(p, n).length >= slotsNow(p, lvl), quick = (1 - upStat(n, 'trips')) * (1 - ex.quick), max = n.birds;
   if (x.count == null || x.count > max) x.count = Math.min(max, birdsFor(0.75, m.need, each));
   if (x.count < 1) x.count = Math.min(1, max);
   const chance = Math.min(0.95, chanceFor(x.count * each, m.need) + ex.chance), reward = Object.entries(m.reward).map(([k, v]) => [k, Math.round(v * (k === 'gold' ? ex.gold : k === 'feathers' ? 1 : ex.load))]).map(([k, v]) => `<span>${resIconOr(k)} ${fmt(v)}</span>`).join('');
   const left = keepsakeAt(d.id, p.keepsakes || {}), find = Math.min(0.9, keepsakeChance(d.id, m.kind, m.hours, upRank(n, 'luck') ? upStat(n, 'luck') : 1, p.expDry?.[r.id] || 0) * ex.find);
-  const picks = EXP_PICKS.map(([name, c]) => [name, birdsFor(c, m.need, each)]), on = picks.findIndex(([, c]) => c === x.count);
+  const picks = EXP_PICKS.map(([name, c]) => [name, birdsFor(c, m.need, each)]), picked = picks.findIndex(([, c]) => c === x.count);
   return `<div class="exp-dest" style="--c:${r.color}">${shut}
     <h3>${esc(d.name)} <small>${esc(r.name)} · known for ${BEST[d.best]}</small></h3>
+    ${on ? `<p class="exp-on"><b>★ ${esc(on.name)}:</b> ${eventSays(on)} this week.</p>` : ''}
     <div class="exp-missions">${ms.map((mm, i) => `<button class="${i === x.mission ? 'on' : ''}" data-act="exp-mis-${i}"><span><b>${esc(mm.name)}</b><small>${esc(mm.says)}</small></span><small>${+(mm.hours * quick).toFixed(1)} h</small></button>`).join('')}</div>
     <div class="exp-loot">${reward}<span>${r.goods.icon} ${esc(r.goods.name)}</span></div>
-    <p class="exp-extra">${left ? `${oddsPct(find)} chance of ${left[3] ? "this place's keepsake" : `the last ${esc(r.name)} keepsake`}` : 'You have the keepsake from here'}${m.joins ? ` · about ${birdsText(m.joins)} may join you` : ''}${m.hours >= 24 ? ' · may find diamonds' : ''}</p>
-    ${max > 0 ? `<div class="exp-picks">${picks.map(([name, c], i) => `<button class="${i === on ? 'on' : ''}" data-act="exp-pick-${c}" ${c > max ? 'disabled' : ''}><b>${name}</b><small>${c > max ? `needs ${c}` : birdsText(c)}</small></button>`).join('')}</div>
+    <p class="exp-extra">${left ? `${oddsPct(find)} chance of ${left[3] ? "this place's keepsake" : `the last ${esc(r.name)} keepsake`}` : 'You have the keepsake from here'}${m.joins + ex.joins ? ` · about ${birdsText(m.joins + ex.joins)} may join you` : ''}${m.hours >= 24 ? ' · may find diamonds' : ''}</p>
+    ${max > 0 ? `<div class="exp-picks">${picks.map(([name, c], i) => `<button class="${i === picked ? 'on' : ''}" data-act="exp-pick-${c}" ${c > max ? 'disabled' : ''}><b>${name}</b><small>${c > max ? `needs ${c}` : birdsText(c)}</small></button>`).join('')}</div>
     <div class="picker"><button data-act="exp-less" aria-label="Fewer birds">−</button><b>${x.count}</b><button data-act="exp-more" aria-label="More birds">+</button><small>of ${max} at home</small></div>
-    ${kitHtml(p, x)}${expOddsHtml(chance, m, x.count, ex.safe)}` : '<p class="note">No birds at home in this nest.</p>'}
+    ${leadPick(p, led)}${kitHtml(p, x)}${expOddsHtml(chance, m, x.count, ex.safe)}` : '<p class="note">No birds at home in this nest.</p>'}
     <button class="go" data-act="exp-send" ${full || max < 1 ? 'disabled' : ''}>${full ? 'All expedition slots are busy' : `Send ${birdsText(x.count)} · back in ${expTimeLeft((m.hours * quick * HOUR) / speed())}`}</button>
   </div>`;
 }
@@ -3673,7 +3724,7 @@ function resIconOr(k) { return k === 'feathers' ? featherIcon(16) : resIcon(k, 1
 const shortName = (d) => d.name.replace(/^The /, '').split(',')[0];
 function keepsakesHtml(p) {
   const own = p.keepsakes || {};
-  return `<div class="exp-keep"><p class="note">Each place hides its own keepsake, and one more can turn up anywhere in the region. Every trip without one makes the next likelier.</p>${ROUTES.map((r) => {
+  return `<div class="exp-keep">${Object.keys(p.postcards || {}).length ? `<p class="exp-extra">★ ${Object.keys(p.postcards).length} postcard${Object.keys(p.postcards).length === 1 ? '' : 's'} from events around the world</p>` : ''}<p class="note">Each place hides its own keepsake, and one more can turn up anywhere in the region. Every trip without one makes the next likelier.</p>${ROUTES.map((r) => {
     const have = r.keepsakes.filter(([id]) => own[id]).length, set = GOODS[r.id].set, done = setDone(p, r);
     return `<div class="exp-shelf" style="--c:${r.color}"><h4>${esc(r.name)} <small>${have} of ${r.keepsakes.length}</small></h4>
       <div class="exp-items">${r.keepsakes.map(([id, name, icon, at]) => own[id] ? `<span class="got" title="${esc(name)}">${icon}<i>${esc(name)}</i></span>` : `<span class="gap">?<i>${at ? esc(shortName(destOf(at))) : 'Anywhere'}</i></span>`).join('')}</div>
@@ -3710,6 +3761,8 @@ function expResultHtml(res) {
     ${missed.length ? `<p class="exp-missed">Your storehouse was full, so ${listOf(missed)} didn't fit.</p>` : ''}
     ${res.joined ? `<p>${res.stayed ? `${birdsText(res.stayed)} joined you!` : ''}${on ? ` ${birdsText(on)}${res.stayed ? ' more' : ' wanted to stay but'} flew on, as you have no room.` : ''}</p>` : ''}
     ${ks ? `<div class="exp-found"><span>${ks[2]}</span><div><b>A keepsake!</b><small>${esc(ks[1])}, for your ${esc(r.name)} collection</small></div></div>` : ''}
+    ${res.postcard ? `<div class="exp-found"><span>★</span><div><b>A postcard: ${esc(res.postcard)}</b><small>With a present of ${POSTCARD.gold} gold and ${POSTCARD.diamonds} diamonds. Look out for next week's!</small></div></div>` : ''}
+    ${res.led ? `<div class="exp-found">${leadPic(me())}<div><b>${esc(res.led.name)} ${res.led.level ? `reached level ${res.led.level}!` : `gained ${res.led.xp} experience`}</b><small>${res.led.level ? 'There\'s a new skill point to spend, on the Leader page.' : 'Thanks for leading the way.'}</small></div></div>` : ''}
     ${res.setDone ? `<div class="exp-found"><span>🏆</span><div><b>${esc(r.name)} set complete!</b><small>You can wear the title ${esc(GOODS[r.id].set.title)}, and from now on: ${esc(GOODS[r.id].set.says)}.</small></div></div>` : ''}
     ${expAgainHtml(res)}
     ${res.diary ? `<details class="exp-read"><summary>Read their diary</summary>${diaryList(res.diary)}</details>` : ''}
@@ -3718,22 +3771,23 @@ function expResultHtml(res) {
 // The same trip again, with as many of the same number of birds as are home.
 function expAgain(p, n, res) {
   const i = KINDS.findIndex((k) => k.id === res.kind), m = missionsAt(res.dest)[i], count = Math.min(res.sent, n.birds);
-  return !m || count < 1 || !routeOpen(routeOf(res.dest), n.buildings.signal || 1) || expOf(p, n).length >= slotsNow(p, n.buildings.signal || 1) ? null : { i, count, chance: Math.min(0.95, chanceFor(count * nestStrength(n), m.need) + extrasFor(p).chance) };
+  return !m || count < 1 || !routeOpen(routeOf(res.dest), n.buildings.signal || 1) || expOf(p, n).length >= slotsNow(p, n.buildings.signal || 1) ? null : { i, count, chance: Math.min(0.95, chanceFor(count * nestStrength(n), m.need) + extrasFor(p, { lead: leadHome(p) }).chance) };
 }
 function expAgainHtml(res) {
   const p = me(), a = expAgain(p, expNest(p), res);
   return a ? `<button class="go" data-act="exp-again">Send ${birdsText(a.count)} again<small>${oddsPct(a.chance)} chance to go well</small></button>` : '';
 }
-function sendExp(p, n, dest, i, count, kit = null) {
+function sendExp(p, n, dest, i, count, kit = null, lead = true) {
   const d = destOf(dest), r = routeOf(dest), m = missionsAt(dest)[i], lvl = n.buildings.signal || 1;
   if (!m || !routeOpen(r, lvl) || expOf(p, n).length >= slotsNow(p, lvl) || !(count >= 1) || count > n.birds) return false;
   if (kit && !canKit(p, kit)) return false;
-  const t = now(), { chance, quick, ...extra } = extrasFor(p, kit);
+  lead = lead && leadHome(p);
+  const t = now(), on = eventAt(dest, t), { chance, quick, ...extra } = extrasFor(p, { kit, lead, dest, t });
   if (kit) p.goods[ROUTES.find((z) => z.id === kit).goods.id] -= GOODS[kit].kit.price;
   n.birds -= count;
   p.expeditions = [...(p.expeditions || []), {
     id: uid(), nest: n.id, dest: d.id, kind: m.kind, name: m.name, hours: m.hours, count,
-    chance: Math.min(0.95, chanceFor(count * nestStrength(n), m.need) + chance), extra, ...(kit ? { kit } : {}), roll: Math.random(), start: t, end: t + (m.hours * (1 - upStat(n, 'trips')) * (1 - quick) * HOUR) / speed(), ...(upRank(n, 'luck') ? { luck: upStat(n, 'luck') } : {}),
+    chance: Math.min(0.95, chanceFor(count * nestStrength(n), m.need) + chance), extra, ...(kit ? { kit } : {}), ...(lead ? { lead: p.lead.name } : {}), ...(on ? { event: eventKey(on, t), eventName: on.name } : {}), roll: Math.random(), start: t, end: t + (m.hours * (1 - upStat(n, 'trips')) * (1 - quick) * HOUR) / speed(), ...(upRank(n, 'luck') ? { luck: upStat(n, 'luck') } : {}),
   }];
   tried('signal');
   log(`${birdsText(count)} set off for ${d.name}: ${m.name}.`);
@@ -3747,6 +3801,8 @@ function expAct(act, btn) {
   if (act === 'exp-close') return closeExp();
   if (act.startsWith('exp-tab-')) { x.tab = act.slice(8); x.result = null; return renderExp(); }
   if (act.startsWith('exp-mis-')) { x.mission = Number(act.slice(8)); x.count = null; return renderExp(); }
+  if (act.startsWith('exp-lead-') || act.startsWith('exp-learn-')) return leadAct(p, act);
+  if (act.startsWith('exp-go-')) { x.dest = x.centre = act.slice(7); x.trip = null; x.mission = 0; x.count = null; renderExp(); $('#exp .exp-panel').scrollTop = 0; return; }
   if (act.startsWith('exp-kit-')) { const id = act.slice(8); x.kit = x.kit === id ? null : id; return renderExp(); }
   if (act.startsWith('exp-buy-') || act.startsWith('exp-use-')) {
     const [, does, kind, rid] = act.split('-'), r = ROUTES.find((z) => z.id === rid), it = GOODS[rid]?.[kind]; if (!it) return;
@@ -3772,8 +3828,8 @@ function expAct(act, btn) {
   if (act === 'exp-ok') { x.result = null; return renderExp(); }
   if (act === 'exp-send' || act === 'exp-again') {
     const a = act === 'exp-again' && x.result ? expAgain(p, n, x.result) : null;
-    if (act === 'exp-again' ? !a || !sendExp(p, n, x.result.dest, a.i, a.count) : !sendExp(p, n, x.dest, x.mission, x.count, x.kit)) return renderExp();
-    x.dest = null; x.trip = null; x.count = null; x.kit = null; x.result = null;
+    if (act === 'exp-again' ? !a || !sendExp(p, n, x.result.dest, a.i, a.count) : !sendExp(p, n, x.dest, x.mission, x.count, x.kit, x.lead !== false)) return renderExp();
+    x.dest = null; x.trip = null; x.count = null; x.kit = null; x.lead = true; x.result = null;
     savePlayer(true); renderHud(); renderExp(); $('#exp .exp-panel').scrollTop = 0; return;
   }
   if (act.startsWith('exp-collect-')) {
@@ -3795,6 +3851,14 @@ function expAct(act, btn) {
     if (res.goods) { p.goods = p.goods || {}; p.goods[r.goods.id] = (p.goods[r.goods.id] || 0) + res.goods; }
     if (hoping) p.expDry = { ...p.expDry, [r.id]: res.keepsake ? 0 : dry + 1 };
     if (res.keepsake) { p.keepsakes = p.keepsakes || {}; p.keepsakes[res.keepsake] = now(); if (setDone(p, r)) { res.setDone = true; log(`${r.name} keepsakes complete: you've earned the title ${GOODS[r.id].set.title}.`, true); } }
+    if (e.lead && p.lead) {
+      const was = leadLevel(p.lead), xp = xpFor(e.hours, res.how); p.lead.xp = (p.lead.xp || 0) + xp;
+      res.led = { name: p.lead.name, xp, level: leadLevel(p.lead) > was ? leadLevel(p.lead) : 0 };
+    }
+    if (e.event && res.how !== 'disaster' && !p.postcards?.[e.event]) {
+      p.postcards = { ...p.postcards, [e.event]: now() }; res.postcard = e.eventName;
+      for (const [k, v] of Object.entries(POSTCARD)) gain(p, k, v);
+    }
     if (res.how === 'disaster') { gainXp(5); stat('expFailed'); stat('birdsLost', res.lost); }
     else { p.expDone = (p.expDone || 0) + 1; gainXp(Math.round((10 + e.hours) * { great: 1.5, good: 1, rough: 0.5 }[res.how])); }
     x.result = { ...res, missed, stayed, dest: e.dest, kind: e.kind || KINDS[r.hours.indexOf(e.hours)]?.id, sent: e.count, diary: diaryOf(e, r.id, destOf(e.dest).name.replace(/^The /, 'the '), e.end) };

@@ -118,7 +118,7 @@ export function choiceEffect(e, region) {
 export function diaryOf(e, region, placeName, t) {
   const s = storyOf(e, region), f = progressOf(e, t), out = [], c = s.choice;
   const add = (when, text, home = false) => { if (f >= when) out.push({ at: timeAt(e, when), text, home }); };
-  add(WHEN.off, `Off we go! Next stop, ${placeName}.`);
+  add(WHEN.off, `Off we go!${e.lead ? ` ${e.lead} is in front.` : ''} Next stop, ${placeName}.`);
   add(WHEN.leg, s.leg);
   add(WHEN.ask, c.text);
   if (e.pick) add(e.pick.f, c[e.pick.bold ? 'bold' : 'safe'].name, true);

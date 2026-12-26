@@ -530,6 +530,20 @@ body.in-nest .compass { display: none; }
 .exp-buy > div { flex: 1; min-width: 0; } .exp-buy b { display: block; font-size: 14.5px; } .exp-buy small { display: block; font-size: 12.5px; font-weight: 700; color: #5b3f20; line-height: 1.35; }
 .exp-buy .mini { flex: none; min-width: 84px; } .exp-cost { flex: none; min-width: 84px; text-align: center; font-weight: 900; font-size: 14px; }
 .exp-goods.done { color: #3f6b14; }
+/* this week's events, and your lead bird */
+.exp-slots small { float: right; font: 800 13px Nunito, sans-serif; letter-spacing: 0; color: #5b3f20; }
+.exp-week { margin-top: 14px; }
+.exp-event { display: flex; flex-direction: column; gap: 3px; width: 100%; margin-bottom: 11px; padding: 10px 12px; text-align: left; border: 2px solid var(--edge, #8a5607); border-radius: 12px; background: #fff0b8; box-shadow: 0 3px 0 var(--edge, #8a5607); color: #3b2412; font: 700 13.5px/1.35 Nunito, sans-serif; }
+.exp-event:active { transform: translateY(2px); }
+.exp-event b { font-size: 15.5px; } .exp-event small { font-size: 12.5px; font-weight: 800; color: #5b3f20; }
+.exp-on { margin: 0; padding: 8px 10px; border-radius: 10px; background: #fff0b8; border: 1.5px solid var(--amber); font-size: 13.5px; font-weight: 700; }
+.exp-lead { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 54px; padding: 6px 11px 6px 8px; text-align: left; border: 2px solid var(--edge, #8a5607); border-radius: 12px; background: #fff; color: #3b2412; font-family: Nunito, sans-serif; }
+.exp-lead.on { background: #e6f0d3; border-color: #548a1e; } .exp-lead:disabled { opacity: .7; }
+.exp-lead span { flex: 1; } .exp-lead b { display: block; font-size: 14.5px; } .exp-lead small { font-size: 12.5px; font-weight: 700; color: #5b3f20; } .exp-lead i { font: 900 20px Nunito, sans-serif; color: #548a1e; }
+.exp-lead img, .exp-found img { flex: none; width: 40px; height: 40px; object-fit: contain; }
+.exp-leader > img { width: 104px; height: 104px; object-fit: contain; align-self: center; } .exp-leader > h3 { padding: 0; text-align: center; } .exp-leader > p { margin: 0; font-weight: 700; font-size: 14px; line-height: 1.4; }
+.exp-pips { letter-spacing: 2px; color: #b4730a; } .exp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.exp-tabs .inv-dot { font-style: normal; }
 /* the diary a flock keeps, newest line first while it's away */
 .exp-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .exp-ask { display: flex; flex-direction: column; gap: 9px; padding: 11px; border-radius: 12px; background: #fff0b8; border: 2px solid var(--amber); }
