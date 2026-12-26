@@ -306,8 +306,8 @@ export const wayLinks = (p, all, pos, t) => joinedSources(p, all, t).some((s) =>
 // (nests, great trees, waystations) that ends in one covering the spot. [] means fly straight there.
 const reachFrom = (p, from) => (from.level ? nestReach(from) : nestReach((p.nests || []).find((n) => n.id === from.id) || from));
 export function routeVia(p, all, from, to, t = Date.now()) {
-  const fromR = reachFrom(p, from);
-  if (distance(from, to) <= fromR) return [];
+  const fromR = reachFrom(p, from), gap = to.gap || 0; // gap: birds can cover this much at the end, whatever the last stop's reach
+  if (distance(from, to) <= Math.max(fromR, gap)) return [];
   const g = graphOf(p, all, t), key = `${from.lat},${from.lng},${fromR}`;
   // The shortest way from this nest to everywhere it links to, worked out once.
   let tree = g.trees.get(key);
@@ -321,7 +321,7 @@ export function routeVia(p, all, from, to, t = Date.now()) {
     g.trees.set(key, tree = { dist, prev });
   }
   let best = -1, bestCost = Infinity;
-  g.near.each(to, g.most, (s, i, d) => { if ((s.kind === 'nest' ? d < 30 : d <= s.r) && tree.dist[i] + d < bestCost) { bestCost = tree.dist[i] + d; best = i; } });
+  g.near.each(to, Math.max(g.most, gap), (s, i, d) => { if ((s.kind === 'nest' ? d < 30 : d <= Math.max(s.r, gap)) && tree.dist[i] + d < bestCost) { bestCost = tree.dist[i] + d; best = i; } });
   if (best < 0) return null;
   const stops = [];
   for (let i = best; i >= 0; i = tree.prev[i]) stops.unshift(g.src[i]);
@@ -333,10 +333,10 @@ export function routeVia(p, all, from, to, t = Date.now()) {
 // quickest first, never using the same stop twice. Same answers as routeVia: null if there's no route, [] to fly straight.
 const FAST_ALL = 150, FAST_ROUND = 1.4, FAST_SLACK = 3000, BOOST_WAYS = Math.ceil((WAY_BOOST.max - WAY_BOOST.first * WAY_BOOST.firstCount) / WAY_BOOST.each) + WAY_BOOST.firstCount;
 export function routeFast(p, all, from, to, minsPerM, t = Date.now()) {
-  const fromR = reachFrom(p, from);
-  if (distance(from, to) <= fromR) return [];
+  const fromR = reachFrom(p, from), gap = to.gap || 0;
+  if (distance(from, to) <= Math.max(fromR, gap)) return [];
   const short = routeVia(p, all, from, to, t); if (!short) return null;
-  const g = graphOf(p, all, t), memo = JSON.stringify([from.lat, from.lng, fromR, to.lat, to.lng, minsPerM]);
+  const g = graphOf(p, all, t), memo = JSON.stringify([from.lat, from.lng, fromR, to.lat, to.lng, gap, minsPerM]);
   if (g.fast.has(memo)) return g.fast.get(memo);
   // On a big network, only look at stops that aren't far out of the way (up to 40% further than the shortest route).
   const pts = [from, ...short, to], far = pts.slice(1).reduce((a, b, i) => a + distance(pts[i], b), 0) * FAST_ROUND + FAST_SLACK, big = g.src.length > FAST_ALL;
@@ -359,7 +359,7 @@ export function routeFast(p, all, from, to, minsPerM, t = Date.now()) {
     if (x.ways <= most[x.u]) continue; // been here sooner, and at least as fast
     most[x.u] = x.ways;
     const endOnly = g.src[x.u].kind === 'nest', d = toEnd(x.u);
-    if (endOnly ? d < 30 : d <= g.src[x.u].r) { const m = x.mins + (d * minsPerM) / (1 + wayBoost(x.ways)); if (m < bestMins) { bestMins = m; best = x; } }
+    if (endOnly ? d < 30 : d <= Math.max(g.src[x.u].r, gap)) { const m = x.mins + (d * minsPerM) / (1 + wayBoost(x.ways)); if (m < bestMins) { bestMins = m; best = x; } }
     if (!endOnly) step(x, g.linksOf(x.u));
   }
   const stops = []; for (let y = best; y && y.prev; y = y.prev) stops.unshift(g.src[y.u]);

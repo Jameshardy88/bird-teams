@@ -25,7 +25,7 @@ export function packFlight(f, { secrets = [], off = 0 } = {}) {
   }
   return [f.id, f.purpose, f.count, !!f.load || f.purpose === 'haul', pts.map((x) => [r5(x.lat), r5(x.lng), Math.round(x.arr + off), Math.round((x.dep ?? x.arr) + off)])];
 }
-export const sharable = (f, t) => f.purpose !== 'ambush' && f.depart <= t && f.arrive > t;
+export const sharable = (f, t) => f.purpose !== 'ambush' && f.purpose !== 'roost' && f.depart <= t && f.arrive > t;
 
 // Back into something that can be drawn like any other flight. Null if it makes no sense.
 export function unpackFlight(x, from, who, off = 0) {

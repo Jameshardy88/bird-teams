@@ -853,6 +853,25 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
     part(g.cyl, dark, [0.7, 22, 0.7], [-6, 19, -6], o);
     const fl = part(g.box, tm, [7, 4.5, 0.4], [-2.4, 27.5, -6], o); fl.userData.flag = true;
     for (let i = 0; i < 2 + level; i++) { const a = (i / (2 + level)) * Math.PI * 2 + 0.4, b = birdModel(team, color, true).group; b.scale.setScalar(0.28); b.position.set(Math.cos(a) * (8 + level), 11.5, Math.sin(a) * (8 + level)); b.rotation.y = -a; o.add(b); }
+  } else if (kind === 'roost') {
+    // The Rebel Roost: a big shared nest on a round timber deck, inside a ring of sharpened stakes, with all four teams' flags.
+    shadow(o, 26);
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * Math.PI * 2; if (Math.abs(a - Math.PI / 2) < 0.3) continue; // the way in
+      const h = 11 + (i % 3) * 1.4, x = Math.cos(a) * 24, z = Math.sin(a) * 24;
+      part(g.cyl6, i % 2 ? wood : dark, [1.7, h, 1.7], [x, h / 2, z], o); part(g.cone, mat('#c99a5e'), [1.7, 3, 1.7], [x, h + 1.5, z], o);
+    }
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; part(g.cyl6, dark, [1.5, 12, 1.5], [Math.cos(a) * 11, 6, Math.sin(a) * 11], o); }
+    part(g.cyl, wood, [15, 2, 15], [0, 13, 0], o);
+    for (let i = 0; i < 22; i++) { const a = (i / 22) * Math.PI * 2, st = part(g.box, i % 2 ? wood : dark, [1.3, 1.3, 12], [Math.cos(a) * 11, 15.5 + (i % 3), Math.sin(a) * 11], o); st.rotation.y = -a + 0.5; st.rotation.x = 0.25; }
+    part(g.cyl, mat('#5b3a24'), [10.5, 1.4, 10.5], [0, 15, 0], o);
+    for (let i = 0; i < 5; i++) part(g.box, wood, [6, 0.7, 0.9], [0, 2.4 + i * 2.4, 19 - i * 1.4], o); // steps up
+    Object.entries(TEAMS).forEach(([t, d], i) => {
+      const a = Math.PI / 4 + (i * Math.PI) / 2, x = Math.cos(a) * 13, z = Math.sin(a) * 13;
+      part(g.cyl, dark, [0.7, 30, 0.7], [x, 27, z], o); flag(o, t, d.color, 9, 7, [x + 4.6, 38, z]);
+      const b = birdModel(t, d.color, true).group; b.scale.setScalar(0.36); b.position.set(Math.cos(a + 0.8) * 6, 16, Math.sin(a + 0.8) * 6); b.rotation.y = i * 1.7; o.add(b);
+    });
+    lantern(o, 7, 14, 23, 1.6); lantern(o, -7, 14, 23, 1.6);
   } else if (kind === 'fire') {
     // A signal fire: a ring of stones, a stack of logs and tall flames, with a team pennant beside it.
     shadow(o, 9);
@@ -966,6 +985,7 @@ const STRUCT_LIGHT = {
   tower: { spots: 4 }, banner: { spots: 2 },
   waystation: { glow: 0.75, reach: 16, pool: 1.3 }, secret: { glow: 0.45, reach: 14, pool: 0.9 }, table: { glow: 0.7, reach: 12, pool: 1.3 }, scout: { glow: 0.7, reach: 18, pool: 1 }, post: { glow: 0.45, reach: 11, pool: 0.9 },
   fire: { glow: 0.9, reach: 9, pool: 3.4, fire: true }, tree: { glow: 0.3, reach: 40, pool: 0.9 }, rookery: null,
+  roost: { glow: 0.85, reach: 26, pool: 2.4 },
 };
 // Floodlights: at night and in bad weather every nest and outpost has four spotlights on the ground aimed up
 // at it, with beams you can see, and lights on behind its windows. It's all done in the shader (no real lights), so any
