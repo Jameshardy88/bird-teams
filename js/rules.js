@@ -77,6 +77,27 @@ export function nestUpgradeCost(level) {
   return { wood: 250 * level, grain: 150 * level, stone: 100 * level, gold: 10 * (level - 1), diamonds: level >= 3 ? 2 * (level - 2) : 0 };
 }
 
+// Extra nests take time to upgrade, so nobody can turn up somewhere with full stores and have a grown nest in minutes. Your
+// first nest and the travel camp are instant. "First" is the oldest one, not the main one, as you can switch which is main.
+// Minutes for a nest to reach each level; its buildings take half as long. A nest does one nest upgrade and one building at once.
+export const NEST_WAIT = [0, 0, 10, 30, 60, 120, 240, 480, 720, 1080, 1440];
+export const isExtraNest = (p, n) => !n.camp && n.id !== (p.nests || []).find((x) => !x.camp)?.id;
+// How long until k ('nest', or a building) reaches a level at this nest. 0: straight away.
+export const upgradeWait = (p, n, k, level) => (isExtraNest(p, n) ? NEST_WAIT[level] / (k === 'nest' ? 1 : 2) : 0);
+// What a nest is working on is kept in its work: { nest: { k, to, at }, build: { k, to, at } }, at being when it's done.
+export const workOn = (n, k) => n.work?.[k === 'nest' ? 'nest' : 'build'] || null;
+export function startWork(n, k, to, at) { n.work = { ...(n.work || {}), [k === 'nest' ? 'nest' : 'build']: { k, to, at } }; }
+// Finish whatever is due, soonest first, and say what it was.
+export function finishWork(n, t) {
+  const due = Object.entries(n.work || {}).filter(([, w]) => w.at <= t).sort(([, a], [, b]) => a.at - b.at);
+  for (const [slot, w] of due) {
+    if (w.k === 'nest') n.level = Math.max(n.level || 1, w.to); else n.buildings[w.k] = Math.max(n.buildings[w.k] || 1, w.to);
+    delete n.work[slot];
+  }
+  if (n.work && !Object.keys(n.work).length) delete n.work;
+  return due.map(([, w]) => w);
+}
+
 // Every nest has its own birds and its own buildings (Roost, Training Perch, Storehouse and so on).
 export const NEST_BUILDINGS = () => ({ roost: 1, perch: 1, storehouse: 1, lookout: 1, signal: 1 });
 // Bring older players (one shared set of birds and buildings) up to date: it all moves to the main nest.

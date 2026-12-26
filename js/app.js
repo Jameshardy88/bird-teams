@@ -1,7 +1,7 @@
 import { ADMIN_IDS } from '../config.js?v=276';
 import {
   SHARE, remoteAt, remoteAfter, waveOf, TEAMS, PIGEON_COLOR, MILE, dist, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, outpostRate, COVER_BONUS,
-  CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
+  CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeWait, workOn, startWork, finishWork, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap, lookoutMinutes,
   mineRatePerHour, rateText, levelForNest, levelReward, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, defaultPigeons, distance, nearestNest, canAfford, pay,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
 } from './rules.js?v=276';
@@ -2662,6 +2662,43 @@ function gain(p, k, n) {
 // Unlimited resources cheat: everything is affordable and nothing is taken.
 const afford = (res, cost) => dbg('unlimited') || canAfford(res, cost);
 const spend = (res, cost) => { if (!dbg('unlimited')) pay(res, cost); };
+// Upgrades at extra nests take time (see NEST_WAIT in rules.js). gotUpgrade: what happens once one is done.
+const waitText = (m) => (m < 60 ? `${m} min` : `${m / 60} hour${m === 60 ? '' : 's'}`);
+const workName = (k) => (k === 'nest' ? 'nest' : BUILDINGS[k].name);
+function gotUpgrade(p, n, k, quiet) {
+  const l = k === 'nest' ? n.level : n.buildings[k], name = nestName(n, p.nests.indexOf(n));
+  gainXp((k === 'nest' ? 40 : 20) * l);
+  log(k === 'nest' ? `${name} upgraded to level ${l}.` : `${BUILDINGS[k].name} at ${name} is now level ${l}.`, quiet);
+}
+// Pay for an upgrade: it's done at once at your first nest, and takes a while at the others.
+function startUpgrade(p, n, k, cost) {
+  const to = (k === 'nest' ? n.level : n.buildings[k]) + 1, wait = upgradeWait(p, n, k, to);
+  if (wait && workOn(n, k)) return; // it's busy
+  spend(p.res, cost); if (k === 'nest') countStep(p, 'nest');
+  if (wait) {
+    startWork(n, k, to, now() + (wait * 60e3) / speed());
+    log(`Work has started on the ${workName(k)} at ${nestName(n, p.nests.indexOf(n))}. Level ${to} will be ready in ${waitText(wait)}.`);
+  } else { if (k === 'nest') n.level = to; else n.buildings[k] = to; gotUpgrade(p, n, k); }
+  bump('build'); savePlayer(true); renderHud(); if (k === 'nest') renderMarkers(); refreshSheet();
+}
+function nestWorkTick(p, t) {
+  let done = false;
+  for (const n of p.nests) {
+    for (const w of finishWork(n, t)) {
+      done = true; gotUpgrade(p, n, w.k, true);
+      pop({ title: `${w.k === 'nest' ? nestName(n, p.nests.indexOf(n)) : BUILDINGS[w.k].name} is now level ${w.to}!`, sub: w.k === 'nest' ? 'Its upgrade is finished. Tap to see it.' : `The work at ${nestName(n, p.nests.indexOf(n))} is finished. Tap to see it.`, icon: '🔨', tap: () => { openNest(n.id); if (S.nv) { S.nv.sel = w.k; renderNestView(); } } });
+    }
+  }
+  if (done) { savePlayer(true); renderHud(); renderMarkers(); }
+  if (S.nv && (done || p.nests.some((n) => n.work))) renderNestView(); // keeps the countdown going
+}
+// The upgrade button while a nest is busy, or '' if it's free. k: what the button would upgrade.
+function busyButton(n, k) {
+  const w = workOn(n, k); if (!w) return '';
+  const left = timeLeft(w.at - now());
+  return `<button class="go" disabled>${w.k === k ? `Level ${w.to} on the way<small>ready in ${left}</small>` : `Upgrade<small>busy with the ${workName(w.k)}: ${left}</small>`}</button>`;
+}
+const waitNote = (p, n, k, to) => { const m = upgradeWait(p, n, k, to); return m ? ` · ${waitText(m)}` : ''; };
 async function tick() {
   const p = me();
   if (!p || S.taken) return;
@@ -2695,7 +2732,7 @@ async function tick() {
       gain(p, o.res, (rate * rich() * dt * speed()) / HOUR);
     }
   }
-  campTick(p); featTick(p);
+  campTick(p); featTick(p); nestWorkTick(p, t);
   // expeditions that have come back
   for (const e of p.expeditions || []) if (!e.asked && asking(e, t)) { e.asked = true; pop({ title: 'Your flock has a question!', sub: `A message from the trip to ${(destOf(e.dest)?.name || 'far away').replace(/^The /, 'the ')}. Tap to answer.`, icon: '🧭', tap: () => { openExp(e.nest || selNest(p).id); expTrip(e.id); } }); savePlayer(); }
   for (const e of p.expeditions || []) if (!e.told && t >= e.end) { e.told = true; pop({ title: `Your flock is back from ${destOf(e.dest)?.name || 'its expedition'}!`, sub: 'Tap to open the Migration Tree and see how it went.', icon: '🧭', tap: () => openExp(e.nest || selNest(p).id) }); savePlayer(); }
@@ -3773,7 +3810,7 @@ function renderNestView() {
   const shelf = ROUTES.map((r) => ({ color: r.color, items: r.keepsakes.map(([id, , icon]) => (own[id] ? icon : '')) }));
   nestScene.show(n, { team: p.team, color: team.color }); nestScene.select(sel);
   const lv = (k) => (k === 'nest' ? n.level : n.camp ? kitLevel(n, k) || '+' : k === 'shelf' ? `${keepHave}/${keepTotal}` : n.buildings[k] || 1);
-  const labels = Object.keys(NAMES).map((k) => `<button class="nv-label" data-k="${k}" data-act="nv-${k}"><b>${NAMES[k]}</b><i>${(n.camp ? kitLocked(n, k) : lockedAt(k)) ? "🔒" : lv(k)}</i></button>`).join('');
+  const labels = Object.keys(NAMES).map((k) => `<button class="nv-label" data-k="${k}" data-act="nv-${k}"><b>${NAMES[k]}${workOn(n, k)?.k === k ? ' 🔨' : ''}</b><i>${(n.camp ? kitLocked(n, k) : lockedAt(k)) ? "🔒" : lv(k)}</i></button>`).join('');
   const lab = $('#nestView .nv-labels'); if (lab._html !== labels) { lab.innerHTML = labels; lab._html = labels; }
   // One slim bar at the bottom, in reach of your thumb. With more than one nest, arrows step through them and tapping the name lists them all.
   const many = p.nests.length > 1, tally = birdTally(p, n);
@@ -3807,7 +3844,7 @@ function renderNestView() {
     const b = BUILDINGS[sel], lvl = n.buildings[sel], c = upgradeCost(lvl), top = lvl >= MAX_LEVEL, capped = lvl >= n.level;
     const extra = sel === 'storehouse' ? ` Holds ${fmt(storageCap(p))} of each.` : sel === 'lookout' ? ` Attacks show ${20 + lookoutMinutes(p)} min ahead.` : '';
     const lk = lockedAt(sel);
-    const up = lk ? `<button class="go" disabled>🔒 ${lockWhy(sel)}</button>` : top ? '<button class="go" disabled>Top level reached</button>' : capped ? `<button class="go" disabled>Needs nest level ${lvl + 1}</button>` : `<button class="go" data-act="up-${sel}" ${afford(p.res, c) ? '' : 'disabled'}>Upgrade<small>${costText(c)}</small></button>`;
+    const up = lk ? `<button class="go" disabled>🔒 ${lockWhy(sel)}</button>` : top ? '<button class="go" disabled>Top level reached</button>' : capped ? `<button class="go" disabled>Needs nest level ${lvl + 1}</button>` : busyButton(n, sel) || `<button class="go" data-act="up-${sel}" ${afford(p.res, c) ? '' : 'disabled'}>Upgrade<small>${costText(c)}${waitNote(p, n, sel, lvl + 1)}</small></button>`;
     card = `${head(b.name, `Level ${lvl} of ${MAX_LEVEL}`)}
       <p class="note">${b.does}${extra}</p>
       <div class="nv-acts">${lk ? '' : sel === 'signal' ? expButton(p, n) : ''}${!lk && sel === 'lookout' ? `<button class="go alt" data-act="nv-look">Look out<small>${metres(lookoutView(lvl))} around</small></button>` : ''}${up}</div>
@@ -3977,12 +4014,13 @@ function selNest(p) {
 function incomingTo(p, n) { return (p.flights || []).filter((f) => (f.purpose === 'migrate' || f.purpose === 'return') && f.target?.id === n.id).reduce((a, f) => a + f.count, 0); }
 function nestButton(p, n, short) {
   if (n.level >= MAX_LEVEL) return '<button class="go" disabled>Top level reached</button>';
-  const cost = nestUpgradeCost(n.level);
+  const busy = busyButton(n, 'nest'); if (busy) return busy;
+  const cost = nestUpgradeCost(n.level), wait = waitNote(p, n, 'nest', n.level + 1);
   const need = levelForNest(n.level + 1), have = levelOf(p.xp);
   if (short && have < need) return `<button class="go" disabled>Upgrade<small>needs player level ${need}</small></button>`;
-  if (short) return `<button class="go" data-act="up-nest" ${afford(p.res, cost) ? '' : 'disabled'}>Upgrade<small>${costText(cost)}</small></button>`;
+  if (short) return `<button class="go" data-act="up-nest" ${afford(p.res, cost) ? '' : 'disabled'}>Upgrade<small>${costText(cost)}${wait}</small></button>`;
   if (have < need) return `<button class="go" disabled>Nest level ${n.level + 1} unlocks at player level ${need}</button><p class="note">You're level ${have}. Earn XP by taking outposts and upgrading.</p>`;
-  return `<button class="go" data-act="up-nest" ${afford(p.res, cost) ? '' : 'disabled'}>Upgrade this nest to level ${n.level + 1} · ${costText(cost)}</button>`;
+  return `<button class="go" data-act="up-nest" ${afford(p.res, cost) ? '' : 'disabled'}>Upgrade this nest to level ${n.level + 1} · ${costText(cost)}${wait}</button>`;
 }
 // What the 3D page has no room for: the nest's name, which one is your main nest, and moving birds between nests.
 function nestSheet() {
@@ -4965,7 +5003,7 @@ function newNestWhy(p) {
 function nestRow(p, thumb) {
   const real = realNests(p), why = newNestWhy(p), far = S.pos ? distance(S.pos, p.nests[0]) : 0, near = S.pos ? real.filter((n) => distance(n, S.pos) <= NEST_CROWD).length : 0;
   return `<div class="bld build-row" data-k="nest"><span class="ico" aria-hidden="true">${thumb ? `<img src="${thumb}" alt="">` : '🪺'}</span><span class="txt"><b>Extra nest</b><span class="have">You have ${real.length} nest${real.length === 1 ? '' : 's'}</span></span>
-    ${doesHtml({ brief: 'Another home for your birds, so they can reach a whole new area.', does: `It has its own birds and buildings. It must be at least ${dist(RANGE.extraNestMin)} from your first nest. Each one costs more than the last, and double for each of your nests within ${dist(NEST_CROWD)}.` })}
+    ${doesHtml({ brief: 'Another home for your birds, so they can reach a whole new area.', does: `It has its own birds and buildings, and its upgrades take time to build. It must be at least ${dist(RANGE.extraNestMin)} from your first nest. Each one costs more than the last, and double for each of your nests within ${dist(NEST_CROWD)}.` })}
     <p class="cost">Costs ${costText(nestCost(p, S.pos))} here</p>${near ? `<p class="why tip">${near === 1 ? 'One of your nests is' : `${near} of your nests are`} within ${dist(NEST_CROWD)}, so it costs more here.</p>` : ''}
     ${why ? `<p class="why">${esc(why)}${S.pos && far < RANGE.extraNestMin && !why.startsWith('🔒') ? `. You're ${dist(far)} from it` : ''}</p>` : '<button data-act="new-nest">Build here</button>'}</div>`;
 }
@@ -5617,9 +5655,8 @@ async function onAct(e) {
     sound('chirp'); savePlayer(true); renderHud(); return refreshSheet();
   }
   if (act === 'up-nest') {
-    const n = selNest(p); if (n.level >= MAX_LEVEL || levelOf(p.xp) < levelForNest(n.level + 1)) return;
-    spend(p.res, nestUpgradeCost(n.level)); n.level++; countStep(p, 'nest'); gainXp(40 * n.level); bump('build');
-    log(`${nestName(n, p.nests.indexOf(n))} upgraded to level ${n.level}.`); savePlayer(true); renderHud(); renderMarkers(); return refreshSheet();
+    const n = selNest(p); if (n.level >= MAX_LEVEL || levelOf(p.xp) < levelForNest(n.level + 1) || !afford(p.res, nestUpgradeCost(n.level))) return;
+    return startUpgrade(p, n, 'nest', nestUpgradeCost(n.level));
   }
   if (act.startsWith('pick-nest-')) { s.nest = act.slice(10); s.count = null; if (S.nv) S.nv.nest = s.nest; return refreshSheet(); }
   if (act === 'migrate') {
@@ -5635,8 +5672,7 @@ async function onAct(e) {
   if (act.startsWith('up-')) {
     const k = act.slice(3), n = selNest(p);
     if (!BUILDINGS[k] || n.buildings[k] >= Math.min(MAX_LEVEL, n.level) || !afford(p.res, upgradeCost(n.buildings[k]))) return;
-    spend(p.res, upgradeCost(n.buildings[k])); n.buildings[k]++; gainXp(20 * n.buildings[k]); bump('build');
-    log(`${BUILDINGS[k].name} at ${nestName(n, p.nests.indexOf(n))} is now level ${n.buildings[k]}.`); savePlayer(true); renderHud(); return refreshSheet();
+    return startUpgrade(p, n, k, upgradeCost(n.buildings[k]));
   }
   if (act === 'camp') return openCamp();
   if (act === 'camp-up') return pitchCamp();
@@ -5657,7 +5693,7 @@ async function onAct(e) {
   if (act === 'build-nest' || act === 'new-nest') {
     const why = newNestWhy(p); if (why) return toast(why);
     const at = { lat: S.pos.lat, lng: S.pos.lng }, cost = nestCost(p, at);
-    if (!(await askChoice({ title: 'Build a nest here?', text: `It costs ${costText(cost)}. It starts empty: raise birds there, or move some over from your other nests. It can't be moved later.`, buttons: [{ label: 'Build it', value: true, cls: 'go' }, { label: 'Cancel', value: false }] }))) return;
+    if (!(await askChoice({ title: 'Build a nest here?', text: `It costs ${costText(cost)}. It starts empty: raise birds there, or move some over from your other nests. Its upgrades take time, unlike your first nest's. It can't be moved later.`, buttons: [{ label: 'Build it', value: true, cls: 'go' }, { label: 'Cancel', value: false }] }))) return;
     const q = me(); if (!q || newNestAtWhy(q, at) || nestTooClose(q, at) || !afford(q.res, cost) || JSON.stringify(nestCost(q, at)) !== JSON.stringify(cost)) return refreshSheet(); // your save may have been refreshed while you were deciding
     spend(q.res, cost);
     const nn = { id: uid(), ...at, main: false, birds: 0, buildings: NEST_BUILDINGS(), level: 1 }; q.nests.push(nn);

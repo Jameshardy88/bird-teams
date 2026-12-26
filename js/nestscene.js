@@ -14,6 +14,20 @@ const WOOD = '#9a6a3c', DARKWOOD = '#6b4423', STONE = '#d8ccb0', STONE2 = '#bfb0
 const glow = (c, k = 1.2) => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: k });
 const LANTERN = glow('#ffd36b', 0.9);
 
+// Poles, planks and a ladder round something that's being upgraded. r: how far out from its middle, h: how tall.
+function scaffold(r, h) {
+  const o = new THREE.Group(), pole = mat('#c9a063'), plank = mat('#e0bd84'), c = [-r, r];
+  for (const x of c) for (const z of c) part(g.cyl, pole, [0.9, h, 0.9], [x, h / 2, z], o);
+  for (let y = 11; y < h; y += 13) for (const s of c) {
+    part(g.box, plank, [r * 2 + 5, 0.9, 3.6], [0, y, s], o);
+    part(g.box, plank, [3.6, 0.9, r * 2 + 5], [s, y, 0], o);
+  }
+  for (const x of [-2.4, 2.4]) part(g.box, mat(DARKWOOD), [0.8, h, 0.8], [x + r / 2, h / 2, r + 3], o);
+  for (let y = 4; y < h; y += 5) part(g.box, mat(DARKWOOD), [5, 0.7, 0.7], [r / 2, y, r + 3], o);
+  o.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+  return o;
+}
+
 // A pitched roof: a box rotated 45 degrees and squashed, sitting on top of walls.
 const ROOF = new THREE.CylinderGeometry(0, 1, 1, 4, 1).rotateY(Math.PI / 4);
 function roof(o, w, d, h, y, color) { return part(ROOF, mat(color), [w * 0.75, h, d * 0.75], [0, y + h / 2, 0], o); }
@@ -309,6 +323,18 @@ export class NestScene {
         if (prev && prev.lvl < lvl) this.celebrate(k);
       } else if (prev && prev.lvl < lvl) this.celebrate(k);
       this.parts[k].lvl = lvl;
+    }
+    // scaffolding round whatever is being upgraded. It isn't one of the parts, so taps go to what's behind it.
+    const busy = Object.values(n.work || {}).map((w) => w.k), ssig = busy.map((k) => `${n.id}:${this.parts[k]?.key}`).join();
+    if ((this.scafSig || '') !== ssig) {
+      this.scafSig = ssig;
+      if (this.scaf) this.scene.remove(this.scaf);
+      this.scaf = new THREE.Group(); this.scene.add(this.scaf);
+      for (const k of busy) {
+        const p = this.parts[k]; if (!p) continue;
+        const s = k === 'nest' ? scaffold(30, 64) : scaffold(25, Math.min(50, (p.top || 40) * 0.85));
+        s.position.copy(p.o.position); s.rotation.y = p.o.rotation.y; this.scaf.add(s);
+      }
     }
     // the keepsake shelf, rebuilt only when a new keepsake arrives
     if (shelf) {
