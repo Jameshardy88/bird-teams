@@ -1,19 +1,19 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { towerPatrol, ambushPatrol } from './patrols.js?v=285';
-import { buildCharacter, animateCharacter } from './character.js?v=285';
-import { teamCloth } from './art.js?v=285';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=285';
-import { statueFigure, scarecrowFigure, towerRoof, archDoor, thatchRoof, heap, barrel, barrow } from './figures.js?v=285';
-import { birdModel, canLand, settle } from './birdshapes.js?v=285';
+import { towerPatrol, ambushPatrol } from './patrols.js?v=286';
+import { buildCharacter, animateCharacter } from './character.js?v=286';
+import { teamCloth } from './art.js?v=286';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=286';
+import { statueFigure, scarecrowFigure, towerRoof, archDoor, thatchRoof, heap, barrel, barrow } from './figures.js?v=286';
+import { birdModel, canLand, settle } from './birdshapes.js?v=286';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=285';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=285';
-import { TEAMS, PIGEON_COLOR } from './rules.js?v=285';
-import { ReachRipples } from './reach.js?v=285';
-import { nestTreeModel } from './nesttree.js?v=285';
-import { campMapModel } from './campscene.js?v=285';
+import { buildHouses, setHouseNight } from './houses.js?v=286';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=286';
+import { TEAMS, PIGEON_COLOR } from './rules.js?v=286';
+import { ReachRipples } from './reach.js?v=286';
+import { nestTreeModel } from './nesttree.js?v=286';
+import { campMapModel } from './campscene.js?v=286';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -667,7 +667,7 @@ export const LOOKS = {
   skin: ['#f6d2b4', '#f1c19a', '#d9a07a', '#b97850', '#8d5a3b', '#5e3b26'],
   hair: ['#2b1d14', '#5a3418', '#8a5a2b', '#c98a3c', '#e8c27a', '#b04a2a', '#9aa0a6', '#f2f2f2'],
   legs: ['#3d5a80', '#2f3640', '#6b4f3a', '#5a6e3a', '#8a8f98', '#b4573a'],
-  hat: ['cap', 'none', 'beanie', 'sunhat'],
+  hat: ['none', 'viking', 'pharaoh', 'bamboo', 'ranger', 'penguin'], // bought with trade goods (goods.js)
   pack: ['brown', 'none', 'green', 'red', 'gold', 'diamond', 'vineyard', 'desert', 'blossom', 'toucan', 'reef'], // gold and diamond are for inviting friends, the rest after them are bought with trade goods (goods.js)
   body: ['m', 'f'],
   hairStyle: ['short', 'buzzed', 'long', 'buns'],
@@ -1621,7 +1621,7 @@ export async function personThumbs(color, looks) {
 
 // Your own face for the badge by your name, drawn once from your real character and kept on this phone, so it's there at once next time.
 // facePic gives the picture, '' if it couldn't be drawn, or null if it still needs drawing with drawFace.
-const FACE = 'bt-face', faceKey = (color, look = {}) => new URL(import.meta.url).search + color + ['body', 'skin', 'hair', 'hairStyle', 'beard', 'hood'].map((k) => look?.[k] ?? '').join();
+const FACE = 'bt-face', faceKey = (color, look = {}) => new URL(import.meta.url).search + color + ['body', 'skin', 'hair', 'hairStyle', 'beard', 'hood', 'hat'].map((k) => look?.[k] ?? '').join();
 let face = null; try { face = JSON.parse(localStorage.getItem(FACE)); } catch { /* no saved picture */ }
 export const facePic = (color, look) => (face?.key === faceKey(color, look) ? face.pic : null);
 export async function drawFace(color, look) {

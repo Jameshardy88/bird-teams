@@ -2,13 +2,17 @@
 // or walking at their side if it's a flamingo.
 // They're sculpted by tools/birdkeeper.py into assets/chars/keeper.bin and keeper_f.bin; here they're dressed in your choices and made to move.
 import * as THREE from '../vendor/three.module.min.js';
-import { birdModel, walkingBird, stride } from './birdshapes.js?v=285';
-import { TEAMS } from './rules.js?v=285';
+import { birdModel, walkingBird, stride } from './birdshapes.js?v=286';
+import { TEAMS } from './rules.js?v=286';
 
 const files = {};
-export const preloadKeeper = (body) => { const f = body === 'f' ? 'keeper_f' : 'keeper'; return (files[f] ||= fetch(`assets/chars/${f}.bin?v=285`).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); })
-  .then((b) => { const n = new DataView(b).getUint32(0, true); return { b, at: 4 + n, meta: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) }; })
-  .catch((e) => { delete files[f]; throw e; })); };
+const loadPart = (f) => (files[f] ||= fetch(`assets/chars/${f}.bin?v=286`).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); })
+  .then((b) => { const n = new DataView(b).getUint32(0, true), at = 4 + n; return { b: at % 4 ? b.slice(at) : b, at: at % 4 ? 0 : at, meta: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) }; })
+  .catch((e) => { delete files[f]; throw e; }));
+export const preloadKeeper = (body) => loadPart(body === 'f' ? 'keeper_f' : 'keeper');
+// Backpacks and hats with a shape of their own, sculpted by tools/keepergear.py. Each is a small file, fetched only when somebody has it on.
+export const GEAR = { pack: ['vineyard', 'desert', 'blossom', 'toucan', 'reef'], hat: ['viking', 'pharaoh', 'bamboo', 'ranger', 'penguin'] };
+const loadGear = (kind, look) => (GEAR[kind].includes(look[kind]) ? loadPart(`gear/${kind}-${look[kind]}${look.body === 'f' ? '_f' : ''}`).catch(() => null) : null); // if it can't load, they wear an ordinary pack, or no hat
 
 // What each part is made of: its colour, and a second one it fades towards (worn edges, blushed cheeks, lighter feather tips).
 const STUFF = {
@@ -30,27 +34,39 @@ function paints(color, look) {
   all.skin = [skin, skin.clone().lerp(c('#d9573f'), 0.42)]; all.hair = [hair, hair.clone().lerp(c('#ffd9a0'), 0.3)]; all.legs = [legs, legs.clone().multiplyScalar(0.7)];
   return all;
 }
-const wears = (opt, look) => !opt || (opt === 'beard' ? !!look.beard : opt === 'goggles' ? look.hood !== 'down' : opt === 'pack' ? look.pack !== 'none' : opt === 'hair:' + (look.hairStyle || (look.body === 'f' ? 'long' : 'short')));
+const wears = (opt, look) => !opt || (opt === 'beard' ? !!look.beard : opt === 'goggles' ? look.hood !== 'down' && !look.hatOn : opt === 'pack' && look.packOn ? false : opt === 'pack' ? look.pack !== 'none' : opt === 'hair:' + (look.hairStyle || (look.body === 'f' ? 'long' : 'short')));
 
 // A flamingo walks, so nobody needs a glove to stand it on: that arm is swapped for a mirrored copy of the other one.
 const GLOVE_ARM = (n) => n === 'cuff L' || n === 'forearm L' || n.startsWith('glove'), BARE_ARM = ['cuff R', 'hand R'];
 
-// All the parts he's wearing, joined into one mesh so he's cheap to draw.
-function dress({ b, at, meta }, color, look, bare) {
-  let use = meta.parts.filter((p) => wears(p.opt, look));
+// Under a hat, hair is pressed down close to the head. Below the hat's edge it's left as it is.
+function tuck(pos, j) {
+  const x = pos[j], y = pos[j + 1] - 44, z = pos[j + 2] + 0.3, w = Math.min(1, Math.max(0, (pos[j + 1] - 46.3 - 0.17 * z) / 1.2)), q = Math.hypot(x / 9.1, y / 9, z / 8.7);
+  if (!w || q <= 1) return;
+  const k = 1 + (1 / q - 1) * w; pos[j] = x * k; pos[j + 1] = y * k + 44; pos[j + 2] = z * k - 0.3;
+}
+
+// All the parts he's wearing, joined into one mesh so he's cheap to draw. gear: the files for a backpack or hat of its own shape.
+function dress(base, color, look, bare, gear = []) {
+  const { meta } = base;
+  if (look.hatOn?.meta.covers) look = { ...look, hairStyle: 'buzzed' }; // no hair shows round this one
+  let use = meta.parts.filter((p) => wears(p.opt, look) && !(p.name === 'hair feather' && look.hatOn?.meta.covers));
   if (bare) use = [...use.filter((p) => !GLOVE_ARM(p.name)), ...use.filter((p) => BARE_ARM.includes(p.name)).map((p) => ({ ...p, flip: true }))];
   const bone = (k) => meta.bones.findIndex((q) => q[0] === k), armL = bone('armL'), foreL = bone('foreL'), foreR = bone('foreR'), sh0 = meta.bones[armL][2], eL = meta.bones[foreL][2], eR = meta.bones[foreR][2];
+  use = [...use.map((p) => ({ ...p, from: base })), ...gear.flatMap((g) => g.meta.parts.map((p) => ({ ...p, from: g, paint: g.meta.paint[p.slot].map(c) })))];
   const n = use.reduce((a, p) => a + p.n, 0), tn = use.reduce((a, p) => a + p.t, 0), col = paints(color, look);
   const pos = new Float32Array(n * 3), nor = new Int8Array(n * 3), rgb = new Float32Array(n * 3), si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4), idx = n > 65535 ? new Uint32Array(tn) : new Uint16Array(tn);
-  const src = at % 4 ? b.slice(at) : b, o = at % 4 ? 0 : at, x = new THREE.Color(); let v = 0, k = 0;
+  const x = new THREE.Color(); let v = 0, k = 0;
   for (const p of use) {
-    const [P, N, S, M, I, W, T] = p.at.map((q) => q + o), ip = new Int16Array(src, P, p.n * 3), sh = new Uint8Array(src, S, p.n), mx = new Uint8Array(src, M, p.n), ib = new Uint8Array(src, I, p.n * 2), wt = new Uint8Array(src, W, p.n), tr = new Uint16Array(src, T, p.t), [c0, c1] = col[p.slot];
+    const src = p.from.b, o = p.from.at, flat = look.hatOn && p.opt?.startsWith('hair:');
+    const [P, N, S, M, I, W, T] = p.at.map((q) => q + o), ip = new Int16Array(src, P, p.n * 3), sh = new Uint8Array(src, S, p.n), mx = new Uint8Array(src, M, p.n), ib = new Uint8Array(src, I, p.n * 2), wt = new Uint8Array(src, W, p.n), tr = new Uint16Array(src, T, p.t), [c0, c1] = p.paint || col[p.slot];
     nor.set(new Int8Array(src, N, p.n * 3), v * 3);
     for (let i = 0; i < p.n; i++) {
       const j = v + i, s = sh[i] / 255;
       x.copy(c0).lerp(c1, mx[i] / 255); const f = s * s * (3 - 2 * s);
       rgb[j * 3] = x.r * (SHADOW.r + (1 - SHADOW.r) * f); rgb[j * 3 + 1] = x.g * (SHADOW.g + (1 - SHADOW.g) * f); rgb[j * 3 + 2] = x.b * (SHADOW.b + (1 - SHADOW.b) * f);
-      for (let a = 0; a < 3; a++) pos[j * 3 + a] = ip[i * 3 + a] / meta.scale;
+      for (let a = 0; a < 3; a++) pos[j * 3 + a] = ip[i * 3 + a] / p.from.meta.scale;
+      if (flat) tuck(pos, j * 3);
       si[j * 4] = ib[i * 2]; si[j * 4 + 1] = ib[i * 2 + 1]; sw[j * 4] = wt[i]; sw[j * 4 + 1] = 255 - wt[i];
     }
     if (p.flip) for (let j = v; j < v + p.n; j++) { pos[j * 3] *= -1; nor[j * 3] *= -1; for (const a of [j * 4, j * 4 + 1]) if (si[a] === foreR) si[a] = foreL; }
@@ -82,9 +98,10 @@ const SIDE = 26.5; // how far to the side a walking bird keeps
 // With both arms the same, the left elbow sits opposite the right one.
 const evenArms = (meta) => { const [x, y, z] = meta.bones.find((q) => q[0] === 'foreR')[2]; return { ...meta, bones: meta.bones.map((q) => (q[0] === 'foreL' ? [q[0], q[1], [-x, y, z]] : q)) }; };
 export async function buildKeeper(color, look = {}) {
-  const team = teamOf(color), walks = team === 'flamingo', data = await preloadKeeper(look.body), meta = walks ? evenArms(data.meta) : data.meta, glow = { value: 0 };
+  const [data, packOn, hatOn] = await Promise.all([preloadKeeper(look.body), loadGear('pack', look), loadGear('hat', look)]); look = { ...look, packOn, hatOn };
+  const team = teamOf(color), walks = team === 'flamingo', meta = walks ? evenArms(data.meta) : data.meta, glow = { value: 0 };
   const m = nightLight(new THREE.MeshLambertMaterial({ vertexColors: true }), glow);
-  const group = new THREE.Group(), body = new THREE.SkinnedMesh(dress(data, color, look, walks), m), bones = {};
+  const group = new THREE.Group(), body = new THREE.SkinnedMesh(dress(data, color, look, walks, [packOn, hatOn].filter(Boolean)), m), bones = {};
   const list = meta.bones.map(([name, parent, p]) => { const q = new THREE.Bone(); q.name = name; const up = meta.bones[parent]?.[2] || [0, 0, 0]; q.position.set(p[0] - up[0], p[1] - up[1], p[2] - up[2]); (bones[meta.bones[parent]?.[0]] || body).add(q); bones[name] = q; return q; });
   body.updateMatrixWorld(true); body.bind(new THREE.Skeleton(list)); body.castShadow = true; body.frustumCulled = false; group.add(body);
   // your team's bird, standing on the glove (birds are placed by their middle, so it's lifted to stand on its feet)
