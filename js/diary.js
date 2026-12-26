@@ -1,6 +1,6 @@
 // The diary a flock keeps on an expedition, and the one choice you can make while it's away. Everything is worked out from
 // the trip's id and the time, so nothing is saved except your answer: e.pick is { bold, at, f } (f: how far along they were).
-import { hash, seeded } from './rules.js?v=301';
+import { hash, seeded } from './rules.js?v=302';
 
 // How far through the trip (0 to 1) each thing happens. You can answer from ask until close.
 export const WHEN = { off: 0, leg: 0.1, ask: 0.2, leg2: 0.35, arrive: 0.5, close: 0.85, after: 0.88, near: 0.95 };
