@@ -31,9 +31,15 @@ function paints(color, look) {
 }
 const wears = (opt, look) => !opt || (opt === 'beard' ? !!look.beard : opt === 'goggles' ? look.hood !== 'down' : opt === 'pack' ? look.pack !== 'none' : opt === 'hair:' + (look.hairStyle || (look.body === 'f' ? 'long' : 'short')));
 
+// A flamingo walks, so nobody needs a glove to stand it on: that arm is swapped for a mirrored copy of the other one.
+const GLOVE_ARM = ['cuff L', 'forearm L', 'glove', 'glove trim'], BARE_ARM = ['cuff R', 'hand R'];
+
 // All the parts he's wearing, joined into one mesh so he's cheap to draw.
-function dress({ b, at, meta }, color, look) {
-  const use = meta.parts.filter((p) => wears(p.opt, look)), n = use.reduce((a, p) => a + p.n, 0), tn = use.reduce((a, p) => a + p.t, 0), col = paints(color, look);
+function dress({ b, at, meta }, color, look, bare) {
+  let use = meta.parts.filter((p) => wears(p.opt, look));
+  if (bare) use = [...use.filter((p) => !GLOVE_ARM.includes(p.name)), ...use.filter((p) => BARE_ARM.includes(p.name)).map((p) => ({ ...p, flip: true }))];
+  const bone = (k) => meta.bones.findIndex((q) => q[0] === k), armL = bone('armL'), foreL = bone('foreL'), foreR = bone('foreR'), sh0 = meta.bones[armL][2], eL = meta.bones[foreL][2], eR = meta.bones[foreR][2];
+  const n = use.reduce((a, p) => a + p.n, 0), tn = use.reduce((a, p) => a + p.t, 0), col = paints(color, look);
   const pos = new Float32Array(n * 3), nor = new Int8Array(n * 3), rgb = new Float32Array(n * 3), si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4), idx = n > 65535 ? new Uint32Array(tn) : new Uint16Array(tn);
   const src = at % 4 ? b.slice(at) : b, o = at % 4 ? 0 : at, x = new THREE.Color(); let v = 0, k = 0;
   for (const p of use) {
@@ -46,7 +52,12 @@ function dress({ b, at, meta }, color, look) {
       for (let a = 0; a < 3; a++) pos[j * 3 + a] = ip[i * 3 + a] / meta.scale;
       si[j * 4] = ib[i * 2]; si[j * 4 + 1] = ib[i * 2 + 1]; sw[j * 4] = wt[i]; sw[j * 4 + 1] = 255 - wt[i];
     }
-    for (let i = 0; i < p.t; i++) idx[k++] = tr[i] + v;
+    if (p.flip) for (let j = v; j < v + p.n; j++) { pos[j * 3] *= -1; nor[j * 3] *= -1; for (const a of [j * 4, j * 4 + 1]) if (si[a] === foreR) si[a] = foreL; }
+    if (bare && p.name === 'shirt') for (let j = v; j < v + p.n; j++) { // the sleeve was cut for the raised arm: bring its elbow in to meet the new forearm
+      const w = ((si[j * 4] === armL ? sw[j * 4] : 0) + (si[j * 4 + 1] === armL ? sw[j * 4 + 1] : 0)) / 255, d = w * Math.min(1, Math.max(0, (sh0[1] - pos[j * 3 + 1]) / (sh0[1] - eL[1])));
+      pos[j * 3] += (-eR[0] - eL[0]) * d; pos[j * 3 + 1] += (eR[1] - eL[1]) * d;
+    }
+    for (let i = 0; i < p.t; i += 3) { idx[k++] = tr[i] + v; idx[k++] = tr[i + (p.flip ? 2 : 1)] + v; idx[k++] = tr[i + (p.flip ? 1 : 2)] + v; } // a mirrored part's triangles go round the other way
     v += p.n;
   }
   const g = new THREE.BufferGeometry();
@@ -66,16 +77,17 @@ function nightLight(m, glow, from = null) {
   return m;
 }
 
-const HANG = { down: 1.72, in: -0.2, out: -0.04 }; // the glove arm is made held out for a bird: this lets it hang
 const SIDE = 26.5; // how far to the side a walking bird keeps
+// With both arms the same, the left elbow sits opposite the right one.
+const evenArms = (meta) => { const [x, y, z] = meta.bones.find((q) => q[0] === 'foreR')[2]; return { ...meta, bones: meta.bones.map((q) => (q[0] === 'foreL' ? [q[0], q[1], [-x, y, z]] : q)) }; };
 export async function buildKeeper(color, look = {}) {
-  const data = await preloadKeeper(look.body), { meta } = data, glow = { value: 0 };
+  const team = teamOf(color), walks = team === 'flamingo', data = await preloadKeeper(look.body), meta = walks ? evenArms(data.meta) : data.meta, glow = { value: 0 };
   const m = nightLight(new THREE.MeshLambertMaterial({ vertexColors: true }), glow);
-  const group = new THREE.Group(), body = new THREE.SkinnedMesh(dress(data, color, look), m), bones = {};
+  const group = new THREE.Group(), body = new THREE.SkinnedMesh(dress(data, color, look, walks), m), bones = {};
   const list = meta.bones.map(([name, parent, p]) => { const q = new THREE.Bone(); q.name = name; const up = meta.bones[parent]?.[2] || [0, 0, 0]; q.position.set(p[0] - up[0], p[1] - up[1], p[2] - up[2]); (bones[meta.bones[parent]?.[0]] || body).add(q); bones[name] = q; return q; });
   body.updateMatrixWorld(true); body.bind(new THREE.Skeleton(list)); body.castShadow = true; body.frustumCulled = false; group.add(body);
   // your team's bird, standing on the glove (birds are placed by their middle, so it's lifted to stand on its feet)
-  const team = teamOf(color), walks = team === 'flamingo', pet = new THREE.Group(), bird = walks ? walkingBird() : birdModel(team || 'robin', color, true), f = meta.bones.find((x) => x[0] === 'foreL')[2], size = { robin: 0.85, eagle: 0.66, owl: 0.74 }[team] || 0.9;
+  const pet = new THREE.Group(), bird = walks ? walkingBird() : birdModel(team || 'robin', color, true), f = meta.bones.find((x) => x[0] === 'foreL')[2], size = { robin: 0.85, eagle: 0.66, owl: 0.74 }[team] || 0.9;
   if (walks) { pet.position.set(SIDE, 0, 1); pet.scale.setScalar(1.1); pet.add(bird.group); group.add(pet); } else {
   pet.position.set(meta.perch[0] - f[0], meta.perch[1] - f[1], meta.perch[2] - f[2]); pet.scale.setScalar(size); bird.group.position.y = 5.8; pet.add(bird.group); bones.foreL.add(pet);
   }
@@ -94,8 +106,8 @@ export function animateKeeper(ch, dt, k) {
   b.head.rotation.set(-0.05 * k + s2 * 0.02 * k + breath * 0.01 * i, s * 0.07 * k + glance * 0.55 * i, Math.sin(t * 0.6) * 0.03 * i);
   b.armR.rotation.set(s * 0.6 * k + breath * 0.02 * i, 0, -0.02 - 0.02 * breath * i); b.foreR.rotation.x = -0.28 * k - Math.max(0, -s) * 0.35 * k;
   b.armL.rotation.set(s2 * 0.035 * k + breath * 0.018 * i, 0, 0); b.foreL.rotation.x = -s2 * 0.03 * k;   // held steady, for the bird
-  if (ch.walker) { // nothing on the glove, so that arm hangs and swings like the other
-    b.armL.rotation.set(-s * 0.6 * k + breath * 0.02 * i, 0, HANG.out + 0.02 * breath * i); b.foreL.rotation.set(HANG.down - 0.28 * k - Math.max(0, s) * 0.35 * k, 0, HANG.in);
+  if (ch.walker) { // no glove, so this arm hangs and swings like the other
+    b.armL.rotation.set(-s * 0.6 * k + breath * 0.02 * i, 0, 0.02 + 0.02 * breath * i); b.foreL.rotation.x = -0.28 * k - Math.max(0, s) * 0.35 * k;
     return stride(ch.walker, ch.step + 0.6, k, t, dt);
   }
   const p = ch.pet, look = Math.sin(t * 0.7) > 0.55 ? 0.5 : Math.sin(t * 0.31) < -0.6 ? -0.6 : 0; ch.turn = (ch.turn || 0) + (look - (ch.turn || 0)) * Math.min(1, dt * 7);
