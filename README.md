@@ -144,7 +144,7 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - `js/trails.js`: the ground your scouts have flown over, for the Lookout Tower view and the town map.
 - `js/structures.js`: things players build (banners, waystations, bird tables, watchtowers, great trees), and flight range.
 - `js/king.js`: the Pigeon King event (being built, testers only so far): its timetable, the Rebel Roost (each player's own small nest for the event), the pigeon mobs, the Royal Guards and the King.
-- `js/royal.js`: Royal Birds and their eggs: the stats, the odds, what leading does, and the portraits. Also the four Team Champions, one for each team, earned by beating 10 Pigeon Kings in person. A Royal Bird leading a flight is drawn at the front of it on the map, for your team and for rivals who can see the flight.
+- `js/royal.js`: Royal Birds and their eggs: the stats, the odds, what leading does, and the portraits. Also the four Team Champions, one for each team, earned by beating 10 Pigeon Kings in person. A Royal Bird leading a flight is drawn at the front of it on the map, for your team and for rivals who can see the flight. One on guard stands on a post beside the outpost or great tree (up to three are drawn), for anyone who can see into the place.
 - `js/coins.js`: King's Coins and the King's shop: what an event pays, what's for sale and when the stock changes.
 - `js/camp.js`: the travel camp: when it can move, and prices.
 - `js/icons.js`: the game's own drawings, shown wherever the code or a message uses an emoji, or an amount like "300 wood". Add a new one to its table.
