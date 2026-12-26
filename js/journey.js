@@ -3,7 +3,7 @@
 // them up, so nobody can write over anybody. The week is the same as the one for events.
 // The target is set by how many helped the week before, so it's known from the start and somebody joining in can only help.
 // Yours: p.trek = { w, h: hours, n: trips, got: [steps collected], told }, and p.trekWas for the week before.
-import { weekOf } from './events.js?v=296';
+import { weekOf } from './events.js?v=297';
 export const MILES = 100;
 export const EACH = 60; // hours for each player who helped last week
 const STARTERS = 2; // when nobody did
