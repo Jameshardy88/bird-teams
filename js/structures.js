@@ -190,24 +190,63 @@ export function allStructures(structs, t, speed = 1) {
   return Object.values(structs || {}).filter((s) => s && !(s.kind === 'ambush' && (s.until || 0) <= t) && !(s.kind === 'banner' && bannerLife(s, t) <= 0) && !(s.kind === 'table' && tableLeft(s, t) <= 0) && !(s.kind === 'waystation' && (wayFadesIn(s, t, speed) <= 0 || (s.removeAt && s.removeAt <= t))) && !(s.kind === 'post' && postPaidUntil(s) + POST.graceDays * 86400e3 <= t) && !(s.kind === 'fire' && fireOut(s, t, speed)));
 }
 
-// Can your birds reach a spot? Within range of a nest or one of your team's great trees, or of
-// one of your team's waystations that links up: its area touches a nest's, tree's or linked waystation's area.
-// Knocked-out waystations don't count until they recover or are repaired.
-export function reachSources(p, all, t = Date.now()) {
+// ---------- the team's network ----------
+// Every waystation and great tree of a team is also kept in one short list, net/{team}/{id}, that all its players load:
+// where it is and what state it's in, but nothing about what's near it. So birds can use routes your phone has never been near.
+const NET_KIND = { w: 'waystation', t: 'tree' };
+export const netKind = (st) => (st?.kind === 'waystation' ? 'w' : st?.kind === 'tree' ? 't' : null);
+export function netRec(st) {
+  const k = netKind(st); if (!k || st.lat == null || !st.team) return null;
+  const r = { k, lat: st.lat, lng: st.lng, b: st.built, ...(k === 't' ? { s: st.stage || 1 } : { u: st.used, d: st.disabledUntil, r: st.removeAt }) };
+  return Object.fromEntries(Object.entries(r).filter(([, v]) => v));
+}
+export const netStruct = (id, r, team) => ({ id, net: true, kind: NET_KIND[r.k], team, lat: r.lat, lng: r.lng, built: r.b || 0, ...(r.k === 't' ? { stage: r.s || 1 } : { used: r.u, disabledUntil: r.d, removeAt: r.r }) });
+// Do two records say the same? Being used is only worth passing on once a day: it decides when a waystation fades, two weeks on.
+export const netSame = (a, b) => !!a && !!b && ['k', 'lat', 'lng', 's', 'd', 'r'].every((k) => (a[k] || 0) === (b[k] || 0)) && Math.abs((a.u || a.b || 0) - (b.u || b.b || 0)) < DAY;
+
+// Places sorted into squares, so what's near a spot can be found without looking at all of them.
+const SQ = 0.05;
+class Near {
+  constructor(list) { this.sq = new Map(); list.forEach((x, i) => { const k = `${Math.floor(x.lat / SQ)}_${Math.floor(x.lng / SQ)}`, c = this.sq.get(k); if (c) c.push([x, i]); else this.sq.set(k, [[x, i]]); }); }
+  // Calls fn(place, its number in the list, metres) for each one within r metres.
+  each(at, r, fn) {
+    const dy = r / 110000, dx = r / (110000 * Math.max(0.05, Math.cos((at.lat * Math.PI) / 180))) * 1.01;
+    for (let y = Math.floor((at.lat - dy) / SQ); y <= Math.floor((at.lat + dy) / SQ); y++) for (let x = Math.floor((at.lng - dx) / SQ); x <= Math.floor((at.lng + dx) / SQ); x++)
+      for (const [q, i] of this.sq.get(`${y}_${x}`) || []) { const d = distance(at, q); if (d <= r) fn(q, i, d); }
+  }
+}
+// The linked-up places for one list of buildings, and the routes found through them. Kept for as long as the list itself is.
+const graphs = new WeakMap();
+function graphOf(p, all, t) {
+  const key = JSON.stringify([p.id, p.team, (p.nests || []).map((n) => [n.id, n.lat, n.lng, nestReach(n)])]);
+  let m = graphs.get(all); if (!m) graphs.set(all, m = new Map());
+  let g = m.get(key); if (g) return g;
   const src = (p.nests || []).map((n) => ({ lat: n.lat, lng: n.lng, r: nestReach(n), kind: 'nest', id: n.id }));
   const ways = all.filter((s) => (s.kind === 'secret' ? s.owner === p.id : s.team === p.team && s.kind === 'waystation' && !wayOut(s, t))); // waystations are shared by the whole team, secret ones aren't
   for (const tr of all.filter((s) => s.kind === 'tree' && s.team === p.team)) src.push({ lat: tr.lat, lng: tr.lng, r: TREE.reach(tr.stage || 1), kind: 'tree', id: tr.id });
-  let added = true;
-  const used = new Set();
-  while (added) {
-    added = false;
-    for (const w of ways) {
-      if (used.has(w.id)) continue;
-      if (src.some((s) => distance(s, w) <= s.r + REACH.waystation)) { used.add(w.id); src.push({ lat: w.lat, lng: w.lng, r: REACH.waystation, kind: w.kind, id: w.id }); added = true; }
-    }
-  }
-  return src;
+  const loose = new Near(ways), used = new Set();
+  for (let i = 0; i < src.length; i++) loose.each(src[i], src[i].r + REACH.waystation, (w) => { if (!used.has(w.id)) { used.add(w.id); src.push({ lat: w.lat, lng: w.lng, r: REACH.waystation, kind: w.kind, id: w.id }); } });
+  g = { src, near: new Near(src), most: src.reduce((a, s) => Math.max(a, s.r), 0), links: [], trees: new Map(), fast: new Map() };
+  // Everything a place links straight to: [number in src, metres].
+  g.from = (at, r) => { const out = []; g.near.each(at, r + g.most, (q, i, d) => { if (d <= r + q.r) out.push([i, d]); }); return out; };
+  g.linksOf = (i) => (g.links[i] ||= g.from(src[i], src[i].r).filter(([j]) => j !== i));
+  m.set(key, g); return g;
 }
+// A pile that always gives back the smallest first (by its first entry, or by the key given).
+class Heap {
+  constructor(key) { this.a = []; this.k = key; }
+  push(x) { const a = this.a, k = this.k; let i = a.length; a.push(x); while (i) { const j = (i - 1) >> 1; if (a[j][k] <= x[k]) break; a[i] = a[j]; i = j; } a[i] = x; }
+  pop() {
+    const a = this.a, k = this.k, top = a[0], x = a.pop(), n = a.length; if (!n) return top;
+    let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && a[c + 1][k] < a[c][k]) c++; if (a[c][k] >= x[k]) break; a[i] = a[c]; i = c; }
+    a[i] = x; return top;
+  }
+}
+
+// Can your birds reach a spot? Within range of a nest or one of your team's great trees, or of
+// one of your team's waystations that links up: its area touches a nest's, tree's or linked waystation's area.
+// Knocked-out waystations don't count until they recover or are repaired.
+export const reachSources = (p, all, t = Date.now()) => graphOf(p, all, t).src.map((s) => ({ ...s }));
 // ---------- growing great trees ----------
 // Points towards the next stage. Trees from before points keep their share of the way there.
 export const treePoints = (st) => (st.pts ? st.visits || 0 : Math.floor(((st.visits || 0) * TREE.need[st.stage || 1]) / (TREE.oldNeed[st.stage || 1] || 1)) || 0);
@@ -239,69 +278,86 @@ export function treeLoot(stage, rnd = Math.random) {
 export const wayLinks = (p, all, pos, t) => reachSources(p, all, t).some((s) => distance(s, pos) <= s.r + REACH.waystation);
 // The resting stops birds use on the way from a nest to a spot: the shortest chain of linked areas
 // (nests, great trees, waystations) that ends in one covering the spot. [] means fly straight there.
+const reachFrom = (p, from) => (from.level ? nestReach(from) : nestReach((p.nests || []).find((n) => n.id === from.id) || from));
 export function routeVia(p, all, from, to, t = Date.now()) {
-  const fromR = from.level ? nestReach(from) : nestReach((p.nests || []).find((n) => n.id === from.id) || from);
+  const fromR = reachFrom(p, from);
   if (distance(from, to) <= fromR) return [];
-  const nodes = [{ lat: from.lat, lng: from.lng, r: fromR, start: true }, ...reachSources(p, all, t)];
-  const dist = nodes.map(() => Infinity), prev = nodes.map(() => -1), done = nodes.map(() => false);
-  dist[0] = 0;
-  let best = -1, bestCost = Infinity;
-  for (;;) {
-    let u = -1;
-    for (let i = 0; i < nodes.length; i++) if (!done[i] && dist[i] < Infinity && (u < 0 || dist[i] < dist[u])) u = i;
-    if (u < 0 || dist[u] >= bestCost) break;
-    done[u] = true;
-    const toEnd = distance(nodes[u], to);
-    // Another of your nests is only ever where birds land, never a stop on the way.
-    const endOnly = u > 0 && nodes[u].kind === 'nest';
-    if ((endOnly ? toEnd < 30 : toEnd <= nodes[u].r) && dist[u] + toEnd < bestCost) { bestCost = dist[u] + toEnd; best = u; }
-    if (endOnly) continue;
-    for (let v = 0; v < nodes.length; v++) {
-      if (done[v]) continue;
-      const d = distance(nodes[u], nodes[v]);
-      if (d <= nodes[u].r + nodes[v].r && dist[u] + d < dist[v]) { dist[v] = dist[u] + d; prev[v] = u; }
+  const g = graphOf(p, all, t), key = `${from.lat},${from.lng},${fromR}`;
+  // The shortest way from this nest to everywhere it links to, worked out once.
+  let tree = g.trees.get(key);
+  if (!tree) {
+    const dist = g.src.map(() => Infinity), prev = g.src.map(() => -1), done = [], open = new Heap(0), step = (list, base, u) => { for (const [v, d] of list) if (base + d < dist[v]) { dist[v] = base + d; prev[v] = u; open.push([dist[v], v]); } };
+    step(g.from(from, fromR), 0, -1);
+    while (open.a.length) {
+      const [, u] = open.pop(); if (done[u]) continue; done[u] = true;
+      if (g.src[u].kind !== 'nest') step(g.linksOf(u), dist[u], u); // another of your nests is only ever where birds land, never a stop on the way
     }
+    g.trees.set(key, tree = { dist, prev });
   }
+  let best = -1, bestCost = Infinity;
+  g.near.each(to, g.most, (s, i, d) => { if ((s.kind === 'nest' ? d < 30 : d <= s.r) && tree.dist[i] + d < bestCost) { bestCost = tree.dist[i] + d; best = i; } });
   if (best < 0) return null;
   const stops = [];
-  for (let i = best; i > 0; i = prev[i]) stops.unshift(nodes[i]);
+  for (let i = best; i >= 0; i = tree.prev[i]) stops.unshift(g.src[i]);
   // Skip stops that are the nest the birds set off from.
   return stops.filter((x) => distance(x, from) > 30).map((x) => ({ lat: x.lat, lng: x.lng, kind: x.kind, id: x.id }));
 }
 // The fastest way there, rather than the shortest: a longer route with more waystations to rest at can win, as each one
 // speeds up the rest of the trip. minsPerM: flying time without boosts. Works through (stop, waystations rested at so far),
 // quickest first, never using the same stop twice. Same answers as routeVia: null if there's no route, [] to fly straight.
+const FAST_ALL = 150, FAST_ROUND = 1.4, FAST_SLACK = 3000, BOOST_WAYS = Math.ceil((WAY_BOOST.max - WAY_BOOST.first * WAY_BOOST.firstCount) / WAY_BOOST.each) + WAY_BOOST.firstCount;
 export function routeFast(p, all, from, to, minsPerM, t = Date.now()) {
-  const fromR = from.level ? nestReach(from) : nestReach((p.nests || []).find((n) => n.id === from.id) || from);
+  const fromR = reachFrom(p, from);
   if (distance(from, to) <= fromR) return [];
-  const nodes = [{ lat: from.lat, lng: from.lng, r: fromR }, ...reachSources(p, all, t).filter((s) => distance(s, from) > 30)];
-  const toEnd = nodes.map((n) => distance(n, to)), links = [];
-  const linksOf = (u) => (links[u] ||= nodes.flatMap((n, v) => { const d = v && v !== u ? distance(nodes[u], n) : Infinity; return d <= nodes[u].r + n.r ? [[v, d]] : []; }));
-  const open = [{ u: 0, ways: 0, mins: 0, prev: null }], most = nodes.map(() => -1);
-  const push = (x) => { let i = open.length; open.push(x); while (i) { const j = (i - 1) >> 1; if (open[j].mins <= x.mins) break; open[i] = open[j]; i = j; } open[i] = x; };
-  const pop = () => {
-    const top = open[0], x = open.pop(), n = open.length; if (!n) return top;
-    let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && open[c + 1].mins < open[c].mins) c++; if (open[c].mins >= x.mins) break; open[i] = open[c]; i = c; }
-    open[i] = x; return top;
+  const short = routeVia(p, all, from, to, t); if (!short) return null;
+  const g = graphOf(p, all, t), memo = JSON.stringify([from.lat, from.lng, fromR, to.lat, to.lng, minsPerM]);
+  if (g.fast.has(memo)) return g.fast.get(memo);
+  // On a big network, only look at stops that aren't far out of the way (up to 40% further than the shortest route).
+  const pts = [from, ...short, to], far = pts.slice(1).reduce((a, b, i) => a + distance(pts[i], b), 0) * FAST_ROUND + FAST_SLACK, big = g.src.length > FAST_ALL;
+  const end = [], toEnd = (v) => (end[v] ??= distance(g.src[v], to)), out = [], home = [], fromHome = (v) => (home[v] ??= distance(g.src[v], from));
+  const skip = (v) => (out[v] ??= fromHome(v) <= 30 || (big && fromHome(v) + toEnd(v) > far));
+  const open = new Heap('mins'), most = g.src.map(() => -1);
+  const step = (x, list) => {
+    const speed = 1 + wayBoost(x.ways);
+    for (const [v, d] of list) {
+      const ways = Math.min(BOOST_WAYS, x.ways + (g.src[v].kind === 'waystation' ? 1 : 0)); // more than this makes no difference
+      if (ways <= most[v] || skip(v)) continue;
+      let y = x; while (y && y.u !== v) y = y.prev; if (y) continue; // never the same stop twice
+      open.push({ u: v, ways, mins: x.mins + (d * minsPerM + WAY.restMins) / speed, prev: x });
+    }
   };
   let best = null, bestMins = Infinity;
-  while (open.length) {
-    const x = pop(); if (x.mins >= bestMins) break;
+  step({ u: -1, ways: 0, mins: 0, prev: null }, g.from(from, fromR));
+  while (open.a.length) {
+    const x = open.pop(); if (x.mins >= bestMins) break;
     if (x.ways <= most[x.u]) continue; // been here sooner, and at least as fast
     most[x.u] = x.ways;
-    const speed = 1 + wayBoost(x.ways), endOnly = x.u > 0 && nodes[x.u].kind === 'nest';
-    if (endOnly ? toEnd[x.u] < 30 : toEnd[x.u] <= nodes[x.u].r) { const m = x.mins + (toEnd[x.u] * minsPerM) / speed; if (m < bestMins) { bestMins = m; best = x; } }
-    if (endOnly) continue;
-    const been = new Set(); for (let y = x; y; y = y.prev) been.add(y.u);
-    for (const [v, d] of linksOf(x.u)) {
-      const ways = x.ways + (nodes[v].kind === 'waystation' ? 1 : 0);
-      if (been.has(v) || ways <= most[v]) continue;
-      push({ u: v, ways, mins: x.mins + (d * minsPerM + WAY.restMins) / speed, prev: x });
-    }
+    const endOnly = g.src[x.u].kind === 'nest', d = toEnd(x.u);
+    if (endOnly ? d < 30 : d <= g.src[x.u].r) { const m = x.mins + (d * minsPerM) / (1 + wayBoost(x.ways)); if (m < bestMins) { bestMins = m; best = x; } }
+    if (!endOnly) step(x, g.linksOf(x.u));
   }
-  if (!best) return null;
-  const stops = []; for (let y = best; y.prev; y = y.prev) stops.unshift(nodes[y.u]);
-  return stops.map((s) => ({ lat: s.lat, lng: s.lng, kind: s.kind, id: s.id }));
+  const stops = []; for (let y = best; y && y.prev; y = y.prev) stops.unshift(g.src[y.u]);
+  const found = best ? stops.map((s) => ({ lat: s.lat, lng: s.lng, kind: s.kind, id: s.id })) : null;
+  if (g.fast.size > 200) g.fast.clear();
+  g.fast.set(memo, found); return found;
+}
+// The whole network, for drawing: every stop, whether it's working (out: knocked out) and joined to one of your nests, and the
+// links between them. A link is left out when two shorter ones go the same way, so what's drawn stays readable.
+export function wayNetwork(p, all, t = Date.now()) {
+  const stops = [...(p.nests || []).map((n) => ({ id: n.id, kind: 'nest', lat: n.lat, lng: n.lng, r: nestReach(n), on: true })),
+    ...all.filter((s) => (s.kind === 'secret' ? s.owner === p.id : (s.kind === 'waystation' || s.kind === 'tree') && s.team === p.team))
+      .map((s) => ({ id: s.id, kind: s.kind, lat: s.lat, lng: s.lng, r: s.kind === 'tree' ? TREE.reach(s.stage || 1) : REACH.waystation, out: s.kind === 'waystation' && wayOut(s, t), fades: s.kind === 'waystation' ? wayFadesIn(s, t) : null, st: s, on: false }))];
+  const near = new Near(stops), most = stops.reduce((a, s) => Math.max(a, s.r), 0), next = stops.map((s, i) => { const out = new Map(); near.each(s, s.r + most, (q, j, d) => { if (j !== i && d <= s.r + q.r) out.set(j, d); }); return out; });
+  const todo = stops.flatMap((s, i) => (s.on ? [i] : [])); // from your nests outwards, through everything that's working
+  for (let i = 0; i < todo.length; i++) for (const j of next[todo[i]].keys()) if (!stops[j].on && !stops[j].out) { stops[j].on = true; todo.push(j); }
+  const links = [];
+  next.forEach((to, i) => { for (const [j, d] of to) {
+    if (j < i || (stops[i].kind === 'nest' && stops[j].kind === 'nest')) continue;
+    const down = stops[i].out || stops[j].out; let round = false;
+    for (const [k, a] of to) { const b = next[j].get(k); if (a < d && b < d && stops[k].kind !== 'nest' && (down || !stops[k].out)) { round = true; break; } }
+    if (!round) links.push({ a: stops[i], b: stops[j], down, on: !down && stops[i].on && stops[j].on });
+  } });
+  return { stops: stops.filter((s) => s.kind !== 'nest'), links };
 }
 export const inReach = (sources, pos) => sources.some((s) => distance(s, pos) <= s.r);
 

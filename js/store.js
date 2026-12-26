@@ -6,11 +6,14 @@
 //   public/{uid}         your player card: name, team, level, bird strength. Any signed-in player can read it.
 //   teams/{team}/{uid}   true, so team sizes can be counted without reading anyone's save.
 //   inbox/{uid}/{id}     notes other players leave you ("3 of your birds flew home"). Only you can read them.
+//   net/{team}/{id}      a team's waystations and great trees, wherever they are: position and state only. Only that team can
+//                        read it. Anyone can write it, as it's the attacker's phone that knocks one out.
 //   cells/link-{code}    a tablet waiting to be linked to a phone (link.js), only while its code is showing.
 //   cells/{cell}/o/{id}  outposts, and cells/{cell}/s/{id} things players built, in squares about 2 km across.
 //                        Each phone only listens to the squares around it, plus squares where it has birds or builds.
 import { askText } from './ask.js?v=272';
 import { FIREBASE_CONFIG } from '../config.js?v=272';
+import { netRec } from './structures.js?v=272';
 
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 // Firebase drops empty lists and objects, so saves and map records are stored as JSON text inside a small wrapper.
@@ -69,6 +72,8 @@ class LocalStore {
   setArea() {}
   watchCells() {}
   cellsReady() { return true; }
+  onNet() {}
+  setNet() {}
   needCards() {}
   async teamCounts() {
     const c = {}; for (const p of Object.values(this.players)) c[p.team] = (c[p.team] || 0) + 1; return c;
@@ -172,6 +177,7 @@ class FirebaseStore {
     this.taken = true;
     this.db.ref('private/' + this.uid).off(); this.db.ref('inbox/' + this.uid).off();
     if (this.alertRef) { this.alertRef.off(); this.alertRef = null; }
+    this.onNet(null);
     this.takenFn();
     return true;
   }
@@ -188,6 +194,14 @@ class FirebaseStore {
     ref.on('child_added', (s) => { try { fn({ ...s.val(), id: s.key }); } catch (e) { console.warn('alert', e); } }, () => setTimeout(() => { if (this.alertRef === ref) this.onAlerts(team, fn); }, 5000));
   }
   dropAlert(team, id) { this.db.ref(`alerts/${team}/${id}`).remove().catch(() => {}); }
+  // Your team's whole network: fn gets every record each time it changes. Refused until our team membership is saved, or if the
+  // server's rules are from before there was a network: try again, less and less often. The game works without it.
+  onNet(team, fn, wait = 5000) {
+    this.netRef?.off(); clearTimeout(this.netWait); this.netRef = null; if (!team) return;
+    const ref = this.netRef = this.db.ref('net/' + team);
+    ref.on('value', (s) => fn(s.val() || {}), () => { if (this.netRef === ref) this.netWait = setTimeout(() => this.onNet(team, fn, Math.min(wait * 2, 600e3)), wait); });
+  }
+  setNet(team, id, rec) { return this.db.ref(`net/${team}/${id}`).set(rec).catch(() => {}); }
   // Rivals' birds passing through a square (see allies.js): one short note per player, kept beside the square in cells/air-<square>
   // so that only phones looking at that part of the map ever fetch it. sky(square, notes) is told of every change.
   onSky(fn) { this.sky = fn; for (const [c, x] of this.cells) if (x.air) fn(c, x.air); }
@@ -241,6 +255,8 @@ class FirebaseStore {
   watchCells(list) { this.extra = [...new Set(list || [])]; this.syncCells(); }
   // Have these squares arrived yet?
   cellsReady(list) { return (list || []).every((c) => this.cells.get(c)?.got); }
+  // ...and been passed on to the game?
+  knows(cell) { return !!this.cells.get(cell)?.given; }
   syncCells() {
     if (!this.db || !this.uid) return;
     const want = new Set([...this.area, ...this.extra]);
@@ -263,6 +279,7 @@ class FirebaseStore {
       if (p.has('cells')) {
         const o = {}, s = {};
         for (const [c, x] of this.cells) {
+          x.given = x.got;
           for (const [id, v] of Object.entries(x.o)) { o[id] = v; this.idCell[id] = c; }
           for (const [id, v] of Object.entries(x.s)) { s[id] = { ...v, id }; this.idCell[id] = c; }
         }
@@ -317,7 +334,15 @@ class FirebaseStore {
     return { committed: r.committed, value: unpack(r.snapshot.val()) };
   }
   txOutpost(id, fn) { return this.tx('o', id, fn); }
-  txStruct(id, fn) { return this.tx('s', id, (cur) => { const v = fn(cur ? { ...cur, id } : null); if (v) delete v.id; return v; }).then((r) => ({ ...r, value: r.value ? { ...r.value, id } : r.value })); }
+  async txStruct(id, fn) {
+    let was = null;
+    const r = await this.tx('s', id, (cur) => { was = cur; const v = fn(cur ? { ...cur, id } : null); if (v) delete v.id; return v; });
+    if (r.committed) { // keep the team's network list up to date
+      const now = netRec(r.value), old = netRec(was);
+      if (now) this.setNet(r.value.team, id, now); else if (old) this.setNet(was.team, id, null);
+    }
+    return { ...r, value: r.value ? { ...r.value, id } : r.value };
+  }
   async reset() { /* shared world: only your own player is removed, by txPlayer */ }
 
   // ---- signing in ----
