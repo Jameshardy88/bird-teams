@@ -15,7 +15,7 @@ import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from '
 import { Overview, OV_RADIUS } from './overview.js?v=292';
 import { Explored, EXPLORE_R } from './explore.js?v=292';
 import { makeViews, BEEN } from './mapviews.js?v=292';
-import { STAGES, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, advance, strike, KING_AREAS, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=292';
+import { STAGES, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, advance, strike, truced, KING_AREAS, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=292';
 import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=292';
 import { newTrail, growTrail, trailKnown, trailEnd, trailGap, pathR, spotR, trailLine } from './trails.js?v=292';
 import { NestScene, stageOf, decorModel } from './nestscene.js?v=292';
@@ -662,6 +662,15 @@ async function setUpKing(sq, id, start, more = {}) {
 }
 // Is it any use to you? Near you or a nest, or your birds can get there, or you've joined in. Others are listed, but not announced.
 const kingNear = (p, k) => !!p.kings?.[k.id]?.did || !k.sq || [S.pos, ...p.nests].some((n) => n && distance(n, k) < 30000) || p.nests.some((n) => canFlyFrom(p, n, roostSpot(k)));
+// ---- the truce ----
+// The event whose truce covers a spot at a time, or null. real: leave out test events, for things that would touch other players' birds.
+const truceAt = (at, t = now(), real = false) => kingsNow(me()).find((k) => !(real && k.test) && truced(k, at, t + (k.sq ? S.store.clockOff || 0 : 0))) || null;
+const truceSay = (k) => `There's a truce near ${k.name} until ${dayClock(kingEnds(k))}, or until the Pigeon King is beaten`;
+// Instead of an attack button. mins: how long the flight is, as birds landing after it ends are free to go.
+function truceHtml(p, at, mins) {
+  const k = truceAt(at, now() + mins * 60e3); if (!k) return '';
+  return `<h3>🤝 Truce</h3><p class="note">${esc(truceSay(k))}. All four teams are fighting him together, so nobody can attack each other's places here.</p><button class="def-link" data-act="roost-open" data-id="${esc(k.id)}"><span class="ui-ic">👑</span><span><b>Fight the pigeons instead</b><small>Open the Rebel Roost</small></span><i>›</i></button>`;
+}
 // Have we joined in an event that hasn't arrived from the server yet? Its birds stay put until we know. Not for ever, though.
 function kingPending(p, id) { const m = p.kings?.[id]; return !!m && !m.over && !S.kings.has(m.sq) && (now() < m.end || now() - BOOT < 60e3); }
 // Let everyone's record catch up with the clock. Whoever's phone notices first does it.
@@ -678,7 +687,7 @@ function kingTick(p, t) {
     if (mine.said === i) continue;
     mine.said = i;
     const near = i >= STAGES.length || kingNear(p, k), see = () => openSheet('roost', { id: k.id });
-    if (near && k.sq && i < 4) pop({ title: i ? `Pigeon mobs near ${k.name}!` : 'The Pigeon King is coming!', sub: i ? `${STAGES[i].say} Tap to join in.` : `He's heading for ${k.name}. The first mobs land ${dayClock(stageAt(k, 1))}. Tap to send birds to the Rebel Roost.`, icon: '👑', tap: see });
+    if (near && k.sq && i < 4) pop({ title: i ? `Pigeon mobs near ${k.name}!` : 'The Pigeon King is coming!', sub: i ? `${STAGES[i].say}${i === 1 ? ' The truce has begun.' : ''} Tap to join in.` : `He's heading for ${k.name}. The first mobs land ${dayClock(stageAt(k, 1))}. Tap to send birds to the Rebel Roost.`, icon: '👑', tap: see });
     if (near && k.sq && i === 4) pop({ title: 'The Pigeon King has landed!', sub: `He's at ${k.boss ? k.boss.spot.name : k.name}. Tap to join the fight.`, icon: '👑', tap: see });
     if (!near) { /* too far off to be news */ } else if (i === STAGES.length - 1 && k.boss) log(`The Pigeon King has landed at ${k.boss.spot.name}! Everyone attack!`, !!k.sq);
     else if (i < STAGES.length) log(i ? `${STAGES[i].name}. ${STAGES[i].say}` : `The Pigeon King is heading for ${k.name}! The Rebel Roost is open.`, !!k.sq); // quiet: the pop-up says it
@@ -779,6 +788,7 @@ function roostSheet() {
   ${rows ? `<h3>Your birds here</h3><ul class="olist">${rows}</ul>${mine.length > 1 ? '<button class="ghost" data-act="roost-home">Call them all home</button>' : ''}` : ''}
   ${royalsOf(p).filter((b) => b.roost?.id === k.id).map((b) => `<div class="royal-row">${royalPic(b, 44)}<span><b>${royalName(b)}</b><small>${royalSay(p, b)}</small></span>${royalState(p, b, t) === 'roost' ? `<button class="mini" data-act="royal-home" data-id="${esc(b.id)}">Call home</button>` : ''}</div>`).join('')}
   ${sore.length ? `<p class="note">Resting: ${sore.map((h) => `${nBirds(h.n)}, ready in ${timeLeft(h.until - t)}`).join('; ')}.</p>` : ''}
+  <p class="note">🤝 <b>Truce:</b> from the first wave until he's gone, no team can attack another within ${MOB.range / 1000} km of the Roost, and ambushes and watchtowers there leave rivals alone. You can still take places held by pigeons.</p>
   <p class="note">This is your own small nest for the event. All four teams have one here, but you only see your own birds. They keep all the strength of the nest they came from, nobody can attack them, and they fly home when it's over.</p>
   <h3>What happens when</h3><ul class="olist king-plan">${list.map(([name, at0, j]) => `<li class="${j === i ? 'low' : 'ok'}"><span class="ot"><b>${name}${j === i ? ' (now)' : ''}</b></span><small>${dayClock(at0)}</small></li>`).join('')}</ul>
   ${kshopCard(p, true)}
@@ -2072,6 +2082,8 @@ function sendFlight(purpose, target, toPos, count, fromNest, opts = {}) {
     plan.stops = plan.stops.map((x) => ({ ...x, arr: x.arr + shift, dep: x.dep + shift }));
   }
   const tRec = target?.type === 'outpost' ? S.outposts[target.id] : target?.type === 'struct' ? S.structs[target.id] : null;
+  const peace = (purpose === 'attack' && tRec?.team && tRec.team !== p.team) || purpose === 'ambush' ? truceAt(toPos, plan.arrive) : null;
+  if (peace) { toast(`${truceSay(peace)}.`); return; }
   // Going to a teammate's place that's under attack, and landing in time: that's answering a call for help.
   let help = null;
   if (purpose === 'station' && tRec?.owner && tRec.owner !== p.id && tRec.team === p.team) {
@@ -2218,7 +2230,7 @@ function intercept(p, pts, count, target, targetTeam, onCatch, only) {
     // A tower whose own team's target is in its range joins that fight instead of catching birds on the way.
     if (st.team === targetTeam && distance(st, toPos) <= TOWER.range(st.level || 1)) continue;
     const have = birdsAt(st);
-    if (!have || near(st) > TOWER.range(st.level || 1)) continue;
+    if (!have || near(st) > TOWER.range(st.level || 1) || truceAt(st, now(), true)) continue; // in a truce, towers let everyone past
     const caught = Math.min(count, Math.ceil(have * TOWER.catchShare));
     const hurt = Math.min(have, Math.ceil(caught * TOWER.lossShare));
     count -= caught;
@@ -2289,7 +2301,7 @@ function ambushVisible(st) {
 }
 function ambushesOn(p, pts, only) {
   const t = now();
-  return structList().filter((st) => st.kind === 'ambush' && st.team !== p.team && (st.until || 0) > t && birdsAt(st) > 0 && (!only || only.has(cellOf(st.lat, st.lng))) && Math.min(...pts.slice(1).map((b, i) => distToPath(st, pts[i], b))) <= AMBUSH.range);
+  return structList().filter((st) => st.kind === 'ambush' && !truceAt(st, t, true) && st.team !== p.team && (st.until || 0) > t && birdsAt(st) > 0 && (!only || only.has(cellOf(st.lat, st.lng))) && Math.min(...pts.slice(1).map((b, i) => distToPath(st, pts[i], b))) <= AMBUSH.range);
 }
 const cutBirds = (birds, k) => { const out = { ...(birds || {}) }; for (const pid of Object.keys(out)) { const x = Math.min(k, out[pid]); out[pid] -= x; k -= x; if (out[pid] <= 0) delete out[pid]; } return out; };
 // A flight meets enemy ambushes on its way. If an ambush wins, the flight is stopped: some birds are lost, the rest
@@ -2362,7 +2374,7 @@ function ambushSheet() {
   const lk = lockedAt('ambush');
   if (lk) return `${head}<p class="note">🔒 Ambushes: ${lockWhy('ambush')}.</p>`;
   const sl = ambushSlots(p, n), team = structList().find((st) => st.kind === 'ambush' && st.team === p.team && distance(st, at) < AMBUSH.teamGap);
-  const why = sl.free < 1 ? `This nest's ambushes are all out (${sl.max} at a time)` : !n.birds ? 'No birds at home' : !canFlyFrom(p, n, at) ? 'No route from this nest' : !beenNear(at) ? "You haven't explored here yet" : team ? `Your team already has an ambush ${metres(distance(team, at))} away` : '';
+  const why = sl.free < 1 ? `This nest's ambushes are all out (${sl.max} at a time)` : !n.birds ? 'No birds at home' : !canFlyFrom(p, n, at) ? 'No route from this nest' : !beenNear(at) ? "You haven't explored here yet" : team ? `Your team already has an ambush ${metres(distance(team, at))} away` : truceAt(at, now() + flightMinutes(p, n, at) * 60e3) ? 'Truce here while the Pigeon King is about' : '';
   if (why) return `${head}${about}<button class="go" disabled>${why}</button>${why.startsWith("You haven't") ? '<p class="note">Walk near this spot, or fly a scout over it, then you can set an ambush here.</p>' : ''}`;
   if (s.acount == null) s.acount = Math.min(10, n.birds);
   s.acount = Math.max(1, Math.min(n.birds, s.acount)); s.ahrs = s.ahrs || 3;
@@ -3020,6 +3032,15 @@ async function landFlight(f) {
   if (f.purpose === 'mob') return landMob(p, f);
   if (f.purpose === 'ambush') return landAmbush(f);
   if (f.purpose === 'raid') { returnHome(f.count, f.toPos, f.fromId); log('Nest raids have ended, so your raiders are flying home.'); return; }
+  if (f.purpose === 'attack') { // the truce began after they set off, or this phone hadn't heard about it
+    const type = f.target?.type === 'struct' ? 'struct' : 'outpost', rec = type === 'struct' ? S.structs[f.target.id] : S.outposts[f.target.id], peace = rec?.team && rec.team !== p.team && truceAt(f.toPos, f.arrive);
+    if (peace) {
+      turnBack(f, 0, f.count, f.toPos); settleShared(p, f, { res: 'back' });
+      const off = (cur) => { if (!cur?.inbound?.[f.id]) return undefined; const inbound = { ...cur.inbound }; delete inbound[f.id]; return { ...cur, inbound }; };
+      (type === 'struct' ? S.store.txStruct(f.target.id, off) : S.store.txOutpost(f.target.id, off)).catch(() => {});
+      return log(`${truceSay(peace)}, so your birds are flying home from ${f.target.name || 'there'}.`);
+    }
+  }
   if (f.target?.type === 'struct') return landStruct(f);
   const id = f.target.id;
   const place = outpostView(id) || { id, name: f.target.name, lat: f.toPos.lat, lng: f.toPos.lng, res: f.target.res };
@@ -3407,6 +3428,7 @@ const npcs = makeNpcs({
   wet: (pos) => { try { return wetAt(pos, map.waterShapes()); } catch { return false; } },
   treeSpots: (trees) => { try { return S.pos ? treeSpots(map.parks(), S.pos, trees, map.waterShapes(), 2000, 12).spots : []; } catch { return []; } }, // map not ready
   alert: (team, a) => S.store.postAlert(team, a),
+  truced: (at, t) => !!truceAt(at, t, true),
   towersAfter: (o, out, who) => { const h = o.owner ? towerHelpers(o.team, o, o.id) : []; if (h.length) towerAfter(h, out.r.attackerWins ? out.r.loserLossShare : out.r.winnerLossShare, o.name, !out.r.attackerWins, who); },
   changed: () => { renderFlights(); if (S.sheet?.kind === 'teams') refreshSheet(true); },
   // Things that happened to your own birds.
@@ -4647,6 +4669,7 @@ function holdersTable(o, p) {
 const afarShare = (p, o) => badgeTier(p.badges?.[o.id]?.pts).tier?.afar || 0;
 function afarWhy(p, o) {
   if (!afarShare(p, o)) return 'You need a badge here to attack from afar';
+  if (o.owner && o.team !== p.team && truceAt(o)) return `Truce until ${dayClock(kingEnds(truceAt(o)))}`;
   if (o.owner && intel(o, 'outpost').fog) return 'Scout it first';
   const wait = o.owner && o.takenAt ? o.takenAt + (RANGE.afarHours * HOUR) / speed() - now() : 0;
   if (wait > 0) return `Just taken. Can be attacked from afar in ${timeLeft(wait)}`;
@@ -4706,12 +4729,12 @@ function outpostSheet() {
       else if (!firstStationOK(p, o)) actions += `<h3>Send birds here</h3><p class="note">${esc(afarJoinWhy(p, o))}. Walk within ${RANGE.outpostAttack} m to join; after that you can add more birds or call them home from anywhere.</p><button class="go" disabled>Walk closer to send birds (${metres(here)} away)</button>`;
       else actions += `<h3>Send birds here</h3>${fly.html}${ambushWarn(p, fly.from, o)}${countPicker(Math.min(fly.from.birds, shareRoom(o, p.id)))}${atOutpost(o) ? '' : '<p class="note">🏠 You\'re not there, so you\'ll use the one place here for a player from afar. Visit when you can, and it\'s free for a teammate again.</p>'}<button class="go" data-act="station">Send ${S.sheet.count}${atOutpost(o) ? '' : ' from afar'} · ${mins(flight)}</button>`;
     } else {
-      const inRange = here <= RANGE.outpostAttack;
-      actions += `<h3>Attack</h3>${fly.html}${ambushWarn(p, fly.from, o)}${countPicker(fly.from.birds)}${royalPick(p, fly.from.id)}`;
-      actions += inRange
+      const inRange = here <= RANGE.outpostAttack, peace = o.owner ? truceHtml(p, o, flight) : '';
+      if (peace) actions += peace; else actions += `<h3>Attack</h3>${fly.html}${ambushWarn(p, fly.from, o)}${countPicker(fly.from.birds)}${royalPick(p, fly.from.id)}`;
+      if (!peace) actions += inRange
         ? `<button class="go danger" data-act="attack">Attack with ${S.sheet.count} · ${mins(flight)} flight</button>`
         : afarHtml(p, o, here, flight, fly.from);
-      actions += rookLaunchHtml(p, o, inRange);
+      if (!peace) actions += rookLaunchHtml(p, o, inRange);
     }
   } else actions += '<p class="note">No birds at home right now.</p>';
   if (iv.snap) actions += `<h3>Scout it again</h3>${scoutButton(p, o, o.name)}`; // old news: send another look
@@ -5436,7 +5459,8 @@ function structBirds(p, st, here) {
       if (friendly) {
         const room = st.kind === 'tower' ? Math.max(0, towerCap(st) - birdsAt(st)) : st.kind === 'scout' ? Math.max(0, SCOUT.cap - birdsAt(st)) : st.kind === 'rookery' ? Math.max(0, ROOK.cap(st.level) - birdsAt(st) - musterCount(st)) : Infinity;
         html += room > 0 ? `<h3>${st.kind === 'rookery' ? 'Send birds here' : 'Send birds to defend it'}</h3>${fly.html}${ambushWarn(p, fly.from, st)}${countPicker(Math.min(fly.from.birds, room))}${st.kind === 'rookery' && S.store.shared ? lendTick() : ''}<button class="go" data-act="st-station">Send ${S.sheet.count} · ${mins(fly.flight)}</button>` : '<p class="note">It\'s full. Upgrade it to hold more birds.</p>';
-      } else {
+      } else if (truceAt(st, now() + fly.flight * 60e3)) html += truceHtml(p, st, fly.flight);
+      else {
         html += `<h3>Attack</h3>${fly.html}${ambushWarn(p, fly.from, st, st.id)}${countPicker(fly.from.birds)}${royalPick(p, fly.from.id)}`;
         const reach = st.kind === 'ambush' ? Infinity : st.kind === 'banner' ? BANNER.radius : BUILD_NEAR;
         html += here <= reach ? `<button class="go danger" data-act="st-attack">Attack with ${S.sheet.count} · ${mins(fly.flight)} flight</button>` : `<button class="go" disabled>Walk closer to attack (${metres(here)} away)</button>`;
@@ -6144,7 +6168,7 @@ async function onAct(e) {
   if (act === 'attack' || act === 'station') {
     const o = outpostView(s.id);
     const fl = sendFlight(act, { type: 'outpost', id: o.id, name: o.name, res: o.res }, { lat: o.lat, lng: o.lng }, s.count, p.nests.find((n) => n.id === s.from), act === 'attack' ? { royal: s.royal } : {});
-    if (act === 'station' && !fl) return refreshSheet(); // refused: it has already said why
+    if (!fl) return refreshSheet(); // refused: it has already said why
     if (act === 'station') bump('topup');
     logAt(o, `${s.count} birds on their way to ${o.name}.`, true); quick(`Birds on their way to ${o.name}`, '🐦'); s.count = null; return refreshSheet(); // stay on the card
   }
@@ -6159,6 +6183,7 @@ async function onAct(e) {
   if (act === 'fire-light') {
     const st = S.structs[s.id], tgt = fireTargets(p, st || {}).find((x) => x.key === s.fireTgt); if (!st || !tgt || st.owner !== p.id) return;
     const at = now() + ((s.fireMins || FIRE.times[1]) * 60e3) / speed();
+    const peace = truceAt(tgt, at); if (peace) { toast(`${truceSay(peace)}.`); return refreshSheet(); }
     const plan = { at, ttype: tgt.type, tid: tgt.id, tname: tgt.name, toPos: { lat: tgt.lat, lng: tgt.lng }, res: tgt.res || null };
     const r = await S.store.txStruct(st.id, (cur) => (cur && !cur.plan ? { ...cur, plan } : undefined));
     if (!r.committed) return refreshSheet();
@@ -6199,7 +6224,8 @@ async function onAct(e) {
     const tRec = S.sheet.kind === 'struct' ? S.structs[S.sheet.id] : outpostView(S.sheet.id);
     if (!st || !tRec || n < 1) return;
     const target = S.sheet.kind === 'struct' ? { type: 'struct', id: tRec.id, name: structName(tRec) } : { type: 'outpost', id: tRec.id, name: tRec.name, res: tRec.res };
-    const at = now() + (ROOK.musterMins * 60e3) / speed(), mid = uid();
+    const at = now() + (ROOK.musterMins * 60e3) / speed(), mid = uid(), peace = tRec.team && tRec.team !== p.team && truceAt(tRec, at + (travelMinutes(distance(st, tRec)) * 60e3) / speed());
+    if (peace) { toast(`${truceSay(peace)}.`); return refreshSheet(); }
     let ok = false, by = null;
     await S.store.txStruct(rid, (cur) => {
       ok = false; const have = cur?.birds?.[p.id] || 0, pool = lentPool(cur, p.id), own = Math.min(n, have), extra = n - own;
@@ -6307,7 +6333,8 @@ async function onAct(e) {
     const st = S.structs[s.id]; if (!st) return;
     const name = structName(st), n = s.count; // the sheet can redraw while the birds leave
     closeSheet();
-    sendFlight(act === 'st-attack' ? 'attack' : 'station', { type: 'struct', id: st.id, name }, { lat: st.lat, lng: st.lng }, n, p.nests.find((x) => x.id === s.from), { ...(st.kind === 'rookery' && s.lend ? { lend: 1 } : {}), ...(act === 'st-attack' ? { royal: s.royal } : {}) });
+    const fl = sendFlight(act === 'st-attack' ? 'attack' : 'station', { type: 'struct', id: st.id, name }, { lat: st.lat, lng: st.lng }, n, p.nests.find((x) => x.id === s.from), { ...(st.kind === 'rookery' && s.lend ? { lend: 1 } : {}), ...(act === 'st-attack' ? { royal: s.royal } : {}) });
+    if (!fl) return; // refused: it has already said why
     logAt({ ...st, name }, `${n} birds on their way to ${name}.`, true); quick(`Birds on their way to ${name}`, '🐦'); return;
   }
   if (act === 'st-recall') {

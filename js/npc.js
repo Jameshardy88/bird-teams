@@ -387,6 +387,7 @@ export function makeNpcs(g) {
 
     // Send a flock: noted on the target like anyone's attack. Made-up turns land at once.
     async function send(n, o, count, mins, instant) {
+      if (o.owner && g.truced?.(o, t + (mins * 60e3) / g.speed())) return null; // the Pigeon King is about: NPCs keep the truce too
       const fid = 'nf' + Math.floor(rnd() * 1e12).toString(36) + t.toString(36), at = instant ? t : t + (mins * 60e3) / g.speed();
       const x = { npc: true, who: label(n), team: n.team, by: n.id, count, str: cardOfLevel(n), at, start: t, vs: o.owner || null, from: startOf(n, o, mins) };
       if (!instant && !await pastAmbushes(n, x, o)) return { stopped: true };
@@ -404,6 +405,7 @@ export function makeNpcs(g) {
 
     // The same at a banner or watchtower.
     async function sendRaid(n, b, count, mins, instant) {
+      if (g.truced?.(b, t + (mins * 60e3) / g.speed())) return null;
       const fid = 'nf' + Math.floor(rnd() * 1e12).toString(36) + t.toString(36), at = instant ? t : t + (mins * 60e3) / g.speed();
       const x = { npc: true, who: label(n), team: n.team, by: n.id, count, str: cardOfLevel(n), at, start: t, vs: b.owner, from: startOf(n, b, mins) };
       if (!instant && !await pastAmbushes(n, x, b)) return { stopped: true };

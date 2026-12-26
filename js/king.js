@@ -24,6 +24,9 @@ export const makeKing = (id, at, name, t, spots = []) => ({ id, lat: at.lat, lng
 export const kingEnds = (k) => (k.beaten ? k.beaten : k.start + LASTS * H); // beaten: when he was chased off
 // kingAt: he turned up early, as every mob had been cleared.
 export const stageAt = (k, i) => (i === STAGES.length - 1 && k.kingAt ? k.kingAt : k.start + (i < STAGES.length ? STAGES[i].at : LASTS) * H); // when a stage starts (or, after the last, the end)
+// The truce: from the first wave until he's gone, no team can attack another anywhere the mobs land. Pigeons are still fair game,
+// and so are places nobody holds. at: a spot. t: when birds would land there.
+export const truced = (k, at, t) => !k.beaten && t >= stageAt(k, 1) && t < kingEnds(k) && distance(k, at) <= MOB.range;
 export const stageOf = (k, t) => { if (k.beaten && k.beaten <= t) return STAGES.length; let i = 0; while (i < STAGES.length && stageAt(k, i + 1) <= t) i++; return i; }; // STAGES.length: it's over
 // Testing: jump to the start of the next stage, by moving the whole event back in time.
 export const skipStage = (k, t) => ({ ...k, start: k.start - (stageAt(k, stageOf(k, t) + 1) - t) });
