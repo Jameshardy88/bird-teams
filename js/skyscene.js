@@ -2,8 +2,8 @@
 // about 40 birds, they cast no shadows, and every shape is shared with the rest of the game.
 // Each bird is told where it ought to be, and swings round towards it, so changing plan always looks like flying.
 import * as THREE from '../vendor/three.module.min.js';
-import { birdModel } from './birdshapes.js?v=307';
-import { royalModel } from './royalshapes.js?v=307';
+import { birdModel } from './birdshapes.js?v=308';
+import { royalModel } from './royalshapes.js?v=308';
 
 const UP = 235, SIZE = 1.8, FRONT = 10, SPARE = 8, PLUMES = 44; // height of the fight, birds' size, how many fight and wait on each side, loose feathers
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a);
