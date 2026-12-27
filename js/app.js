@@ -1,55 +1,55 @@
-import { ADMIN_IDS } from '../config.js?v=304';
+import { ADMIN_IDS } from '../config.js?v=305';
 import {
   SHARE, remoteAt, remoteAfter, waveOf, TEAMS, PIGEON_COLOR, MILE, dist, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, guardWorth, tidyGuards, outpostRate, COVER_BONUS,
   mineRatePerHour, rateText, levelForNest, levelReward, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, shareOut, defaultPigeons, distance, nearestNest, canAfford, pay,
   CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeWait, workOn, startWork, finishWork, nestRoom, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap as nestStores, lookoutMinutes,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=304';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=304';
-import { makeStore, cellOf } from './store.js?v=304';
-import { placesAround, wildIn, realIn, wetSpot, checkWet, townNear, placesIn } from './places.js?v=304';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=304';
-import { photoFor } from './photos.js?v=304';
-import { GameMap } from './gamemap.js?v=304';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=304';
-import { Overview, OV_RADIUS } from './overview.js?v=304';
-import { Explored, EXPLORE_R } from './explore.js?v=304';
-import { makeViews, BEEN } from './mapviews.js?v=304';
-import { STAGES, SORTS, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, KING_FROM, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=304';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=304';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, trailPast, trailLength, pathR, spotR, trailLine } from './trails.js?v=304';
-import { NestScene, stageOf, decorModel } from './nestscene.js?v=304';
-import { COINS, COIN_ITEMS, coinsFor, stockNow, stockEnds, coinsOf, pretendOf, payCoins, buyItem, dropPretend, coinPic } from './coins.js?v=304';
-import { ROYAL, ROYALS, ROYAL_STATS, royalOf, royalsOf, eggsOf, addEggs, tokensOf, addTokens, dropsToken, perches, perchFree, warm, hatch, worth, perfect, royalState, canLead, spares, CHAMP, champOf, isChamp, earnChamp, raiseStat, reroll, spared, royalPic, eggPic } from './royal.js?v=304';
-import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=304';
-import { makeInvites, packsOf, waiting as giftsWaiting } from './invites.js?v=304';
-import { NEST_LOOKS } from './nesttree.js?v=304';
-import { CAMP_LOOKS, tentPic } from './campscene.js?v=304';
-import { drawEmoji } from './icons.js?v=304';
-import { sound, startSounds } from './sound.js?v=304';
-import { showHatch } from './hatch.js?v=304';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=304';
-import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=304';
-import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=304';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=304';
+} from './rules.js?v=305';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=305';
+import { makeStore, cellOf } from './store.js?v=305';
+import { placesAround, wildIn, realIn, wetSpot, checkWet, townNear, placesIn } from './places.js?v=305';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=305';
+import { photoFor } from './photos.js?v=305';
+import { GameMap } from './gamemap.js?v=305';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=305';
+import { Overview, OV_RADIUS } from './overview.js?v=305';
+import { Explored, EXPLORE_R } from './explore.js?v=305';
+import { makeViews, BEEN } from './mapviews.js?v=305';
+import { STAGES, SORTS, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, countKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, KING_FROM, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=305';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=305';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, trailPast, trailLength, pathR, spotR, trailLine } from './trails.js?v=305';
+import { NestScene, stageOf, decorModel } from './nestscene.js?v=305';
+import { COINS, COIN_ITEMS, coinsFor, stockNow, stockEnds, coinsOf, pretendOf, payCoins, buyItem, dropPretend, coinPic } from './coins.js?v=305';
+import { ROYAL, ROYALS, ROYAL_STATS, royalOf, royalsOf, eggsOf, addEggs, tokensOf, addTokens, dropsToken, perches, perchFree, warm, hatch, worth, perfect, royalState, canLead, spares, CHAMP, champOf, isChamp, earnChamp, raiseStat, reroll, spared, royalPic, eggPic } from './royal.js?v=305';
+import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=305';
+import { makeInvites, packsOf, waiting as giftsWaiting } from './invites.js?v=305';
+import { NEST_LOOKS } from './nesttree.js?v=305';
+import { CAMP_LOOKS, tentPic } from './campscene.js?v=305';
+import { drawEmoji } from './icons.js?v=305';
+import { sound, startSounds } from './sound.js?v=305';
+import { showHatch } from './hatch.js?v=305';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=305';
+import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=305';
+import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=305';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=305';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterBy, musterCount, lentAt, lentPool, tidyLend, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, joinedSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, netRec, netStruct, netSame, wayNetwork, needRec, needOld, needSame, askOn, ASK_HOURS, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=304';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=304';
-import { GOODS, WORN, PACK_IDS, owns, decorOut } from './goods.js?v=304';
-import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=304';
-import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=304';
-import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=304';
-import { MILES, STEPS as TREK_STEPS, journeyOf, trekNow, addTrip, recOf, recSame, standing } from './journey.js?v=304';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=304';
-import { askText } from './ask.js?v=304';
-import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=304';
-import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=304';
-import { makeLink } from './link.js?v=304';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=304';
-import { HAZE_TO } from './haze.js?v=304';
-import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=304';
+} from './structures.js?v=305';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=305';
+import { GOODS, WORN, PACK_IDS, owns, decorOut } from './goods.js?v=305';
+import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=305';
+import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=305';
+import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=305';
+import { MILES, STEPS as TREK_STEPS, journeyOf, trekNow, addTrip, recOf, recSame, standing } from './journey.js?v=305';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=305';
+import { askText } from './ask.js?v=305';
+import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=305';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=305';
+import { makeLink } from './link.js?v=305';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=305';
+import { HAZE_TO } from './haze.js?v=305';
+import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=305';
 // Before daily challenges open, the day's record is an empty one (off), so nothing counts towards them or shows.
 function dailyFor(p) {
   if (!lockedAt('daily', p)) { if (p.daily?.off) p.daily = null; return dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c)); }
@@ -694,11 +694,19 @@ function pushKing(k) {
   S.kingBusy.set(k.id, now() + 10e3);
   S.store.txKing(k.sq, k.id, (cur) => (cur ? advance(cur, kingT()) || undefined : null)).then(() => S.kingBusy.delete(k.id)).catch(() => {});
 }
+// All your birds based at an event's Roost: ready, bruised, or out with a squad.
+const basedAt = (p, k) => roostAt(p, k.id) + (p.hurt || []).filter((h) => h.king === k.id).reduce((a, h) => a + h.n, 0) + (p.flights || []).filter((f) => f.squad === k.id && (f.roost || f.purpose === 'roost')).reduce((a, f) => a + f.count, 0);
+// Let everyone else's Roost page know how many you have there. A moment's wait, so a few changes together go up as one.
+function shareRoost(p, k) {
+  const n = basedAt(p, k), at = (S.roostSaid ||= new Map()); if ((k.who?.[p.id]?.b || 0) === n || (!n && !k.who?.[p.id]) || at.get(k.id) > now()) return;
+  at.set(k.id, now() + 5e3);
+  S.store.txKing(k.sq, k.id, (cur) => (!cur ? null : countKing(cur, p, n) ? cur : undefined)).catch(() => {});
+}
 function kingTick(p, t) {
   watchKings(p); kingClock(p).catch(() => {}); kingBarTick();
   for (let k of kingsNow(p)) {
     if (k.sq) { if (advance(k, kingT())) { pushKing(k); continue; } } else k = p.kingTest = advance(k, t) || k;
-    const mine = myKing(p, k), i = kingStage(k, t);
+    const mine = myKing(p, k), i = kingStage(k, t); if (k.sq && i < STAGES.length) shareRoost(p, k);
     if (mine.said === i) continue;
     mine.said = i;
     const near = i >= STAGES.length || kingNear(p, k), see = () => openSheet('roost', { id: k.id });
@@ -777,12 +785,21 @@ function kingCards(p) {
   const far = (k) => Math.min(...[S.pos, ...p.nests].filter(Boolean).map((n) => distance(n, k)));
   return kingsNow(p).sort((a, b) => far(a) - far(b)).slice(0, 3).map((k) => { const i = kingStage(k, now()), n = roostAt(p, k.id); return i >= STAGES.length ? '' : `<button class="def-link" data-act="roost-open" data-id="${esc(k.id)}"><span class="ui-ic">👑</span><span><b>The Pigeon King${k.sq ? ` near ${esc(k.name)}` : ''}</b><small>${STAGES[i].name} · ${n ? `${nBirds(n)} at the Roost` : 'send birds to the Roost'}</small></span><i>›</i></button>`; }).join('');
 }
+// Whose birds are at the Roost: a total for each team, and each player on your own team. Rivals' own numbers are left out, as they'd show whose nests are empty.
+function roostCrowd(p, k) {
+  const n = basedAt(p, k), all = [...(k.sq ? helpers(k).filter((w) => w.id !== p.id) : []), { id: p.id, n: p.name, t: p.team, b: n }].filter((w) => w.b > 0).sort((a, b) => b.b - a.b);
+  if (!all.length) return '<h3>Everyone at the Roost</h3><p class="note">No birds yet. Yours could be the first!</p>';
+  const sum = (l) => l.reduce((a, w) => a + w.b, 0), teams = Object.entries(TEAMS).map(([t, d]) => ({ t, d, l: all.filter((w) => w.t === t) })).filter((x) => x.l.length).sort((a, b) => sum(b.l) - sum(a.l)), mates = all.filter((w) => w.t === p.team), top = mates.filter((w, i) => i < 20 || w.id === p.id);
+  return `<h3>Everyone at the Roost</h3><p class="note"><b>${nBirds(sum(all))}</b> from ${all.length} player${all.length === 1 ? '' : 's'}${k.sq ? '' : '. A test event just for you only has yours'}.</p>
+  <div class="rc-teams">${teams.map((x) => `<div style="--c:${x.d.color}">${emblemSvg(x.t, 26)}<b>${fmt(sum(x.l))}</b><small>${esc(x.d.name)} · ${x.l.length} player${x.l.length === 1 ? '' : 's'}</small></div>`).join('')}</div>
+  ${mates.length ? `<p class="rb-h rc-h">Your team</p><ul class="olist">${top.map((w) => `<li style="--c:${TEAMS[w.t].color}" class="king-who"><span class="ot"><b>${esc(w.n)}${w.id === p.id ? ' (you)' : ''}</b></span><small>${nBirds(w.b)}</small></li>`).join('')}</ul>${mates.length > top.length ? `<p class="note">And ${mates.length - top.length} more.</p>` : ''}` : ''}`;
+}
 // Everyone who has joined in, whatever their team. The ten who've done the most, and you.
 function kingHelp(p, k) {
   const all = helpers(k), top = all.filter((w, i) => i < 10 || w.id === p.id);
   if (!all.length) return '<h3>Who\'s helping</h3><p class="note">Nobody yet. Send birds to the Roost to be the first.</p>';
   return `<h3>Who's helping</h3><p class="note">${all.length} player${all.length === 1 ? '' : 's'} (${Object.entries(TEAMS).map(([t, d]) => [all.filter((w) => w.t === t).length, d.name]).filter(([n]) => n).map(([n, name]) => `${esc(name)} ${n}`).join(', ')}). More pigeons come when more players help.</p>
-  <ul class="olist">${top.map((w) => `<li style="--c:${TEAMS[w.t]?.color || '#7c3aed'}" class="king-who"><span class="ot"><b>${all.indexOf(w) + 1}. ${esc(w.n)}${w.id === p.id ? ' (you)' : ''}</b></span><small>${w.e ? `${w.e} effort` : 'birds ready'}</small></li>`).join('')}</ul>`;
+  <ul class="olist">${top.map((w) => `<li style="--c:${TEAMS[w.t]?.color || '#7c3aed'}" class="king-who"><span class="ot"><b>${all.indexOf(w) + 1}. ${esc(w.n)}${w.id === p.id ? ' (you)' : ''}</b></span><small>${w.e ? `${w.e} effort` : 'not fought yet'}</small></li>`).join('')}</ul>`;
 }
 function roostSheet() {
   const p = me(), t = now(), k = kingOf(p, S.sheet.id), i = k ? kingStage(k, t) : STAGES.length;
@@ -818,14 +835,15 @@ function roostSheet() {
   <div class="royal-row">${royalPic({ sp: royalOf(k.id) }, 52)}<span><b>He's locked up a ${ROYALS[royalOf(k.id)].name.toLowerCase()}</b><small>Beat him to win its Royal Egg. Fight in person for a second one. Doing that, or beating Royal Guards, makes them better eggs.</small></span></div>
   <p class="note"><b>${STAGES[i].name}.</b> ${STAGES[i].say} ${i < STAGES.length - 1 ? `${STAGES[i + 1].name} in ${timeLeft(stageAt(k, i + 1) - t)}.` : `He leaves in ${timeLeft(kingEnds(k) - t)}.`}</p>
   ${birdsBlock}
-  <h3>${total || coming || nSore ? 'Send more birds' : 'Send birds'}</h3><p class="note">You can send birds from your nests at any time until he leaves.</p>${send}
+  <h3>${total || coming || nSore ? 'Send more birds' : 'Send birds'}</h3><p class="note">You can send birds from your nests at any time until he leaves. <b>Playing in person?</b> Within ${RANGE.outpostAttack} m of a mob you can attack straight from your nests too, but birds from the Roost get there in seconds.</p>${send}
   ${seeRow(k)}<button class="ghost" data-act="roost-town" data-id="${esc(k.id)}">Open the event map</button>${guideRow({ type: 'roost', id: k.id, name: 'Rebel Roost', lat: k.lat, lng: k.lng })}
   ${mobBlock}
+  ${roostCrowd(p, k)}
   ${k.sq ? kingHelp(p, k) : ''}
   ${royalsOf(p).filter((b) => b.roost?.id === k.id).map((b) => `<div class="royal-row">${royalPic(b, 44)}<span><b>${royalName(b)}</b><small>${royalSay(p, b)}</small></span>${royalState(p, b, t) === 'roost' ? `<button class="mini" data-act="royal-home" data-id="${esc(b.id)}">Call home</button>` : ''}</div>`).join('')}
   <p class="note">🤝 <b>Truce:</b> from the first wave until he's gone, no team can attack another within ${MOB.range / 1000} km of the Roost, and ambushes and watchtowers there leave rivals alone. You can still take places held by pigeons.</p>
   <p class="note">🛡️ <b>If he's beaten:</b> pigeons won't attack any outpost in the area for a week, whoever holds it.</p>
-  <p class="note">This is your own small nest for the event. All four teams have one here, but you only see your own birds. They keep all the strength of the nest they came from, nobody can attack them, and they fly home when it's over.</p>
+  <p class="note">This is your own small nest for the event. All four teams have one here, and only you can use your birds. They keep all the strength of the nest they came from, nobody can attack them, and they fly home when it's over.</p>
   <h3>What happens when</h3><ul class="olist king-plan">${list.map(([name, at0, j]) => `<li class="${j === i ? 'low' : 'ok'}"><span class="ot"><b>${name}${j === i ? ' (now)' : ''}</b></span><small>${dayClock(at0)}</small></li>`).join('')}</ul>
   ${kshopCard(p, true)}`;
 }
@@ -7471,7 +7489,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 304;
+const APP_VERSION = 305;
 async function checkForUpdate() {
   if (S.taken) return; // opening the game again here would take over from the other device
   try {
