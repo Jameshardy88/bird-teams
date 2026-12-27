@@ -468,3 +468,5 @@ body:not(.cam-locked):not(.in-look) .kb-btns { bottom: calc(env(safe-area-inset-
 .ev-no { color: #fff; font: 17px/1 'Lilita One', sans-serif; }
 .far-out .ov-s.ov-ev > * { transform: none; } .far-out .ov-s.ov-ev > b { display: block; } .ov-ev { z-index: 3; }
 .sore { display: block; margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: #fff3d2; border: 1.5px solid #d98a00; color: #5b3410; font-size: 13px; font-weight: 700; line-height: 1.35; }
+.rb-h { margin: 10px 0 4px; font: 16px/1.2 'Lilita One', sans-serif; color: #5b3410; } .rb-h::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 7px; border-radius: 50%; background: var(--rb); }
+.rb-ready { --rb: #4f9a3a; } .rb-hurt { --rb: #d98a00; } .rb-out { --rb: #2563eb; } #sheet .stats :is(.rb-ready, .rb-hurt, .rb-out) { border-bottom: 5px solid var(--rb); }

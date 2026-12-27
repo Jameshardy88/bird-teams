@@ -1,20 +1,20 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { towerPatrol, ambushPatrol, mobPatrol } from './patrols.js?v=303';
-import { buildCharacter, animateCharacter } from './character.js?v=303';
-import { teamCloth } from './art.js?v=303';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=303';
-import { statueFigure, scarecrowFigure, towerRoof, archDoor, thatchRoof, heap, barrel, barrow } from './figures.js?v=303';
-import { birdModel, canLand, settle } from './birdshapes.js?v=303';
-import { royalFlyer, royalModel, ROYAL_FEET } from './royalshapes.js?v=303';
+import { towerPatrol, ambushPatrol, mobPatrol } from './patrols.js?v=304';
+import { buildCharacter, animateCharacter } from './character.js?v=304';
+import { teamCloth } from './art.js?v=304';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=304';
+import { statueFigure, scarecrowFigure, towerRoof, archDoor, thatchRoof, heap, barrel, barrow } from './figures.js?v=304';
+import { birdModel, canLand, settle } from './birdshapes.js?v=304';
+import { royalFlyer, royalModel, ROYAL_FEET } from './royalshapes.js?v=304';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=303';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=303';
-import { TEAMS, PIGEON_COLOR } from './rules.js?v=303';
-import { ReachRipples } from './reach.js?v=303';
-import { nestTreeModel } from './nesttree.js?v=303';
-import { campMapModel } from './campscene.js?v=303';
+import { buildHouses, setHouseNight } from './houses.js?v=304';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=304';
+import { TEAMS, PIGEON_COLOR } from './rules.js?v=304';
+import { ReachRipples } from './reach.js?v=304';
+import { nestTreeModel } from './nesttree.js?v=304';
+import { campMapModel } from './campscene.js?v=304';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
