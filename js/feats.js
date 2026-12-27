@@ -28,6 +28,7 @@ export const FEATS = {
   ambushes: { icon: '🌩', name: 'Ambushes sprung', at: [10, 50, 150, 500, 1500], titles: ['Shadow Wing', 'Storm Bringer'] },
   build: { icon: '🔨', name: 'Things built', at: [50, 200, 750, 2000, 5000], titles: ['Builder', 'Master Architect'] },
   crown: { icon: '👑', name: 'Pigeon Kings beaten in person', of: (p) => total('crown')(p) + (p.crownTest || 0), at: [1, 5, 15, 40, 100], ranks: 'Crownbreaker' }, // crownTest: ones from pretend events
+  sky: { icon: '🕊️', name: 'Sky battles won', of: (p) => total('sky')(p) + (p.skyTest || 0), at: [10, 50, 250, 750, 2000], ranks: 'Skyguard' }, // skyTest: ones from pretend events
   exp: { icon: '🧭', name: 'Expeditions back', of: (p) => p.expDone || 0, at: [10, 50, 200, 500, 1500], titles: ['Globetrotter', 'World Explorer'] },
 };
 

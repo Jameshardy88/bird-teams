@@ -6,6 +6,16 @@ import { birdModel } from './birdshapes.js?v=308';
 import { royalModel } from './royalshapes.js?v=308';
 
 const UP = 235, SIZE = 1.8, FRONT = 10, SPARE = 8, PLUMES = 44; // height of the fight, birds' size, how many fight and wait on each side, loose feathers
+// A flock circling, waiting for a fight: a few pigeons, and the giant one with its sack if they're carrying treasure.
+export function skyIdle({ kind = 'plain' }) {
+  const group = new THREE.Group(), n = 9, size = SIZE * (kind === 'armour' || kind === 'treasure' ? 1.2 : kind === 'fast' ? 0.92 : 1), l = [], pace = kind === 'fast' ? 0.75 : 0.45;
+  for (let i = 0; i < n; i++) { const b = birdModel('pigeon'); b.group.scale.setScalar(size); group.add(b.group); l.push({ b, a: (i / n) * Math.PI * 2 + (i % 3) * 0.2, r: 95 + (i % 4) * 24, y: UP + ((i * 5) % 4) * 13 }); }
+  let cloth = null, ball = null;
+  if (kind === 'treasure') { const b = birdModel('pigeon'); b.group.scale.setScalar(SIZE * 3.4); group.add(b.group); cloth = new THREE.MeshLambertMaterial({ color: '#b98a4a' }); ball = new THREE.SphereGeometry(1, 12, 9); const m = new THREE.Mesh(ball, cloth); m.scale.set(5, 6, 5); m.position.set(0, -9, 0); b.body.add(m); l.push({ b, a: 0, r: 42, y: UP + 34 }); }
+  return { group, show() {}, count: () => l.length,
+    tick(t) { l.forEach((o, i) => { const a = o.a + t * pace; o.b.group.position.set(Math.cos(a) * o.r, o.y + Math.sin(t * 0.8 + i) * 6, Math.sin(a) * o.r); o.b.group.rotation.y = -a; o.b.body.rotation.z = 0.3; for (const w of o.b.wings) w.rotation.z = w.userData.side * Math.sin(t * o.b.flap + i * 1.7) * o.b.amp; }); },
+    dispose() { cloth?.dispose(); ball?.dispose(); } };
+}
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a);
 // team, color: your birds. sent: how many you brought. foes: how many they have. kind: SKY_KINDS. lead: a Royal Bird { sp, gold }.
 export function skyModel({ team, color, sent = 30, foes = 30, kind = 'plain', lead }) {

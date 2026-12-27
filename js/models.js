@@ -14,7 +14,7 @@ import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEd
 import { TEAMS, PIGEON_COLOR } from './rules.js?v=308';
 import { ReachRipples } from './reach.js?v=308';
 import { nestTreeModel } from './nesttree.js?v=308';
-import { skyModel } from './skyscene.js?v=308';
+import { skyModel, skyIdle } from './skyscene.js?v=308';
 import { campMapModel } from './campscene.js?v=308';
 
 const g = {
@@ -1491,7 +1491,7 @@ export class World3D {
   }
   add(kind, opts, [lat, lng]) {
     const self = this;
-    const model = kind === 'person' ? personModel(opts.color, opts.look) : kind === 'camp' ? campMapModel(opts) : kind === 'nest' ? nestTreeModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'sky' ? skyModel(opts) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
+    const model = kind === 'person' ? personModel(opts.color, opts.look) : kind === 'camp' ? campMapModel(opts) : kind === 'nest' ? nestTreeModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'sky' ? (opts.idle ? skyIdle(opts) : skyModel(opts)) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
     if (opts.alarm) alarmMark(model);
     let unjoin = null;
     if (kind !== 'person' && kind !== 'sky') {

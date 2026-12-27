@@ -117,6 +117,7 @@ export const hurtBirds = (p, test = () => true) => (p.hurt || []).reduce((a, h) 
 export const KING = {
   health: 100,        // for one player, and more for a crowd in the same way as the mobs
   perMob: 0.1, perMobMax: 0.5, // extra health for each mob still sitting there when he arrives, up to half as much again
+  perLevel: 0.05,     // and for each level he has gained
   power: 12,          // how hard he fights a squad: 12 untrained birds' worth. A squad as strong as that does 10 damage
   most: 25,           // the most damage one squad can do
   flees: [2 / 3, 1 / 3], // he flies to a new spot when his health drops past each of these
@@ -125,9 +126,10 @@ export const KING = {
   pay: { win: { gold: 100, each: 150, diamonds: 5 }, lose: { gold: 25, each: 40 }, top: 300 }, // gold and wood, grain and stone, plus 1 for each point of effort up to top
 };
 const perch = (k, not) => { const o = k.spots.filter((s) => s.id !== not && !s.id.startsWith('grid-')), l = o.length ? o : k.spots; return l.slice().sort((a, b) => hash(k.id + 'king' + a.id) - hash(k.id + 'king' + b.id)); };
-export function crownKing(k) {
-  const max = Math.round(KING.health * Math.max(1, k.players || 1) ** MOB.crowd * (1 + Math.min(KING.perMobMax, mobsLeft(k).length * KING.perMob))), guards = Object.values(k.mobs).filter((m) => m.guard && m.left <= 0).length;
-  k.boss = { max, hp: Math.max(1, Math.round(max * (1 - guards * KING.guardHurts))), moved: 0, spot: perch(k)[0] };
+// lvl: his level, from the flocks that got through to him (skyraid.js).
+export function crownKing(k, lvl = 0) {
+  const max = Math.round(KING.health * Math.max(1, k.players || 1) ** MOB.crowd * (1 + Math.min(KING.perMobMax, mobsLeft(k).length * KING.perMob)) * (1 + lvl * KING.perLevel)), guards = Object.values(k.mobs).filter((m) => m.guard && m.left <= 0).length;
+  k.boss = { max, hp: Math.max(1, Math.round(max * (1 - guards * KING.guardHurts))), moved: 0, spot: perch(k)[0], ...(lvl ? { lvl } : {}) };
 }
 // Take some health off him. He may fly off to another spot (fled), or be beaten for good (won).
 export function hitKing(k, n, t) {
@@ -153,14 +155,14 @@ export const joinKing = (k, p, effort = 0) => { const w = k.who?.[p.id]; k.who =
 export const countKing = (k, p, n) => { if (!n && !k.who?.[p.id] || (k.who?.[p.id]?.b || 0) === n) return false; joinKing(k, p); k.who[p.id].b = n; return true; };
 // What's due by now: waves landing, and the King turning up. Gives back a changed copy, or null if nothing is due. Every phone
 // works it out the same way, so it doesn't matter whose gets there first.
-export function advance(k, t) {
+export function advance(k, t, lvl = 0) {
   if (!k.spots?.length || (k.beaten && k.beaten <= t)) return null;
   let i = stageOf(k, t), c = null;
   if (i >= STAGES.length) return null; // too late to matter
   const edit = () => (c ||= { ...structuredClone(k), players: Math.max(k.players || 1, helpers(k).length) });
   while ((c || k).waves < wavesBy(i)) c = landWave(edit(), (c || k).waves);
   if (i === STAGES.length - 2 && !mobsLeft(c || k).length) { edit().kingAt = t; i++; } // every mob beaten: he can't stay away any longer
-  if (i === STAGES.length - 1 && !(c || k).boss) crownKing(edit());
+  if (i === STAGES.length - 1 && !(c || k).boss) crownKing(edit(), lvl);
   return c;
 }
 // A squad strikes. Changes k, and gives back what happened, or null if there was nobody left to fight.
@@ -205,7 +207,8 @@ export const kingsBeaten = (p) => (p?.stats?.kings || 0) + (p?.kingsTest || 0);
 export const statueTier = (p) => STATUES.filter((s) => kingsBeaten(p) >= s.at).length; // 0 for none yet
 export const effortOf = (k) => k.did?.effort || 0;
 export function kingPay(k) {
-  const e = Math.min(KING.pay.top, Math.round(effortOf(k) + (k.did?.aid || 0))); // aid: given to the Roost's upgrades if (!e) return null;
+  const e = Math.min(KING.pay.top, Math.round(effortOf(k) + (k.did?.aid || 0))); // aid: given to the Roost's upgrades
+  if (!e) return null; // did nothing, so nothing to pay
   const r = k.beaten ? KING.pay.win : KING.pay.lose, n = r.each + e;
   return { gold: r.gold + e, wood: n, grain: n, stone: n, ...(r.diamonds ? { diamonds: r.diamonds } : {}) };
 }

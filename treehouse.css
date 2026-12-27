@@ -493,4 +493,4 @@ body:not(.cam-locked):not(.in-look) .kb-btns { bottom: calc(env(safe-area-inset-
 .sf-moves button { flex: 1; width: auto; min-height: 52px; margin: 0 0 6px; padding: 6px 4px; }
 .sf-moves button span { margin-right: 5px; } #skyfight .sf-moves button.on { --e: #8a5a06; color: var(--carve); text-shadow: none; background: linear-gradient(#ffe9a3, #e09a12); }
 .skyfight .sf-back { display: block; width: auto; min-width: 150px; margin: 8px auto 6px; }
-body.in-sky :is(.kb, .king-btn, .kb-btns, .tabs, .centre, .guide, .menu-btn, .steps) { display: none; }
+body.in-sky :is(.mob-tag, #lookBar, #toast, .kb, .king-btn, .kb-btns, .tabs, .centre, .guide, .menu-btn, .steps) { display: none; }
