@@ -803,8 +803,9 @@ function roostSheet() {
   <div class="stats"><div><b>${total + sore.reduce((a, h) => a + h.n, 0)}</b><small>your birds here</small></div><div><b>${coming}</b><small>in the air</small></div>${here == null ? '' : `<div><b>${metres(here)}</b><small>from you</small></div>`}</div>
   <div class="royal-row">${royalPic({ sp: royalOf(k.id) }, 52)}<span><b>He's locked up a ${ROYALS[royalOf(k.id)].name.toLowerCase()}</b><small>Beat him to win its Royal Eggs. Royal Guards and fighting in person earn more, and better ones.</small></span></div>
   <p class="note"><b>${STAGES[i].name}.</b> ${STAGES[i].say} ${i < STAGES.length - 1 ? `${STAGES[i + 1].name} in ${timeLeft(stageAt(k, i + 1) - t)}.` : `He leaves in ${timeLeft(kingEnds(k) - t)}.`}</p>
-  ${seeRow(k)}<button class="ghost" data-act="roost-town" data-id="${esc(k.id)}">Show it on the town map</button>${guideRow({ type: 'roost', id: k.id, name: 'Rebel Roost', lat: k.lat, lng: k.lng })}
-  ${mobBlock}<h3>Send birds</h3>${send}
+  <h3>${total || coming ? 'Send more birds' : 'Send birds'}</h3><p class="note">You can send birds from your nests at any time until he leaves.</p>${send}
+  ${seeRow(k)}<button class="ghost" data-act="roost-town" data-id="${esc(k.id)}">Open the event map</button>${guideRow({ type: 'roost', id: k.id, name: 'Rebel Roost', lat: k.lat, lng: k.lng })}
+  ${mobBlock}
   ${k.sq ? kingHelp(p, k) : ''}
   ${rows ? `<h3>Your birds here</h3><ul class="olist">${rows}</ul>${mine.length > 1 ? '<button class="ghost" data-act="roost-home">Call them all home</button>' : ''}` : ''}
   ${royalsOf(p).filter((b) => b.roost?.id === k.id).map((b) => `<div class="royal-row">${royalPic(b, 44)}<span><b>${royalName(b)}</b><small>${royalSay(p, b)}</small></span>${royalState(p, b, t) === 'roost' ? `<button class="mini" data-act="royal-home" data-id="${esc(b.id)}">Call home</button>` : ''}</div>`).join('')}
@@ -1097,7 +1098,7 @@ function mobSheet() {
   const { here, list } = squadSources(p, k, m), out = squadsOut(p, k), group = Math.min(MOB.group, m.left);
   let body;
   if (out >= MOB.squads) body = `<p class="note">You have ${out} squads out, which is the most at once. Send another when one gets back.</p>`;
-  else if (!list.length) body = `<p class="note">You have no birds ready for this. ${here ? 'Raise more, or wait for some to rest.' : `Send some to the Rebel Roost, or walk within ${RANGE.outpostAttack} m to attack straight from your nests.`}</p>`;
+  else if (!list.length) body = `<p class="note">You have no birds ready for this. ${here ? 'Raise more, or wait for some to rest.' : `Send some to the Rebel Roost, or walk within ${RANGE.outpostAttack} m to attack straight from your nests.`}</p>${homeBirds(p) > 0 ? `<button class="go" data-act="roost-open" data-id="${esc(k.id)}">Send birds to the Roost</button>` : ''}`;
   else {
     const x = list.find((q) => q.key === s.src) || list[0], max = Math.min(MOB.squad, x.n); s.src = x.key; if (s.count == null) s.count = max;
     const pick = countPicker(max, `ready, ${MOB.squad} at most`), rp = royalPick(p, x.key.startsWith('r:') ? null : x.nest.id, k.id), str = (x.nest.buildings ? nestStrength(x.nest) : 1) * (1 + worth(royalsOf(p).find((b) => b.id === s.royal), 'might')), r = (s.count * str) / mobPower(m);
@@ -1177,7 +1178,10 @@ const mobCount = (x) => (x.boss ? `${Math.ceil(x.left)} of ${x.size} health` : `
 function kingBarTick() {
   const el = $('#kb'), btn = $('#kingBtn'), p = me(), k = p && kbEvent(p), full = !!k && (!!S.look || (kbHere(k) && S.kbShut !== k.id));
   const led = !S.look && S.settings.guide?.type === 'mob'; // the gold arrow's own bar says it all
-  btn.hidden = !k || !!S.look || full; el.hidden = !full || led; document.body.classList.toggle('kb-on', full && !led); if (!full || led) return;
+  btn.hidden = !k || !!S.look || full; $('#kbBtns').hidden = !full; el.hidden = !full || led;
+  $('#roostBtn').hidden = !k; $('#roostBadge').textContent = (k && roostAt(p, k.id)) || '';
+  if (full) document.body.style.setProperty('--kb-h', `${led ? ($('#guide').offsetHeight || 60) + 16 : el.offsetHeight || 90}px`); // the Roost and Event map buttons sit just above the bar
+  document.body.classList.toggle('kb-on', full && !led); if (!full || led) return;
   const { l, i, x } = kbNow(k), out = squadsOut(p, k), d = kbHere(k) ? distance(S.pos, x) : null, close = d != null && d <= RANGE.outpostAttack, foes = l.length - 1;
   const what = x.roost ? `${nBirds(roostAt(p, k.id))} of yours here` : mobCount(x);
   const first = foes ? '' : `${kingStage(k, now()) ? 'All clear' : 'No pigeons yet'}. ${STAGES[kingStage(k, now()) + 1] ? `${STAGES[kingStage(k, now()) + 1].name} in ${timeLeft(stageAt(k, kingStage(k, now()) + 1) - now())}` : ''}`;
@@ -1191,9 +1195,27 @@ $('#kb').addEventListener('click', (e) => {
   const { l, i, x } = kbNow(k);
   if (a === 'shut') { S.kbShut = k.id; return kingBarTick(); }
   if (a === 'prev' || a === 'next') return kbGo(k, l[(i + (a === 'next' ? 1 : l.length - 1)) % l.length].id);
-  if (a === 'walk') { startGuide('place', { type: 'mob', king: k.id, id: x.id, name: x.boss ? 'The Pigeon King' : x.name, lat: x.lat, lng: x.lng }); S.kb = { k: k.id, id: x.id }; return kingBarTick(); }
+  if (a === 'walk') return kbWalk(k, x);
   return x.roost ? openSheet('roost', { id: k.id }) : openSheet('mob', { id: x.id, king: k.id });
 });
+function kbWalk(k, x) {
+  if (!x) return;
+  startGuide('place', { type: 'mob', king: k.id, id: x.id, name: x.boss ? 'The Pigeon King' : x.name, lat: x.lat, lng: x.lng }); S.kb = { k: k.id, id: x.id }; kingBarTick();
+}
+// The event map: a view of the town map with only the event on it (king in mapviews.js). It's about the event you opened it for, else the bar's.
+function mapEvent(p) { if (!p) return null; const k = S.mapKing && kingOf(p, S.mapKing); return k && kingStage(k, now()) < STAGES.length ? k : kbEvent(p); }
+function kingMap(p) {
+  const k = mapEvent(p); if (!k) return null;
+  const next = STAGES[kingStage(k, now()) + 1];
+  return { k, stage: kingStage(k, now()), foes: foesOf(k), done: Object.values(k.mobs || {}).filter((m) => !(m.left > 0)), here: S.pos && distance(S.pos, k) <= KING_NEAR ? S.pos : null, reach: RANGE.outpostAttack, truce: MOB.range,
+    wave: next ? `${next.name}: ${dayClock(stageAt(k, kingStage(k, now()) + 1))}` : '' };
+}
+function openKingMap(k) {
+  S.mapKing = k.id; if (S.sheet) closeSheet(); closeNestView(); overview.view = 'king'; overview.onView('king');
+  if (inTown()) overview.setView('king'); else overview.open(townData());
+}
+$('#roostBtn').onclick = $('#kbRoost').onclick = () => { const p = me(), k = p && kbEvent(p); if (k) openSheet('roost', { id: k.id }); };
+$('#kbMap').onclick = () => { const p = me(), k = p && kbEvent(p); if (k) openKingMap(k); };
 $('#kingBtn').onclick = () => { const p = me(), k = p && kbEvent(p); if (!k) return; if (kbHere(k)) { S.kbShut = null; return kingBarTick(); } visitKing(k); };
 // Being guided to a mob: once it's beaten, on to the next nearest. The King moves about, so the arrow follows him. true: it has been dealt with.
 function guideMob() {
@@ -1218,7 +1240,7 @@ function roostAct(act, btn) {
   if (act === 'fight') return sendSquad(p, k, s);
   if (act === 'open') { if (!k) return refreshSheet(); closeNestView(); if (!map.locked && !inTown()) { followMe = false; map.setView([k.lat, k.lng]); renderMarkers(); } return openSheet('roost', { id: k.id }); }
   if (act === 'visit') return k ? visitKing(k, btn.dataset.mob) : refreshSheet();
-  if (act === 'town') return k ? goTown(k, 11.8) : refreshSheet();
+  if (act === 'town') return k ? openKingMap(k) : refreshSheet();
   if (act === 'send') {
     if (!k || kingStage(k, now()) >= STAGES.length) return refreshSheet();
     const nest = p.nests.find((x) => x.id === s.from), n = s.count; if (!nest) return refreshSheet();
@@ -7202,7 +7224,7 @@ const views = makeViews({
   mineRate: (p, o) => mineRate(p, o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich(),
   wayPlan, wayKind, standAlone, aloneRange: () => joinedSources({ ...me(), nests: realNests(me()) }, planAll(me(), 'secret'), now()), growNest, nestLabel: (n) => nestName(n, me().nests.indexOf(n)), planReady: () => !S.store.cellsReady || S.store.cellsReady(planCells(me())), metres, costText, build: STRUCTS, thumb: (k) => buildThumbs()[k] || '', towerPlan, bannerPlan, guiding, goalNest, nestCount: (p) => realNests(p).length, towerRange: (s) => TOWER.range(s.level || 1), teamName: (t) => `the ${TEAMS[t]?.name || 'rival'} team`,
   circle: (c, r) => Array.from({ length: 49 }, (_, i) => { const a = (i / 48) * Math.PI * 2; return [c.lng + (Math.cos(a) * r) / (111320 * Math.cos((c.lat * Math.PI) / 180)), c.lat + (Math.sin(a) * r) / 110540]; }),
-  lockedAt, lockWhy, esc,
+  lockedAt, lockWhy, esc, kingMap, dirTo, pigeonSvg: emblemSvg('pigeon', 24), nestSvg: `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON.nest}</svg>`,
   structIcon: { tower: '🗼', tree: '🌳', waystation: '🛖', post: '🔭', scout: '🔭', rookery: '🐦', fire: '🔥', table: '🐦', banner: '🚩' },
   resColor: { wood: '#a0612b', grain: '#c08a10', stone: '#64748b', diamonds: '#2b8fbf' },
   // Outposts on the town map. more: also ones a bit further off where you have birds or a badge.
@@ -7214,7 +7236,7 @@ function nearbyOutposts(more) {
     return out;
 }
 const overview = new Overview($('#overview'), {
-  view: S.settings.ovView, can: viewOpen,
+  view: S.settings.ovView, can: (id) => (id === 'king' ? !!mapEvent(me()) : viewOpen(id)),
   onView: (v) => { S.settings.ovView = v; saveSettings(); },
   getView: (id) => ({ view: views.view(id, me()), counts: views.counts(me()) }),
   onButton: (b) => openSheet(b.sheet, b.data),
@@ -7243,6 +7265,10 @@ const overview = new Overview($('#overview'), {
     } else if (kind === 'spot') { S.planSel = id; return overview.refresh(townData()); }
     else if (kind === 'pick') return pickForPlan(id);
     else if (kind === 'plan') {
+      if (id.startsWith('king-')) {
+        const k = mapEvent(me()), [what, at] = id.slice(5).split(/:(.*)/); if (!k) return;
+        return what === 'visit' ? visitKing(k) : what === 'fight' ? openSheet('mob', { id: at, king: k.id }) : kbWalk(k, foeOf(k, at));
+      }
       if (id === 'team-join') { S.settings.teamJoin = !S.settings.teamJoin; saveSettings(); return overview.refresh(townData()); }
       if (id === 'team-afar') { S.settings.teamAfar = !S.settings.teamAfar; saveSettings(); overview.refresh(townData()); return overview.fit(); }
       if (id === 'targets-afar') { S.settings.targetsAfar = !S.settings.targetsAfar; saveSettings(); return overview.refresh(townData()); }

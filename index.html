@@ -43,6 +43,7 @@
 <div id="guide" class="guide" hidden><svg id="guideArrow" width="42" height="42" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#6b3f1d" stroke="#3e2310" stroke-width="1.6"/><circle cx="12" cy="12" r="10" fill="none" stroke="#e0a43a" stroke-width="1.7"/><path d="M12 3.6 L17.8 18.4 L12 15.2 Z" fill="#d18f1f"/><path d="M12 3.6 L6.2 18.4 L12 15.2 Z" fill="#ffe08a"/><path d="M12 3.6 L17.8 18.4 L12 15.2 L6.2 18.4 Z" fill="none" stroke="#3e2310" stroke-width=".9" stroke-linejoin="round"/></svg><span><b></b><small></small></span><button class="go" data-guide="build" hidden>Build</button><button class="guide-x" data-guide="stop" aria-label="Stop guiding me"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div id="lookBar" class="look-bar" hidden><span><b id="lookTitle">Lookout</b><small id="lookSub"></small></span><button id="lookBack" class="go">Back to me</button></div>
 <div id="kb" class="kb" hidden></div>
+<div id="kbBtns" class="kb-btns" hidden><button id="kbRoost">🪺 Roost</button><button id="kbMap">🗺️ Event map</button></div>
 <button id="kingBtn" class="king-btn" aria-label="Go to the Pigeon King event" hidden><span>👑</span></button>
 <button id="compass" class="compass" aria-label="Compass: tap to face north">
   <span id="wx" class="wx-bg"></span>
@@ -93,6 +94,7 @@
   <button data-tab="teams" aria-label="Teams"><span class="ic" data-ic="teams"></span><span class="fan-l" aria-hidden="true">Teams</span></button>
   <button id="buildBtn" class="fan-build" aria-label="Build"><span class="ic" data-ic="build"></span><span class="fan-l" aria-hidden="true">Build</span></button>
   <button id="ovBtn" class="fan-town" aria-label="Town map"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f5c400" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span class="fan-l" aria-hidden="true">Town map</span></button>
+  <button id="roostBtn" class="fan-roost" aria-label="Rebel Roost" hidden><span class="ic" data-ic="roost"></span><b id="roostBadge" class="badge"></b><span class="fan-l" aria-hidden="true">Rebel Roost</span></button>
 </nav>
 <button id="nestExit" class="menu-btn nest-exit" aria-label="Leave the nest"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></button>
 <button id="menuBtn" class="menu-btn" aria-label="Menu" aria-expanded="false"><span class="mb-ic"><i></i><i></i><i></i></span><b id="menuBadge" class="badge"></b></button>

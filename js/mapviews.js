@@ -5,6 +5,8 @@
 //   areas [{ ring: [[lng, lat]], color }] shaded ground   tap  tapping the map picks a place   room  metres to show around you
 //   acts  [{ label, on, do }] choices to tap, under the note
 //   toggle { label, sub, on, do } a switch under the note, or a list of them; a key colour of null means the from-afar mark   reach  how far to show birds reaching, if not as far as they really can
+//   frame  when this changes, the map moves to show everything again
+//   names street and town names   clear  no fog, as only the pins matter   away  don't squeeze yourself into the picture, as it's all a long way off
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
 import { distance, waveOf, guardWorth, outpostDefence, fight, PIGEON } from './rules.js?v=303';
@@ -21,6 +23,7 @@ export const VIEWS = [
   { id: 'team', name: 'Team', ask: 'Who could use my birds?' },
   { id: 'convoys', name: 'Convoys', ask: "What's ready to collect?" },
   { id: 'plan', name: 'Planner', ask: 'Where should I build?' },
+  { id: 'king', name: 'Event', ask: 'Where are the pigeons?' }, // only while there's a Pigeon King event
   { id: 'routes', name: 'Routes', ask: 'Where can my team\'s birds fly?' },
   { id: 'badges', name: 'Badges', ask: 'Where am I strong?' },
   { id: 'tags', name: 'Tags', ask: 'Where are my tagged places?' },
@@ -445,11 +448,43 @@ export function makeViews(g) {
       key: [[mine, 'Joined to your nests'], ...(n.off ? [[GREY, 'Not joined yet']] : []), ...(n.out ? [[RED, 'Knocked out']] : []), ...(n.soon ? [[AMBER, 'Fading soon']] : [])] };
   }
 
-  const all = { routes, tags, danger, targets, convoys, plan, badges, links, earnings, team, history };
+  // The Pigeon King event, to find your way round it: him, his guards, every mob and the Roost, with street names and nothing
+  // else. On foot, the mobs are numbered in a good order to walk them, starting with the nearest.
+  function king(p) {
+    const e = g.kingMap(p); if (!e) return { note: 'The Pigeon King has gone.', pins: [] };
+    const { k, foes, done, here, wave } = e, look = (m) => (m.boss ? RED : m.guard ? '#9a7410' : m.sort === 'fast' ? BLUE : m.sort ? '#2f3b4a' : '#6b7a8d');
+    const order = [], left = here ? foes.filter((m) => !m.guard) : []; let at = here, walk = 0;
+    while (left.length) { const next = left.reduce((a, b) => (distance(at, b) < distance(at, a) ? b : a)); walk += distance(at, next); order.push(next); left.splice(left.indexOf(next), 1); at = next; }
+    // Then turn round any stretch that makes the walk shorter, so it doesn't cross back over itself. The nearest stays first.
+    for (let go = true, n = 0; go && n < 20; n++) {
+      go = false;
+      for (let i = 1; i < order.length - 1; i++) for (let j = i + 1; j < order.length; j++) {
+        const a = order[i - 1], z = order[j + 1], save = distance(a, order[i]) + (z ? distance(order[j], z) : 0) - distance(a, order[j]) - (z ? distance(order[i], z) : 0);
+        if (save > 1) { order.splice(i, j - i + 1, ...order.slice(i, j + 1).reverse()); walk -= save; go = true; }
+      }
+    }
+    const pins = [spin(k, '', { key: 'struct:' + k.id, svg: g.nestSvg, color: '#7c3aed', fill: true, size: 32, tag: 'Roost', pick: ['struct', k.id], label: 'Rebel Roost' })];
+    for (const m of done) pins.push({ key: `struct:mob:${k.id}:${m.id}`, lat: m.lat, lng: m.lng, svg: '✓', color: GREEN, size: 24, pick: ['zoom'], label: `${m.name}, beaten` });
+    for (const m of foes) {
+      const no = order.indexOf(m) + 1, svg = m.boss ? '👑' : m.guard ? '🛡️' : no ? `<i class="ev-no">${no}</i>` : g.pigeonSvg;
+      pins.push({ key: `struct:mob:${k.id}:${m.id}`, lat: m.lat, lng: m.lng, svg, color: look(m), solid: !!no && !m.boss, square: !!m.guard, size: m.boss ? 46 : 34, hot: m.boss || no === 1, tag: m.boss ? `${no ? `${no} · ` : ''}${Math.ceil(m.left)}` : m.left, pick: ['struct', `mob:${k.id}:${m.id}`], label: `${m.boss ? 'The Pigeon King' : m.guard ? 'Royal Guards' : 'Pigeon mob'} at ${m.name}, ${Math.ceil(m.left)} left` });
+    }
+    const pts = here ? [here, ...order] : [], n = (f) => foes.filter(f).length, mobs = n((m) => !m.guard && !m.boss), one = order[0], close = one && distance(here, one) <= e.reach;
+    const what = [n((m) => m.boss) ? 'The Pigeon King is here' : '', mobs ? `${plural(mobs, 'mob')} left` : '', n((m) => m.guard) ? `${plural(n((m) => m.guard), 'group')} of Royal Guards` : ''].filter(Boolean).join(' · ');
+    const note = !foes.length ? `<b>${done.length ? 'All clear for now.' : 'No pigeons yet.'}</b>${wave ? ` ${wave}.` : ''}`
+      : `<b>${what}.</b> ${one ? `${close ? `You're at number 1, ${g.esc(one.boss ? 'the Pigeon King' : one.name)}.` : `Nearest: ${g.esc(one.boss ? 'the Pigeon King' : one.name)}, ${g.metres(distance(here, one))} ${g.dirTo(here, one)}.`}${order.length > 1 ? ` All of them: at least ${g.metres(walk)} on foot.` : ''}` : 'Tap one to attack it.'}`;
+    return { note, pins, names: true, clear: true, frame: `${k.id} ${e.stage} ${foes.filter((m) => m.boss).map((m) => `${m.lat},${m.lng}`)}`, air: true, wide: true, away: !here, areas: [{ ring: g.circle(k, e.truce), color: '#8b5cf6', op: 0.09 }],
+      lines: pts.slice(1).map((b, i) => ({ color: i ? '#a08bd8' : '#6d3fd0', dash: i > 0, pts: [[pts[i].lng, pts[i].lat], [b.lng, b.lat]] })),
+      btn: one ? { label: close ? 'Fight' : 'Walk to 1', do: `king-${close ? 'fight' : 'walk'}:${one.id}` } : here ? null : { label: 'See it in 3D', do: 'king-visit' },
+      key: [...(n((m) => m.boss) ? [[RED, 'The King']] : []), ...(n((m) => m.guard) ? [['#9a7410', 'Royal Guards']] : []), ...(n((m) => !m.guard && !m.boss && !m.sort) ? [['#6b7a8d', 'Pigeons']] : []), ...(n((m) => m.sort === 'fast') ? [[BLUE, 'Speedy']] : []), ...(n((m) => m.sort === 'armour') ? [['#2f3b4a', 'Armoured']] : []), ['#8b5cf6', 'Truce']] };
+  }
+
+  const all = { king, routes, tags, danger, targets, convoys, plan, badges, links, earnings, team, history };
   return {
     view: (id, p) => all[id]?.(p) || null,
     // The little numbers on the buttons: only things that need you.
     counts: (p) => ({
+      king: g.kingMap(p)?.foes.length || 0,
       danger: new Set(g.ratedAttacks(p, g.incoming()).filter((x) => x.odds.level !== 'hold').map((x) => x.a.id)).size,
       convoys: g.myStashes(p).filter((x) => x.full && !x.busy).length,
       team: helpCalls(p).filter((c) => g.helpOption(p, c)).length,

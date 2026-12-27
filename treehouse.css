@@ -451,7 +451,19 @@ button.swing:active { transform: translateY(2px); }
 .kb-x { position: absolute; top: -15px; left: -5px; width: 32px; height: 32px; padding: 0; border: 2px solid #3e2310; border-radius: 50%; background: #fdf3dc; color: #3e2310; font: 900 20px/1 Nunito, sans-serif; }
 .king-btn { position: fixed; left: 14px; bottom: calc(env(safe-area-inset-bottom) + 20px); z-index: 40; width: 58px; height: 58px; padding: 0; border: 3px solid var(--amber); border-radius: 50%; background: radial-gradient(circle at 40% 25%, #a78bfa, #6d3fd0 60%, #46239a); box-shadow: 0 0 0 2px #3e2310, 0 6px 12px #0006; font-size: 28px; line-height: 1; }
 body:not(.cam-locked):not(.in-look) :is(.kb, .king-btn) { bottom: calc(env(safe-area-inset-bottom) + 84px); }
-:is(body.sheet-open, body.in-nest, body.in-ride) :is(.kb, .king-btn) { display: none; }
+:is(body.sheet-open, body.in-nest, body.in-ride) :is(.kb, .king-btn, .kb-btns) { display: none; }
 .pin .count.mob-tag, .far .pin .count.mob-tag { display: block; top: -30px; right: auto; left: 50%; transform: translateX(-50%); height: auto; padding: 1px 10px; white-space: nowrap; font-size: 13px; }
 .pin .count.mob-tag.on { box-shadow: 0 0 0 3px #ffd36b, 0 2px 8px #0007; }
 body.kb-on .guide { bottom: calc(env(safe-area-inset-bottom) + 100px); }
+/* The event map: its button over the bar, the crown on the town map, and its pins */
+.kb-btns { position: fixed; left: 40px; bottom: calc(env(safe-area-inset-bottom) + 22px + var(--kb-h, 90px)); z-index: 41; display: flex; gap: 8px; }
+.kb-btns button { min-height: 44px; padding: 6px 14px 6px 11px; border: 3px solid var(--amber); border-radius: 22px; background: linear-gradient(#8b6ae0, #54309f); box-shadow: 0 0 0 2px #3e2310, 0 5px 10px #0006; color: #fff; font: 15px/1.1 'Lilita One', sans-serif; text-shadow: 0 1px 2px #0008; }
+body:not(.cam-locked):not(.in-look) .kb-btns { bottom: calc(env(safe-area-inset-bottom) + 90px + var(--kb-h, 90px)); }
+.kb-btns[hidden], .ov-king[hidden], .tabs.fan button[hidden], .fan-open .kb-btns { display: none; }
+.tabs.fan .fan-roost { background: radial-gradient(circle at 40% 25%, #a78bfa, #6d3fd0 60%, #46239a); }
+.fan-open .tabs.fan button:nth-child(9) { transition-delay: .16s; }
+.ov-mk .ov-res.solid { background: var(--c); border-color: #fff; box-shadow: 0 0 0 2px var(--c), 0 2px 5px #0006; }
+.ov-king { position: absolute; left: 10px; top: 10px; z-index: 5; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 14px 4px 10px; border: 3px solid var(--amber); border-radius: 22px; background: linear-gradient(#8b6ae0, #54309f); box-shadow: 0 0 0 2px #3e2310, 0 5px 10px #0006; color: #fff; font: 15px/1.1 'Lilita One', sans-serif; text-shadow: 0 1px 2px #0008; }
+.ov-king span { font-size: 20px; }
+.ev-no { color: #fff; font: 17px/1 'Lilita One', sans-serif; }
+.far-out .ov-s.ov-ev > * { transform: none; } .far-out .ov-s.ov-ev > b { display: block; } .ov-ev { z-index: 3; }

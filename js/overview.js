@@ -3,7 +3,7 @@
 // (mapviews.js). "Map" is the plain map, with switches behind the Show button to show
 // or hide outposts by resource and holder, the things players have built, territory, how far your birds reach,
 // and birds in the air with the paths they're flying.
-import { resIcon, viewIcon, TAB_ICON, guidePinSvg } from './art.js?v=303';
+import { emblemSvg, resIcon, viewIcon, TAB_ICON, guidePinSvg } from './art.js?v=303';
 import { VIEWS, MAIN_VIEWS, AFAR_MARK } from './mapviews.js?v=303';
 import { trailLayers, trailFeatures } from './trails.js?v=303';
 
@@ -11,6 +11,7 @@ export const OV_RADIUS = 2000; // metres around you
 
 const STYLE = {
   version: 8,
+  glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
   sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors' } },
   layers: [
     { id: 'bg', type: 'background', paint: { 'background-color': '#e9dfc4' } },
@@ -23,7 +24,15 @@ const STYLE = {
   ],
 };
 
-const STRUCT_ICON = { tree: '🌳', tower: '🗼', waystation: '🛖', secret: '💎', banner: '🚩', table: '🐦', post: '🔭', scout: '🔭', fire: '🔥', rookery: '🪶', ambush: '🌩', roost: '👑', mob: '⚔️', guard: '🛡️', king: '👑' };
+// Street and town names, for views that ask for them.
+const nameLayer = (id, from, extra) => ({ id, type: 'symbol', source: 'omt', 'source-layer': from, ...extra, paint: { 'text-color': '#4a2f1b', 'text-halo-color': '#fffaf0', 'text-halo-width': 1.6 },
+  layout: { visibility: 'none', 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']], 'text-font': ['Noto Sans Bold'], 'text-size': 12, ...extra.layout } });
+const NAMES = [
+  nameLayer('names-road', 'transportation_name', { minzoom: 13.5, layout: { 'symbol-placement': 'line', 'text-size': ['interpolate', ['linear'], ['zoom'], 14, 10, 17, 14] } }),
+  nameLayer('names-place', 'place', { filter: ['in', ['get', 'class'], ['literal', ['city', 'town', 'village', 'suburb', 'hamlet']]], layout: { 'text-size': ['match', ['get', 'class'], ['city', 'town'], 16, 12] } }),
+];
+
+const STRUCT_ICON = { tree: '🌳', tower: '🗼', waystation: '🛖', secret: '💎', banner: '🚩', table: '🐦', post: '🔭', scout: '🔭', fire: '🔥', rookery: '🪶', ambush: '🌩', roost: '👑', mob: emblemSvg('pigeon', 20), guard: '🛡️', king: '👑' };
 export const OV_FILTERS = [
   { group: 'Show', items: [['territory', 'Territory'], ['range', 'Bird range'], ['scouted', 'Scouted'], ['birds', 'Birds'], ['paths', 'Flight paths'], ['old', 'Found before']] },
   { group: 'Resources', items: [['wood', 'Wood'], ['grain', 'Grain'], ['stone', 'Stone'], ['diamonds', 'Diamonds']] },
@@ -43,7 +52,7 @@ const BIRD = '<svg width="13" height="8" viewBox="-7 -3 14 6" aria-hidden="true"
 function viewPin(q) {
   if (q.dot) return ['<span class="ov-dot"></span>', 'ov-op dot'];
   const ring = q.part != null ? `--p:${Math.round(q.part * 100)}%;` : '', px = q.size ? `width:${Math.round(q.size)}px;height:${Math.round(q.size)}px;` : '';
-  const cls = ['ov-res', q.square ? 'sq' : '', q.part != null ? 'ring' : '', q.fill ? 'fill' : '', q.dash ? 'dash' : '', q.size && q.icon ? 'sm' : ''].filter(Boolean).join(' ');
+  const cls = ['ov-res', q.square ? 'sq' : '', q.part != null ? 'ring' : '', q.fill ? 'fill' : '', q.dash ? 'dash' : '', q.solid ? 'solid' : '', q.size && q.icon ? 'sm' : ''].filter(Boolean).join(' ');
   return [`<span class="${cls}" style="--c:${q.color};border-color:${q.color};${ring}${px}">${q.svg || q.icon || resIcon(q.res, q.size ? Math.round(q.size * 0.62) : 18)}</span>${q.tag ? `<b style="background:${q.color}">${q.tag}</b>` : ''}${q.home ? AFAR_MARK : ''}`,
     `ov-op ov-v${q.hot ? ' hot' : ''}${q.faint ? ' faint' : ''}`];
 }
@@ -119,7 +128,7 @@ export class Overview {
     const pins = this.now?.pins || [], me = this.data.me, far = (q) => Math.hypot((q.lat - me.lat) * 110540, (q.lng - me.lng) * 111320 * Math.cos((me.lat * Math.PI) / 180)) > 10000;
     if (this.now?.show) { const c = circle(me.lat, me.lng, this.now.show, 4); this.map.fitBounds([[c[2][0], c[3][1]], [c[0][0], c[1][1]]], { padding: 0, duration: 0 }); return; }
     const main = [...pins, ...(this.now?.include || [])].filter((q) => !q.dot && !q.off && (this.now.tap || this.now.wide || !far(q))); if (!main.length) return;
-    const xs = [me.lng, ...main.map((q) => q.lng)], ys = [me.lat, ...main.map((q) => q.lat)];
+    const seen = this.now.away ? main : [me, ...main], xs = seen.map((q) => q.lng), ys = seen.map((q) => q.lat);
     this.map.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 36, maxZoom: 15.5, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500 });
   }
   open(data) {
@@ -146,6 +155,7 @@ export class Overview {
         this.map.addLayer({ id: 'links', type: 'line', source: 'links', filter: ['!', ['get', 'dash']], layout: { 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 4 } });
         this.map.addSource('trails', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         for (const l of trailLayers('trails')) this.map.addLayer(l);
+        for (const l of NAMES) this.map.addLayer(l);
         this.map.addSource('paths', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         this.map.addLayer({ id: 'paths', type: 'line', source: 'paths', layout: { 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-dasharray': [0.1, 2], 'line-opacity': 0.9 } });
         // Places you've found but can't see now: coloured dots when zoomed out, faded pins when zoomed in. The same for every kind.
@@ -192,7 +202,7 @@ export class Overview {
   // The fog is painted a bit wider than the screen, and again when you drag past the edge of it or something changes.
   drawFog() {
     const e = this.data?.explored; if (!this.loaded || !e) return;
-    const off = !!this.data.noFog; if (off !== !!this.fogOff) { this.fogOff = off; this.map.setLayoutProperty('fog', 'visibility', off ? 'none' : 'visible'); }
+    const off = !!this.data.noFog || !!this.now?.clear; if (off !== !!this.fogOff) { this.fogOff = off; this.map.setLayoutProperty('fog', 'visibility', off ? 'none' : 'visible'); }
     if (off) return;
     const b = this.map.getBounds(), w = b.getWest(), ea = b.getEast(), so = b.getSouth(), n = b.getNorth(), z = Math.floor(this.map.getZoom()), c = this.fogBox, sig = `${e.rev} ${z} ${this.data.liveSig}`;
     if (sig === this.fogSig && w >= c.w && ea <= c.e && so >= c.s && n <= c.n) return;
@@ -212,20 +222,31 @@ export class Overview {
     }
     this.home.hidden = !off;
   }
+  // While there's a Pigeon King event, a crown on the map goes to its own view.
+  kingBtn() {
+    if (!this.king) {
+      this.king = document.createElement('button'); this.king.className = 'ov-king';
+      this.king.innerHTML = '<span>👑</span>Event map'; this.king.onclick = (ev) => { ev.stopPropagation(); this.setView('king'); };
+      this.map.getContainer().appendChild(this.king);
+    }
+    this.king.hidden = this.view === 'king' || !this.can('king');
+  }
   // Show (or with null, clear) a scout trip being planned: { from, to, r }.
   setTrip(trip) { if (!trip && !this.trip) return; this.trip = trip; if (this.data && !this.el.hidden) this.draw(); }
   close() { this.trip = null; this.flag = null; this.setMore(false); this.el.hidden = true; document.body.classList.remove('in-town'); this.onMoved?.(); }
   // Bring the map back just as you left it: same spot, same zoom.
   show() { this.el.hidden = false; document.body.classList.add('in-town'); if (this.map) this.onMoved?.(); }
   // Redraw with the latest news, without moving the map.
-  refresh(data) { this.data = data; this.look(); this.draw(); this.drawAir(); }
+  refresh(data) { this.data = data; this.look(); this.draw(); this.drawAir(); this.reframe(); }
+  // Some views ask to be brought into sight again when something big changes (the Pigeon King lands somewhere new).
+  reframe() { const f = this.now?.frame; if (f && this.framed && f !== this.framed) this.fit(); this.framed = f; }
   // Ring the thing whose card is open (null for none).
   select(key) { this.sel = key; for (const m of this.markers) m.getElement().classList.toggle('sel', !!key && m.key === key); }
   // Everything in the air, and the ground your scouts have covered. air() gives { scouts, trails, flights } and is only
   // asked for while the map is open. Called every second.
   setAir(air) { if (this.data && !this.el.hidden) { Object.assign(this.data, air()); this.drawAir(); this.live(); } }
   // Countdowns and new attacks: looked at every 5 seconds, and redrawn only if something changed.
-  live() { const t = Date.now(); if (t - (this.liveAt || 0) < 5000) return; this.liveAt = t; if (this.look() && this.now) this.draw(); }
+  live() { const t = Date.now(); if (t - (this.liveAt || 0) < 5000) return; this.liveAt = t; if (this.look()) { this.draw(); this.drawAir(); this.reframe(); } else this.kingBtn(); }
   drawAir() { this.drawScouts(); this.drawFlights(); }
   // Birds in the air (scouts have their own markers), and dotted lines along the way they're going.
   drawFlights() {
@@ -265,6 +286,8 @@ export class Overview {
   }
   draw() {
     const d = this.data; if (!d || !this.map) return;
+    this.kingBtn();
+    if (this.loaded && !!this.now?.names !== !!this.named) { this.named = !!this.now?.names; for (const l of NAMES) this.map.setLayoutProperty(l.id, 'visibility', this.named ? 'visible' : 'none'); }
     const on = this.on, v = this.now;
     // the switches
     this.el.querySelector('.ov-chips').innerHTML = OV_FILTERS.map((g) => `<div class="ov-group"><span>${g.group}</span>${g.items.map(([k, label]) =>
@@ -276,7 +299,7 @@ export class Overview {
       if (v ? v.ground : on.territory) for (const c of d.territory) feats.push({ type: 'Feature', properties: { color: c.color, op: 0.28 * c.k }, geometry: { type: 'Polygon', coordinates: c.rings } });
       const trip = v ? null : this.trip; // a scout trip being planned: how far it can go, and the way there
       if (trip) feats.push({ type: 'Feature', properties: { color: '#d98a00', op: 0.1 }, geometry: { type: 'Polygon', coordinates: [circle(trip.from.lat, trip.from.lng, trip.r, 96)] } });
-      for (const a of v?.areas || []) feats.push({ type: 'Feature', properties: { color: a.color, op: 0.33 }, geometry: { type: 'Polygon', coordinates: [a.ring] } });
+      for (const a of v?.areas || []) feats.push({ type: 'Feature', properties: { color: a.color, op: a.op || 0.33 }, geometry: { type: 'Polygon', coordinates: [a.ring] } });
       this.map.getSource('areas').setData({ type: 'FeatureCollection', features: feats });
       this.map.getSource('links').setData({ type: 'FeatureCollection', features: (v?.lines || (trip ? [{ color: '#7a4a22', dash: true, pts: (trip.pts || [trip.from, trip.to]).map((q) => [q.lng, q.lat]) }] : [])).map((l) => ({ type: 'Feature', properties: { color: l.color, dash: !!l.dash }, geometry: { type: 'LineString', coordinates: l.pts } })) });
     }
@@ -315,7 +338,7 @@ export class Overview {
     if (!v) for (const s of d.structs) {
       if (s.kind in on ? !on[s.kind] : !s.extra) continue; // extra: things only the see everything switch shows
       shown++;
-      add(s.lat, s.lng, `<span class="ov-st" style="border-color:${s.color}">${STRUCT_ICON[s.kind]}</span>${s.badge ? `<b style="background:${s.color}">${s.badge}</b>` : ''}`, 'ov-s', () => this.onPick('struct', s.id), 'struct:' + s.id);
+      add(s.lat, s.lng, `<span class="ov-st" style="border-color:${s.color}">${STRUCT_ICON[s.kind]}</span>${s.badge ? `<b style="background:${s.color}">${s.badge}</b>` : ''}`, 'ov-s' + (['roost', 'mob', 'guard', 'king'].includes(s.kind) ? ' ov-ev' : ''), () => this.onPick('struct', s.id), 'struct:' + s.id);
     }
     if (!v && this.trip) add(this.trip.to.lat, this.trip.to.lng, '<span class="ov-goal"></span>', 'ov-you');
     for (const n of d.nests) add(n.lat, n.lng, v ? `<span class="ov-home" style="background:${n.color}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON.nest}</svg></span>` : `<span class="ov-nest" style="background:${n.color}">${n.name}</span>`, 'ov-n', () => this.onPick('nest', n.id), null, n.name);
