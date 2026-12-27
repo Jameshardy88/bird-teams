@@ -1,6 +1,6 @@
 // Feathers and forage spots you find while walking, daily challenges, daily streaks and outpost badges.
-import { hash, seeded } from './rules.js?v=306';
-import { inWater } from './water.js?v=306';
+import { hash, seeded } from './rules.js?v=307';
+import { inWater } from './water.js?v=307';
 
 // ---------- feathers ----------
 // Feathers appear in "spawns" around you, like wild creatures in other walking games.
@@ -36,7 +36,7 @@ function keepDry(key, first, spot) {
 // worked out from the square and the time. make(rnd) decides what's there (or null for nothing).
 // mult: how many times the normal amount turn up (a bird table nearby gives 3). Each extra "layer" of the
 // square gets its own roll, so 3 times as many things appear on average, not just more often in the same place.
-function spawnsNear(pos, t, { cell, windowMins, seed, mult = 1 }, make) {
+export function spawnsNear(pos, t, { cell, windowMins, seed, mult = 1 }, make) {
   const win = windowMins * 60e3, w = Math.floor(t / win);
   const lat0 = Math.floor(pos.lat) + 0.5, kx = mLng(lat0); // fixed per 1-degree band, so squares don't move
   const cx0 = Math.floor((pos.lng * kx) / cell), cy0 = Math.floor((pos.lat * M_LAT) / cell);

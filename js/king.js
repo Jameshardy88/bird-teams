@@ -5,7 +5,7 @@
 // nest they came from, so they fight with everything that nest gives them, and nobody else sees them:
 //   p.roosts = { [event id]: { lat, lng, name, end, birds: { [nest id]: how many } } }
 // It can't be attacked, and nothing on the way shoots at birds going there.
-import { fight, lose, hash, distance } from './rules.js?v=306';
+import { fight, lose, hash, distance } from './rules.js?v=307';
 const H = 3600e3;
 export const ROOST_GAP = 10000; // birds can fly the last 10 km to it without a waystation
 
@@ -39,7 +39,9 @@ export const skipStage = (k, t) => ({ ...k, start: k.start - (stageAt(k, stageOf
 
 export const roostSpot = (k) => ({ lat: k.lat, lng: k.lng, gap: ROOST_GAP }); // where birds fly to: gap is for the route finder
 export const roostAt = (p, id) => Object.values(p.roosts?.[id]?.birds || {}).reduce((a, n) => a + n, 0);
-export const roostBirds = (p, nestId) => Object.values(p.roosts || {}).reduce((a, r) => a + Object.entries(r.birds || {}).reduce((b, [id, n]) => b + (!nestId || id === nestId ? n : 0), 0), 0);
+// Birds freed from cages (kingtown.js) are kept with the rest, under this pretend nest. They aren't yours, so they're left out of your own totals.
+export const FREED = 'freed', FREED_STR = 1.2; // and how hard they fight
+export const roostBirds = (p, nestId) => Object.values(p.roosts || {}).reduce((a, r) => a + Object.entries(r.birds || {}).reduce((b, [id, n]) => b + (id !== FREED && (!nestId || id === nestId) ? n : 0), 0), 0);
 export function addRoost(p, k, nestId, n) {
   const r = p.roosts?.[k.id] || { lat: k.lat, lng: k.lng, name: k.name, birds: {} };
   p.roosts = { ...(p.roosts || {}), [k.id]: { ...r, end: kingEnds(k), birds: { ...r.birds, [nestId]: (r.birds[nestId] || 0) + n } } };
@@ -81,19 +83,27 @@ export const mobsLeft = (k) => Object.values(k.mobs || {}).filter((m) => m.left 
 export function landWave(k, w) {
   const n = Math.max(1, k.players || 1), wild = (s) => s.id.startsWith('grid-');
   let groups = Math.max(MOB.least[w], Math.round(MOB.groups[w] * n ** MOB.crowd));
-  const kept = guardSpots(k), free = k.spots.filter((s) => !(k.mobs[s.id]?.left > 0) && !kept.includes(s)).sort((a, b) => !!k.mobs[a.id] - !!k.mobs[b.id] || wild(a) - wild(b) || hash(k.id + a.id) - hash(k.id + b.id)), mobs = { ...k.mobs };
+  const kept = guardSpots(k), roomy = k.spots.length >= 24, free = k.spots.filter((s) => !(k.mobs[s.id]?.left > 0) && !kept.includes(s) && !(roomy && k.cageAt?.includes(s.id))).sort((a, b) => !!k.mobs[a.id] - !!k.mobs[b.id] || wild(a) - wild(b) || hash(k.id + a.id) - hash(k.id + b.id)), mobs = { ...k.mobs };
   const each = Math.max(Math.min(MOB.eachMax, MOB.each[w] + Math.floor(n / 10), Math.max(1, Math.round(groups / MOB.least[w]))), Math.min(MOB.eachMax * 2, Math.ceil(groups / (free.length || 1)))); // too few places: bigger mobs
+  const weak = k.works?.scare?.done ? { weak: 1 } : {}, works = { ...k.works }; if (weak.weak) delete works.scare; // scarecrows last for one wave (kingtown.js)
   let j = 0;
-  for (const s of free) { if (groups < 1) break; const g = Math.min(each, groups), sort = sortFor(k, w, j++); groups -= g; mobs[s.id] = { ...s, wave: w, size: g * MOB.group, left: g * MOB.group, ...(sort ? { sort } : {}) }; }
+  for (const s of free) { if (groups < 1) break; const g = Math.min(each, groups), sort = sortFor(k, w, j++); groups -= g; mobs[s.id] = { ...s, wave: w, size: g * MOB.group, left: g * MOB.group, ...(sort ? { sort } : {}), ...weak }; }
   if (groups > 0) { const on = Object.keys(mobs).filter((id) => mobs[id].left > 0 && !mobs[id].guard).sort(); for (let i = 0; on.length && groups > 0; i++, groups--) { const id = on[i % on.length], m = mobs[id]; mobs[id] = { ...m, size: m.size + MOB.group, left: m.left + MOB.group }; } } // every place is taken: they join the mobs already there
   // His Royal Guards come with the last wave. They're a choice: nobody has to beat them for the King to appear.
-  if (w === 2) for (const s of kept) mobs[s.id] = { ...s, wave: w, guard: 1, size: KING.guardSize, left: KING.guardSize };
-  return { ...k, mobs, waves: w + 1 };
+  if (w === 2) for (const s of kept) mobs[s.id] = { ...s, wave: w, guard: 1, size: KING.guardSize, left: KING.guardSize, ...weak };
+  return { ...k, mobs, waves: w + 1, cageAt: [...(k.cageAt || []), ...cageSpots(k, mobs, kept)], ...(k.works ? { works } : {}) };
+}
+// Three cages of birds (kingtown.js) turn up with each wave, at quiet outposts among those nearest the Roost.
+const CAGES = { perWave: 3, close: 18 };
+function cageSpots(k, mobs, kept) {
+  return k.spots.filter((s) => !k.cageAt?.includes(s.id) && !kept.includes(s)).sort((a, b) => distance(k, a) - distance(k, b)).slice(0, CAGES.close)
+    .sort((a, b) => (mobs[a.id]?.left > 0) - (mobs[b.id]?.left > 0) || hash(k.id + 'cage' + a.id) - hash(k.id + 'cage' + b.id)).slice(0, CAGES.perWave).map((s) => s.id);
 }
 // One squad against the next ten. hurt: birds beaten, some lost and the rest bruised.
 // The spots kept free for his guards all along, so a crowd of mobs can't leave them nowhere to stand.
-const guardSpots = (k) => k.spots.slice().sort((a, b) => hash(k.id + 'guard' + a.id) - hash(k.id + 'guard' + b.id)).slice(0, Math.min(KING.guards, Math.floor(k.spots.length / 3)));
-export const mobPower = (m) => (m.boss ? KING.power : Math.min(MOB.group, m.left) * (m.guard ? KING.guardStrength : MOB.strength[m.wave] * (SORTS[m.sort]?.power || 1)));
+export const guardSpots = (k) => k.spots.slice().sort((a, b) => hash(k.id + 'guard' + a.id) - hash(k.id + 'guard' + b.id)).slice(0, Math.min(KING.guards, Math.floor(k.spots.length / 3)));
+export const WEAK = 0.9; // how hard they fight after flying past scarecrows
+export const mobPower = (m) => (m.boss ? KING.power : m.cage ? m.left * 4 : (m.weak ? WEAK : 1) * Math.min(MOB.group, m.left) * (m.guard ? KING.guardStrength : MOB.strength[m.wave] * (SORTS[m.sort]?.power || 1)));
 export function fightMob(m, count, str, rnd = Math.random, tough = 0) { // tough: from a Royal Bird leading them
   const group = Math.min(MOB.group, m.left), r = fight(count * str, mobPower(m)), beaten = lose(count, r.attackerWins ? r.winnerLossShare : r.loserLossShare) * (1 - tough), hurt = Math.floor(beaten) + (rnd() < beaten % 1 ? 1 : 0);
   const worse = Math.min(count, Math.round(hurt * (SORTS[m.sort]?.bruise || 1)));
@@ -101,7 +111,7 @@ export function fightMob(m, count, str, rnd = Math.random, tough = 0) { // tough
   return { won: r.attackerWins, kill: m.boss ? Math.min(m.left, KING.most, Math.max(1, Math.round((MOB.group * count * str) / KING.power))) : r.attackerWins ? group : Math.min(group, lose(group, r.winnerLossShare)), lost, bruised: worse - lost };
 }
 // Bruised birds: p.hurt = [{ nest, n, until, king }]. king: the event whose Roost they're resting at, or none if they're at their nest.
-export const hurtBirds = (p, test = () => true) => (p.hurt || []).reduce((a, h) => a + (test(h) ? h.n : 0), 0);
+export const hurtBirds = (p, test = () => true) => (p.hurt || []).reduce((a, h) => a + (h.nest !== FREED && test(h) ? h.n : 0), 0);
 
 // ---------- the King himself ----------
 export const KING = {
@@ -195,7 +205,7 @@ export const kingsBeaten = (p) => (p?.stats?.kings || 0) + (p?.kingsTest || 0);
 export const statueTier = (p) => STATUES.filter((s) => kingsBeaten(p) >= s.at).length; // 0 for none yet
 export const effortOf = (k) => k.did?.effort || 0;
 export function kingPay(k) {
-  const e = Math.min(KING.pay.top, Math.round(effortOf(k))); if (!e) return null;
+  const e = Math.min(KING.pay.top, Math.round(effortOf(k) + (k.did?.aid || 0))); // aid: given to the Roost's upgrades if (!e) return null;
   const r = k.beaten ? KING.pay.win : KING.pay.lose, n = r.each + e;
   return { gold: r.gold + e, wood: n, grain: n, stone: n, ...(r.diamonds ? { diamonds: r.diamonds } : {}) };
 }

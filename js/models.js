@@ -1,20 +1,21 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { towerPatrol, ambushPatrol, mobPatrol } from './patrols.js?v=306';
-import { buildCharacter, animateCharacter } from './character.js?v=306';
-import { teamCloth } from './art.js?v=306';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=306';
-import { statueFigure, scarecrowFigure, towerRoof, archDoor, thatchRoof, heap, barrel, barrow } from './figures.js?v=306';
-import { birdModel, canLand, settle } from './birdshapes.js?v=306';
-import { royalFlyer, royalModel, ROYAL_FEET } from './royalshapes.js?v=306';
+import { towerPatrol, ambushPatrol, mobPatrol } from './patrols.js?v=307';
+import { buildCharacter, animateCharacter } from './character.js?v=307';
+import { teamCloth } from './art.js?v=307';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=307';
+import { statueFigure, scarecrowFigure, towerRoof, archDoor, thatchRoof, heap, barrel, barrow } from './figures.js?v=307';
+import { birdModel, canLand, settle } from './birdshapes.js?v=307';
+import { royalFlyer, royalModel, ROYAL_FEET } from './royalshapes.js?v=307';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=306';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=306';
-import { TEAMS, PIGEON_COLOR } from './rules.js?v=306';
-import { ReachRipples } from './reach.js?v=306';
-import { nestTreeModel } from './nesttree.js?v=306';
-import { campMapModel } from './campscene.js?v=306';
+import { buildHouses, setHouseNight } from './houses.js?v=307';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=307';
+import { TEAMS, PIGEON_COLOR } from './rules.js?v=307';
+import { ReachRipples } from './reach.js?v=307';
+import { nestTreeModel } from './nesttree.js?v=307';
+import { skyModel } from './skyscene.js?v=307';
+import { campMapModel } from './campscene.js?v=307';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -925,6 +926,17 @@ function structModel({ kind, team, color, level = 1, stage = 1, birds = 0, range
       const hy = (top - 0.9) * 1.7, hz = (z - 0.7) * 1.7; part(g.ball, shinyGold, [6.4, 5.4, 6.6], [0, hy, hz], m); part(g.cyl, shinyGold, [7.6, 1, 7.6], [0, hy - 0.6, hz], m); part(g.ball, mat('#d5304a'), [1.4, 4.6, 6.2], [0, hy + 5, hz - 1.6], m);
       part(g.cyl, dark, [0.8, 34, 0.8], [11, 17, 2], m); part(g.cone, mat('#dfe6ee'), [2.2, 7, 2.2], [11, 37, 2], m);
     }
+  } else if (kind === 'cage') {
+    // Caged birds: a big round birdcage on a wooden base, with a team bird or two inside and pigeon guards by the door. birds: guards left.
+    const iron = mat('#4a5260'); shadow(o, 20);
+    part(g.cyl, dark, [17, 3, 17], [0, 1.5, 0], o);
+    for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; part(g.cyl, iron, [0.6, 24, 0.6], [Math.cos(a) * 14.5, 15, Math.sin(a) * 14.5], o); const b = part(g.cyl, iron, [0.6, 17, 0.6], [Math.cos(a) * 7.4, 30.5, Math.sin(a) * 7.4], o); b.rotation.set(Math.sin(a) * -1.12, 0, Math.cos(a) * 1.12, 'XYZ'); }
+    for (const y of [14, 27]) { const r = new THREE.Mesh(new THREE.TorusGeometry(14.5, 0.8, 6, 24), iron); r.rotation.x = Math.PI / 2; r.position.y = y; o.add(r); }
+    part(g.ball, shinyGold, [2.4, 2.4, 2.4], [0, 36, 0], o); part(g.box, shinyGold, [4, 5, 2], [0, 14, 15.4], o);
+    ['robin', 'owl', 'eagle'].forEach((t, i) => { const a = i * 2.1 + 0.6, b = birdModel(t, TEAMS[t]?.color || color, true).group; b.scale.setScalar(0.62); b.position.set(Math.cos(a) * 7, 6, Math.sin(a) * 7); b.rotation.y = i * 1.8; o.add(b); });
+    for (let i = 0; i < birds; i++) { const b = birdModel('pigeon', PIGEON_COLOR, true).group, x = i ? -26 : 26; b.scale.setScalar(1.75); b.position.set(x, 0, 15); b.rotation.y = i ? 0.4 : -0.4; o.add(b); dressMob(b, 'armour', i); }
+  } else if (kind === 'freed') { // birds you've let out, following you to the Roost
+    patrolBirds = patrolOf(o, mobPatrol(birds, 0.62), team, color, { size: 1.15, flap: 1, bank: 0.3 }, 1);
   } else if (kind === 'roost') {
     // The Rebel Roost: a big shared nest on a round timber deck, inside a ring of sharpened stakes, with all four teams' flags.
     shadow(o, 26);
@@ -1058,7 +1070,7 @@ const STRUCT_LIGHT = {
   tower: { spots: 4 }, banner: { spots: 2 },
   waystation: { glow: 0.75, reach: 16, pool: 1.3 }, secret: { glow: 0.45, reach: 14, pool: 0.9 }, table: { glow: 0.7, reach: 12, pool: 1.3 }, scout: { glow: 0.7, reach: 18, pool: 1 }, post: { glow: 0.45, reach: 11, pool: 0.9 },
   fire: { glow: 0.9, reach: 9, pool: 3.4, fire: true }, tree: { glow: 0.3, reach: 40, pool: 0.9 }, rookery: null,
-  mob: null, guard: null, king: { spots: 4 }, roost: { glow: 0.85, reach: 26, pool: 2.4 },
+  mob: null, guard: null, cage: null, freed: null, king: { spots: 4 }, roost: { glow: 0.85, reach: 26, pool: 2.4 },
 };
 // Floodlights: at night and in bad weather every nest and outpost has four spotlights on the ground aimed up
 // at it, with beams you can see, and lights on behind its windows. It's all done in the shader (no real lights), so any
@@ -1479,18 +1491,18 @@ export class World3D {
   }
   add(kind, opts, [lat, lng]) {
     const self = this;
-    const model = kind === 'person' ? personModel(opts.color, opts.look) : kind === 'camp' ? campMapModel(opts) : kind === 'nest' ? nestTreeModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
+    const model = kind === 'person' ? personModel(opts.color, opts.look) : kind === 'camp' ? campMapModel(opts) : kind === 'nest' ? nestTreeModel(opts) : kind === 'birds' ? flockModel(opts) : kind === 'sky' ? skyModel(opts) : kind === 'struct' ? structModel(opts) : bannerModel(opts);
     if (opts.alarm) alarmMark(model);
     let unjoin = null;
-    if (kind !== 'person') {
+    if (kind !== 'person' && kind !== 'sky') {
       for (const q of [model.spin, model.sway, model.sails]) if (q) q.userData.move = true;
       for (const b of model.flock || []) for (const q of [b.body, ...b.wings]) q.userData.move = true;
       unjoin = joinUp(model.group, kind + JSON.stringify(opts), (m) => m.material === shadowMat || (m.material.map && !m.material.userData.join) || m.material.transparent);
     }
     const root = new THREE.Group(); root.add(model.group); this.scene.add(root);
-    root.traverse((o) => { if (o.isMesh && o.material !== shadowMat && !o.material.userData.flat && o.material !== FOOT_MIST) o.castShadow = true; });
+    root.traverse((o) => { if (o.isMesh && o.material !== shadowMat && !o.material.userData.flat && o.material !== FOOT_MIST && kind !== 'sky') o.castShadow = true; });
     // Places light up; people, flying birds, the glowing tree spots and secret rookeries don't.
-    const how = kind === 'struct' ? STRUCT_LIGHT[opts.kind] : kind === 'person' || kind === 'birds' ? null : { spots: 4 };
+    const how = kind === 'struct' ? STRUCT_LIGHT[opts.kind] : kind === 'person' || kind === 'birds' || kind === 'sky' ? null : { spots: 4 };
     const lights = how ? addFloodlights(model, how) : null;
     let heading = 0, target = 0, walking = false, walkAmt = 0, pace = 1, phase = Math.random() * 6, lastT = null, gone = false;
     // People: the proper character takes over once it has loaded. The simple figure only stands in if the files can't load.
@@ -1523,7 +1535,8 @@ export class World3D {
         root.position.x = X(root.position.x); root.position.z = Z(root.position.z);
         for (const l of model.route?.legs || []) { l.a = [X(l.a[0]), Z(l.a[1])]; l.b = [X(l.b[0]), Z(l.b[1])]; }
       },
-      remove() { gone = true; self.scene.remove(root); self.items.delete(it); unjoin?.(); unjoin = null; },
+      show(x) { model.show?.(x); }, count: () => model.count?.() || 0, // sky battles
+      remove() { gone = true; self.scene.remove(root); model.dispose?.(); self.items.delete(it); unjoin?.(); unjoin = null; },
       frame(px, t) {
         root.scale.setScalar(px * size);
         if (lights) { lights.show(FLOOD.value > 0.02); lights.place(root.position, px * size, t); }
@@ -1556,6 +1569,7 @@ export class World3D {
         if (model.sails) model.sails.rotation.z = t * 0.9;
         if (model.patrol) { const R = model.patrol.rangeM / (px * size); for (const f of model.patrol.birds) f(t, R); }
         const dt = lastT == null ? 0 : Math.max(0, t - lastT); lastT = t;
+        model.tick?.(t, dt);
         if (model.char) {
           model.char.glow.value = self.night || 0;
           let d = target - heading; d = Math.atan2(Math.sin(d), Math.cos(d));

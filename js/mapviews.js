@@ -9,11 +9,11 @@
 //   names street and town names   clear  no fog, as only the pins matter   away  don't squeeze yourself into the picture, as it's all a long way off
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, guardWorth, outpostDefence, fight, PIGEON } from './rules.js?v=306';
-import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=306';
-import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=306';
-import { birdsAt, wayOut, secretCost } from './structures.js?v=306';
-import { inWindow } from './planner.js?v=306';
+import { distance, waveOf, guardWorth, outpostDefence, fight, PIGEON } from './rules.js?v=307';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=307';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=307';
+import { birdsAt, wayOut, secretCost } from './structures.js?v=307';
+import { inWindow } from './planner.js?v=307';
 
 // The first five have their own button; the rest are under More. hide: not in the menus, as it opens from the Defence page.
 export const MAIN_VIEWS = 5;
@@ -452,7 +452,7 @@ export function makeViews(g) {
   // else. On foot, the mobs are numbered in a good order to walk them, starting with the nearest.
   function king(p) {
     const e = g.kingMap(p); if (!e) return { note: 'The Pigeon King has gone.', pins: [] };
-    const { k, foes, done, here, wave } = e, look = (m) => (m.boss ? RED : m.guard ? '#9a7410' : m.sort === 'fast' ? BLUE : m.sort ? '#2f3b4a' : '#6b7a8d');
+    const { k, foes, done, here, wave, cages, next } = e, look = (m) => (m.boss ? RED : m.guard ? '#9a7410' : m.sort === 'fast' ? BLUE : m.sort ? '#2f3b4a' : '#6b7a8d');
     const order = [], left = here ? foes.filter((m) => !m.guard) : []; let at = here, walk = 0;
     while (left.length) { const next = left.reduce((a, b) => (distance(at, b) < distance(at, a) ? b : a)); walk += distance(at, next); order.push(next); left.splice(left.indexOf(next), 1); at = next; }
     // Then turn round any stretch that makes the walk shorter, so it doesn't cross back over itself. The nearest stays first.
@@ -469,6 +469,8 @@ export function makeViews(g) {
       const no = order.indexOf(m) + 1, svg = m.boss ? '👑' : m.guard ? '🛡️' : no ? `<i class="ev-no">${no}</i>` : g.pigeonSvg;
       pins.push({ key: `struct:mob:${k.id}:${m.id}`, lat: m.lat, lng: m.lng, svg, color: look(m), solid: !!no && !m.boss, square: !!m.guard, size: m.boss ? 46 : 34, hot: m.boss || no === 1, tag: m.boss ? `${no ? `${no} · ` : ''}${Math.ceil(m.left)}` : m.left, pick: ['struct', `mob:${k.id}:${m.id}`], label: `${m.boss ? 'The Pigeon King' : m.guard ? 'Royal Guards' : 'Pigeon mob'} at ${m.name}, ${Math.ceil(m.left)} left` });
     }
+    for (const c of cages) pins.push({ key: `struct:mob:${k.id}:${c.id}`, lat: c.lat, lng: c.lng, svg: '🗝️', color: '#b7791f', size: 28, pick: ['struct', `mob:${k.id}:${c.id}`], label: `Caged birds at ${c.name}` });
+    for (const m of next) pins.push({ key: `next:${k.id}:${m.id}`, lat: m.lat, lng: m.lng, svg: m.guard ? '🛡️' : '?', color: AMBER, size: 26, pick: ['zoom'], label: `The next wave will land at ${m.name}` });
     const pts = here ? [here, ...order] : [], n = (f) => foes.filter(f).length, mobs = n((m) => !m.guard && !m.boss), one = order[0], close = one && distance(here, one) <= e.reach;
     const what = [n((m) => m.boss) ? 'The Pigeon King is here' : '', mobs ? `${plural(mobs, 'mob')} left` : '', n((m) => m.guard) ? `${plural(n((m) => m.guard), 'group')} of Royal Guards` : ''].filter(Boolean).join(' · ');
     const note = !foes.length ? `<b>${done.length ? 'All clear for now.' : 'No pigeons yet.'}</b>${wave ? ` ${wave}.` : ''}`
@@ -476,7 +478,7 @@ export function makeViews(g) {
     return { note, pins, names: true, clear: true, frame: `${k.id} ${e.stage} ${foes.filter((m) => m.boss).map((m) => `${m.lat},${m.lng}`)}`, air: true, wide: true, away: !here, areas: [{ ring: g.circle(k, e.truce), color: '#8b5cf6', op: 0.09 }],
       lines: pts.slice(1).map((b, i) => ({ color: i ? '#a08bd8' : '#6d3fd0', dash: i > 0, pts: [[pts[i].lng, pts[i].lat], [b.lng, b.lat]] })),
       btn: one ? { label: close ? 'Fight' : 'Walk to 1', do: `king-${close ? 'fight' : 'walk'}:${one.id}` } : here ? null : { label: 'See it in 3D', do: 'king-visit' },
-      key: [...(n((m) => m.boss) ? [[RED, 'The King']] : []), ...(n((m) => m.guard) ? [['#9a7410', 'Royal Guards']] : []), ...(n((m) => !m.guard && !m.boss && !m.sort) ? [['#6b7a8d', 'Pigeons']] : []), ...(n((m) => m.sort === 'fast') ? [[BLUE, 'Speedy']] : []), ...(n((m) => m.sort === 'armour') ? [['#2f3b4a', 'Armoured']] : []), ['#8b5cf6', 'Truce']] };
+      key: [...(n((m) => m.boss) ? [[RED, 'The King']] : []), ...(n((m) => m.guard) ? [['#9a7410', 'Royal Guards']] : []), ...(n((m) => !m.guard && !m.boss && !m.sort) ? [['#6b7a8d', 'Pigeons']] : []), ...(n((m) => m.sort === 'fast') ? [[BLUE, 'Speedy']] : []), ...(n((m) => m.sort === 'armour') ? [['#2f3b4a', 'Armoured']] : []), ...(cages.length ? [['#b7791f', 'Caged birds']] : []), ...(next.length ? [[AMBER, 'Next wave lands']] : []), ['#8b5cf6', 'Truce']] };
   }
 
   const all = { king, routes, tags, danger, targets, convoys, plan, badges, links, earnings, team, history };
