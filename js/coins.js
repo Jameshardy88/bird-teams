@@ -2,7 +2,7 @@
 // to wear are only for show, and yours for good. The one thing for keen collectors is rolling a Royal Bird's stat again.
 // Kept in p.coins, and p.coinsTest for coins from pretend events. What you've bought is in p.got, the same as things from the
 // expedition shop (goods.js), p.tent is the look your travel camp has on, and p.gotTest marks what pretend coins paid for.
-export const COINS = { win: 30, here: 20, lose: 10, per: 5, most: 60, reroll: 60 }; // per: a coin for every 5 points of effort, up to 60 more
+export const COINS = { win: 30, here: 20, lose: 10, per: 5, most: 60, reroll: 60, guard: 5 }; // per: a coin for every 5 points of effort, up to 60 more. guard: for a group of Royal Guards that dropped no token
 export const COIN_ITEMS = [ // shelf: they take turns, so everything is back within four weeks
   { kind: 'decor', id: 'chest', name: 'Treasure chest', price: 120, shelf: 0 },
   { kind: 'decor', id: 'throne', name: 'Royal throne', price: 200, shelf: 0 },

@@ -1,12 +1,12 @@
 // Your nest as its own little place: a 3D clearing with the nest in the middle and each building
 // around it. Buildings change look as they level up (levels 1, 4, 7 and 10), and your birds sit on the roost.
 import * as THREE from '../vendor/three.module.min.js';
-import { DAY, GEOM as g, mat, part, birdModel, leafy, kingFigure } from './models.js?v=304';
-import { crown, trunk as trunkShape, joinUp } from './scenery.js?v=304';
-import { groundTile } from './ground.js?v=304';
-import { nestTreeModel } from './nesttree.js?v=304';
-import { royalModel, ROYAL_FEET } from './royalshapes.js?v=304';
-import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=304';
+import { DAY, GEOM as g, mat, part, birdModel, leafy, kingFigure } from './models.js?v=306';
+import { crown, trunk as trunkShape, joinUp } from './scenery.js?v=306';
+import { groundTile } from './ground.js?v=306';
+import { nestTreeModel } from './nesttree.js?v=306';
+import { royalModel, ROYAL_FEET } from './royalshapes.js?v=306';
+import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=306';
 
 // Which look a level gets: 0 for levels 1 to 3, 1 for 4 to 6, 2 for 7 to 9, 3 for level 10.
 export const stageOf = (lvl) => (lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0);
@@ -458,7 +458,7 @@ export class NestScene {
     this.perchBirds(n.birds, team, color);
     this.team = team;
   }
-  // Put out the decorations you own. They're only for show, so they aren't among the parts you can tap.
+  // Put out the decorations you own. They're only for show, apart from the Pigeon King's statue, which you can tap (tap).
   decorate(list) {
     this.decor ||= {};
     for (const [k, d] of Object.entries(this.decor)) if (!list.includes(k)) { this.scene.remove(d.o); d.unjoin?.(); delete this.decor[k]; }
@@ -555,6 +555,9 @@ export class NestScene {
       const hit = ray.intersectObject(p.o, true)[0];
       if (hit && hit.distance < bestD) { best = k; bestD = hit.distance; }
     }
+    // A Royal Perch opens the Aviary, and the Pigeon King's statue his shop.
+    const extra = [...(this.royals || []).map((q) => ['aviary', q.o]), ...Object.entries(this.decor || {}).filter(([k]) => k.startsWith('statue')).map(([, d]) => ['kshop', d.o])];
+    for (const [k, o] of extra) { const hit = ray.intersectObject(o, true)[0]; if (hit && hit.distance < bestD) { best = k; bestD = hit.distance; } }
     this.onPick(best || null); // tapping open ground closes the card
   }
   start() {

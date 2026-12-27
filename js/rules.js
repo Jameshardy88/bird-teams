@@ -92,6 +92,17 @@ export function nestUpgradeCost(level) {
 // Minutes for a nest to reach each level; its buildings take half as long. A nest does one nest upgrade and one building at once.
 export const NEST_WAIT = [0, 0, 10, 30, 60, 120, 240, 480, 720, 1080, 1440];
 export const isExtraNest = (p, n) => !n.camp && n.id !== (p.nests || []).find((x) => !x.camp)?.id;
+// Extra nests bring in more wood, grain and stone, so upgrading each later nest (and its buildings) costs more of those: a
+// quarter more for the 2nd, half for the 3rd and so on, up to double. Gold and diamonds stay the same, and so does the camp.
+export const NEST_DEARER = { step: 0.25, most: 1, of: ['wood', 'grain', 'stone'] };
+// Which of your nests this is, from 1 (the oldest). 0: a travel camp, or not one of yours.
+export const nestNumber = (p, n) => (n?.camp ? 0 : (p?.nests || []).filter((x) => !x.camp).findIndex((x) => x.id === n?.id) + 1);
+export const nestDearer = (p, n) => Math.min(NEST_DEARER.most, NEST_DEARER.step * Math.max(0, nestNumber(p, n) - 1));
+// What the next level of k ('nest', or a building) costs at this nest.
+export function workCost(p, n, k) {
+  const c = k === 'nest' ? nestUpgradeCost(n.level) : upgradeCost(n.buildings[k]), x = 1 + nestDearer(p, n);
+  return x === 1 ? c : Object.fromEntries(Object.entries(c).map(([r, v]) => [r, NEST_DEARER.of.includes(r) ? Math.round((v * x) / 5) * 5 : v]));
+}
 // How long until k ('nest', or a building) reaches a level at this nest. 0: straight away.
 export const upgradeWait = (p, n, k, level) => (isExtraNest(p, n) ? NEST_WAIT[level] / (k === 'nest' ? 1 : 2) : 0);
 // What a nest is working on is kept in its work: { nest: { k, to, at }, build: { k, to, at } }, at being when it's done.

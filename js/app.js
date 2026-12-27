@@ -1,56 +1,56 @@
-import { ADMIN_IDS } from '../config.js?v=304';
+import { ADMIN_IDS } from '../config.js?v=306';
 import {
   SHARE, remoteAt, remoteAfter, waveOf, TEAMS, PIGEON_COLOR, MILE, dist, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, guardWorth, tidyGuards, outpostRate, COVER_BONUS,
   mineRatePerHour, rateText, levelForNest, levelReward, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, shareOut, defaultPigeons, distance, nearestNest, canAfford, pay,
-  CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeWait, workOn, startWork, finishWork, nestRoom, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap as nestStores, lookoutMinutes,
+  CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeWait, workCost, nestNumber, nestDearer, workOn, startWork, finishWork, nestRoom, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap as nestStores, lookoutMinutes,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=304';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=304';
-import { makeStore, cellOf, bigOf, bigsAround } from './store.js?v=304';
-import { rude } from './names.js?v=304';
-import { placesAround, wildIn, realIn, wetSpot, checkWet, townNear, placesIn } from './places.js?v=304';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=304';
-import { photoFor } from './photos.js?v=304';
-import { GameMap } from './gamemap.js?v=304';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=304';
-import { Overview, OV_RADIUS } from './overview.js?v=304';
-import { Explored, EXPLORE_R } from './explore.js?v=304';
-import { makeViews, BEEN } from './mapviews.js?v=304';
-import { STAGES, SORTS, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, KING_FROM, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=304';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=304';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, trailPast, trailLength, pathR, spotR, trailLine } from './trails.js?v=304';
-import { NestScene, stageOf, decorModel } from './nestscene.js?v=304';
-import { COINS, COIN_ITEMS, coinsFor, stockNow, stockEnds, coinsOf, pretendOf, payCoins, buyItem, dropPretend, coinPic } from './coins.js?v=304';
-import { ROYAL, ROYALS, ROYAL_STATS, royalOf, royalsOf, eggsOf, addEggs, perches, perchFree, warm, hatch, worth, perfect, royalState, canLead, spares, CHAMP, champOf, isChamp, earnChamp, raiseStat, reroll, spared, royalPic, eggPic } from './royal.js?v=304';
-import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=304';
-import { makeInvites, packsOf, waiting as giftsWaiting } from './invites.js?v=304';
-import { NEST_LOOKS } from './nesttree.js?v=304';
-import { CAMP_LOOKS, tentPic } from './campscene.js?v=304';
-import { drawEmoji } from './icons.js?v=304';
-import { sound, startSounds } from './sound.js?v=304';
-import { showHatch } from './hatch.js?v=304';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=304';
-import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=304';
-import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=304';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=304';
+} from './rules.js?v=306';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=306';
+import { makeStore, cellOf, bigOf, bigsAround } from './store.js?v=306';
+import { rude } from './names.js?v=306';
+import { placesAround, wildIn, realIn, wetSpot, checkWet, townNear, placesIn } from './places.js?v=306';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=306';
+import { photoFor } from './photos.js?v=306';
+import { GameMap } from './gamemap.js?v=306';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=306';
+import { Overview, OV_RADIUS } from './overview.js?v=306';
+import { Explored, EXPLORE_R } from './explore.js?v=306';
+import { makeViews, BEEN } from './mapviews.js?v=306';
+import { STAGES, SORTS, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, countKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, KING_FROM, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=306';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=306';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, trailPast, trailLength, pathR, spotR, trailLine } from './trails.js?v=306';
+import { NestScene, stageOf, decorModel } from './nestscene.js?v=306';
+import { COINS, COIN_ITEMS, coinsFor, stockNow, stockEnds, coinsOf, pretendOf, payCoins, buyItem, dropPretend, coinPic } from './coins.js?v=306';
+import { ROYAL, ROYALS, ROYAL_STATS, royalOf, royalsOf, eggsOf, addEggs, tokensOf, addTokens, dropsToken, perches, perchFree, warm, hatch, worth, perfect, royalState, canLead, spares, CHAMP, champOf, isChamp, earnChamp, raiseStat, reroll, spared, royalPic, eggPic } from './royal.js?v=306';
+import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=306';
+import { makeInvites, packsOf, waiting as giftsWaiting } from './invites.js?v=306';
+import { NEST_LOOKS } from './nesttree.js?v=306';
+import { CAMP_LOOKS, tentPic } from './campscene.js?v=306';
+import { drawEmoji } from './icons.js?v=306';
+import { sound, startSounds } from './sound.js?v=306';
+import { showHatch } from './hatch.js?v=306';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=306';
+import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=306';
+import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=306';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=306';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterBy, musterCount, lentAt, lentPool, tidyLend, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, joinedSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, netRec, netStruct, netSame, wayNetwork, needRec, needOld, needSame, askOn, ASK_HOURS, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=304';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=304';
-import { GOODS, WORN, PACK_IDS, owns, decorOut } from './goods.js?v=304';
-import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=304';
-import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=304';
-import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=304';
-import { MILES, STEPS as TREK_STEPS, journeyOf, trekNow, addTrip, recOf, recSame, standing } from './journey.js?v=304';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=304';
-import { askText } from './ask.js?v=304';
-import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=304';
-import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=304';
-import { makeLink } from './link.js?v=304';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=304';
-import { HAZE_TO } from './haze.js?v=304';
-import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=304';
+} from './structures.js?v=306';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=306';
+import { GOODS, WORN, PACK_IDS, owns, decorOut } from './goods.js?v=306';
+import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=306';
+import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=306';
+import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=306';
+import { MILES, STEPS as TREK_STEPS, journeyOf, trekNow, addTrip, recOf, recSame, standing } from './journey.js?v=306';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=306';
+import { askText } from './ask.js?v=306';
+import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=306';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=306';
+import { makeLink } from './link.js?v=306';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=306';
+import { HAZE_TO } from './haze.js?v=306';
+import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=306';
 // Before daily challenges open, the day's record is an empty one (off), so nothing counts towards them or shows.
 function dailyFor(p) {
   if (!lockedAt('daily', p)) { if (p.daily?.off) p.daily = null; return dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c)); }
@@ -729,11 +729,19 @@ function pushKing(k) {
   S.kingBusy.set(k.id, now() + 10e3);
   S.store.txKing(k.sq, k.id, (cur) => (cur ? advance(cur, kingT()) || undefined : null)).then(() => S.kingBusy.delete(k.id)).catch(() => {});
 }
+// All your birds based at an event's Roost: ready, bruised, or out with a squad.
+const basedAt = (p, k) => roostAt(p, k.id) + (p.hurt || []).filter((h) => h.king === k.id).reduce((a, h) => a + h.n, 0) + (p.flights || []).filter((f) => f.squad === k.id && (f.roost || f.purpose === 'roost')).reduce((a, f) => a + f.count, 0);
+// Let everyone else's Roost page know how many you have there. A moment's wait, so a few changes together go up as one.
+function shareRoost(p, k) {
+  const n = basedAt(p, k), at = (S.roostSaid ||= new Map()); if ((k.who?.[p.id]?.b || 0) === n || (!n && !k.who?.[p.id]) || at.get(k.id) > now()) return;
+  at.set(k.id, now() + 5e3);
+  S.store.txKing(k.sq, k.id, (cur) => (!cur ? null : countKing(cur, p, n) ? cur : undefined)).catch(() => {});
+}
 function kingTick(p, t) {
   watchKings(p); kingClock(p).catch(() => {}); kingBarTick();
   for (let k of kingsNow(p)) {
     if (k.sq) { if (advance(k, kingT())) { pushKing(k); continue; } } else k = p.kingTest = advance(k, t) || k;
-    const mine = myKing(p, k), i = kingStage(k, t);
+    const mine = myKing(p, k), i = kingStage(k, t); if (k.sq && i < STAGES.length) shareRoost(p, k);
     if (mine.said === i) continue;
     mine.said = i;
     const near = i >= STAGES.length || kingNear(p, k), see = () => openSheet('roost', { id: k.id });
@@ -777,13 +785,16 @@ function kingOver(p, k) {
     const had = statueTier(p); if (k.test) p.kingsTest = (p.kingsTest || 0) + 1; else stat('kings');
     const i = statueTier(p); if (i > had) pop({ title: had ? `Your statue is now ${STATUES[i - 1].name.toLowerCase()}!` : 'You\'ve won a statue!', sub: `The Pigeon King, in ${STATUES[i - 1].name.toLowerCase()}. It's standing by the gate at all your nests.`, icon: '👑', tap: () => openSheet('kshop') });
   }
-  const coins = coinsFor(k); if (k.test) p.coinsTest = pretendOf(p) + coins; else p.coins = coinsOf(p) + coins;
+  // Each group of Royal Guards you helped to beat may drop a free re-roll, and gives a few coins if it doesn't. Win or lose, they were beaten.
+  const guards = Object.keys(k.did?.guards || {}).filter((id) => k.mobs?.[id]?.left <= 0), tokens = guards.filter((id) => dropsToken(k.id, id, p.id)).length;
+  if (tokens) { addTokens(p, tokens, k.test); pop({ title: tokens === 1 ? 'A re-roll token!' : `${tokens} re-roll tokens!`, sub: `Dropped by the Royal Guards. Each one rolls a Royal Bird's stat again for free, in the Aviary.`, icon: '🎲', tap: () => openSheet('aviary') }); }
+  const coins = coinsFor(k) + (guards.length - tokens) * COINS.guard; if (k.test) p.coinsTest = pretendOf(p) + coins; else p.coins = coinsOf(p) + coins;
   if (coins) pop({ title: `${coins} King's Coins!`, sub: 'Spend them in the King\'s shop. Tap to see what\'s in stock.', icon: coinPic(36), tap: () => openSheet('kshop') });
-  // Royal Eggs: one for helping to win, one for each guard mob you helped to beat, and one for being there, which makes them all better ones.
+  // Royal Eggs: one for helping to win and one for being there. Being there, or helping to beat any Royal Guards, makes them better ones.
   if (won) {
-    const guards = Object.keys(k.did?.guards || {}).filter((id) => k.mobs?.[id]?.left <= 0).length, sp = royalOf(k.id), n = 1 + guards + (there ? 1 : 0);
-    addEggs(p, Array.from({ length: n }, (_, i) => ({ id: uid(), sp, m: 0, ...(there || i > 0 ? { good: 1 } : {}), ...(k.test ? { test: 1 } : {}) })));
-    pop({ title: `${n} Royal Egg${n === 1 ? '' : 's'}!`, sub: `The ${ROYALS[sp].name.toLowerCase()} is free. Put an egg in a nest and walk ${ROYAL.walk / 1000} km to hatch it.`, icon: eggPic({ good: there }, 36), tap: () => openSheet('aviary') });
+    const sp = royalOf(k.id), n = there ? 2 : 1, good = there || guards.length > 0;
+    addEggs(p, Array.from({ length: n }, () => ({ id: uid(), sp, m: 0, ...(good ? { good: 1 } : {}), ...(k.test ? { test: 1 } : {}) })));
+    pop({ title: `${n} Royal Egg${n === 1 ? '' : 's'}!`, sub: `The ${ROYALS[sp].name.toLowerCase()} is free. Put an egg in a nest and walk ${ROYAL.walk / 1000} km to hatch it.`, icon: eggPic({ good }, 36), tap: () => openSheet('aviary') });
   }
   pop({ title: won ? 'The Pigeon King is beaten!' : 'The Pigeon King got away', sub: `Your effort: ${e}.${there ? ' You were there in person, so it counts towards Crownbreaker.' : won ? ' Fight in person next time to become a Crownbreaker.' : ' You still get a share for helping.'}`, r, icon: '👑' });
 }
@@ -809,12 +820,21 @@ function kingCards(p) {
   const far = (k) => Math.min(...[S.pos, ...p.nests].filter(Boolean).map((n) => distance(n, k)));
   return kingsNow(p).sort((a, b) => far(a) - far(b)).slice(0, 3).map((k) => { const i = kingStage(k, now()), n = roostAt(p, k.id); return i >= STAGES.length ? '' : `<button class="def-link" data-act="roost-open" data-id="${esc(k.id)}"><span class="ui-ic">👑</span><span><b>The Pigeon King${k.sq ? ` near ${esc(k.name)}` : ''}</b><small>${STAGES[i].name} · ${n ? `${nBirds(n)} at the Roost` : 'send birds to the Roost'}</small></span><i>›</i></button>`; }).join('');
 }
+// Whose birds are at the Roost: a total for each team, and each player on your own team. Rivals' own numbers are left out, as they'd show whose nests are empty.
+function roostCrowd(p, k) {
+  const n = basedAt(p, k), all = [...(k.sq ? helpers(k).filter((w) => w.id !== p.id) : []), { id: p.id, n: p.name, t: p.team, b: n }].filter((w) => w.b > 0).sort((a, b) => b.b - a.b);
+  if (!all.length) return '<h3>Everyone at the Roost</h3><p class="note">No birds yet. Yours could be the first!</p>';
+  const sum = (l) => l.reduce((a, w) => a + w.b, 0), teams = Object.entries(TEAMS).map(([t, d]) => ({ t, d, l: all.filter((w) => w.t === t) })).filter((x) => x.l.length).sort((a, b) => sum(b.l) - sum(a.l)), mates = all.filter((w) => w.t === p.team), top = mates.filter((w, i) => i < 20 || w.id === p.id);
+  return `<h3>Everyone at the Roost</h3><p class="note"><b>${nBirds(sum(all))}</b> from ${all.length} player${all.length === 1 ? '' : 's'}${k.sq ? '' : '. A test event just for you only has yours'}.</p>
+  <div class="rc-teams">${teams.map((x) => `<div style="--c:${x.d.color}">${emblemSvg(x.t, 26)}<b>${fmt(sum(x.l))}</b><small>${esc(x.d.name)} · ${x.l.length} player${x.l.length === 1 ? '' : 's'}</small></div>`).join('')}</div>
+  ${mates.length ? `<p class="rb-h rc-h">Your team</p><ul class="olist">${top.map((w) => `<li style="--c:${TEAMS[w.t].color}" class="king-who"><span class="ot"><b>${esc(w.n)}${w.id === p.id ? ' (you)' : ''}</b></span><small>${nBirds(w.b)}</small></li>`).join('')}</ul>${mates.length > top.length ? `<p class="note">And ${mates.length - top.length} more.</p>` : ''}` : ''}`;
+}
 // Everyone who has joined in, whatever their team. The ten who've done the most, and you.
 function kingHelp(p, k) {
   const all = helpers(k), top = all.filter((w, i) => i < 10 || w.id === p.id);
   if (!all.length) return '<h3>Who\'s helping</h3><p class="note">Nobody yet. Send birds to the Roost to be the first.</p>';
   return `<h3>Who's helping</h3><p class="note">${all.length} player${all.length === 1 ? '' : 's'} (${Object.entries(TEAMS).map(([t, d]) => [all.filter((w) => w.t === t).length, d.name]).filter(([n]) => n).map(([n, name]) => `${esc(name)} ${n}`).join(', ')}). More pigeons come when more players help.</p>
-  <ul class="olist">${top.map((w) => `<li style="--c:${TEAMS[w.t]?.color || '#7c3aed'}" class="king-who"><span class="ot"><b>${all.indexOf(w) + 1}. ${esc(w.n)}${w.id === p.id ? ' (you)' : ''}</b></span><small>${w.e ? `${w.e} effort` : 'birds ready'}</small></li>`).join('')}</ul>`;
+  <ul class="olist">${top.map((w) => `<li style="--c:${TEAMS[w.t]?.color || '#7c3aed'}" class="king-who"><span class="ot"><b>${all.indexOf(w) + 1}. ${esc(w.n)}${w.id === p.id ? ' (you)' : ''}</b></span><small>${w.e ? `${w.e} effort` : 'not fought yet'}</small></li>`).join('')}</ul>`;
 }
 function roostSheet() {
   const p = me(), t = now(), k = kingOf(p, S.sheet.id), i = k ? kingStage(k, t) : STAGES.length;
@@ -843,21 +863,22 @@ function roostSheet() {
   const mobs = mobsLeft(k), all = Object.values(k.mobs || {}).filter((m) => !m.guard).length;
   const mobRows = mobs.map((m) => `<li class="low"><span class="ot"><b>${esc(m.name)}</b><small>${m.sort ? `<b class="mob-sort ${m.sort}">${m.sort === 'fast' ? 'Speedy' : 'Armoured'}</b> ` : ''}${m.left} of ${m.size} pigeons left · ${metres(distance(k, m))} from the Roost${here == null ? '' : ` · ${metres(distance(S.pos, m))} from you`}</small></span><button class="mini hot" data-act="roost-mob" data-mob="${esc(m.id)}" data-id="${esc(k.id)}">Fight</button></li>`).join('');
   const boss = foeOf(k, 'king'), guards = guardsLeft(k), foeRow = (m, sub) => `<li class="low"><span class="ot"><b>${m.boss ? 'At' : 'Royal Guards at'} ${esc(m.name)}</b><small>${sub} · ${metres(distance(k, m))} from the Roost${here == null ? '' : ` · ${metres(distance(S.pos, m))} from you`}</small></span><button class="mini hot" data-act="roost-mob" data-mob="${esc(m.id)}" data-id="${esc(k.id)}">Fight</button></li>`;
-  const bossBlock = `${boss ? `<h3 class="warn-h">The Pigeon King</h3>${kingBar(k)}<ul class="olist">${foeRow(boss, `${boss.left} of ${boss.size} health left`)}</ul>` : ''}${guards.length ? `<h3>Royal Guards</h3><p class="note">Only for well-trained birds. Beat them to weaken the King.</p><ul class="olist">${guards.map((m) => foeRow(m, `${m.left} of ${m.size} guards left`)).join('')}</ul>` : ''}`;
+  const bossBlock = `${boss ? `<h3 class="warn-h">The Pigeon King</h3>${kingBar(k)}<ul class="olist">${foeRow(boss, `${boss.left} of ${boss.size} health left`)}</ul>` : ''}${guards.length ? `<h3>Royal Guards</h3><p class="note">Only for well-trained birds. Beating them weakens the King and gets you a better egg. Each group has a 1 in 3 chance of dropping a free stat re-roll, or gives ${COINS.guard} King's Coins if it doesn't.</p><ul class="olist">${guards.map((m) => foeRow(m, `${m.left} of ${m.size} guards left`)).join('')}</ul>` : ''}`;
   const mobBlock = bossBlock + (all ? `<h3 class="warn-h">Pigeon mobs</h3>${mobRows ? `<p class="note">Each mob is fought ${MOB.group} pigeons at a time, with up to ${MOB.squad} of your birds.</p><ul class="olist">${mobRows}</ul>` : `<p class="note">${all} beaten, none left. ${i < STAGES.length - 1 ? 'Rest your birds before the next wave.' : 'Well fought!'}</p>`}` : '');
   return `<div class="head" style="--c:#7c3aed"><h2>Rebel Roost</h2><p>${boss ? `The Pigeon King is at ${esc(boss.name)}` : `The Pigeon King is heading for ${esc(k.name)}`}</p></div>
   <div class="stats${here == null ? '' : ' four'}"><div class="rb-ready"><b>${total}</b><small>ready</small></div><div class="rb-hurt"><b>${nSore}</b><small>bruised</small></div><div class="rb-out"><b>${coming}</b><small>out</small></div>${here == null ? '' : `<div><b>${metres(here)}</b><small>from you</small></div>`}</div>
-  <div class="royal-row">${royalPic({ sp: royalOf(k.id) }, 52)}<span><b>He's locked up a ${ROYALS[royalOf(k.id)].name.toLowerCase()}</b><small>Beat him to win its Royal Eggs. Royal Guards and fighting in person earn more, and better ones.</small></span></div>
+  <div class="royal-row">${royalPic({ sp: royalOf(k.id) }, 52)}<span><b>He's locked up a ${ROYALS[royalOf(k.id)].name.toLowerCase()}</b><small>Beat him to win its Royal Egg. Fight in person for a second one. Doing that, or beating Royal Guards, makes them better eggs.</small></span></div>
   <p class="note"><b>${STAGES[i].name}.</b> ${STAGES[i].say} ${i < STAGES.length - 1 ? `${STAGES[i + 1].name} in ${timeLeft(stageAt(k, i + 1) - t)}.` : `He leaves in ${timeLeft(kingEnds(k) - t)}.`}</p>
   ${birdsBlock}
-  <h3>${total || coming || nSore ? 'Send more birds' : 'Send birds'}</h3><p class="note">You can send birds from your nests at any time until he leaves.</p>${send}
+  <h3>${total || coming || nSore ? 'Send more birds' : 'Send birds'}</h3><p class="note">You can send birds from your nests at any time until he leaves. <b>Playing in person?</b> Within ${RANGE.outpostAttack} m of a mob you can attack straight from your nests too, but birds from the Roost get there in seconds.</p>${send}
   ${seeRow(k)}<button class="ghost" data-act="roost-town" data-id="${esc(k.id)}">Open the event map</button>${guideRow({ type: 'roost', id: k.id, name: 'Rebel Roost', lat: k.lat, lng: k.lng })}
   ${mobBlock}
+  ${roostCrowd(p, k)}
   ${k.sq ? kingHelp(p, k) : ''}
   ${royalsOf(p).filter((b) => b.roost?.id === k.id).map((b) => `<div class="royal-row">${royalPic(b, 44)}<span><b>${royalName(b)}</b><small>${royalSay(p, b)}</small></span>${royalState(p, b, t) === 'roost' ? `<button class="mini" data-act="royal-home" data-id="${esc(b.id)}">Call home</button>` : ''}</div>`).join('')}
   <p class="note">🤝 <b>Truce:</b> from the first wave until he's gone, no team can attack another within ${MOB.range / 1000} km of the Roost, and ambushes and watchtowers there leave rivals alone. You can still take places held by pigeons.</p>
   <p class="note">🛡️ <b>If he's beaten:</b> pigeons won't attack any outpost in the area for a week, whoever holds it.</p>
-  <p class="note">This is your own small nest for the event. All four teams have one here, but you only see your own birds. They keep all the strength of the nest they came from, nobody can attack them, and they fly home when it's over.</p>
+  <p class="note">This is your own small nest for the event. All four teams have one here, and only you can use your birds. They keep all the strength of the nest they came from, nobody can attack them, and they fly home when it's over.</p>
   <h3>What happens when</h3><ul class="olist king-plan">${list.map(([name, at0, j]) => `<li class="${j === i ? 'low' : 'ok'}"><span class="ot"><b>${name}${j === i ? ' (now)' : ''}</b></span><small>${dayClock(at0)}</small></li>`).join('')}</ul>
   ${kshopCard(p, true)}`;
 }
@@ -1021,6 +1042,7 @@ function aviarySheet() {
   return `<div class="head" style="--c:#7c3aed"><h2>Aviary</h2><p>Your Royal Birds, won from the Pigeon King</p></div>
   ${fresh.length ? `<h3>Hatching now</h3><ul class="olist royal-list">${fresh.map((b) => `<li class="royal-row">${eggPic({ good: b.fresh === 2 })}<span><b>${ROYALS[b.sp].name} egg</b><small>It's rocking about. Open it to meet your bird</small></span><button class="mini hot" data-act="royal-hatch" data-id="${esc(b.id)}">Open it</button></li>`).join('')}</ul>` : ''}
   ${eggs.length ? `<h3>Royal Eggs</h3><p class="note">Put one in a nest and walk ${ROYAL.walk / 1000} km. Each nest hatches one at a time, and walking warms them all.</p><ul class="olist royal-list">${eggs.map(eggRow).join('')}</ul>` : ''}
+  ${tokensOf(p) || tokensOf(p, true) ? `<p class="note">🎲 <b>Re-roll tokens: ${tokensOf(p)}</b>${tokensOf(p, true) ? ` and ${tokensOf(p, true)} pretend, for pretend birds` : ''}. Tap a bird to use one.</p>` : ''}
   <h3>Royal Birds</h3>${birds.length ? `<ul class="olist royal-list">${birds.map(card).join('')}</ul>` : '<p class="note">None yet. Hatch an egg to get your first.</p>'}
   ${champCard(p)}
   <p class="note">They take up no room for birds, and are never lost. One on a perch can lead attacks from that nest: choose it when you send birds. Or send it to guard one of your outposts or a great tree, from that place's page. If it's beaten it rests for ${ROYAL.restHours} hours. A nest has 1 perch, 2 from level 5 and 3 at level 10. Your travel camp has 1.</p>`;
@@ -1060,7 +1082,7 @@ function kshopSheet() {
   <h3>In stock</h3><p class="note">New stock in ${timeLeft(stockEnds(t) - t)}. Anything you buy is yours for good.</p><ul class="olist kshop-list">${stock.map(row).join('')}</ul>
   ${mine.length ? `<h3>Yours already</h3><ul class="olist kshop-list">${mine.map(row).join('')}</ul>` : ''}
   ${later.length ? `<p class="note"><b>Coming next:</b> ${later.map((x) => x.name.toLowerCase()).join(', ')}.</p>` : ''}
-  <h3>Second chances</h3><div class="royal-row">${royalPic(royalsOf(p)[0] || { sp: 'eagle' }, 52)}<span><b>Roll a Royal Bird's stat again</b><small>${COINS.reroll} coins a go. You keep the new number only if it's better.</small></span>${royalsOf(p).length ? '<button class="mini" data-act="royal-open">Aviary</button>' : ''}</div>
+  <h3>Second chances</h3><div class="royal-row">${royalPic(royalsOf(p)[0] || { sp: 'eagle' }, 52)}<span><b>Roll a Royal Bird's stat again</b><small>${COINS.reroll} coins a go, or free with a token from the Royal Guards. You keep the new number only if it's better.${tokensOf(p) ? ` You have ${tokensOf(p)} token${tokensOf(p) === 1 ? '' : 's'}.` : ''}</small></span>${royalsOf(p).length ? '<button class="mini" data-act="royal-open">Aviary</button>' : ''}</div>
   <p class="note">Everyone who helps against the Pigeon King earns coins, even if he gets away. Beating him, doing more and being there in person all earn more.</p>`;
 }
 function kshopAct(act, btn) {
@@ -1080,14 +1102,15 @@ function kshopAct(act, btn) {
 }
 // Rolling a stat again, on a bird's card in the Aviary. Pretend coins only work on pretend birds, and real ones on real birds.
 function rerollHtml(p, b, s) {
-  const list = Object.entries(ROYAL_STATS).filter(([q]) => b[q] < 10), have = b.test ? pretendOf(p) : coinsOf(p); if (!list.length) return '';
+  const list = Object.entries(ROYAL_STATS).filter(([q]) => b[q] < 10), have = b.test ? pretendOf(p) : coinsOf(p), free = tokensOf(p, b.test); if (!list.length) return '';
   const x = s.rolled?.id === b.id ? s.rolled : null;
-  return `<h3>Roll a stat again</h3><p class="note">${COINS.reroll} King's Coins a go, for any number from 1 to 10. You keep it only if it's better. You have ${fmt(have)}${b.test ? ' pretend' : ''}.</p>
+  return `<h3>Roll a stat again</h3><p class="note">${free ? `🎲 <b>You have ${free} ${b.test ? 'pretend ' : ''}token${free === 1 ? '' : 's'}, so your next go is free.</b> After that it's ${COINS.reroll} King's Coins a go.` : `${COINS.reroll} King's Coins a go, or free with a token from the Royal Guards.`} You get any number from 1 to 10, and keep it only if it's better. You have ${fmt(have)}${b.test ? ' pretend' : ''} coins.</p>
     ${x ? `<p class="roll-say${x.got > x.was ? ' up' : ''}">🎲 ${ROYAL_STATS[x.k].name} rolled <b>${x.got}</b>. ${x.got > x.was ? `Up from ${x.was}!` : `It stays at ${x.was}.`}</p>` : ''}
-    <div class="royal-picks">${list.map(([q, y]) => `<button class="mini plain" data-act="royal-reroll" data-id="${esc(b.id)}" data-stat="${q}" ${have >= COINS.reroll ? '' : 'disabled'}>${y.name} ${b[q]}</button>`).join('')}</div>`;
+    <div class="royal-picks">${list.map(([q, y]) => `<button class="mini plain" data-act="royal-reroll" data-id="${esc(b.id)}" data-stat="${q}" ${free || have >= COINS.reroll ? '' : 'disabled'}>${y.name} ${b[q]}</button>`).join('')}</div>`;
 }
+const payReroll = (p, test) => (tokensOf(p, test) ? (addTokens(p, -1, test), true) : !!payCoins(p, COINS.reroll, test)); // a token first, if you have one
 function royalReroll(p, s, id, k) {
-  const b = royalsOf(p).find((x) => x.id === id); if (!b || isChamp(b) || !ROYAL_STATS[k] || b[k] >= 10 || !['ready', 'settle', 'spare', 'rest'].includes(royalState(p, b, now())) || !payCoins(p, COINS.reroll, !!b.test)) return refreshSheet();
+  const b = royalsOf(p).find((x) => x.id === id); if (!b || isChamp(b) || !ROYAL_STATS[k] || b[k] >= 10 || !['ready', 'settle', 'spare', 'rest'].includes(royalState(p, b, now())) || !payReroll(p, !!b.test)) return refreshSheet();
   s.rolled = { id, k, ...reroll(b, k) }; savePlayer(true); refreshSheet();
 }
 // The menus on the Aviary page: an egg into a nest, a bird onto a perch, or whether it goes with convoys.
@@ -1277,7 +1300,7 @@ const testKing = (p) => p?.kingTest || kingsNow(p).find((k) => k.sq && k.test) |
 function kingTools() {
   const p = me(); if (!p) return '';
   const k = testKing(p), i = k ? kingStage(k, now()) : 0;
-  return `<div class="acct"><b>Pigeon King test</b><small>${k && STAGES[i] ? `${k.sq ? `Shared with every tester, ${helpers(k).length} helping. ` : 'Only you can see it. '}Near ${esc(k.name)}. Stage ${i + 1} of ${STAGES.length}: ${STAGES[i].name}. ${mobsLeft(k).length} mobs left.` : `Start a pretend event where you are: just for you, or one that every tester nearby can join. When they're switched on for everyone, the next will start on ${new Date(nextStart(now())).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}. You can play it from the rumour to the King.`}</small>${k ? `<button class="ghost" data-act="roost-open" data-id="${esc(k.id)}">Open the Roost</button><button class="ghost" data-act="roost-skip">${i < STAGES.length - 1 ? `Skip to: ${STAGES[i + 1].name}` : 'Skip to the end'}</button>${mobsLeft(k).length ? '<button class="ghost" data-act="roost-clear">Clear one mob</button>' : ''}${foeOf(k, 'king') ? '<button class="ghost" data-act="roost-hit">Take a fifth off the King\'s health</button>' : ''}<button class="ghost" data-act="roost-crowd">Pretend players: ${k.players || 1}<small>Tap to change. Counts from the next wave</small></button><button class="ghost danger" data-act="roost-end">End the event now</button>` : `<button class="ghost" data-act="roost-start">Start one just for me</button><button class="ghost" data-act="roost-far">Start one 9 km away<small>Just for you, to try joining in from a distance</small></button>${S.store.shared ? '<button class="ghost" data-act="roost-share">Start a shared one<small>Every tester within about 50 km can join in</small></button><button class="ghost" data-act="roost-timed">Start one the way the timetable will<small>In a real town near your first nest. Every tester nearby can join in</small></button>' : ''}`}${statueTier(p) < STATUES.length ? '<button class="ghost" data-act="roost-statue">Pretend wins for the next statue</button>' : ''}${p.crownTest || p.kingsTest ? `<button class="ghost" data-act="roost-uncrown">Undo my ${Math.max(p.crownTest || 0, p.kingsTest || 0)} pretend King win${Math.max(p.crownTest || 0, p.kingsTest || 0) === 1 ? '' : 's'}</button>` : ''}${royalsOf(p).some(isChamp) ? '' : '<button class="ghost" data-act="roost-champ">Pretend wins for my Team Champion</button>'}<button class="ghost" data-act="roost-egg">Give me a pretend Royal Egg</button>${eggsOf(p).length ? '<button class="ghost" data-act="roost-hatch">Hatch the next egg now</button>' : ''}${[...eggsOf(p), ...royalsOf(p)].some((x) => x.test && !isChamp(x)) ? '<button class="ghost" data-act="roost-unroyal">Remove my pretend eggs and Royal Birds</button>' : ''}<button class="ghost" data-act="roost-coins">Give me 200 pretend King\'s Coins</button><button class="ghost" data-act="roost-stock">Show the shop\'s next stock</button>${pretendOf(p) || Object.keys(p.gotTest || {}).length || p.stockSkip ? '<button class="ghost" data-act="roost-uncoin">Remove my pretend coins and what they bought</button>' : ''}</div>`;
+  return `<div class="acct"><b>Pigeon King test</b><small>${k && STAGES[i] ? `${k.sq ? `Shared with every tester, ${helpers(k).length} helping. ` : 'Only you can see it. '}Near ${esc(k.name)}. Stage ${i + 1} of ${STAGES.length}: ${STAGES[i].name}. ${mobsLeft(k).length} mobs left.` : `Start a pretend event where you are: just for you, or one that every tester nearby can join. When they're switched on for everyone, the next will start on ${new Date(nextStart(now())).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}. You can play it from the rumour to the King.`}</small>${k ? `<button class="ghost" data-act="roost-open" data-id="${esc(k.id)}">Open the Roost</button><button class="ghost" data-act="roost-skip">${i < STAGES.length - 1 ? `Skip to: ${STAGES[i + 1].name}` : 'Skip to the end'}</button>${mobsLeft(k).length ? '<button class="ghost" data-act="roost-clear">Clear one mob</button>' : ''}${foeOf(k, 'king') ? '<button class="ghost" data-act="roost-hit">Take a fifth off the King\'s health</button>' : ''}<button class="ghost" data-act="roost-crowd">Pretend players: ${k.players || 1}<small>Tap to change. Counts from the next wave</small></button><button class="ghost danger" data-act="roost-end">End the event now</button>` : `<button class="ghost" data-act="roost-start">Start one just for me</button><button class="ghost" data-act="roost-far">Start one 9 km away<small>Just for you, to try joining in from a distance</small></button>${S.store.shared ? '<button class="ghost" data-act="roost-share">Start a shared one<small>Every tester within about 50 km can join in</small></button><button class="ghost" data-act="roost-timed">Start one the way the timetable will<small>In a real town near your first nest. Every tester nearby can join in</small></button>' : ''}`}${statueTier(p) < STATUES.length ? '<button class="ghost" data-act="roost-statue">Pretend wins for the next statue</button>' : ''}${p.crownTest || p.kingsTest ? `<button class="ghost" data-act="roost-uncrown">Undo my ${Math.max(p.crownTest || 0, p.kingsTest || 0)} pretend King win${Math.max(p.crownTest || 0, p.kingsTest || 0) === 1 ? '' : 's'}</button>` : ''}${royalsOf(p).some(isChamp) ? '' : '<button class="ghost" data-act="roost-champ">Pretend wins for my Team Champion</button>'}<button class="ghost" data-act="roost-egg">Give me a pretend Royal Egg</button><button class="ghost" data-act="roost-token">Give me a pretend re-roll token</button>${eggsOf(p).length ? '<button class="ghost" data-act="roost-hatch">Hatch the next egg now</button>' : ''}${[...eggsOf(p), ...royalsOf(p)].some((x) => x.test && !isChamp(x)) ? '<button class="ghost" data-act="roost-unroyal">Remove my pretend eggs and Royal Birds</button>' : ''}<button class="ghost" data-act="roost-coins">Give me 200 pretend King\'s Coins</button><button class="ghost" data-act="roost-stock">Show the shop\'s next stock</button>${pretendOf(p) || Object.keys(p.gotTest || {}).length || p.stockSkip ? '<button class="ghost" data-act="roost-uncoin">Remove my pretend coins and what they bought</button>' : ''}</div>`;
 }
 function roostAct(act, btn) {
   const p = me(), s = S.sheet || {}, k = kingOf(p, btn.dataset.id || s.king || s.id);
@@ -1332,8 +1355,9 @@ function roostAct(act, btn) {
   if (act === 'champ') { p.crownTest = (p.crownTest || 0) + Math.max(0, CHAMP.kings - FEATS.crown.of(p)); champTick(p); savePlayer(); return openSheet('aviary'); }
   if (act === 'uncrown') { const c = royalsOf(p).find((b) => isChamp(b) && b.test); if (c) { if (c.guard) guardOff(p, c); p.royal.birds = royalsOf(p).filter((b) => b !== c); } delete p.crownTest; delete p.kingsTest; if (p.feats) { p.feats = { ...p.feats }; delete p.feats.crown; } }
   if (act === 'egg') { const id = uid(); addEggs(p, [{ id, sp: royalOf(id), m: 0, good: 1, test: 1 }]); quick('One pretend Royal Egg', '🥚'); }
+  if (act === 'token') { addTokens(p, 1, true); quick('One pretend re-roll token', '🎲'); }
   if (act === 'hatch' && eggsOf(p).length) { const b = hatch(p, eggsOf(p).find((e) => e.nest) || eggsOf(p)[0]); savePlayer(true); openEgg(b.id); return; }
-  if (act === 'unroyal' && p.royal) { for (const b of royalsOf(p)) if (b.test && !isChamp(b) && b.guard) guardOff(p, b); p.royal.eggs = eggsOf(p).filter((x) => !x.test); p.royal.birds = royalsOf(p).filter((x) => !x.test || isChamp(x)); // a pretend champion goes with the pretend wins
+  if (act === 'unroyal' && p.royal) { for (const b of royalsOf(p)) if (b.test && !isChamp(b) && b.guard) guardOff(p, b); delete p.royal.tokensTest; p.royal.eggs = eggsOf(p).filter((x) => !x.test); p.royal.birds = royalsOf(p).filter((x) => !x.test || isChamp(x)); // a pretend champion goes with the pretend wins
   }
   if (act === 'coins') { p.coinsTest = pretendOf(p) + 200; quick('200 pretend King\'s Coins', '👑'); }
   if (act === 'stock') { p.stockSkip = (p.stockSkip || 0) + 1; return savePlayer(), openSheet('kshop'); }
@@ -3581,6 +3605,8 @@ function busyButton(n, k) {
   const left = timeLeft(w.at - now());
   return `<button class="go" disabled>${w.k === k ? `Level ${w.to} on the way<small>ready in ${left}</small>` : `Upgrade<small>busy with the ${workName(w.k)}: ${left}</small>`}</button>`;
 }
+// Why upgrades cost more at a later nest, or '' at your first.
+const dearerNote = (p, n) => { const x = nestDearer(p, n), i = nestNumber(p, n); return x ? `<p class="note">${i}${['', '', 'nd', 'rd'][i] || 'th'} nest: upgrades take ${x === 1 ? 'twice the' : `${Math.round(x * 100)}% more`} wood, grain and stone.</p>` : ''; };
 const waitNote = (p, n, k, to) => { const m = upgradeWait(p, n, k, to); return m ? ` · ${waitText(m)}` : ''; };
 // Opening the game: has the shared world sent the squares your birds and builds are in? Until then, what your mines earned while you were away
 // can't be worked out, so it waits (p.paidAt stays put and nothing is lost). If one square never comes, the rest are paid after 2 minutes.
@@ -4237,7 +4263,8 @@ function openNest(id) {
   $('#nestView').hidden = false; document.body.classList.add('in-nest'); $('#nestView canvas').after(sky.canvas); map.world.paused = true;
   if (!nestScene) {
     nestScene = new NestScene($('#nestView'));
-    nestScene.onPick = (k) => { S.nv.sel = k; S.nv.list = false; if (k) nvTapped(); renderNestView(); };
+    nestScene.onPick = (k) => { if (k === 'aviary' || k === 'kshop') return openSheet(k); // a Royal Perch, or the Pigeon King's statue
+      S.nv.sel = k; S.nv.list = false; if (k) nvTapped(); renderNestView(); };
     nestScene.setShadows(S.settings.shadows !== false);
     if (lastLight) nestScene.setLighting(lastLight);
   }
@@ -4300,7 +4327,7 @@ function profileStats(p) {
     return `<button class="pt${open === k ? ' on' : ''}" data-act="feat-${k}" aria-expanded="${open === k}">${featRing(k, i)}<b>${n}</b><small>${label}</small>
       <span class="pt-to">${featBar(have, next)}<small>${next ? `${big(have)} of ${big(next)}${unit}` : 'Top tier'}</small></span></button>${open === k ? featCard(p, k) : ''}`;
   };
-  return `<div class="pgrid">
+  return `${aviaryCard(p)}${kshopCard(p)}<div class="pgrid">
     ${tile('walk', km < 10 ? km.toFixed(1) + ' km' : big(km) + ' km', 'walked')}
     ${tile('visit', big(st.visit || 0), 'outposts visited')}
     ${tile('take', big(st.take || 0), 'outposts taken')}
@@ -4386,6 +4413,7 @@ $('#profile').addEventListener('click', (e) => {
   if (act.startsWith('inv-')) return invites.act(act.slice(4));
   if (act === 'place') { const ref = JSON.parse(b.dataset.ref); closeProfile(); return openPlace(ref, null); }
   if (act === 'howto') { closeProfile(); return openSheet('howto'); }
+  if (act === 'royal-open' || act === 'kshop-open') { closeProfile(); return openSheet(act === 'royal-open' ? 'aviary' : 'kshop'); }
   if (act === 'prof-badges') { S.prof.allBadges = true; return renderProfile(); }
   if (act.startsWith('prof-')) { S.prof.tab = act.slice(5); return renderProfile(); }
   if (act.startsWith('feat-')) { const k = act.slice(5); S.prof.feat = S.prof.feat === k ? null : k; return renderProfile(); }
@@ -4875,15 +4903,15 @@ function renderNestView() {
     const canRaise = roomAt(p, n) && afford(p.res, birdCost(n));
     card = `${head(esc(nestName(n, i)), `Level ${n.level} of ${MAX_LEVEL}`)}
       ${tallyHtml(p, n)}
-      <p class="note">${nextLook(n.level)} Birds fly ${flyRange(n.level)} from this nest${n.level < MAX_LEVEL ? ` (${flyRange(n.level + 1)} at level ${n.level + 1})` : ''}. ${n.level < MAX_LEVEL ? `Level ${n.level + 1} adds room for ${nestRoom(n, n.level + 1) - nestRoom(n, n.level)} more birds, a little more range, and lets` : 'It lets'} buildings go ${n.level < MAX_LEVEL ? 'a level higher' : 'all the way to the top level'}.</p>
+      <p class="note">${nextLook(n.level)} Birds fly ${flyRange(n.level)} from this nest${n.level < MAX_LEVEL ? ` (${flyRange(n.level + 1)} at level ${n.level + 1})` : ''}. ${n.level < MAX_LEVEL ? `Level ${n.level + 1} adds room for ${nestRoom(n, n.level + 1) - nestRoom(n, n.level)} more birds, a little more range, and lets` : 'It lets'} buildings go ${n.level < MAX_LEVEL ? 'a level higher' : 'all the way to the top level'}.</p>${n.level < MAX_LEVEL ? dearerNote(p, n) : ''}
       <div class="nv-acts">${nestButton(p, n, true)}<button class="go alt" data-act="raise" data-nest="${n.id}" ${canRaise ? '' : 'disabled'}>Raise a bird<small>${costText(birdCost(n))} · hold for more</small></button><button class="go feather" data-act="feather-bird" data-nest="${n.id}" ${(p.feathers || 0) >= FEATHER.perBird && roomAt(p, n) ? '' : 'disabled'}>Recruit with feathers<small>${FEATHER.perBird} of your ${p.feathers || 0} ${featherIcon(14)}</small></button></div>`;
   } else {
-    const b = BUILDINGS[sel], lvl = n.buildings[sel], c = upgradeCost(lvl), top = lvl >= MAX_LEVEL, capped = lvl >= n.level;
+    const b = BUILDINGS[sel], lvl = n.buildings[sel], c = workCost(p, n, sel), top = lvl >= MAX_LEVEL, capped = lvl >= n.level;
     const extra = sel === 'storehouse' ? ` Holds ${fmt(storageCap(p))} of each.` : sel === 'lookout' ? ` Attacks show ${20 + lookoutMinutes(p)} min ahead.` : '';
     const lk = lockedAt(sel);
     const up = lk ? `<button class="go" disabled>🔒 ${lockWhy(sel)}</button>` : top ? '<button class="go" disabled>Top level reached</button>' : capped ? `<button class="go" disabled>Needs nest level ${lvl + 1}</button>` : busyButton(n, sel) || `<button class="go" data-act="up-${sel}" ${afford(p.res, c) ? '' : 'disabled'}>Upgrade<small>${costText(c)}${waitNote(p, n, sel, lvl + 1)}</small></button>`;
     card = `${head(b.name, `Level ${lvl} of ${MAX_LEVEL}`)}
-      <p class="note">${b.does}${extra}</p>
+      <p class="note">${b.does}${extra}</p>${top || lk ? '' : dearerNote(p, n)}
       <div class="nv-acts">${lk ? '' : sel === 'signal' ? expButton(p, n) : ''}${!lk && sel === 'lookout' ? `<button class="go alt" data-act="nv-look">Look out<small>${metres(lookoutView(lvl))} around</small></button>` : ''}${up}</div>
       ${sel !== 'lookout' && !lk ? upTiles(p, n, sel) : ''}
       ${sel === 'lookout' && !lk ? scoutPanel(p, n) + ambushPanel(p, n) : ''}
@@ -5055,7 +5083,7 @@ function incomingTo(p, n) { return (p.flights || []).filter((f) => (f.purpose ==
 function nestButton(p, n, short) {
   if (n.level >= MAX_LEVEL) return '<button class="go" disabled>Top level reached</button>';
   const busy = busyButton(n, 'nest'); if (busy) return busy;
-  const cost = nestUpgradeCost(n.level), wait = waitNote(p, n, 'nest', n.level + 1);
+  const cost = workCost(p, n, 'nest'), wait = waitNote(p, n, 'nest', n.level + 1);
   const need = levelForNest(n.level + 1), have = levelOf(p.xp);
   if (short && have < need) return `<button class="go" disabled>Upgrade<small>needs player level ${need}</small></button>`;
   if (short) return `<button class="go" data-act="up-nest" ${afford(p.res, cost) ? '' : 'disabled'}>Upgrade<small>${costText(cost)}${wait}</small></button>`;
@@ -6062,7 +6090,7 @@ function newNestWhy(p) {
 function nestRow(p, thumb) {
   const real = realNests(p), why = newNestWhy(p), far = S.pos ? distance(S.pos, p.nests[0]) : 0, near = S.pos ? real.filter((n) => distance(n, S.pos) <= NEST_CROWD).length : 0;
   return `<div class="bld build-row" data-k="nest"><span class="ico" aria-hidden="true">${thumb ? `<img src="${thumb}" alt="">` : '🪺'}</span><span class="txt"><b>Extra nest</b><span class="have">You have ${real.length} nest${real.length === 1 ? '' : 's'}</span></span>
-    ${doesHtml({ brief: 'Another home for your birds, so they can reach a whole new area.', does: `It has its own birds and buildings, and its upgrades take time to build. It must be at least ${dist(RANGE.extraNestMin)} from your first nest. Each one costs more than the last, and double for each of your nests within ${dist(NEST_CROWD)}.` })}
+    ${doesHtml({ brief: 'Another home for your birds, so they can reach a whole new area.', does: `It has its own birds and buildings, and its upgrades take time to build and cost more than your first nest's. It must be at least ${dist(RANGE.extraNestMin)} from your first nest. Each one costs more than the last, and double for each of your nests within ${dist(NEST_CROWD)}.` })}
     <p class="cost">Costs ${costText(nestCost(p, S.pos))} here</p>${near ? `<p class="why tip">${near === 1 ? 'One of your nests is' : `${near} of your nests are`} within ${dist(NEST_CROWD)}, so it costs more here.</p>` : ''}
     ${why ? `<p class="why">${esc(why)}${S.pos && far < RANGE.extraNestMin && !why.startsWith('🔒') ? `. You're ${dist(far)} from it` : ''}</p>` : '<button data-act="new-nest">Build here</button>'}</div>`;
 }
@@ -6749,8 +6777,8 @@ async function onAct(e) {
     sound('chirp'); savePlayer(true); renderHud(); return refreshSheet();
   }
   if (act === 'up-nest') {
-    const n = selNest(p); if (n.level >= MAX_LEVEL || levelOf(p.xp) < levelForNest(n.level + 1) || !afford(p.res, nestUpgradeCost(n.level))) return;
-    return startUpgrade(p, n, 'nest', nestUpgradeCost(n.level));
+    const n = selNest(p); if (n.level >= MAX_LEVEL || levelOf(p.xp) < levelForNest(n.level + 1) || !afford(p.res, workCost(p, n, 'nest'))) return;
+    return startUpgrade(p, n, 'nest', workCost(p, n, 'nest'));
   }
   if (act.startsWith('pick-nest-')) { s.nest = act.slice(10); s.count = null; if (S.nv) S.nv.nest = s.nest; return refreshSheet(); }
   if (act === 'migrate') {
@@ -6765,8 +6793,8 @@ async function onAct(e) {
   if (act.startsWith('up-') && lockedAt(act.slice(3))) return toast(`${lockWhy(act.slice(3))}.`);
   if (act.startsWith('up-')) {
     const k = act.slice(3), n = selNest(p);
-    if (!BUILDINGS[k] || n.buildings[k] >= Math.min(MAX_LEVEL, n.level) || !afford(p.res, upgradeCost(n.buildings[k]))) return;
-    return startUpgrade(p, n, k, upgradeCost(n.buildings[k]));
+    if (!BUILDINGS[k] || n.buildings[k] >= Math.min(MAX_LEVEL, n.level) || !afford(p.res, workCost(p, n, k))) return;
+    return startUpgrade(p, n, k, workCost(p, n, k));
   }
   if (act === 'camp') return openCamp();
   if (act === 'camp-up') return pitchCamp();
@@ -7526,7 +7554,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 304;
+const APP_VERSION = 306;
 async function checkForUpdate() {
   if (S.taken) return; // opening the game again here would take over from the other device
   try {

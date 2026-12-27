@@ -5,7 +5,7 @@
 // nest they came from, so they fight with everything that nest gives them, and nobody else sees them:
 //   p.roosts = { [event id]: { lat, lng, name, end, birds: { [nest id]: how many } } }
 // It can't be attacked, and nothing on the way shoots at birds going there.
-import { fight, lose, hash, distance } from './rules.js?v=304';
+import { fight, lose, hash, distance } from './rules.js?v=306';
 const H = 3600e3;
 export const ROOST_GAP = 10000; // birds can fly the last 10 km to it without a waystation
 
@@ -133,12 +133,14 @@ export const guardsLeft = (k) => Object.values(k.mobs || {}).filter((m) => m.gua
 // ---------- one event for everyone ----------
 // A shared event is a single record that everyone's phones read and change, kept by county-sized square (store.js). What you
 // did in it is kept in your own save: p.kings = { [event id]: { sq, end, said, did, over } }. In the record itself, who lists
-// everyone who has joined in: { [player id]: { n: name, t: team, e: effort } }.
+// everyone who has joined in: { [player id]: { n: name, t: team, e: effort, b: birds they have at the Roost } }.
 const SQ_LAT = 0.45, SQ_LNG = 0.72; // about 50 km each way in Britain
 export const kingSq = (lat, lng) => `${Math.floor(lat / SQ_LAT)}_${Math.floor(lng / SQ_LNG)}`;
 export const squaresRound = (at) => { const out = []; for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) out.push(kingSq(at.lat + y * SQ_LAT, at.lng + x * SQ_LNG)); return out; };
 export const helpers = (k) => Object.entries(k.who || {}).map(([id, w]) => ({ id, ...w })).sort((a, b) => b.e - a.e);
-export const joinKing = (k, p, effort = 0) => { const w = k.who?.[p.id]; k.who = { ...k.who, [p.id]: { n: p.name, t: p.team, e: Math.round((w?.e || 0) + effort) } }; };
+export const joinKing = (k, p, effort = 0) => { const w = k.who?.[p.id]; k.who = { ...k.who, [p.id]: { ...w, n: p.name, t: p.team, e: Math.round((w?.e || 0) + effort) } }; };
+// How many birds someone has at the Roost now. Returns false when that's already what it says.
+export const countKing = (k, p, n) => { if (!n && !k.who?.[p.id] || (k.who?.[p.id]?.b || 0) === n) return false; joinKing(k, p); k.who[p.id].b = n; return true; };
 // What's due by now: waves landing, and the King turning up. Gives back a changed copy, or null if nothing is due. Every phone
 // works it out the same way, so it doesn't matter whose gets there first.
 export function advance(k, t) {
