@@ -1,0 +1,20 @@
+[
+["n4624051615",57.6709656,-2.1912766,{"man_made":"water_well","name":"St Drostan's Well"}],
+["n10541879725",57.6970893,-2.1131904,{"amenity":"post_box"}],
+["n11200937209",57.6982539,-2.1187013,{"amenity":"post_box"}],
+["n11535247885",57.6969969,-2.1130161,{"amenity":"fountain","historic":"memorial","memorial":"fountain","name":"Jubilee Fountain","wikidata":"Q56645942"}],
+["n12958880699",57.6579794,-2.1187869,{"historic":"memorial","memorial":"obelisk","name":"War Memorial","image":"https://www.geograph.org.uk/photo/312128"}],
+["n12987531282",57.6601737,-2.1946133,{"historic":"memorial","memorial":"celtic_cross","name":"New Aberdour War Memorial","image":"https://www.geograph.org.uk/photo/6812884"}],
+["n13290569644",57.6600279,-2.1946636,{"amenity":"fountain","image":"https://www.geograph.org.uk/photo/6812904"}],
+["n13293569254",57.6715744,-2.1951155,{"historic":"memorial","memorial":"wall","name":"Jane Whyte Memorial","image":"https://www.geograph.org.uk/photo/6814964"}],
+["w377295467",57.6578244,-2.1188233,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Tyrie Parish Church","image":"https://www.geograph.org.uk/photo/5096097"}],
+["w560362757",57.6950509,-2.1197069,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Pitsligo St. Church"}],
+["w598416690",57.6602689,-2.194593,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Saint Drostan's Church","image":"https://www.geograph.org.uk/photo/5259225"}],
+["w598416695",57.6602357,-2.1938416,{"amenity":"community_centre","building":"yes","image":"https://www.geograph.org.uk/photo/5259236"}],
+["w598505498",57.6569279,-2.1944536,{"leisure":"playground"}],
+["w761104221",57.6416198,-2.1639942,{"amenity":"pub","building":"yes","name":"Alans Hill Croft Inn"}],
+["w888485783",57.6995061,-2.1174139,{"leisure":"park"}],
+["w888485790",57.6981224,-2.1136991,{"leisure":"park"}],
+["w924546559",57.69801,-2.1140768,{"leisure":"playground"}],
+["w1041185744",57.6229275,-2.1457069,{"natural":"water","water":"pond"}]
+]

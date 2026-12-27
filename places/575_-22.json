@@ -1,0 +1,15 @@
+[
+["n3737930578",57.554118,-3.1526457,{"amenity":"post_box"}],
+["n5035458690",57.5247257,-3.2081862,{"amenity":"post_box"}],
+["n10166817936",57.594943,-3.2809904,{"amenity":"post_box"}],
+["n10284468602",57.5266318,-3.2102315,{"amenity":"post_box"}],
+["n10284501670",57.5304484,-3.2008552,{"amenity":"post_box"}],
+["n10284512155",57.5272684,-3.2068922,{"amenity":"post_box"}],
+["n10284525994",57.5298777,-3.208075,{"amenity":"post_box"}],
+["n12965649265",57.5274081,-3.2064708,{"historic":"memorial","memorial":"column","name":"Rothes War Memorial"}],
+["r12350237",57.502018,-3.2341869,{"natural":"water","water":"pond"}],
+["w661901509",57.5269273,-3.2075204,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Rothes Parish Church"}],
+["w915617986",57.528511,-3.2054438,{"leisure":"playground"}],
+["w1133580849",57.5948302,-3.2814794,{"amenity":"community_centre","building":"public","name":"Fogwatt Hall"}],
+["w1306330979",57.5273345,-3.206376,{"leisure":"park"}]
+]

@@ -1,0 +1,16 @@
+[
+["n1651585087",60.3848869,-1.450785,{"tourism":"viewpoint","name":"Earn Stack lookout"}],
+["n1834330216",60.3980262,-1.3847469,{"tourism":"viewpoint"}],
+["n2912006976",60.3998804,-1.3512165,{"amenity":"post_box"}],
+["n2912006985",60.3964064,-1.3542972,{"amenity":"post_box"}],
+["n2912006993",60.3763715,-1.384366,{"amenity":"post_box"}],
+["n4876801221",60.3736314,-1.4623353,{"tourism":"viewpoint","name":"South Ham"}],
+["n4876801821",60.3803454,-1.4517897,{"tourism":"viewpoint","name":"North Ham"}],
+["n13785017298",60.3936029,-1.3500854,{"amenity":"telephone","booth":"K6"}],
+["n14065933776",60.3977652,-1.384971,{"tourism":"information","information":"board","name":"Northmavine Rocks"}],
+["n14065933777",60.3977514,-1.3850078,{"tourism":"information","information":"board","name":"Mavis Grind"}],
+["w202035645",60.3003672,-1.4348876,{"amenity":"place_of_worship","building":"yes","religion":"christian"}],
+["w384483961",60.3885,-1.3513513,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Brae Church of Scotland"}],
+["w384488416",60.3970033,-1.3547832,{"amenity":"place_of_worship","building":"yes","religion":"christian"}],
+["w895705728",60.398636,-1.3508168,{"leisure":"playground"}]
+]

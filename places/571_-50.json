@@ -1,0 +1,18 @@
+[
+["n421563121",57.1051978,-7.3753798,{"amenity":"pub","name":"Polochar Inn","wikidata":"Q17853643"}],
+["n1311933738",57.1055858,-7.361457,{"amenity":"telephone","man_made":"telephone_box","booth":"K6"}],
+["n3677950729",57.1718591,-7.4102796,{"tourism":"information","information":"board","name":"Hallan Roundhouses"}],
+["n5370513938",57.1893274,-7.4145048,{"tourism":"information","information":"board","name":"Askernish Golf Course"}],
+["n5370514274",57.1557231,-7.3704864,{"amenity":"post_box"}],
+["n5370514301",57.1674499,-7.3732692,{"historic":"memorial","memorial":"stele","name":"Am Bàrd Dòmhnall Ailean Dhòmhnaill na Bainich"}],
+["n5370514304",57.1677251,-7.371285,{"amenity":"post_box"}],
+["n5679066072",57.1370672,-7.3871728,{"amenity":"post_box"}],
+["n5679083664",57.1303554,-7.3853848,{"amenity":"post_box"}],
+["n5679083677",57.1303553,-7.3853533,{"booth":"K6"}],
+["w208734962",57.1656581,-7.3858016,{"amenity":"community_centre","building":"yes","name":"Talla Naomh Pheadair"}],
+["w208734966",57.1646972,-7.3866524,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Eaglais Naomh Pheadair"}],
+["w556779896",57.1680427,-7.372485,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Daliburgh Church of Scotland"}],
+["w556779921",57.1596471,-7.3695768,{"leisure":"playground"}],
+["w656907210",57.124495,-7.3590811,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Màthair na Dòrainne"}],
+["w1002456268",57.1686447,-7.3723072,{"amenity":"community_centre","building":"yes","name":"Cnoc Soilleir"}]
+]

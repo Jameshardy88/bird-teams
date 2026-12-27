@@ -1,0 +1,18 @@
+[
+["n512751800",56.009542,-2.8578961,{"amenity":"post_box"}],
+["n1666322569",56.008016,-2.8650097,{"amenity":"post_box"}],
+["n5550520169",56.009331,-2.8607004,{"historic":"monument","name":"Mercat Cross"}],
+["n12965585357",56.0080304,-2.8655203,{"historic":"memorial","memorial":"obelisk","name":"War Memorial"}],
+["n12965585358",56.0081458,-2.8651991,{"historic":"memorial","name":"Venetian Well Memorial"}],
+["n12965585359",56.0080896,-2.8653735,{"historic":"memorial","memorial":"cross","name":"War Memorial"}],
+["n13112499707",56.0072877,-2.8689092,{"amenity":"library","name":"George Waterston Library"}],
+["n13112499708",56.0072824,-2.8685994,{"tourism":"gallery","name":"Donald Watson Art Gallery"}],
+["w101369559",56.008545,-2.8646754,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Aberlady Parish Church","wikidata":"Q17570486"}],
+["w734145333",56.0099678,-2.8587976,{"amenity":"community_centre","building":"yes","name":"Aberlady Village Hall"}],
+["w832635621",56.0109671,-2.8600563,{"leisure":"park"}],
+["w967613648",56.0060019,-2.85945,{"leisure":"playground"}],
+["w967613650",56.0060924,-2.8586361,{"leisure":"playground"}],
+["w993693933",56.0076639,-2.8587259,{"leisure":"playground"}],
+["w1035805801",56.0064686,-2.8813026,{"natural":"water","water":"pond"}],
+["w1076157490",56.0073709,-2.865438,{"leisure":"playground"}]
+]

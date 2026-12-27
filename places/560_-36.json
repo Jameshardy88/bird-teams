@@ -1,0 +1,18 @@
+[
+["n2325640521",56.0471491,-5.2907323,{"tourism":"viewpoint"}],
+["n2325641630",56.0395579,-5.2935378,{"tourism":"viewpoint"}],
+["n4538730698",56.0267809,-5.3615133,{"amenity":"post_box"}],
+["n4571054843",56.0083768,-5.3206902,{"amenity":"post_box"}],
+["n4623579764",56.061884,-5.3389077,{"amenity":"post_box"}],
+["n6488192712",56.0578669,-5.3152565,{"tourism":"viewpoint"}],
+["n6488192738",56.0756514,-5.3078632,{"tourism":"information","information":"board"}],
+["n6488197733",56.0609836,-5.3105863,{"tourism":"viewpoint"}],
+["n12988001953",56.0616752,-5.3377938,{"historic":"memorial","memorial":"celtic_cross","name":"War Memorial"}],
+["n13026139264",56.0705661,-5.3282149,{"amenity":"clock"}],
+["n13067720432",56.0083947,-5.3218165,{"tourism":"information","information":"board","name":"Discovering Cowal: Otter Ferry"}],
+["w267555092",56.0620945,-5.3389084,{"amenity":"pub","tourism":"hotel","building":"yes","name":"Lochgair Hotel"}],
+["w561870652",56.0978508,-5.2609237,{"historic":"castle","building":"yes","name":"Minard Castle","wikipedia":"en:Minard Castle"}],
+["w841450829",56.001941,-5.3268816,{"natural":"water","water":"pond"}],
+["w841450832",56.0028725,-5.3282855,{"natural":"water","water":"pond"}],
+["w978803174",56.062654,-5.3386037,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Lochgair Parish Church"}]
+]

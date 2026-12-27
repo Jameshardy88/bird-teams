@@ -1,0 +1,16 @@
+[
+["n32701116",55.8917596,-5.2413998,{"amenity":"pub","name":"The Kames Hotel"}],
+["n679403314",55.8926991,-5.2451224,{"historic":"memorial","memorial":"obelisk","name":"Kilfinan Parish War Memorial"}],
+["n795814801",55.8512549,-5.1407415,{"man_made":"telephone_box","booth":"K6"}],
+["n4547474360",55.8929511,-5.2453282,{"amenity":"post_box"}],
+["n4571076030",55.8409825,-5.2126268,{"amenity":"telephone","booth":"K6"}],
+["n4571076034",55.8884798,-5.2387435,{"amenity":"telephone","booth":"K6"}],
+["n4571076042",55.8887806,-5.2393121,{"amenity":"post_box"}],
+["n4571076043",55.841088,-5.2122888,{"amenity":"post_box"}],
+["n10203061783",55.818627,-5.1172602,{"amenity":"public_bookcase","man_made":"telephone_box","booth":"K6","name":"The Pencil Box"}],
+["w124726298",55.8919852,-5.242932,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Kyles Parish Church"}],
+["w458798942",55.8916601,-5.2433873,{"amenity":"community_centre","building":"yes","name":"Kames Hall"}],
+["w488508273",55.80427,-5.1363665,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"St Ninians Chapel (ruin)"}],
+["w1012835869",55.8959535,-5.241562,{"leisure":"playground"}],
+["w1012836164",55.8509995,-5.139721,{"leisure":"playground"}]
+]

@@ -1,0 +1,15 @@
+[
+["n1747505363",56.716684,-3.2250844,{"tourism":"information","information":"board"}],
+["n2805751329",56.7278671,-3.2812936,{"historic":"monument","name":"Patrick Small Monument"}],
+["n5842743329",56.7291836,-3.2754758,{"historic":"memorial","memorial":"cairn;cross","name":"Glenisla War Memorial"}],
+["n11751171517",56.7040974,-3.2271659,{"amenity":"post_box"}],
+["n11751193945",56.7227932,-3.2592605,{"amenity":"post_box"}],
+["n11751244795",56.7292252,-3.277158,{"amenity":"post_box"}],
+["n11751262698",56.7294378,-3.284163,{"amenity":"post_box"}],
+["n12899709679",56.7039562,-3.2264938,{"amenity":"telephone","booth":"K6"}],
+["w263081628",56.7174259,-3.1611266,{"historic":"castle","building":"yes","name":"Balintore Castle","wikidata":"Q4850964","wikipedia":"en:Balintore Castle"}],
+["w275921431",56.7282534,-3.2861332,{"amenity":"community_centre","building":"public","name":"Glenisla Hall"}],
+["w551686598",56.7291561,-3.2846129,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Glenisla Parish Kirk"}],
+["w651158817",56.7281421,-3.2855447,{"leisure":"playground"}],
+["w1252416293",56.7350136,-3.2806015,{"natural":"water","water":"pond"}]
+]

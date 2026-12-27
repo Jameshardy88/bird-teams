@@ -1,0 +1,21 @@
+[
+["n291058220",55.7631396,-5.0399623,{"amenity":"pub","name":"Kingarth Hotel"}],
+["n1352673280",55.7516091,-5.0268325,{"amenity":"post_box"}],
+["n1352673298",55.7502963,-5.0235564,{"amenity":"post_box"}],
+["n1396039685",55.7484641,-5.0321822,{"tourism":"viewpoint"}],
+["n3496476768",55.7367923,-5.0358241,{"historic":"memorial;hogback","memorial":"gravestone","name":"Hogback Stone"}],
+["n3496476770",55.7367746,-5.036743,{"man_made":"water_well","name":"Saint Blane's Well"}],
+["n3731532543",55.7817696,-5.0417073,{"historic":"memorial","name":"War Memorial"}],
+["n4358215336",55.7627111,-5.0353228,{"amenity":"post_box"}],
+["n4358215340",55.7627148,-5.0353446,{"man_made":"telephone_box","booth":"K6"}],
+["n5752471092",55.7931039,-5.0173853,{"historic":"monument","name":"Augusta, Princess Dowager of Wales Monument","wikidata":"Q17771315"}],
+["n6868214543",55.7374768,-5.0457246,{"tourism":"information","information":"board"}],
+["n6868270950",55.7826765,-5.0948413,{"tourism":"information","information":"board"}],
+["n7051248159",55.7878522,-5.0186102,{"amenity":"clock","wikidata":"Q17771325"}],
+["w369357460",55.791688,-5.0187332,{"historic":"castle","tourism":"attraction","building":"yes","name":"Mount Stuart House","wikipedia":"en:Mount Stuart House"}],
+["w436322286",55.7871356,-5.0254016,{"natural":"water","water":"pond","name":"Calvary Pond"}],
+["w587265674",55.7898419,-5.0182787,{"leisure":"park"}],
+["w842755306",55.7521943,-5.0288177,{"amenity":"place_of_worship","building":"yes","religion":"christian"}],
+["w876214170",55.7510122,-5.026307,{"landuse":"allotments"}],
+["w1418336295",55.7869949,-5.0230138,{"natural":"water","water":"pond"}]
+]

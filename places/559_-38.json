@@ -1,0 +1,10 @@
+[
+["n2479134338",55.9465069,-5.6582409,{"amenity":"telephone","booth":"K6"}],
+["n3611894919",55.9479391,-5.665366,{"man_made":"water_well","name":"Castle Well"}],
+["n11003645371",55.9237455,-5.5816164,{"amenity":"telephone","booth":"K6"}],
+["n12862664230",55.9133008,-5.6765701,{"amenity":"post_box"}],
+["w135179002",55.9393923,-5.5540753,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"South Knapdale Church, Achahoish"}],
+["w199884255",55.9139718,-5.6777796,{"historic":"ruins","tourism":"attraction","building":"yes","name":"Kilmory Chapel","wikidata":"Q3025004","wikipedia":"en:Kilmory Knap Chapel"}],
+["w199894161",55.9479295,-5.6654146,{"historic":"castle","tourism":"attraction","name":"Castle Sween","wikidata":"Q3174","wikipedia":"en:Castle Sween"}],
+["w1361145423",55.9721322,-5.6013081,{"natural":"water","water":"pond"}]
+]

@@ -1,0 +1,20 @@
+[
+["n2605099079",52.0946391,1.5340819,{"amenity":"telephone","booth":"K6"}],
+["n2605099126",52.0946419,1.5341177,{"amenity":"post_box"}],
+["n7948203996",52.0950609,1.5340921,{"amenity":"pub","name":"The Kings Head Inn","wikidata":"Q26494369"}],
+["n12078932734",52.0969476,1.5314944,{"tourism":"artwork","man_made":"village_sign","name":"Orford Village Sign"}],
+["n12542653978",52.0942732,1.5307809,{"tourism":"museum","name":"Orford Museum","wikidata":"Q113296096"}],
+["n13110233102",52.0885409,1.5479852,{"tourism":"information","information":"board","name":"Orford Ness National Nature Reserve"}],
+["w144168614",52.0942874,1.5307273,{"amenity":"public_building","historic":"castle","building":"yes","name":"Orford Castle","wikidata":"Q1964047","wikipedia":"en:Orford Castle"}],
+["w144171229",52.095169,1.5349322,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"St Bartholomew, Orford","wikidata":"Q17527209"}],
+["w157453735",52.0928949,1.5302086,{"landuse":"allotments"}],
+["w348383642",52.0942174,1.5306045,{"leisure":"park","name":"Castle Green"}],
+["w368166603",52.0917386,1.5375969,{"amenity":"pub","building":"pub","name":"Jolly Sailor","wikidata":"Q26494511"}],
+["w409511374",52.0931992,1.5328815,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Orford Methodist Church"}],
+["w410323067",52.096873,1.5305412,{"leisure":"playground"}],
+["w487178976",52.0910305,1.5387165,{"tourism":"gallery","building":"retail","name":"The Watch House"}],
+["w851202541",52.0868392,1.5622296,{"leisure":"nature_reserve","tourism":"attraction","name":"Orford Ness National Nature Reserve (National Trust)"}],
+["w852431500",52.0939525,1.5373925,{"landuse":"allotments"}],
+["w853225689",52.0971546,1.5310666,{"leisure":"playground"}],
+["w853373773",52.0938171,1.5339406,{"landuse":"allotments"}]
+]

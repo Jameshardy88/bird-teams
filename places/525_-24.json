@@ -1,0 +1,22 @@
+[
+["n6585366502",52.5880892,-3.5790056,{"amenity":"post_box"}],
+["n9026427746",52.5421696,-3.4771536,{"tourism":"information","man_made":"telephone_box","booth":"K6"}],
+["n9067919922",52.5540971,-3.4583748,{"amenity":"telephone","man_made":"telephone_box","booth":"K6"}],
+["n9970736316",52.5601261,-3.5368466,{"amenity":"post_box"}],
+["n11940492790",52.5487284,-3.488996,{"amenity":"post_box"}],
+["n11940513802",52.5640695,-3.5397086,{"amenity":"post_box"}],
+["n12160456795",52.5556311,-3.530679,{"amenity":"post_box"}],
+["w199541062",52.5562484,-3.5306746,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"St John the Baptist","wikidata":"Q114773983"}],
+["w199541528",52.5558034,-3.5312833,{"amenity":"pub","building":"yes","name":"The Aleppo Merchant Inn","wikidata":"Q80584168"}],
+["w361254367",52.5036434,-3.5182404,{"amenity":"place_of_worship","building":"church","religion":"christian"}],
+["w448581606",52.5082742,-3.5745088,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Llawr-y-Glyn Methodist Chapel"}],
+["w448581620",52.5084394,-3.5774297,{"amenity":"place_of_worship","building":"yes","religion":"christian"}],
+["w631678110",52.5822065,-3.5792741,{"building":"house","name":"Talerddig","wikidata":"Q28971056","wikipedia":"en:Talerddig railway station"}],
+["w975409650",52.5421147,-3.4772721,{"amenity":"community_centre","building":"public","name":"Clatter Community Centre"}],
+["w1016531095",52.5064951,-3.5154279,{"leisure":"playground"}],
+["w1056551674",52.5550273,-3.5341379,{"leisure":"playground"}],
+["w1198874293",52.5042176,-3.5185156,{"amenity":"pub","building":"yes","name":"Red Lion"}],
+["w1276789609",52.508434,-3.5144244,{"amenity":"place_of_worship","building":"church","religion":"christian"}],
+["w1369035558",52.5942433,-3.5489967,{"natural":"water","water":"pond"}],
+["w1376071043",52.5270502,-3.4687287,{"natural":"water","water":"pond"}]
+]

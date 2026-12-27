@@ -1,0 +1,16 @@
+[
+["n461995719",57.2105154,-7.3938429,{"amenity":"post_box"}],
+["n461995733",57.2535372,-7.4063139,{"amenity":"post_box"}],
+["n745951409",57.2321004,-7.3975204,{"historic":"memorial","memorial":"celtic_cross","name":"War Memorial"}],
+["n1312443730",57.2165295,-7.4009598,{"historic":"memorial","memorial":"cairn","name":"Flora Macdonald Memorial"}],
+["n3677916638",57.2419134,-7.4220668,{"tourism":"information","information":"board","name":"Viking Settlement on the Bornais Machair"}],
+["n5164561910",57.2824027,-7.3663263,{"historic":"memorial","memorial":"tablet","name":"Donald Macintyre Memorial"}],
+["n5370514332",57.2395063,-7.3874266,{"amenity":"post_box"}],
+["n5678061210",57.2716495,-7.3976099,{"amenity":"post_box"}],
+["n9837358121",57.2715529,-7.3977378,{"amenity":"telephone","booth":"K6"}],
+["n9837362914",57.2961957,-7.3903319,{"man_made":"telephone_box","booth":"K6"}],
+["w232297667",57.2964368,-7.3784199,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Eaglais Naoimh Eòsaiph"}],
+["w237646941",57.2219527,-7.3957188,{"tourism":"museum","building":"yes","name":"Taigh-tasgaidh Chill Donnain","wikidata":"Q113363720"}],
+["w297961395",57.2409261,-7.4180393,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Eaglais Naoimh Moire"}],
+["w363622783",57.2405738,-7.4491642,{"historic":"archaeological_site","building":"yes","name":"Dun Mhulan Broch","wikidata":"Q2184972","wikipedia":"en:Dun Vulan"}]
+]

@@ -1,0 +1,19 @@
+[
+["n601503045",50.5974514,-1.1868997,{"amenity":"post_box"}],
+["n601503048",50.5990956,-1.1922645,{"amenity":"telephone","booth":"K6"}],
+["n810700449",50.5967903,-1.1988136,{"amenity":"post_box"}],
+["n810700454",50.5984625,-1.1974062,{"amenity":"post_box"}],
+["n810700458",50.5990707,-1.1898402,{"amenity":"post_box"}],
+["n5231036961",50.5991578,-1.1894863,{"tourism":"information","information":"board"}],
+["n6943690595",50.5999776,-1.1988875,{"historic":"memorial","memorial":"stone","name":"St Boniface Well"}],
+["n7095798908",50.5990366,-1.1906202,{"tourism":"information","information":"board"}],
+["n8426980759",50.5989169,-1.1966273,{"amenity":"community_centre","name":"Ventnor Sheds"}],
+["w32724626",50.5986176,-1.1947788,{"leisure":"park"}],
+["w32724631",50.5978421,-1.1972846,{"leisure":"park"}],
+["w34258907",50.5986884,-1.1970521,{"leisure":"playground"}],
+["w34259012",50.5989384,-1.1959816,{"landuse":"allotments","name":"Leeson Road Allotments"}],
+["w34303149",50.5976149,-1.1966855,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Holy Trinity","wikimedia_commons":"Category:Holy Trinity Church, Ventnor","wikidata":"Q5886626"}],
+["w173444079",50.5971208,-1.1982202,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"St Wilfred's","wikimedia_commons":"Category:St Wilfred's church, Ventnor"}],
+["w178129584",50.5960518,-1.1945093,{"leisure":"park"}],
+["w364574170",50.5990393,-1.1849067,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"St Boniface Old Church","wikidata":"Q7085028"}]
+]

@@ -1,0 +1,15 @@
+[
+["n1371392450",55.6440695,-5.3829299,{"amenity":"post_box"}],
+["n1880742979",55.6992672,-5.2774774,{"amenity":"post_box"}],
+["n1882808726",55.6958007,-5.3262563,{"amenity":"post_box"}],
+["n3754770196",55.644038,-5.3828964,{"tourism":"information","information":"board"}],
+["n3754770198",55.6440356,-5.3827565,{"man_made":"telephone_box","booth":"K6"}],
+["n3754770222",55.6666916,-5.3729135,{"amenity":"post_box"}],
+["n3754828610",55.611481,-5.3919462,{"amenity":"post_box"}],
+["n4369845508",55.6544419,-5.273546,{"amenity":"place_of_worship"}],
+["n9464227558",55.6438293,-5.3829206,{"historic":"memorial","memorial":"pillar","name":"War Memorial"}],
+["w124461176",55.6979299,-5.2757808,{"amenity":"cafe","tourism":"attraction","building":"yes","name":"Isle of Arran Distillery Visitor Centre"}],
+["w371931807",55.64962,-5.3805443,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Lochranza & Pirnmill Parish of North Arran"}],
+["w376111699",55.6452028,-5.3820029,{"amenity":"place_of_worship","building":"church","religion":"christian"}],
+["w666348376",55.6976272,-5.2758214,{"landuse":"industrial","tourism":"attraction","name":"Arran Distillery","wikidata":"Q699163","wikipedia":"en:Arran distillery"}]
+]

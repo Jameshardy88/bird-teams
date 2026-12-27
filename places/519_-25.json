@@ -1,0 +1,21 @@
+[
+["n3111792459",51.9053005,-3.7330636,{"historic":"monument","name":"Standing Stones"}],
+["n4376564475",51.9727138,-3.6595754,{"tourism":"information","information":"board"}],
+["n4947656815",51.9504281,-3.6319188,{"amenity":"post_box"}],
+["n4947656947",51.9818991,-3.706599,{"amenity":"post_box"}],
+["n4947656962",51.9872114,-3.7174504,{"amenity":"post_box"}],
+["n9014653894",51.941389,-3.6987458,{"tourism":"attraction","name":"Gwernwyddog Standing Stone","wikidata":"Q16249256","wikipedia":"en:List of prehistoric scheduled monuments in Powys (Brecknockshire)"}],
+["n10005377259",51.9507759,-3.6320969,{"amenity":"public_bookcase","man_made":"telephone_box","booth":"K6"}],
+["n10005404179",51.9991261,-3.6089504,{"amenity":"telephone","booth":"K6"}],
+["n10607196902",51.9819185,-3.7066181,{"man_made":"telephone_box","booth":"K6"}],
+["n14140507137",51.9073989,-3.6067217,{"amenity":"post_box"}],
+["r18445711",51.9652921,-3.6269862,{"natural":"water","water":"pond"}],
+["w209292456",51.9732873,-3.7465686,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Bwlchyrhiw Chapel"}],
+["w589491171",51.9574418,-3.6467032,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"St David's","wikidata":"Q17743381"}],
+["w932839400",51.9120359,-3.6156218,{"amenity":"place_of_worship","building":"yes"}],
+["w1002139357",51.9820576,-3.6765501,{"natural":"water","water":"pond"}],
+["w1013059100",51.9991299,-3.6092598,{"amenity":"community_centre","building":"public"}],
+["w1302651930",51.9493126,-3.6298216,{"amenity":"pub","tourism":"hotel","building":"yes","name":"Castle Coaching Inn","wikidata":"Q29485898"}],
+["w1344373100",51.9693537,-3.643054,{"natural":"water","water":"pond"}],
+["w1554291755",51.9074741,-3.6069412,{"amenity":"community_centre","building":"yes","name":"Neuadd Plwyf Crai"}]
+]

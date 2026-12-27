@@ -1,0 +1,21 @@
+[
+["n703984380",54.8408155,-5.1161228,{"amenity":"post_box"}],
+["n708821657",54.842458,-5.1159292,{"amenity":"post_box"}],
+["n1037247490",54.8422692,-5.1158768,{"amenity":"pub","name":"Downshire Arms"}],
+["n4187347528",54.864954,-5.1456435,{"tourism":"viewpoint"}],
+["n5105424526",54.8412469,-5.1191035,{"tourism":"viewpoint"}],
+["n10307805123",54.8482503,-5.1095764,{"historic":"memorial","memorial":"cross","name":"War Memorial"}],
+["n13190830687",54.8420076,-5.1197737,{"historic":"memorial","memorial":"plaque","name":"USAAF Douglas C-47A Skytrain 42-93038 Portpatrick Memorial"}],
+["r15087184",54.841286,-5.108154,{"natural":"water","water":"pond"}],
+["w363891197",54.8354785,-5.1098633,{"historic":"ruins","building":"ruins","name":"Dunskey Castle","wikidata":"Q3716308","wikipedia":"en:Dunskey Castle"}],
+["w365180668",54.8618721,-5.1468767,{"man_made":"lighthouse","building":"yes","name":"Killantringan Lighthouse","wikidata":"Q6407284","wikipedia":"en:Killantringan Lighthouse"}],
+["w377170659",54.8924713,-5.1394601,{"natural":"water","water":"pond"}],
+["w377170757",54.893934,-5.138448,{"natural":"water","water":"pond"}],
+["w377170769",54.8854298,-5.1137296,{"natural":"water","water":"pond"}],
+["w1032378336",54.8433809,-5.1190118,{"amenity":"community_centre","building":"public","name":"Portpatrick Village Hall"}],
+["w1032378340",54.8427473,-5.1207003,{"leisure":"playground"}],
+["w1032380552",54.8449953,-5.1094017,{"leisure":"playground"}],
+["w1127372900",54.8446576,-5.1140327,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Portpatrick Parish Church"}],
+["w1153285701",54.8435389,-5.1184283,{"leisure":"playground"}],
+["w1196173851",54.8394148,-5.1044119,{"leisure":"playground"}]
+]

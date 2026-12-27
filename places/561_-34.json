@@ -1,0 +1,21 @@
+[
+["n1930169263",56.1666652,-5.0815914,{"amenity":"post_box"}],
+["n1930172899",56.1673925,-5.067652,{"amenity":"post_box"}],
+["n1930172900",56.1674597,-5.0677781,{"amenity":"telephone","booth":"K6"}],
+["n1930392826",56.1738016,-5.0830773,{"amenity":"post_box"}],
+["n3137206673",56.1375234,-5.0384082,{"amenity":"post_box"}],
+["n4558549754",56.1599474,-5.0941378,{"amenity":"post_box"}],
+["n4558550398",56.1597689,-5.0948183,{"historic":"memorial","memorial":"cross","name":"Captain D MacLachlan and Private N Crawford Memorial"}],
+["n11148110293",56.1363798,-5.0395171,{"amenity":"telephone","booth":"K6"}],
+["n12923559034",56.1341098,-5.0246305,{"historic":"memorial","memorial":"pillar","name":"Lauder Memorial","image":"https://www.geograph.org.uk/photo/85387"}],
+["n12943889542",56.1387979,-5.0426802,{"historic":"memorial","name":"Queen Victoria's Monument"}],
+["n13227148697",56.1680575,-5.0722893,{"historic":"memorial","memorial":"tablet","name":"Strachur Memorial Hall Tablet"}],
+["w198243505",56.165186,-5.0614409,{"leisure":"playground"}],
+["w246108094",56.1670844,-5.0673644,{"amenity":"pub","building":"yes","name":"The Clachan Bar"}],
+["w246108095",56.1669072,-5.0669455,{"tourism":"museum","building":"yes","name":"Strachur Smiddy","image":"https://www.strachursmiddy.org.uk/ourhistory.asp"}],
+["w246108096",56.1682825,-5.0685427,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Strachur and Strathlachlan Parish Church"}],
+["w834335531",56.1693638,-5.0757518,{"leisure":"park"}],
+["w834877166",56.1673681,-5.0747462,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Strachur Free Church"}],
+["w1337824679",56.160659,-5.0152347,{"natural":"water","water":"pond"}],
+["w1356519392",56.1964134,-5.037442,{"natural":"water","water":"pond"}]
+]

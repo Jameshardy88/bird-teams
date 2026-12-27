@@ -1,0 +1,13 @@
+[
+["n2412443657",59.5216064,-1.643723,{"amenity":"telephone","booth":"K6","wikidata":"Q17851899"}],
+["n2412910931",59.5459676,-1.6324663,{"tourism":"viewpoint"}],
+["n6564918188",59.5404181,-1.6007504,{"tourism":"viewpoint","name":"Arch Viewpoint"}],
+["n6564918189",59.5345533,-1.6008469,{"tourism":"viewpoint","name":"Cliffs viewpoint"}],
+["n8920326608",59.5213063,-1.6410881,{"man_made":"windmill","wikidata":"Q17851884"}],
+["n12966412938",59.5148493,-1.6468244,{"historic":"memorial","memorial":"stone_of_remembrance","name":"War Memorial"}],
+["n13202467095",59.5147897,-1.6469581,{"historic":"memorial","memorial":"cross","name":"Crew of El Gran Grifon Memorial","image":"https://www.geograph.org.uk/photo/3151155"}],
+["w91744748",59.5214126,-1.6367729,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Fair Isle Kirk","wikidata":"Q77772689"}],
+["w91760347",59.517549,-1.6428701,{"tourism":"museum","building":"yes","name":"George Waterstone Memorial Centre and Museum","wikidata":"Q5546067","wikipedia":"en:George Waterston Memorial Centre and Museum"}],
+["w232492924",59.5173852,-1.6421086,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Fair Isle Methodist Chapel","wikidata":"Q77772692"}],
+["w1341118692",59.5157623,-1.6487364,{"natural":"water","water":"pond"}]
+]

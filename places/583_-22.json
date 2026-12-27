@@ -1,0 +1,19 @@
+[
+["n473858417",58.3073649,-3.2582263,{"amenity":"post_box"}],
+["n3989188509",58.3082092,-3.2863932,{"amenity":"post_box"}],
+["n4808126724",58.3461462,-3.1629317,{"tourism":"viewpoint","name":"Whaligoe steps"}],
+["n5144695711",58.3474216,-3.1627729,{"amenity":"post_box"}],
+["n6154572594",58.301894,-3.2850173,{"amenity":"post_box"}],
+["n9823167796",58.3024387,-3.2847424,{"amenity":"pub","name":"The Comm Bar"}],
+["n12945422734",58.3752985,-3.2623275,{"historic":"memorial","memorial":"stele","name":"Carol Christina Darmady Memorial","image":"https://www.geograph.org.uk/photo/231723"}],
+["n12948909972",58.3617838,-3.1612598,{"historic":"memorial","memorial":"stone"}],
+["n12955674976",58.3218819,-3.201212,{"historic":"memorial","memorial":"obelisk","name":"Mid Clyth War Memorial","image":"https://www.geograph.org.uk/photo/7440577"}],
+["n12969600915",58.3089393,-3.2829646,{"historic":"memorial","memorial":"obelisk","name":"Lybster War Memorial","image":"https://www.geograph.org.uk/photo/480994"}],
+["n13327173603",58.3088833,-3.2789181,{"historic":"memorial","memorial":"cairn","name":"Sinclair's Cairn"}],
+["w252652539",58.3548045,-3.2628285,{"natural":"water","water":"pond"}],
+["w591138881",58.3029673,-3.2853663,{"amenity":"community_centre","building":"yes","name":"Lybster Community Centre"}],
+["w655475701",58.3070734,-3.2850995,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Lybster Church"}],
+["w853500063",58.3055028,-3.2856309,{"leisure":"playground"}],
+["w1047451947",58.3150922,-3.2787527,{"natural":"water","water":"pond"}],
+["w1047453344",58.3205513,-3.2846883,{"natural":"water","water":"pond"}]
+]

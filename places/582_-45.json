@@ -1,0 +1,13 @@
+[
+["n272057380",58.2074447,-6.7371093,{"amenity":"post_box"}],
+["n422648013",58.2882741,-6.7350136,{"amenity":"post_box"}],
+["n745823271",58.2061262,-6.736862,{"historic":"memorial","memorial":"wall","name":"East Loch Roag War Memorial"}],
+["n4925164366",58.2012456,-6.744712,{"amenity":"post_box"}],
+["n4925202735",58.2130585,-6.7383565,{"amenity":"post_box"}],
+["n13442567032",58.2541383,-6.7085516,{"historic":"memorial","memorial":"stele","name":"Murdo Macleod","image":"https://www.geograph.org.uk/photo/6145373"}],
+["w340683471",58.206728,-6.7375111,{"amenity":"place_of_worship","building":"yes","religion":"christian"}],
+["w340704803",58.2144487,-6.7387562,{"amenity":"community_centre","building":"yes","name":"Breasclete Community Center"}],
+["w875581352",58.2145903,-6.7393449,{"leisure":"playground"}],
+["w1102212976",58.2993274,-6.7064794,{"natural":"water","water":"pond","name":"Loch Beag nan Èildean"}],
+["w1115697652",58.2753565,-6.6549524,{"natural":"water","water":"pond"}]
+]

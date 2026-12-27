@@ -1,0 +1,21 @@
+[
+["n291793734",55.5920168,-5.4639109,{"amenity":"post_box"}],
+["n291793736",55.5903462,-5.468834,{"amenity":"post_box"}],
+["n457614090",55.5683819,-5.5027339,{"tourism":"attraction","name":"Organic Tannery"}],
+["n457656972",55.5319438,-5.5097745,{"amenity":"post_box"}],
+["n8938577178",55.5262478,-5.5027725,{"tourism":"artwork","artwork_type":"statue","name":"GRIP"}],
+["n9893911085",55.5715124,-5.4959224,{"amenity":"post_box"}],
+["n9893930042",55.5320288,-5.5099983,{"tourism":"information","information":"board"}],
+["n10966205573",55.587362,-5.4918605,{"tourism":"museum","name":"Carradale Heritage Centre"}],
+["n11415610690",55.5906763,-5.468575,{"historic":"memorial","memorial":"stele","name":"War Memorial"}],
+["n11623671042",55.5850086,-5.4965789,{"amenity":"post_box"}],
+["n12862707692",55.5862115,-5.4812017,{"amenity":"post_box"}],
+["r15881741",55.5909164,-5.4754328,{"leisure":"playground"}],
+["r21357321",55.5922002,-5.512197,{"natural":"water","water":"pond"}],
+["w124737673",55.5828746,-5.498556,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Saddell Parish Church","wikidata":"Q56623513"}],
+["w232119717",55.5274398,-5.5045251,{"historic":"castle","tourism":"guest_house","building":"yes","name":"Saddell Castle","wikidata":"Q168089","wikipedia":"en:Saddell Castle"}],
+["w255812762",55.5318953,-5.5116999,{"historic":"ruins","tourism":"attraction","name":"Saddell Abbey","wikidata":"Q1775890","wikipedia":"en:Saddell Abbey"}],
+["w256497415",55.5688113,-5.5012667,{"historic":"castle","tourism":"guest_house","building":"yes","name":"Torrisdale Castle Estate","wikidata":"Q7827157","wikipedia":"en:Torrisdale Castle"}],
+["w333476168",55.5872326,-5.4793829,{"amenity":"community_centre","building":"public","name":"Carradale Village Hall"}],
+["w1039413290",55.5325988,-5.511104,{"leisure":"playground"}]
+]

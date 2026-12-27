@@ -1,0 +1,23 @@
+[
+["n849502063",58.1165506,-3.654289,{"tourism":"museum","name":"TimeSpan","wikidata":"Q38364701"}],
+["n2359292101",58.1150119,-3.6541618,{"historic":"memorial","memorial":"sculpture","name":"The Emigrants","image":"https://www.geograph.org.uk/photo/4409541"}],
+["n2359303214",58.1166597,-3.6564072,{"historic":"memorial","memorial":"tower","tower:type":"clock","name":"Kildonan and Helmsdale War Memorial","image":"https://www.geograph.org.uk/photo/2443047"}],
+["n2359358787",58.1164031,-3.6520657,{"amenity":"library"}],
+["n2359358842",58.1164329,-3.6504912,{"amenity":"pub","name":"Bannockburn Inn"}],
+["n2359363315",58.1166348,-3.6765931,{"historic":"memorial","memorial":"cairn","name":"Helmsdale Land League Memorial","image":"https://www.geograph.org.uk/photo/7260830"}],
+["n2411418717",58.1407036,-3.6031774,{"tourism":"viewpoint"}],
+["n6154163742",58.1163968,-3.6509775,{"amenity":"post_box"}],
+["n7055639115",58.1159275,-3.6664331,{"historic":"memorial","memorial":"cairn","name":"Land League Cairn"}],
+["n10228148616",58.1405613,-3.6029767,{"historic":"memorial","memorial":"cairn","name":"William Welch's Memorial","image":"https://www.geograph.org.uk/photo/975538"}],
+["n10993243990",58.1160131,-3.6450668,{"amenity":"telephone","booth":"K6"}],
+["n13319101888",58.1148902,-3.6532638,{"historic":"memorial","memorial":"tablet","name":"Helmsdale Castle Memorial","image":"https://www.geograph.org.uk/photo/2492082"}],
+["r17038447",58.1426881,-3.6298031,{"natural":"water","water":"pond"}],
+["w282460090",58.1162873,-3.6520168,{"amenity":"community_centre","building":"yes","name":"Helmsdale Community Centre"}],
+["w282460093",58.1167337,-3.6459183,{"leisure":"playground"}],
+["w590935146",58.1184273,-3.6544837,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Grace Cottage"}],
+["w680701228",58.1166578,-3.6574574,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Bunilidh Church"}],
+["w878405657",58.1203096,-3.6538468,{"landuse":"allotments"}],
+["w898068672",58.1213797,-3.6603457,{"leisure":"playground"}],
+["w1197099864",58.1153434,-3.655708,{"leisure":"park","name":"Couper Park"}],
+["w1383645115",58.1222428,-3.6606217,{"natural":"water","water":"pond"}]
+]

@@ -1,0 +1,15 @@
+[
+["n12911386484",57.5965436,-3.437408,{"man_made":"telephone_box","booth":"K6"}],
+["n12911386485",57.5965301,-3.4373686,{"amenity":"post_box"}],
+["n13071205624",57.5976755,-3.4252449,{"historic":"memorial","memorial":"plaque","name":"War Memorial"}],
+["n13071344236",57.5976635,-3.4252689,{"historic":"memorial","memorial":"cairn","name":"WW1 Memorial Cairn","image":"https://www.geograph.org.uk/photo/1529524"}],
+["n13074239176",57.5713765,-3.3900044,{"historic":"memorial","memorial":"cross","name":"War Memorial","image":"https://www.geograph.org.uk/photo/602672"}],
+["w322499271",57.5978236,-3.4247247,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Pluscarden Church"}],
+["w1056802617",57.5999747,-3.4314354,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"St. Scholastica's"}],
+["w1163897354",57.599567,-3.4317454,{"leisure":"park"}],
+["w1351673498",57.5021915,-3.4228688,{"natural":"water","water":"pond"}],
+["w1351673501",57.5014753,-3.4471228,{"natural":"water","water":"pond"}],
+["w1351673502",57.5072766,-3.4429894,{"natural":"water","water":"pond"}],
+["w1351673550",57.5146546,-3.4482184,{"natural":"water","water":"pond"}],
+["w1444664419",57.5985031,-3.4155871,{"amenity":"community_centre","building":"yes","name":"Pluscarden Village Hall"}]
+]

@@ -121,6 +121,8 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - Your save, including where your nests are, is private: only you can read it. Other players only see your name, team, level and bird strength.
 - Phones only download the area around them (squares about 2 km across), plus squares where they have birds or builds, or where their scouts are flying or have just been.
 - Messages to other players ("Bob took Christ's Pieces") go into a private inbox that only they can read.
+- Players can report someone, and delete their account, in Settings. To read reports, open the database in Firebase and look under `reports`.
+- When `database.rules.json` changes, paste it into the Rules tab again. The game carries on without it, but notes about flights and scouts go to the whole team instead of just teammates nearby, team sizes are counted the slow way, and reports can't be sent.
 - Outposts and built things are shared, so a determined cheater could still change them. Fully stopping that needs Firebase's paid server functions. That can come later if needed.
 - Solo progress on a phone moves into the shared world the first time that phone signs in. Birds left at solo outposts come home.
 - **Finding your way round a Pigeon King event:** the town map gets an Event view (`king` in `js/mapviews.js`) while there's an event: the King, Royal Guards, every mob and the Roost, with street names. On foot, mobs are numbered in a good walking order. The main menu gets a Rebel Roost button, and the event bar has Roost and Event map buttons.
@@ -139,6 +141,7 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - `js/feats.js`: the profile badges, their tiers, rewards and titles.
 - `js/link.js`: a phone lending its location to a tablet that has no GPS.
 - `js/places.js`: finds outposts from OpenStreetMap.
+- `places/`: our own copy of the UK's real places, one small file for each square of the map, so phones don't have to ask the free map servers. Anywhere outside it (and along the Irish border) still asks them. To refresh it, or add a country, follow the steps at the top of `tools/places.py`.
 - `js/explore.js`: the ground you've explored and the places found there, for the town map's fog. Kept on the phone only.
 - `js/overview.js`: the town map, a flat map that opens on the area around you and can be dragged anywhere, with a row of one-tap views and switches for what to show.
 - `js/mapviews.js`: what each view on the town map shows (danger, targets, convoys, the waystation planner, the team's routes, badges, links, earnings, team and history).
@@ -168,6 +171,8 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - `js/art.js`: flat drawings: team emblems, flags and icons.
 - `vendor/`: copies of MapLibre GL 4.7.1 (BSD licence, `vendor/LICENSE.txt`; one change of ours: the sky's `u_horizon` takes the map's padding into account, so the sky meets the ground) and three.js r170 (MIT licence, `vendor/THREE-LICENSE.txt`).
 - `js/ask.js`: a card that asks you to type something, such as your email address.
+- `js/names.js`: keeps rude words out of player names.
+- `privacy.html`: the privacy page. Keep it true when the game starts keeping or sending something new.
 - `js/store.js`: saving, solo or shared.
 - `config.js`: the Firebase settings for a shared world.
 - `database.rules.json`: who may read and write what in the shared world. Paste it into the Realtime Database Rules tab.

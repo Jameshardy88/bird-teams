@@ -1,0 +1,20 @@
+[
+["n4365720730",58.5938567,-3.0863101,{"amenity":"post_box"}],
+["n4441159049",58.5578267,-3.0859342,{"amenity":"post_box"}],
+["n4441245531",58.5346631,-3.1227564,{"amenity":"post_box"}],
+["n8473844329",58.5365968,-3.1196073,{"historic":"memorial","memorial":"obelisk","name":"Kirk Tofts War Memorial","image":"https://www.geograph.org.uk/photo/7910720"}],
+["n9823165915",58.5347337,-3.1230062,{"amenity":"pub","name":"The Village Inn"}],
+["n9823178237",58.5517304,-3.0845147,{"historic":"memorial","memorial":"tower","name":"Mervyn's Tower","image":"https://www.geograph.org.uk/photo/6859308"}],
+["n12816754164",58.5574943,-3.0867347,{"historic":"memorial","memorial":"gatepost","name":"War Memorial"}],
+["n12816754166",58.5575457,-3.0867011,{"historic":"memorial","memorial":"gatepost","name":"War Memorial"}],
+["n12816770145",58.5576748,-3.0865987,{"amenity":"post_box"}],
+["n12816832642",58.5550654,-3.0838131,{"historic":"memorial","memorial":"wall","name":"Nicolson Barometer","image":"https://www.geograph.org.uk/photo/6880647"}],
+["n12948938560",58.5381633,-3.1080286,{"historic":"memorial","memorial":"cairn","name":"The Barry Cairn"}],
+["n13326021591",58.5553596,-3.0831146,{"historic":"memorial","memorial":"cairn","name":"Nicolson Cairn","image":"https://www.geograph.org.uk/photo/2141861"}],
+["w383543575",58.5380581,-3.1062416,{"historic":"castle","building":"yes","name":"Keiss Castle","wikidata":"Q6383873","wikipedia":"en:Keiss Castle"}],
+["w446905917",58.533857,-3.1207668,{"leisure":"playground"}],
+["w554928822",58.5326649,-3.1207616,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Keiss Parish Church","wikidata":"Q17830860"}],
+["w849255524",58.5397197,-3.1338828,{"natural":"water","water":"pond"}],
+["w895980544",58.5354933,-3.1262447,{"leisure":"playground"}],
+["w1053226147",58.5576385,-3.0868337,{"amenity":"community_centre","building":"yes","name":"St Clare's Hall"}]
+]

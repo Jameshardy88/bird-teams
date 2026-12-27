@@ -1,0 +1,19 @@
+[
+["n1708363198",54.6918386,-4.9122369,{"amenity":"post_box"}],
+["n7932176977",54.6457788,-4.8794076,{"tourism":"information","information":"board","name":"Mull of Galloway Train St Medan's Cave"}],
+["n8664394482",54.6899833,-4.8939069,{"amenity":"public_bookcase","man_made":"telephone_box","booth":"K6","name":"Borrow Box"}],
+["n8664394485",54.6894994,-4.8947544,{"amenity":"post_box"}],
+["n8664394509",54.692884,-4.9112938,{"historic":"memorial","memorial":"obelisk","name":"MacDouall Memorial"}],
+["n8664394511",54.6917162,-4.9124056,{"amenity":"telephone","booth":"K6"}],
+["n8664428916",54.6625903,-4.9011256,{"amenity":"telephone","man_made":"telephone_box","booth":"K6"}],
+["n11074401160",54.6907696,-4.895349,{"historic":"memorial","memorial":"celtic_cross","name":"War Memorial"}],
+["n11074447319",54.6908911,-4.8952284,{"historic":"memorial","memorial":"obelisk","name":"Lamb Monument"}],
+["n11076068204",54.6355137,-4.873713,{"historic":"memorial","memorial":"cairn","name":"Kennedy's Cairn"}],
+["n13248033602",54.6931808,-4.9110103,{"historic":"memorial","memorial":"stele","name":"War Memorial"}],
+["w403457976",54.6900688,-4.893461,{"leisure":"playground"}],
+["w934988108",54.692384,-4.9114636,{"amenity":"place_of_worship","historic":"church","building":"historic","religion":"christian","name":"The Old Parish Church of Kirkmaiden","wikidata":"Q17568577"}],
+["w1193034755",54.6960588,-4.9002828,{"amenity":"pub","building":"yes","name":"Clashwhannon Public House"}],
+["w1193037725",54.6907479,-4.8956074,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Saint Medan's Church"}],
+["w1193043139",54.6894425,-4.895192,{"amenity":"community_centre","building":"public","name":"Kirkmaiden Community Hub and Information Centre"}],
+["w1193044409",54.6911739,-4.893314,{"amenity":"pub","building":"retail","name":"The Ship Inn at Drummore"}]
+]

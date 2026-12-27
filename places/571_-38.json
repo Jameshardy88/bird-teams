@@ -1,0 +1,15 @@
+[
+["n618442787",57.1993732,-5.6310082,{"amenity":"post_box"}],
+["n618447943",57.1344921,-5.5664702,{"amenity":"post_box"}],
+["n618447951",57.124614,-5.55276,{"amenity":"post_box"}],
+["n881024635",57.1692994,-5.6867798,{"historic":"memorial","memorial":"stone","name":"Gavin Maxwell memorial","image":"https://www.geograph.org.uk/photo/6638425"}],
+["n881024640",57.1694567,-5.6865574,{"historic":"memorial","memorial":"cairn","name":"Edal memorial","image":"https://www.geograph.org.uk/photo/2158902"}],
+["n2399723039",57.124981,-5.5516705,{"amenity":"broadband_hub","man_made":"telephone_box","booth":"K6"}],
+["n6302631184",57.1921749,-5.6095988,{"tourism":"attraction","name":"Chul an Duin Waterfall"}],
+["r19892176",57.1942356,-5.587015,{"amenity":"pub","name":"Dun Brewing"}],
+["w673020390",57.1945075,-5.5948447,{"historic":"archaeological_site","tourism":"attraction","man_made":"tower","building":"ruins","name":"Dun Telve (Broch)","wikidata":"Q3342584","wikipedia":"en:Dun Telve"}],
+["w673020395",57.1946346,-5.5867577,{"historic":"archaeological_site","tourism":"attraction","man_made":"tower","building":"ruins","name":"Dun Troddan (Broch)","wikidata":"Q2131824","wikipedia":"en:Dun Troddan"}],
+["w923179940",57.1765077,-5.6465618,{"natural":"water","water":"pond"}],
+["w923179941",57.1802207,-5.6470166,{"natural":"water","water":"pond"}],
+["w1393059034",57.1835029,-5.5568264,{"historic":"archaeological_site","building":"yes","name":"Dun Grugaig, dun site","wikidata":"Q2079215","wikipedia":"en:Dun Grugaig"}]
+]

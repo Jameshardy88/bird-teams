@@ -1,0 +1,19 @@
+[
+["n1230568957",54.3872818,-3.46211,{"amenity":"post_box"}],
+["n2930204319",54.3978308,-3.4777047,{"amenity":"post_box"}],
+["n2930204322",54.3949392,-3.4845173,{"amenity":"post_box"}],
+["n2930204323",54.3835358,-3.4529664,{"amenity":"post_box"}],
+["n3384065586",54.3980411,-3.4861964,{"amenity":"post_box"}],
+["n3563150593",54.3916353,-3.4800507,{"amenity":"post_box"}],
+["n8854985964",54.3729663,-3.4658697,{"tourism":"information","information":"board","name":"Gulleries and Gunneries"}],
+["n10293307192",54.3729685,-3.4658885,{"tourism":"information","information":"board","name":"The Cumbria Coast Marine Conservation Zone"}],
+["w331093229",54.3977894,-3.476036,{"amenity":"pub","building":"yes","name":"Windscale Club & Gym"}],
+["w331344701",54.3966177,-3.4834282,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"St Cuthbert","wikidata":"Q26638843"}],
+["w331344702",54.3966068,-3.481792,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Seascale Methodist Church"}],
+["w331345398",54.3916256,-3.4804924,{"leisure":"playground"}],
+["w436248088",54.3967399,-3.4799847,{"amenity":"library","building":"yes","name":"Seascale Library","wikidata":"Q54728636"}],
+["w696898516",54.3972374,-3.4856744,{"leisure":"park"}],
+["w823904603",54.3960027,-3.4856987,{"leisure":"park","name":"Seascale Beachfront Playpark"}],
+["w1160023334",54.3983276,-3.4801487,{"leisure":"playground"}],
+["w1199575629",54.3968964,-3.4804901,{"landuse":"religious","amenity":"place_of_worship","religion":"christian","name":"St Joseph's RC Church"}]
+]

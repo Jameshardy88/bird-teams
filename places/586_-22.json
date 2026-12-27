@@ -1,0 +1,23 @@
+[
+["n837721515",58.6479654,-3.2758489,{"amenity":"post_box"}],
+["n837742260",58.6370869,-3.2269603,{"amenity":"post_box"}],
+["n4252919733",58.6383362,-3.1696309,{"amenity":"post_box"}],
+["n4365707000",58.6383379,-3.1696843,{"amenity":"telephone","booth":"K6"}],
+["n4365710783",58.648193,-3.1951059,{"amenity":"post_box"}],
+["n4808134821",58.6500932,-3.2401959,{"tourism":"attraction","name":"Harrow harbour"}],
+["n6154644592",58.6225968,-3.2814548,{"amenity":"post_box"}],
+["n7939860487",58.629722,-3.155116,{"amenity":"post_box"}],
+["n9063643813",58.6483938,-3.2432444,{"amenity":"public_bookcase","man_made":"telephone_box","booth":"K6"}],
+["n9063706818",58.6367214,-3.2291182,{"amenity":"telephone","booth":"K6"}],
+["n10099161012",58.6465594,-3.2257774,{"tourism":"viewpoint"}],
+["r3958084",58.6471749,-3.2247779,{"historic":"castle","tourism":"attraction","building":"yes","name":"Castle of Mey","wikimedia_commons":"Category:Castle of Mey","wikidata":"Q1049589","wikipedia":"en:Castle of Mey"}],
+["w131588232",58.646914,-3.2262637,{"leisure":"garden","tourism":"attraction","name":"Castle of Mey Gardens"}],
+["w979769944",58.6375203,-3.2233261,{"amenity":"community_centre","building":"public","name":"Mey Village Hall"}],
+["w1000597572",58.6337459,-3.203409,{"natural":"water","water":"pond"}],
+["w1000597578",58.6314181,-3.2002179,{"natural":"water","water":"pond"}],
+["w1053084346",58.6368145,-3.1539027,{"natural":"water","water":"pond"}],
+["w1053084350",58.6366582,-3.1530769,{"natural":"water","water":"pond"}],
+["w1103563297",58.6224475,-3.2812515,{"amenity":"place_of_worship","building":"yes","religion":"christian"}],
+["w1292121369",58.628169,-3.1741304,{"natural":"water","water":"pond"}],
+["w1554263346",58.6284807,-3.2754329,{"natural":"water","water":"pond"}]
+]

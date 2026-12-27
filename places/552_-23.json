@@ -1,0 +1,17 @@
+[
+["n1243480275",55.2409981,-3.3988781,{"amenity":"post_box"}],
+["n1662101074",55.2151163,-3.415553,{"amenity":"post_box"}],
+["n1894219941",55.2539855,-3.4360037,{"amenity":"post_box"}],
+["n4279192936",55.2197166,-3.4105348,{"amenity":"post_box"}],
+["n11149284554",55.2149723,-3.4158007,{"tourism":"information","man_made":"telephone_box","booth":"K6"}],
+["n11823091417",55.2050109,-3.3048476,{"historic":"memorial","memorial":"cross","name":"War Memorial","wikidata":"Q114168101"}],
+["n11823091504",55.2069115,-3.3052667,{"amenity":"post_box"}],
+["n12969280546",55.2942158,-3.4454441,{"historic":"memorial","memorial":"celtic_cross","name":"War Memorial"}],
+["n12985844968",55.2067151,-3.4192185,{"historic":"memorial","memorial":"sculpture","name":"War Memorial"}],
+["w376794620",55.2942644,-3.4461138,{"amenity":"place_of_worship","building":"yes","religion":"christian"}],
+["w1273206017",55.2048083,-3.3049761,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Hutton and Corrie Parish Church","wikidata":"Q17571282"}],
+["w1273206022",55.2084846,-3.3101971,{"amenity":"community_centre","building":"public","name":"Boreland Village Hall"}],
+["w1274286641",55.2082141,-3.415424,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Johnstone Parish Church","wikidata":"Q17804885"}],
+["w1490518526",55.2386123,-3.3756689,{"natural":"water","water":"pond","name":"Mill Pond"}],
+["w1555347630",55.2372224,-3.3978315,{"amenity":"community_centre","building":"public","name":"Wamphray Village Hall"}]
+]

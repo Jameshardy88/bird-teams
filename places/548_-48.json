@@ -1,0 +1,19 @@
+[
+["n6716204624",54.8839048,-7.1665899,{"amenity":"post_box"}],
+["n8035567392",54.8141176,-7.085011,{"tourism":"viewpoint"}],
+["n11970609565",54.8642501,-7.0862815,{"historic":"memorial"}],
+["n11970615587",54.8644795,-7.0852248,{"tourism":"information","information":"board"}],
+["n11970615588",54.8644628,-7.0852433,{"tourism":"information","information":"board"}],
+["n14099259995",54.8979746,-7.0925734,{"amenity":"post_box"}],
+["n14099268563",54.8999045,-7.0998731,{"amenity":"telephone","booth":"K6"}],
+["w682860248",54.8663899,-7.1339043,{"amenity":"community_centre","building":"yes"}],
+["w682860249",54.8659216,-7.1349925,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"St Joseph's Church"}],
+["w688417444",54.8691046,-7.0908437,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"St Mary's"}],
+["w688417456",54.8650215,-7.0885182,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Learmount Parish Church"}],
+["w688417457",54.8642047,-7.0854326,{"amenity":"community_centre","building":"civic","name":"Learmount Resource Centre"}],
+["w690986270",54.8648779,-7.0788569,{"amenity":"pub","building":"retail","name":"Bridge House"}],
+["w692292260",54.8961151,-7.0673229,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Straid Gospel Hall"}],
+["w692304620",54.8980925,-7.092187,{"amenity":"community_centre","building":"yes"}],
+["w1112950328",54.864662,-7.0888845,{"amenity":"community_centre","building":"civic","name":"Learmount Community Centre"}],
+["w1112950329",54.8644556,-7.0881745,{"leisure":"playground"}]
+]

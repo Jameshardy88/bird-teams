@@ -1,0 +1,23 @@
+[
+["n1223624165",56.3907851,-4.1128309,{"amenity":"post_box"}],
+["n1223624168",56.39196,-4.10733,{"amenity":"post_box"}],
+["n2778510467",56.3904543,-4.1147638,{"historic":"memorial","memorial":"pillar","name":"St Fillans War Memorial","wikidata":"Q114169286"}],
+["n3155909465",56.3927405,-4.1193872,{"amenity":"post_box"}],
+["n4339572446",56.3883927,-4.0583819,{"amenity":"post_box"}],
+["n12960942431",56.3970031,-4.1561451,{"tourism":"viewpoint"}],
+["n13438053868",56.3839589,-4.185353,{"historic":"memorial","memorial":"stele","name":"The Major's Grave","image":"https://www.geograph.org.uk/photo/679871"}],
+["n14313611040",56.3888537,-4.0915539,{"natural":"stone","tourism":"attraction","name":"St Fillan's Dragon"}],
+["n14316025758",56.396965,-4.1201301,{"tourism":"viewpoint"}],
+["n14316025766",56.3956028,-4.1148059,{"tourism":"viewpoint"}],
+["w436078368",56.3854627,-4.0578572,{"natural":"water","water":"pond"}],
+["w514346643",56.3917476,-4.1168587,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Dundurn Parish Church"}],
+["w868404653",56.3193747,-4.0839647,{"amenity":"place_of_worship","building":"yes","religion":"christian"}],
+["w868704358",56.3924868,-4.1144758,{"leisure":"playground"}],
+["w1329581936",56.3932445,-4.1185322,{"amenity":"community_centre","building":"yes","name":"Sandison Hall"}],
+["w1441805819",56.3717045,-4.1466103,{"natural":"water","water":"pond"}],
+["w1574245141",56.3840059,-4.0908945,{"natural":"water","water":"pond"}],
+["w1574245156",56.382656,-4.0931673,{"natural":"water","water":"pond"}],
+["w1574249099",56.386133,-4.0964669,{"natural":"water","water":"pond"}],
+["w1575103809",56.346008,-4.0585501,{"natural":"water","water":"pond"}],
+["w1575996471",56.3819743,-4.0894459,{"natural":"water","water":"pond"}]
+]

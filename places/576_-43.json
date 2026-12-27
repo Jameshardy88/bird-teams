@@ -1,0 +1,21 @@
+[
+["n281510903",57.684222,-6.3270323,{"amenity":"telephone","booth":"K6"}],
+["n755730620",57.6359631,-6.3763432,{"amenity":"post_box"}],
+["n755730625",57.646633,-6.3796974,{"amenity":"post_box"}],
+["n755743402",57.6295517,-6.3782919,{"amenity":"post_box"}],
+["n755743405",57.6075428,-6.3744332,{"amenity":"post_box"}],
+["n755797109",57.6602856,-6.3707279,{"amenity":"post_box"}],
+["n999855934",57.6838689,-6.3016541,{"amenity":"post_box"}],
+["n1501693896",57.6613167,-6.3625221,{"historic":"memorial","memorial":"grave;celtic_cross","name":"Grave of Flora MacDonald","wikidata":"Q17826338","image":"https://www.geograph.org.uk/photo/6608954"}],
+["n1803645441",57.6516789,-6.3975913,{"amenity":"post_box"}],
+["n6329583785",57.6599792,-6.4099797,{"tourism":"viewpoint","name":"Cave Of Gold"}],
+["n6669264543",57.6816516,-6.3453951,{"tourism":"viewpoint"}],
+["n10757726687",57.6813677,-6.3402047,{"amenity":"post_box"}],
+["n10916624088",57.6907344,-6.3045001,{"historic":"memorial","memorial":"tablet","name":"War Memorial"}],
+["n10916631435",57.6840578,-6.3256118,{"tourism":"information","information":"board","name":"Erisco"}],
+["n12966546763",57.6611537,-6.3621825,{"historic":"memorial","memorial":"pillar","name":"Kilmuir War Memorial","image":"https://www.geograph.org.uk/photo/4018368"}],
+["w245294485",57.6361496,-6.3759369,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Free Church of Scotland Kilmuir","wikidata":"Q114711162"}],
+["w245294487",57.6383941,-6.3760621,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Kilmuir and Stenscholl Church of Scotland"}],
+["w353722849",57.6842888,-6.3470007,{"historic":"castle","tourism":"attraction","name":"Duntulm Castle","wikidata":"Q1266302","wikipedia":"en:Duntulm Castle"}],
+["w387796846",57.6602727,-6.3690562,{"tourism":"museum","name":"Skye Museum of Island Life","wikidata":"Q2414262","wikipedia":"en:Skye Museum of Island Life"}]
+]

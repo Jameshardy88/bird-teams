@@ -1,0 +1,23 @@
+[
+["n276721249",56.147949,-5.1975204,{"amenity":"place_of_worship","religion":"christian","name":"Cumlodden"}],
+["n4547434159",56.1527025,-5.1829724,{"booth":"K6"}],
+["n4547434178",56.1525829,-5.1829134,{"amenity":"pub","name":"The Furnace Inn"}],
+["n4547434909",56.1525016,-5.1839595,{"amenity":"post_box"}],
+["n4547434919",56.1526117,-5.1836349,{"historic":"memorial","memorial":"cross","name":"Furnace War Memorial","wikidata":"Q114169228"}],
+["n4558558104",56.1293906,-5.1515202,{"amenity":"post_box"}],
+["n11148442216",56.1230017,-5.1658123,{"amenity":"telephone","booth":"K6"}],
+["n12921032988",56.1712606,-5.1174689,{"historic":"monument","name":"Euan MacColl Monument"}],
+["r5307420",56.1084579,-5.2093938,{"historic":"castle","tourism":"attraction","building":"castle","wikidata":"Q168342","wikipedia":"en:Old Castle Lachlan"}],
+["w223554899",56.1113411,-5.1972034,{"historic":"castle","building":"yes","name":"Castle Lachlan","wikidata":"Q11839510","wikipedia":"en:New Castle Lachlan"}],
+["w223554903",56.1077685,-5.2005282,{"amenity":"place_of_worship","historic":"ruins","building":"collapsed","religion":"christian","name":"Kilmorie Chapel"}],
+["w255480882",56.1275773,-5.2437579,{"leisure":"garden","tourism":"attraction","name":"Crarae Garden"}],
+["w619296447",56.1804593,-5.1747746,{"landuse":"commercial","tourism":"museum","name":"Auchindrain","wikidata":"Q113363911"}],
+["w622849894",56.1253333,-5.2421922,{"amenity":"cafe","tourism":"attraction","building":"retail","name":"Crarae Garden Visitor Centre"}],
+["w623183108",56.1267899,-5.2432666,{"natural":"water","water":"pond"}],
+["w749036298",56.1142004,-5.1841579,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Parish Church","wikidata":"Q17776785"}],
+["w1022091171",56.1517847,-5.1848795,{"leisure":"playground"}],
+["w1249895044",56.1525558,-5.1839962,{"amenity":"community_centre","building":"public","name":"Furnace Village Hall"}],
+["w1354292656",56.1984279,-5.2257693,{"natural":"water","water":"pond"}],
+["w1430404939",56.1984249,-5.2040809,{"natural":"water","water":"pond"}],
+["w1430404945",56.1985868,-5.2069576,{"natural":"water","water":"pond"}]
+]

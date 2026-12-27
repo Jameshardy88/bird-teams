@@ -1,0 +1,23 @@
+[
+["n13169174010",54.6468401,-7.1700041,{"amenity":"post_box"}],
+["n14167206210",54.6464937,-7.1676657,{"amenity":"place_of_worship","building":"church","religion":"christian"}],
+["n14167206211",54.6484875,-7.1686268,{"amenity":"place_of_worship","building":"church","religion":"christian"}],
+["n14181373224",54.6403322,-7.0861501,{"man_made":"cross"}],
+["r9594435",54.6893702,-7.0526209,{"natural":"water","water":"pond"}],
+["w232715244",54.646208,-7.1731103,{"leisure":"playground"}],
+["w326455596",54.6900366,-7.0809484,{"leisure":"playground"}],
+["w326455616",54.6927175,-7.0679727,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"St Patrick's"}],
+["w326458483",54.6449011,-7.1225111,{"natural":"water","water":"pond","name":"Loughnadarragh"}],
+["w326458484",54.6422488,-7.1253541,{"natural":"water","water":"pond","name":"Loughnapeast"}],
+["w330799911",54.6261207,-7.1075787,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Church of St Mary, Loughmacrory","wikimedia_commons":"File:RC Church, Loughmacrory (side view) - geograph.org.uk - 3356599.jpg"}],
+["w333139634",54.6484922,-7.11081,{"natural":"water","water":"pond"}],
+["w333139672",54.6472869,-7.1169592,{"natural":"water","water":"pond","name":"Loughakinlora"}],
+["w333139677",54.6486752,-7.1127936,{"natural":"water","water":"pond","name":"Loughnatorpoge"}],
+["w682923689",54.6867177,-7.1244732,{"natural":"water","water":"pond"}],
+["w682923690",54.6868762,-7.1242529,{"natural":"water","water":"pond"}],
+["w682923691",54.6870587,-7.1240049,{"natural":"water","water":"pond"}],
+["w689521752",54.6894479,-7.0787303,{"amenity":"pub","building":"yes","name":"Eddie's"}],
+["w799468904",54.625597,-7.1086057,{"leisure":"playground"}],
+["w1453879140",54.6021442,-7.1807304,{"leisure":"playground"}],
+["w1558950279",54.6251747,-7.1093065,{"leisure":"playground"}]
+]

@@ -1,0 +1,23 @@
+[
+["n344539370",57.463983,-4.5139075,{"amenity":"post_box"}],
+["n345014713",57.4389628,-4.5131125,{"amenity":"post_box"}],
+["n349310484",57.4225816,-4.5734833,{"amenity":"post_box"}],
+["n430497118",57.4445001,-4.5553826,{"amenity":"post_box"}],
+["n430497119",57.4444317,-4.5553923,{"amenity":"telephone","booth":"K6"}],
+["n1162476533",57.4203042,-4.617082,{"historic":"memorial","memorial":"stele","name":"Bambi Memorial"}],
+["n13334891475",57.4329831,-4.553002,{"man_made":"water_well","name":"Devil's Well","image":"https://www.geograph.org.uk/photo/6443552"}],
+["w100549579",57.464192,-4.5118725,{"building":"retail","name":"Kilmorack Gallery","wikidata":"Q17826214","wikipedia":"en:Kilmorack Gallery"}],
+["w207120012",57.4661597,-4.5234735,{"amenity":"community_centre","building":"hall","name":"Kilmorack Community Hall"}],
+["w232485679",57.423053,-4.5768519,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"St Mary's Eskadale","wikidata":"Q17826623"}],
+["w254613618",57.4295817,-4.649157,{"historic":"castle","tourism":"guest_house","building":"castle","name":"Erchless Castle","wikidata":"Q5385208","wikipedia":"en:Erchless Castle"}],
+["w921099601",57.4009524,-4.6370143,{"natural":"water","water":"pond"}],
+["w932220106",57.45813,-4.6159917,{"natural":"water","water":"pond"}],
+["w932220107",57.4569302,-4.6039284,{"natural":"water","water":"pond"}],
+["w932220108",57.444818,-4.612048,{"natural":"water","water":"pond"}],
+["w932220109",57.4600821,-4.5998214,{"natural":"water","water":"pond"}],
+["w932220110",57.4559301,-4.5999253,{"natural":"water","water":"pond"}],
+["w1351195880",57.4033758,-4.6434831,{"natural":"water","water":"pond"}],
+["w1351195881",57.4043364,-4.6498937,{"natural":"water","water":"pond"}],
+["w1382052355",57.4376016,-4.5674104,{"amenity":"fountain"}],
+["w1382053797",57.4380635,-4.5681557,{"natural":"water","water":"pond"}]
+]

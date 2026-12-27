@@ -1,0 +1,22 @@
+[
+["n197604177",57.4303641,-2.3900393,{"amenity":"place_of_worship","religion":"christian"}],
+["n197625756",57.4367537,-2.3535372,{"amenity":"public_bookcase","man_made":"telephone_box","booth":"K6"}],
+["n1988274992",57.4282738,-2.3954459,{"amenity":"pub","name":"Vale Hotel"}],
+["n8305691165",57.4335189,-2.3900945,{"historic":"memorial","memorial":"mercat_cross","name":"Fastern's Een Cross","wikidata":"Q56617758"}],
+["n8343728554",57.4368118,-2.3522401,{"historic":"wayside_cross","memorial":"mercat_cross","name":"Woodhead Mercat Cross"}],
+["n8817474571",57.4305763,-2.3944814,{"historic":"memorial","memorial":"cross","name":"Fyvie War Memorial","wikidata":"Q114168463","image":"https://www.geograph.org.uk/photo/6975754"}],
+["n8817779083",57.4326528,-2.3916915,{"amenity":"post_box"}],
+["n9195866525",57.427715,-2.3974603,{"amenity":"post_box"}],
+["n9487526103",57.4945354,-2.3919998,{"historic":"memorial","name":"Robert Paterson Memorial","image":"https://www.geograph.org.uk/photo/4366769"}],
+["n11471042883",57.4296441,-2.3931836,{"historic":"memorial","memorial":"cross","name":"Priory Cross","wikidata":"Q56617767","image":"https://www.geograph.org.uk/photo/8037680"}],
+["n11579963598",57.4367441,-2.3518718,{"amenity":"post_box"}],
+["n12987530578",57.4785063,-2.3003472,{"historic":"memorial","memorial":"pillar","name":"War Memorial","image":"https://www.geograph.org.uk/photo/8039191"}],
+["n13286210690",57.4516177,-2.3495774,{"historic":"memorial","memorial":"celtic_cross","name":"Charles and Charles David Chalmers Memorial","image":"https://www.geograph.org.uk/photo/309459"}],
+["w68536540",57.4434743,-2.3949901,{"historic":"castle","tourism":"attraction","building":"yes","name":"Fyvie Castle","wikidata":"Q2969293","wikipedia":"en:Fyvie Castle"}],
+["w122659156",57.4296891,-2.387103,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Fyvie Kirk","image":"https://www.geograph.org.uk/photo/8038203"}],
+["w848209209",57.4327696,-2.3926989,{"amenity":"pub","building":"yes","name":"Royal British Legion, Fyvie Branch"}],
+["w949848235",57.4406412,-2.3455522,{"leisure":"playground"}],
+["w952027735",57.4335188,-2.3906048,{"leisure":"playground"}],
+["w1228690965",57.4045572,-2.3285094,{"natural":"water","water":"pond"}],
+["w1515452566",57.4200746,-2.3397036,{"natural":"water","water":"pond"}]
+]

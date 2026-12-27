@@ -1,0 +1,20 @@
+[
+["n1743119765",57.4114184,-2.4635912,{"amenity":"post_box"}],
+["n11446471124",57.4836324,-2.4505533,{"amenity":"post_box"}],
+["n11471042881",57.4415539,-2.4030957,{"amenity":"post_box"}],
+["n12909595706",57.4629196,-2.4808722,{"tourism":"information","man_made":"telephone_box","booth":"K6"}],
+["n12979120462",57.4636137,-2.479641,{"historic":"memorial","memorial":"obelisk","name":"War Memorial"}],
+["n13131967943",57.4076981,-2.4649741,{"historic":"memorial","memorial":"cairn","name":"War Memorial"}],
+["w561480468",57.491797,-2.4473682,{"natural":"water","water":"pond"}],
+["w567188358",57.4116511,-2.4653523,{"amenity":"pub","building":"retail","name":"The Rothie Inn"}],
+["w567188363",57.4131898,-2.4678085,{"leisure":"playground"}],
+["w567188365",57.4089235,-2.4657383,{"leisure":"playground"}],
+["w567188373",57.4116757,-2.4647585,{"amenity":"community_centre","building":"public","name":"Rothienorman Village Hall"}],
+["w631230002",57.4636043,-2.4788108,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Auchterless Parish Church"}],
+["w631243771",57.4103158,-2.4628609,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Rothienorman Parish Church"}],
+["w859479220",57.496009,-2.4699379,{"natural":"water","water":"pond"}],
+["w936510234",57.4152833,-2.4662727,{"leisure":"playground"}],
+["w1033332073",57.4428396,-2.4382558,{"natural":"water","water":"pond"}],
+["w1033337375",57.4637304,-2.4453892,{"natural":"water","water":"pond"}],
+["w1033337412",57.4641134,-2.4458028,{"natural":"water","water":"pond"}]
+]

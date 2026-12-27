@@ -1,0 +1,16 @@
+[
+["n2524124440",54.7811068,-7.0850258,{"amenity":"post_box"}],
+["n2524126820",54.7595752,-7.1461292,{"amenity":"post_box"}],
+["n4965493631",54.798253,-7.0826985,{"tourism":"attraction","name":"Sperrins landscape"}],
+["n13093179112",54.7810579,-7.0852896,{"tourism":"information","information":"board","name":"Granagh"}],
+["n13206692404",54.718458,-7.0589039,{"amenity":"post_box"}],
+["n13206692405",54.7184102,-7.0588741,{"amenity":"telephone","booth":"K6"}],
+["n13206692415",54.7184337,-7.0585914,{"amenity":"pub"}],
+["w680338919",54.7184276,-7.1995339,{"natural":"water","water":"pond"}],
+["w680338920",54.7187277,-7.1987417,{"natural":"water","water":"pond"}],
+["w682899280",54.763004,-7.1637089,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"St Patrick's"}],
+["w682906998",54.7165712,-7.1491501,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"St Mary's"}],
+["w690766400",54.7296313,-7.0983099,{"amenity":"place_of_worship","building":"yes","religion":"christian"}],
+["w690766428",54.7312681,-7.124681,{"amenity":"pub","building":"yes","name":"McKenna's Bar"}],
+["w859077122",54.7803914,-7.0850713,{"amenity":"place_of_worship","building":"church","religion":"christian"}]
+]

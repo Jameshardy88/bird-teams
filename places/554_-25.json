@@ -1,0 +1,22 @@
+[
+["n247170292",55.4373384,-3.6579408,{"amenity":"place_of_worship","religion":"christian","name":"Elvanfoot Church"}],
+["n247177329",55.4746937,-3.65577,{"historic":"castle","tourism":"attraction","name":"Lindsay Tower - Crawford Castle","wikidata":"Q5182835","wikipedia":"en:Crawford Castle"}],
+["n340440651",55.4721731,-3.6582672,{"historic":"monument","name":"Mercat Cross"}],
+["n340458589",55.4677791,-3.6518462,{"historic":"memorial","memorial":"celtic_cross","name":"War Memorial"}],
+["n453049530",55.4928384,-3.692302,{"amenity":"post_box"}],
+["n1729294983",55.4676837,-3.6517143,{"amenity":"post_box"}],
+["n1729294997",55.4640317,-3.6477809,{"amenity":"post_box"}],
+["n2302938080",55.4705656,-3.6613366,{"amenity":"post_box"}],
+["n4293905472",55.4923523,-3.6919915,{"amenity":"telephone","man_made":"telephone_box","booth":"K6"}],
+["n9931693899",55.4334885,-3.6534305,{"amenity":"place_of_worship"}],
+["n13344971867",55.4470421,-3.6501092,{"historic":"memorial","memorial":"tablet","name":"Memorial to Men who died constructing The Caledonian Railway","image":"https://www.geograph.org.uk/photo/20875"}],
+["n13771008114",55.4371329,-3.6571296,{"amenity":"post_box"}],
+["w30787069",55.4664152,-3.6497251,{"leisure":"park"}],
+["w430127191",55.4943404,-3.6933627,{"amenity":"community_centre","building":"school"}],
+["w1063755301",55.4662766,-3.649833,{"leisure":"playground"}],
+["w1218106861",55.4945438,-3.6928211,{"leisure":"playground"}],
+["w1314507214",55.4933266,-3.6950446,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Upper Clyde Parish Church"}],
+["w1360447852",55.4392466,-3.6423732,{"natural":"water","water":"pond"}],
+["w1424766835",55.4185456,-3.7386766,{"natural":"water","water":"pond"}],
+["w1424795644",55.4420228,-3.73304,{"natural":"water","water":"pond"}]
+]

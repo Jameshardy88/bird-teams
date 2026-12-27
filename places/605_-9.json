@@ -1,0 +1,15 @@
+[
+["n2911795928",60.5075412,-1.3349683,{"amenity":"post_box"}],
+["n2911983011",60.5483277,-1.34111,{"amenity":"post_box"}],
+["n2911983013",60.5904667,-1.3326046,{"amenity":"post_box"}],
+["n2911983015",60.5790121,-1.3323652,{"amenity":"post_box"}],
+["n9829281802",60.579009,-1.3323869,{"amenity":"telephone","booth":"K6"}],
+["n12922071219",60.5106521,-1.3261,{"tourism":"information","information":"board","name":"Walls Boundary Fault"}],
+["n12976389672",60.5804176,-1.3333623,{"historic":"memorial","memorial":"obelisk","name":"War Memorial"}],
+["n13074738634",60.5070669,-1.3337356,{"historic":"memorial","memorial":"celtic_cross","name":"War Memorial"}],
+["w316455472",60.5795449,-1.3326993,{"amenity":"place_of_worship","building":"yes","religion":"christian"}],
+["w316455502",60.5723335,-1.332375,{"amenity":"community_centre","building":"yes","name":"North Roe Hall"}],
+["w320060040",60.507007,-1.3339844,{"amenity":"place_of_worship","building":"chapel","religion":"christian","name":"Ollaberry Church","wikimedia_commons":"File:Ollaberry, the church - geograph.org.uk - 2701697.jpg"}],
+["w384784067",60.5082187,-1.3339926,{"leisure":"playground"}],
+["w1595976724",60.544955,-1.3330947,{"natural":"water","water":"pond"}]
+]

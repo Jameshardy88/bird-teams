@@ -12,11 +12,15 @@
 //   cells/link-{code}    a tablet waiting to be linked to a phone (link.js), only while its code is showing.
 //   cells/king-{square}/s/{id}  Pigeon King events (king.js), shared by everyone in a county-sized square.
 //   cells/{cell}/o/{id}  outposts, and cells/{cell}/s/{id} things players built, in squares about 2 km across.
+//   near/{team}/{big}/{id}  flights and scouts' finds, for teammates near there, in bigger squares about 27 km across.
+//   counts/{team}        how many players a team has, so nobody has to read the whole list.
+//   reports/{id}         players reported to whoever runs the game. Nobody can read these from the game.
 //                        Each phone only listens to the squares around it, plus squares where it has birds or builds.
 import { askText } from './ask.js?v=307';
 import { FIREBASE_CONFIG } from '../config.js?v=307';
 import { netRec, needRec, needSame } from './structures.js?v=307';
 
+const TEAM_KEYS = ['eagle', 'owl', 'robin', 'flamingo'];
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 // Firebase drops empty lists and objects, so saves and map records are stored as JSON text inside a small wrapper.
 const pack = (v) => (v == null ? null : { lat: v.lat ?? null, lng: v.lng ?? null, j: JSON.stringify(v) });
@@ -25,6 +29,15 @@ const unpack = (w) => { if (w == null) return null; if (typeof w.j !== 'string')
 // Squares about 2.2 km tall and 2 km wide in Britain.
 const CELL_LAT = 0.02, CELL_LNG = 0.03;
 export const cellOf = (lat, lng) => `${Math.floor(lat / CELL_LAT)}_${Math.floor(lng / CELL_LNG)}`;
+// Bigger squares, each exactly 12 by 14 of those, for notes to teammates (near/).
+export const bigOfCell = (cell) => { const [y, x] = cell.split('_').map(Number); return `${Math.floor(y / 12)}_${Math.floor(x / 14)}`; };
+export const bigOf = (lat, lng) => bigOfCell(cellOf(lat, lng));
+// The bigger squares within m metres of a spot.
+export function bigsAround(lat, lng, m) {
+  const dy = m / 110540, dx = m / (111320 * Math.cos((lat * Math.PI) / 180)), [y0, x0] = bigOf(lat - dy, lng - dx).split('_').map(Number), [y1, x1] = bigOf(lat + dy, lng + dx).split('_').map(Number), out = [];
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) out.push(`${y}_${x}`);
+  return out;
+}
 function cellsAround(lat, lng) {
   const y = Math.floor(lat / CELL_LAT), x = Math.floor(lng / CELL_LNG), out = [];
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) out.push(`${y + dy}_${x + dx}`);
@@ -64,6 +77,9 @@ class LocalStore {
   postAlert(team, a) { if (this.alertTeam === team) this.alertFn?.({ ...a, id: a.id || String(Math.random()).slice(2) }); }
   onAlerts(team, fn) { this.alertTeam = team; this.alertFn = fn; }
   dropAlert() {}
+  setNear() {}
+  async postNear() { return false; }
+  dropNear() {}
   onSky() {}
   postSky() {}
   mail(pid, msg) {
@@ -186,7 +202,7 @@ class FirebaseStore {
     if (this.alertRef) { this.alertRef.off(); this.alertRef = null; }
     for (const name of ['net', 'needs']) this.onList(name, null);
     this.trekRef?.off(); this.trekRef = null;
-    this.onKings([], () => {});
+    this.onKings([], () => {}); this.setNear(null, [], () => {});
     this.takenFn();
     return true;
   }
@@ -203,6 +219,26 @@ class FirebaseStore {
     ref.on('child_added', (s) => { try { fn({ ...s.val(), id: s.key }); } catch (e) { console.warn('alert', e); } }, () => setTimeout(() => { if (this.alertRef === ref) this.onAlerts(team, fn); }, 5000));
   }
   dropAlert(team, id) { this.db.ref(`alerts/${team}/${id}`).remove().catch(() => {}); }
+  // Notes only teammates near a place need: birds in the air, and what scouts have seen. fn(square, notes) gets a square's notes each
+  // time one changes, or null when we stop watching it. eyes: the bigger squares to watch, besides any with squares we've loaded.
+  // Refused until our team membership is saved, or if the server's rules are from before this: then wait a while, longer each time.
+  setNear(team, eyes, fn) {
+    const on = (this.nearRefs ||= new Map()), want = new Set(team && this.uid && !this.nearIsOff() ? [...eyes, ...[...this.cells.keys()].map(bigOfCell)] : []);
+    for (const [k, x] of on) if (x.team !== team || !want.has(k)) { x.ref.off(); on.delete(k); fn(k, null); }
+    for (const k of want) {
+      if (on.has(k)) continue;
+      const ref = this.db.ref(`near/${team}/${k}`), x = { team, ref }; on.set(k, x);
+      ref.on('value', (s) => { this.nearWait = 0; try { fn(k, s.val() || {}); } catch (e) { console.warn('near', e); } }, () => { if (on.get(k) === x) on.delete(k); this.nearRefused(); });
+    }
+  }
+  nearIsOff() { return Date.now() < (this.nearOff || 0); }
+  nearRefused() { if (this.nearIsOff()) return; this.nearWait = Math.min((this.nearWait || 2500) * 2, 600e3); this.nearOff = Date.now() + this.nearWait; }
+  // Leave a note (null takes it away). False if the server wouldn't have it, so it needs sending to the whole team instead.
+  async postNear(team, big, key, note) {
+    if (!this.uid || this.taken || this.nearIsOff()) return false;
+    try { await this.db.ref(`near/${team}/${big}/${key || this.db.ref().push().key}`).set(note && { ...note, from: this.uid }); return true; } catch { this.nearRefused(); return false; }
+  }
+  dropNear(team, big, key) { this.db.ref(`near/${team}/${big}/${key}`).remove().catch(() => {}); }
   // Your team's lists, 'net' (its whole network) and 'needs' (where birds are wanted): fn gets every record each time one changes. Refused until our team membership is saved, or if the
   // server's rules are from before there was a network: try again, less and less often. The game works without it.
   onList(name, team, fn, wait = 5000) {
@@ -328,9 +364,43 @@ class FirebaseStore {
     }, 50);
   }
   async teamCounts() {
+    let kept = null; // null if the server's rules are from before there was a running total
+    try { kept = (await this.db.ref('counts').get()).val() || {}; } catch { /* count them ourselves */ }
+    if (kept && TEAM_KEYS.every((t) => Number.isFinite(kept[t]))) return kept;
+    if (this.counted && Date.now() - this.counted.at < 600e3) return this.counted.c;
     const v = (await this.db.ref('teams').get()).val() || {}, c = {};
-    for (const [t, ids] of Object.entries(v)) c[t] = Object.keys(ids || {}).length;
+    for (const t of TEAM_KEYS) c[t] = Object.keys(v[t] || {}).length;
+    this.counted = { at: Date.now(), c };
+    if (kept) for (const t of TEAM_KEYS) if (!Number.isFinite(kept[t])) this.db.ref('counts/' + t).set(c[t]).catch(() => {}); // the first phone to look starts the total off
     return c;
+  }
+  // Join a team, or leave for good (null), keeping the running total in step.
+  async setTeam(team) {
+    const id = this.uid, old = this.teamSaved, up = {};
+    if (team && !old && (await this.db.ref(`teams/${team}/${id}`).get()).val()) { this.teamSaved = team; return; } // already in it
+    for (const [t, by] of [[old, -1], [team, 1]]) {
+      if (!t) continue;
+      up[`teams/${t}/${id}`] = by > 0 ? true : null;
+      const n = await this.db.ref('counts/' + t).get().then((s) => s.val(), () => null);
+      if (Number.isFinite(n)) up['counts/' + t] = window.firebase.database.ServerValue.increment(by);
+    }
+    try { await this.db.ref().update(up); } catch { // the total couldn't be changed: the membership is what matters
+      for (const [k, v] of Object.entries(up)) if (k.startsWith('teams/')) await this.db.ref(k).set(v);
+    }
+    this.teamSaved = team;
+  }
+  async report(who, why, name) { await this.db.ref('reports').push({ from: this.uid, by: name || '', who, why, at: window.firebase.database.ServerValue.TIMESTAMP }); }
+  // Delete the account itself. Your game must be gone already (txPlayer). The server only allows it soon after signing in (see fresh).
+  async deleteAccount({ code, treks = [] } = {}) {
+    if (code) await this.db.ref(`cells/friend-${code}/s/player`).remove().catch(() => {});
+    for (const [team, week] of treks) await this.db.ref(`cells/trek-${team}-${week}/s/${this.uid}`).remove().catch(() => {});
+    try { await this.auth.currentUser.delete(); return true; } catch (e) { console.warn('delete', e); await this.auth.signOut(); return false; }
+  }
+  // Make sure they signed in just now, asking again if not. False if they need to sign out and in themselves.
+  async fresh() {
+    const u = this.auth.currentUser; if (!u || u.isAnonymous || Date.now() - Date.parse(u.metadata.lastSignInTime) < 4 * 60e3) return true;
+    if (!u.providerData.some((d) => d.providerId === 'google.com')) return false;
+    try { await u.reauthenticateWithPopup(new window.firebase.auth.GoogleAuthProvider()); return true; } catch { return false; }
   }
   async savePlayer(p, card) {
     if (!this.uid || this.taken) return;
@@ -341,10 +411,7 @@ class FirebaseStore {
     if (card) {
       const sig = JSON.stringify(card);
       if (sig !== this.cardSig) { this.cardSig = sig; await this.db.ref('public/' + this.uid).set(card); }
-      if (this.teamSaved !== p.team) {
-        if (this.teamSaved) await this.db.ref(`teams/${this.teamSaved}/${this.uid}`).remove();
-        await this.db.ref(`teams/${p.team}/${this.uid}`).set(true); this.teamSaved = p.team;
-      }
+      if (this.teamSaved !== p.team) await this.setTeam(p.team);
     }
   }
   // Only your own save: other players are told things through their inbox.
@@ -354,7 +421,8 @@ class FirebaseStore {
     if (next === undefined) return { committed: false };
     if (next === null) {
       await this.db.ref('private/' + id).remove(); await this.db.ref('public/' + id).remove();
-      if (this.teamSaved) await this.db.ref(`teams/${this.teamSaved}/${id}`).remove();
+      if (!this.teamSaved && this.me?.team) this.teamSaved = this.me.team;
+      if (this.teamSaved) await this.setTeam(null);
       this.me = null; this.teamSaved = null; this.cardSig = null;
     } else { await this.db.ref('private/' + id).set({ ...pack(next), dev: DEVICE }); this.me = next; }
     this.emitPlayers();

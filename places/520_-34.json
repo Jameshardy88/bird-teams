@@ -1,0 +1,23 @@
+[
+["n29229010",52.0249547,-5.0238584,{"tourism":"attraction","name":"Carregwasted Point"}],
+["n30337674",52.0234983,-5.0239981,{"historic":"monument","name":"Carregwestad Point"}],
+["n336515169",52.0020263,-4.9912217,{"tourism":"attraction","name":"Ocean Lab"}],
+["n336515826",52.0048401,-4.9951711,{"amenity":"pub","name":"Rose and Crown"}],
+["n380459424",52.0105151,-4.986323,{"amenity":"post_box"}],
+["n652730483",52.0048158,-4.9952492,{"amenity":"pub","name":"Hope and Anchor","wikidata":"Q80856247"}],
+["n1544355334",52.0021243,-4.999034,{"amenity":"place_of_worship","religion":"christian","name":"St Peters","wikidata":"Q29490589"}],
+["n7055814819",52.0012108,-4.9945364,{"amenity":"community_centre","name":"Phoenix Community Centre"}],
+["n9573497820",52.0182103,-5.0572032,{"amenity":"post_box"}],
+["n9573497868",52.0083141,-5.0673266,{"tourism":"viewpoint","man_made":"survey_point"}],
+["n9681480017",52.0083787,-5.0148976,{"amenity":"telephone","booth":"K6"}],
+["n9681480019",52.008354,-5.0149077,{"amenity":"post_box"}],
+["n11046221920",52.0098184,-4.991941,{"amenity":"post_box"}],
+["n12791933352",52.0030178,-5.0026128,{"amenity":"post_box"}],
+["n12802326934",52.0042759,-4.9963282,{"amenity":"post_box"}],
+["n12941444992",52.0006471,-4.9899749,{"tourism":"artwork","artwork_type":"mosaic"}],
+["n12941444993",52.0013399,-4.9909439,{"tourism":"artwork","artwork_type":"mosaic"}],
+["w98884335",52.0015732,-4.9908368,{"leisure":"playground"}],
+["w369546142",52.0160561,-5.0148841,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"St Gwyndaf","wikidata":"Q17743265"}],
+["w879381321",52.0137698,-4.9900037,{"landuse":"allotments"}],
+["w915030731",52.0119137,-4.9925263,{"landuse":"allotments"}]
+]

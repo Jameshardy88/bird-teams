@@ -1,0 +1,21 @@
+[
+["n2368948152",56.5268925,-4.1119684,{"amenity":"telephone","man_made":"telephone_box","booth":"K6"}],
+["n2369022296",56.5288584,-4.1520237,{"amenity":"telephone","man_made":"telephone_box","booth":"K6"}],
+["n3037158139",56.59822,-4.0508884,{"natural":"tree","tourism":"attraction","name":"Fortingall Yew","wikidata":"Q1003148","wikipedia":"en:Fortingall Yew"}],
+["n9610972023",56.5982487,-4.0512219,{"amenity":"post_box"}],
+["n9610972024",56.5982583,-4.0511535,{"amenity":"telephone","booth":"K6"}],
+["n10186718135",56.5295106,-4.1519488,{"amenity":"post_box"}],
+["n11874511494",56.5738111,-4.0836637,{"amenity":"post_box"}],
+["n12948873865",56.5532385,-4.1318432,{"historic":"memorial"}],
+["n12985063421",56.598002,-4.0511894,{"historic":"memorial","memorial":"celtic_cross","name":"War Memorial"}],
+["n12988186401",56.5739041,-4.0833915,{"historic":"memorial","memorial":"cairn","name":"War Memorial"}],
+["w210387387",56.5981406,-4.0505749,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Fortingall Kirk"}],
+["w216221821",56.5982479,-4.0570291,{"amenity":"community_centre","building":"public","name":"Fortingall Village Hall","wikidata":"Q17841725"}],
+["w235325636",56.5772283,-4.0823013,{"amenity":"community_centre","building":"public","name":"Fearnan Village Hall"}],
+["w768667191",56.5406257,-4.1024543,{"natural":"water","water":"pond"}],
+["w1013564342",56.577208,-4.082636,{"leisure":"playground"}],
+["w1032704719",56.5415416,-4.0983878,{"natural":"water","water":"pond"}],
+["w1221116737",56.5528481,-4.1725704,{"natural":"water","water":"pond"}],
+["w1426750552",56.541739,-4.0992589,{"natural":"water","water":"pond"}],
+["w1475574033",56.5991384,-4.0755203,{"natural":"water","water":"pond"}]
+]

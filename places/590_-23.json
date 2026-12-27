@@ -1,0 +1,22 @@
+[
+["n1306591421",59.0587538,-3.3363017,{"historic":"memorial","memorial":"cross","name":"St Peter's Sandwick Parish War Memorial","image":"https://www.geograph.org.uk/photo/3683684"}],
+["n1915159158",59.0153036,-3.3036605,{"amenity":"post_box"}],
+["n1915159936",59.0281483,-3.3169914,{"amenity":"post_box"}],
+["n1915164019",59.0709003,-3.3218954,{"amenity":"post_box"}],
+["n4906027107",59.040321,-3.3039917,{"amenity":"telephone","booth":"K6","name":"Public phone (disused)"}],
+["n7939791286",59.0966879,-3.3234642,{"amenity":"post_box"}],
+["n11117524607",59.0245967,-3.3589253,{"tourism":"information","information":"board","name":"Yesnaby"}],
+["n11117524608",59.0245801,-3.358923,{"tourism":"information","information":"board","name":"Yesnaby"}],
+["n11934443952",59.0488388,-3.3352538,{"tourism":"information","information":"board","name":"Welcome to Skara Brae"}],
+["w118920664",59.0589255,-3.3363429,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Saint Peter's Church"}],
+["w231942152",59.0476845,-3.3364853,{"historic":"castle","tourism":"attraction","building":"house","name":"Skaill House","wikidata":"Q1996368","wikipedia":"en:Skaill House","image":"https://commons.wikimedia.org/wiki/File:Scotland_Orkney_Skaill_House.jpg"}],
+["w249805919",59.0486942,-3.3418073,{"historic":"archaeological_site","tourism":"attraction","name":"Skara Brae","wikidata":"Q816437","wikipedia":"en:Skara Brae","image":"http://commons.wikimedia.org/wiki/File:Houses_at_Skara_Brae_-_geograph.org.uk_-_985917.jpg"}],
+["w984237499",59.0693374,-3.3144665,{"amenity":"community_centre","building":"yes","name":"The Old School"}],
+["w1044505937",59.0371916,-3.336226,{"natural":"water","water":"pond"}],
+["w1044505939",59.0368724,-3.3419748,{"natural":"water","water":"pond"}],
+["w1044511787",59.035921,-3.3043011,{"natural":"water","water":"pond"}],
+["w1047444726",59.067094,-3.3167469,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Sandwick/Quoyloo Parish Church (Redundant Churches Trust)"}],
+["w1047509607",59.062589,-3.3055028,{"natural":"water","water":"pond"}],
+["w1198455380",59.000762,-3.3658652,{"natural":"rock","tourism":"attraction"}],
+["w1198455384",59.0169059,-3.3597753,{"natural":"rock","tourism":"attraction"}]
+]

@@ -1,0 +1,16 @@
+[
+["n254338882",60.2602217,-1.2883137,{"amenity":"arts_centre","tourism":"artwork","name":"Weisdale Mill"}],
+["n254520169",60.2425623,-1.3462879,{"amenity":"telephone","booth":"K6"}],
+["n2392152735",60.2377752,-1.3123658,{"tourism":"viewpoint"}],
+["n2912006979",60.2544696,-1.2943966,{"amenity":"post_box"}],
+["n2912075720",60.2312116,-1.3019692,{"amenity":"post_box"}],
+["n2912075721",60.2409589,-1.2284992,{"amenity":"post_box"}],
+["n2912075742",60.2034788,-1.2949537,{"amenity":"post_box"}],
+["n2913564497",60.243287,-1.3488374,{"amenity":"post_box"}],
+["n3174807858",60.2191697,-1.2997227,{"historic":"memorial","memorial":"celtic_cross","name":"War Memorial","wikidata":"Q114168526","image":"https://www.geograph.org.uk/photo/532697"}],
+["n3818840181",60.2158401,-1.2977639,{"amenity":"post_box"}],
+["n13784962765",60.2318732,-1.3161484,{"man_made":"telephone_box","booth":"K6"}],
+["w385628941",60.2601652,-1.2883042,{"man_made":"watermill","building":"yes","name":"Bonhoga Gallery and Cafe","wikidata":"Q7980376","wikipedia":"en:Weisdale Mill"}],
+["w596556595",60.2173682,-1.2949462,{"amenity":"community_centre","building":"yes"}],
+["w895706100",60.2314339,-1.3032137,{"leisure":"playground"}]
+]

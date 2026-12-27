@@ -1,0 +1,17 @@
+[
+["n481010708",54.5289506,-0.7167048,{"amenity":"post_box"}],
+["n481010719",54.5201708,-0.7094255,{"amenity":"post_box"}],
+["n1283974165",54.5060617,-0.6939415,{"amenity":"pub","name":"The Stiddy"}],
+["n2004752798",54.5028576,-0.6709479,{"amenity":"post_box"}],
+["n4357602780",54.5057675,-0.6943307,{"amenity":"post_box"}],
+["n4464703569",54.502734,-0.6707412,{"amenity":"telephone","booth":"K6"}],
+["n4541556970",54.5005843,-0.6683026,{"amenity":"post_box"}],
+["w107429685",54.5066424,-0.6885875,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Saint Oswald's Church","wikidata":"Q17526187"}],
+["w117934261",54.5041642,-0.6740135,{"historic":"train_station","building":"train_station","wikidata":"Q7416934","wikipedia":"en:Sandsend railway station"}],
+["w189869126",54.500662,-0.669785,{"amenity":"pub","building":"yes","name":"The Hart Inn"}],
+["w189870681",54.5025727,-0.6764983,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"St Mary's","wikidata":"Q105106955"}],
+["w216873464",54.5061141,-0.6944051,{"amenity":"community_centre","building":"public","name":"Lythe Village Hall"}],
+["w361183961",54.5331894,-0.7499906,{"building":"yes","name":"Runswick Bay Rescue Boat","wikidata":"Q130271237","wikipedia":"en:Runswick Bay Rescue Boat"}],
+["w937400587",54.5062376,-0.6944789,{"leisure":"playground"}],
+["w1006151981",54.5002419,-0.6695946,{"landuse":"allotments"}]
+]

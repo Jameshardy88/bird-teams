@@ -81,6 +81,33 @@
           ".validate": "$team.matches(/^(eagle|owl|robin|flamingo)$/) && newData.child('lat').isNumber() && newData.child('lng').isNumber() && newData.child('at').isNumber() && newData.child('from').val() === auth.uid"
         }
       }
+    },
+    "near": {
+      "$team": {
+        ".read": "auth != null && root.child('teams').child($team).child(auth.uid).exists()",
+        "$big": {
+          "$id": {
+            ".write": "auth != null && root.child('teams').child($team).child(auth.uid).exists() && (!newData.exists() || (newData.child('from').val() === auth.uid && (!data.exists() || data.child('from').val() === auth.uid)))",
+            ".validate": "$team.matches(/^(eagle|owl|robin|flamingo)$/) && newData.child('kind').isString() && newData.child('kind').val().matches(/^(air|seen)$/) && newData.child('at').isNumber()"
+          }
+        }
+      }
+    },
+    "counts": {
+      ".read": "auth != null",
+      "$team": {
+        ".write": "auth != null && newData.isNumber() && (!data.exists() || (newData.val() === data.val() + 1 && !root.child('teams').child($team).child(auth.uid).exists() && newData.parent().parent().child('teams').child($team).child(auth.uid).exists()) || (newData.val() === data.val() - 1 && root.child('teams').child($team).child(auth.uid).exists() && !newData.parent().parent().child('teams').child($team).child(auth.uid).exists()))",
+        ".validate": "$team.matches(/^(eagle|owl|robin|flamingo)$/) && newData.val() >= 0"
+      }
+    },
+    "reports": {
+      "$id": {
+        ".write": "auth != null && !data.exists() && newData.child('from').val() === auth.uid",
+        ".validate": "newData.child('who').isString() && newData.child('who').val().length <= 60 && newData.child('why').isString() && newData.child('why').val().length <= 300 && newData.child('by').isString() && newData.child('by').val().length <= 20 && newData.child('at').val() === now",
+        "$other": {
+          ".validate": "$other.matches(/^(from|by|who|why|at)$/)"
+        }
+      }
     }
   }
 }

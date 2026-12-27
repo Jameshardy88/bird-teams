@@ -1,0 +1,19 @@
+[
+["n305955881",55.5040965,-3.4291129,{"amenity":"post_box"}],
+["n1243472762",55.5961008,-3.4061864,{"amenity":"post_box"}],
+["n1243472763",55.5233057,-3.409185,{"amenity":"post_box"}],
+["n2933293442",55.5937748,-3.3728948,{"amenity":"telephone","booth":"K6"}],
+["n5022865049",55.5324863,-3.4114963,{"tourism":"artwork","artwork_type":"sign","name":"Lothians DA"}],
+["n11473418194",55.5920683,-3.3720485,{"tourism":"information","information":"board"}],
+["n12101265681",55.5933444,-3.3730497,{"amenity":"post_box"}],
+["n13064272161",55.5913667,-3.3651682,{"historic":"memorial","memorial":"cairn","name":"Robert Johnson Memorial Cairn"}],
+["r18456921",55.5971306,-3.3935666,{"natural":"water","water":"pond"}],
+["r18456923",55.5955386,-3.4045216,{"natural":"water","water":"pond","name":"Rachan Pond"}],
+["w353217572",55.5950475,-3.3743601,{"amenity":"place_of_worship","building":"church","religion":"christian","wikidata":"Q17849271"}],
+["w784878457",55.5992232,-3.3200705,{"natural":"water","water":"pond","name":"Dynamo Pond"}],
+["w843052114",55.5937529,-3.3148671,{"natural":"water","water":"pond"}],
+["w856082601",55.5062181,-3.4255427,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Tweedsmuir Parish Church","wikidata":"Q17849616"}],
+["w1198653825",55.5941495,-3.3725544,{"amenity":"community_centre","building":"public","name":"Drumelzier Village Hall"}],
+["w1199595800",55.5101217,-3.4235273,{"amenity":"community_centre","building":"public","name":"Tweedsmuir Village Hall"}],
+["w1199776723",55.5048922,-3.4291733,{"natural":"water","water":"pond"}]
+]

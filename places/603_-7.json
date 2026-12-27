@@ -1,0 +1,13 @@
+[
+["n2912006981",60.3374805,-1.0198844,{"amenity":"post_box"}],
+["n2912006982",60.364264,-0.9868756,{"amenity":"post_box"}],
+["n13074828961",60.3698232,-0.9949061,{"historic":"memorial","memorial":"cross","name":"WW1 War Memorial","image":"https://www.geograph.org.uk/photo/1809170"}],
+["n13074847882",60.3696649,-0.9955254,{"historic":"memorial","memorial":"stele","name":"WW2 War Memorial","image":"https://www.geograph.org.uk/photo/1809167"}],
+["w202754651",60.3695558,-0.9953327,{"amenity":"place_of_worship","building":"yes","religion":"christian"}],
+["w202867796",60.3420327,-1.0251043,{"tourism":"attraction","name":"Hanseatic Trading Booth"}],
+["w202870673",60.3417426,-1.0223539,{"amenity":"community_centre","building":"yes","name":"Symbister Hall"}],
+["w202872680",60.3442588,-1.0183224,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Symbister Kirk"}],
+["w203143336",60.3429019,-0.9958216,{"amenity":"pub","building":"yes","name":"Oot-Ower Lounge"}],
+["w378243239",60.3409075,-1.0157223,{"leisure":"playground"}],
+["w653997346",60.3638371,-0.983428,{"leisure":"playground"}]
+]

@@ -1,0 +1,21 @@
+[
+["n503600529",49.960909,-6.2818345,{"amenity":"telephone","booth":"K6"}],
+["n503600552",49.9609271,-6.2840107,{"amenity":"post_box"}],
+["n503601257",49.9659277,-6.2952327,{"amenity":"telephone","booth":"K6"}],
+["n503615188",49.9177957,-6.2989873,{"amenity":"post_box"}],
+["n503615200",49.9142512,-6.2948692,{"amenity":"post_box"}],
+["n503697548",49.9233301,-6.2922457,{"tourism":"information","information":"board"}],
+["n519655298",49.9202666,-6.2905592,{"tourism":"information","information":"board"}],
+["n519662755",49.9261978,-6.2932205,{"amenity":"post_box"}],
+["n519688216",49.9199372,-6.2859196,{"amenity":"post_box"}],
+["n519688221",49.9126707,-6.299869,{"amenity":"post_box"}],
+["n12155275561",49.9175551,-6.2842548,{"historic":"memorial","memorial":"stone","name":"Sir Cloudesley Shovell's Grave"}],
+["w112445592",49.9139009,-6.2995353,{"amenity":"pub","building":"retail","name":"Old Town Inn"}],
+["w233407382",49.911405,-6.2995662,{"landuse":"allotments"}],
+["w233563478",49.9615271,-6.2844259,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Parish Church of St Martin's","wikidata":"Q7594191"}],
+["w355240652",49.9263227,-6.2933678,{"leisure":"park","name":"The Triangle"}],
+["w391275278",49.9665212,-6.2661138,{"tourism":"attraction","building":"yes","name":"Daymark"}],
+["w771855607",49.9601237,-6.283366,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"St Martin's Methodist Chapel","wikidata":"Q26513009"}],
+["w1313000114",49.9206491,-6.2810375,{"landuse":"allotments"}],
+["w1313493799",49.9112595,-6.2980768,{"landuse":"allotments"}]
+]

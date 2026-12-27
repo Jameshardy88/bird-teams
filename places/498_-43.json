@@ -1,0 +1,10 @@
+[
+["n503045764",49.8920919,-6.3431299,{"amenity":"post_box"}],
+["n503045765",49.8921282,-6.3442963,{"amenity":"telephone","booth":"K6","wikidata":"Q26580093"}],
+["w234155614",49.8932056,-6.3494362,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"St Agnes'","wikidata":"Q7592224","wikipedia":"en:St Agnes' Church, St Agnes"}],
+["w234155724",49.8934222,-6.349509,{"building":"yes","name":"St Agnes Lifeboat Station","wikidata":"Q21061503","wikipedia":"en:St Agnes Lifeboat Station, Isles of Scilly"}],
+["w234156063",49.8940812,-6.3479823,{"building":"public","name":"Island Hall","wikidata":"Q104862109","wikipedia":"en:Bible Christian Chapel, St Agnes, Isles of Scilly"}],
+["w234332496",49.8926289,-6.3453367,{"amenity":"community_centre","building":"public","name":"Reading Room"}],
+["w234967160",49.8951581,-6.3410186,{"amenity":"pub","building":"yes","name":"The Turks Head"}],
+["w883614018",49.8925112,-6.3454947,{"historic":"yes","man_made":"lighthouse","building":"yes","name":"St Agnus Lighthouse","wikipedia":"en:St Agnes Lighthouse"}]
+]

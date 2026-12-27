@@ -1,0 +1,20 @@
+[
+["n4537000695",58.7871821,-3.2600865,{"amenity":"post_box"}],
+["n4537001366",58.7833068,-3.2350586,{"amenity":"post_box"}],
+["n5095477236",58.799499,-3.2064294,{"historic":"memorial","name":"Walls War Memorial","wikidata":"Q77776687"}],
+["n12983222330",58.7882486,-3.153525,{"historic":"memorial","memorial":"cross_of_sacrifice","name":"CWGC Cross of Sacrifice"}],
+["n13408814107",58.7884753,-3.1543151,{"historic":"memorial","memorial":"statue","name":"Longhope Lifeboat Memorial","image":"https://www.geograph.org.uk/photo/1066362"}],
+["n13408963777",58.7782176,-3.2965191,{"historic":"memorial","name":"Memorial Cross","image":"https://www.geograph.org.uk/photo/1532519"}],
+["n13522572756",58.7995911,-3.2075532,{"tourism":"artwork","artwork_type":"statue"}],
+["w118151303",58.7993238,-3.1917794,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Saint Columba","wikidata":"Q56623744"}],
+["w205005003",58.7994729,-3.2078016,{"amenity":"pub","building":"yes","name":"Royal Hotel"}],
+["w895737714",58.7986381,-3.206884,{"leisure":"playground"}],
+["w1474018064",58.798742,-3.1934904,{"natural":"water","water":"pond"}],
+["w1474238514",58.7820495,-3.1744633,{"natural":"water","water":"pond"}],
+["w1474238515",58.7824454,-3.1739074,{"natural":"water","water":"pond"}],
+["w1475083105",58.7796459,-3.2280413,{"tourism":"museum","building":"boathouse","name":"Longhope Lifeboat Museum","wikidata":"Q124414578"}],
+["w1479959045",58.7868743,-3.2009279,{"natural":"water","water":"pond"}],
+["w1480809873",58.7944225,-3.1621046,{"natural":"water","water":"pond"}],
+["w1494619188",58.798063,-3.2505682,{"natural":"water","water":"pond"}],
+["w1494620430",58.7979371,-3.2532367,{"natural":"water","water":"pond"}]
+]

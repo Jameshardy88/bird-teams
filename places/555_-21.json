@@ -1,0 +1,13 @@
+[
+["n1314478530",55.5252539,-3.0427106,{"amenity":"post_box"}],
+["n1726299329",55.5866821,-3.1173546,{"amenity":"post_box"}],
+["n1726305167",55.5914234,-3.0779905,{"amenity":"post_box"}],
+["n2271923569",55.5129551,-3.0975751,{"amenity":"post_box"}],
+["n2271940916",55.5391131,-3.0184799,{"amenity":"post_box"}],
+["n12955961472",55.538899,-3.0244147,{"historic":"memorial","memorial":"cross","name":"War Memorial"}],
+["n13434239137",55.5735378,-3.0577065,{"historic":"memorial","memorial":"cairn","name":"Learmont Drysdale Memorial","image":"https://www.geograph.org.uk/photo/7249217"}],
+["w115568681",55.5859594,-3.1152632,{"historic":"castle","building":"yes","name":"Glen House","wikidata":"Q17571951","wikipedia":"en:The Glen, Scottish Borders"}],
+["w217886265",55.5394983,-3.0195671,{"amenity":"place_of_worship","building":"church","religion":"christian"}],
+["w404532334",55.5900094,-3.0803578,{"amenity":"place_of_worship","building":"church","religion":"christian","wikidata":"Q17848435"}],
+["w1550412964",55.5786145,-3.0762979,{"natural":"water","water":"pond"}]
+]
