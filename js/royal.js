@@ -1,14 +1,15 @@
 // Royal Birds: won as Royal Eggs from the Pigeon King (king.js), hatched by walking, and kept in the Aviary for good.
-// Each has three stats out of 10, decided by its egg. One can lead each flight. Kept in p.royal: { eggs, birds, dry }.
+// Each has three stats out of 10, decided by its egg. One can lead each flight. Kept in p.royal: { eggs, birds, dry, tokens: free re-rolls won from Royal Guards, tokensTest: pretend ones }.
 //   egg:  { id, sp, good: no stat under 6, nest: where it's hatching, m: metres walked, test: from a pretend event }
 //   bird: { id, sp, might, tough, speed, gold, nest: the perch it's on, settle, back, rest: times, roost: the event it's at, guard: the place it's guarding, trip: its flight there or back, convoy, test, fresh: 1 until you've opened its egg, 2 for a better egg }
-import { hash, TEAMS } from './rules.js?v=304';
+import { hash, TEAMS } from './rules.js?v=305';
 
 export const ROYAL = {
   walk: 5000,       // metres to hatch an egg
   goodFrom: 6,      // better eggs have no stat under this
   gold: 50, dry: 60, // 1 in 50 is golden, and one is certain after this many without
   each: 0.012, best: 0.015, // what a point is worth, and a point in the stat its kind is best at. So 15% at the very most
+  token: 33,        // the chance in 100 that a group of Royal Guards you helped to beat drops a free re-roll
   settleHours: 1, restHours: 6,
   raiseTo: 9,       // releasing a spare can raise a stat this far. A true 10 has to hatch
 };
@@ -43,6 +44,11 @@ export const royalsOf = (p) => p?.royal?.birds || [];
 export const eggsOf = (p) => p?.royal?.eggs || [];
 const box = (p) => (p.royal ||= { eggs: [], birds: [], dry: 0 });
 export const addEggs = (p, list) => { const r = box(p); r.eggs = [...(r.eggs || []), ...list]; };
+// Free re-rolls. Like pretend eggs, ones from pretend events are kept apart and only work on pretend birds.
+export const tokensOf = (p, test) => p?.royal?.[test ? 'tokensTest' : 'tokens'] || 0;
+export function addTokens(p, n, test) { const r = box(p), k = test ? 'tokensTest' : 'tokens'; r[k] = Math.max(0, (r[k] || 0) + n); }
+// Settled by the event, the group and the player, so opening the game again can't change it.
+export const dropsToken = (event, guard, who) => roll32(`token:${event}:${guard}:${who}`) % 100 < ROYAL.token;
 export const perches = (n) => (n.camp ? 1 : (n.level || 1) >= 10 ? 3 : (n.level || 1) >= 5 ? 2 : 1);
 export const perchFree = (p, n) => perches(n) - royalsOf(p).filter((b) => b.nest === n.id).length;
 

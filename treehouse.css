@@ -470,3 +470,8 @@ body:not(.cam-locked):not(.in-look) .kb-btns { bottom: calc(env(safe-area-inset-
 .sore { display: block; margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: #fff3d2; border: 1.5px solid #d98a00; color: #5b3410; font-size: 13px; font-weight: 700; line-height: 1.35; }
 .rb-h { margin: 10px 0 4px; font: 16px/1.2 'Lilita One', sans-serif; color: #5b3410; } .rb-h::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 7px; border-radius: 50%; background: var(--rb); }
 .rb-ready { --rb: #4f9a3a; } .rb-hurt { --rb: #d98a00; } .rb-out { --rb: #2563eb; } #sheet .stats :is(.rb-ready, .rb-hurt, .rb-out) { border-bottom: 5px solid var(--rb); }
+/* Whose birds are at the Rebel Roost, by team */
+.rc-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 8px 0 10px; }
+.rc-teams > div { display: grid; grid-template-columns: 28px 1fr; column-gap: 8px; align-items: center; padding: 8px 10px; background: #fffaf0; border: 2px solid #7a4b22; border-bottom: 5px solid var(--c); border-radius: 12px; }
+.rc-teams svg { grid-row: span 2; } .rc-teams b { font: 20px/1.1 'Lilita One', sans-serif; color: #5b3410; } .rc-teams small { font-size: 12px; color: #6b4a2a; }
+.rc-h { --rb: #7a4b22; }
