@@ -89,7 +89,10 @@ async function fetchReal(lat, lng) {
     if (cached && Date.now() - cached.at < 7 * 864e5) return cached.list;
   } catch { /* ignore */ }
   let kept;
-  try { kept = await lookUp(`(around:${RADIUS},${lat},${lng})`, 2500); } catch (e) {
+  try {
+    const mine = (await ownIn(around(lat, lng, RADIUS)))?.filter((e) => distance({ lat: e.lat, lng: e.lon }, { lat, lng }) <= RADIUS);
+    kept = mine ? sortOut(mine.slice(0, 2500)) : await lookUp(`(around:${RADIUS},${lat.toFixed(3)},${lng.toFixed(3)})`, 2500);
+  } catch (e) {
     // Every copy failed: use what we saved last time, even if it's old.
     for (const k of [key, key.replace('bt-osm8-', 'bt-osm7-'), key.replace('bt-osm8-', 'bt-osm6-')]) {
       try { const old = JSON.parse(localStorage.getItem(k)); if (old?.list?.length) return Object.assign(old.list, { stale: true }); } catch { /* ignore */ }
@@ -98,6 +101,27 @@ async function fetchReal(lat, lng) {
   }
   try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), list: kept })); } catch { /* ignore */ }
   return kept;
+}
+// Our own copy of the real places, made by tools/places.py: a small file for each square of the map it covers. No waiting, and nobody
+// else's server is asked. Anywhere it doesn't cover, the map-data service is.
+let own = null;
+const ownFile = async (name, v) => { const r = await fetch(`places/${name}.json?${v}`); if (!r.ok) throw new Error(`places ${r.status}`); return r.json(); };
+function ownIndex() {
+  own ||= ownFile('index', 'v=304').then((x) => ({ ...x, full: new Set(x.squares), all: new Set([...x.squares, ...x.none]), got: new Map() })).catch(() => { own = null; return null; });
+  return own;
+}
+// Everything in a box, just as the map-data service would list it, or null if we don't have all of it.
+async function ownIn(b) {
+  const x = await ownIndex(); if (!x) return null;
+  const want = [];
+  for (let i = Math.floor(b.south / x.lat); i <= Math.floor(b.north / x.lat); i++) for (let j = Math.floor(b.west / x.lng); j <= Math.floor(b.east / x.lng); j++) { const k = `${i}_${j}`; if (!x.all.has(k)) return null; if (x.full.has(k)) want.push(k); }
+  try {
+    const lists = await Promise.all(want.map((k) => { if (!x.got.has(k)) { if (x.got.size > 40) x.got.clear(); x.got.set(k, ownFile(k, x.date).catch((e) => { x.got.delete(k); throw e; })); } return x.got.get(k); }));
+    const TYPE = { n: 'node', w: 'way', r: 'relation' }, KIND = 'nwr';
+    return lists.flat().filter(([, lat, lng]) => lat >= b.south && lat <= b.north && lng >= b.west && lng <= b.east)
+      .sort(([p], [q]) => KIND.indexOf(p[0]) - KIND.indexOf(q[0]) || p.slice(1) - q.slice(1))
+      .map(([id, lat, lng, tags]) => ({ type: TYPE[id[0]], id: +id.slice(1), lat, lon: lng, center: { lat, lon: lng }, tags }));
+  } catch { return null; }
 }
 // Ask the map-data service, trying each copy in turn.
 async function ask(q, wait) {
@@ -118,6 +142,7 @@ async function ask(q, wait) {
 }
 // a: the area to look in, as the map-data service writes it. most: how many places to ask for.
 // wait: how long to give each copy of the service.
+// If what it asks for changes, change wanted() in tools/places.py too and make our own copy again.
 async function lookUp(a, most, wait = 30000) {
   const q = `[out:json][timeout:25];(
     nwr["leisure"="park"]${a};
@@ -146,9 +171,12 @@ async function lookUp(a, most, wait = 30000) {
     nwr["amenity"="community_centre"]${a};
     wr["building"]["wikipedia"]${a};
   );out center ${most};`;
-  const json = await ask(q, wait);
+  return sortOut((await ask(q, wait)).elements || []);
+}
+// Turns the map's records into places for outposts.
+function sortOut(elements) {
   const list = [];
-  for (const e of json.elements || []) {
+  for (const e of elements) {
     const p = e.type === 'node' ? { lat: e.lat, lng: e.lon } : e.center && { lat: e.center.lat, lng: e.center.lon };
     if (!p) continue;
     const tags = e.tags || {};
@@ -221,9 +249,15 @@ export function wildIn(b, real) {
   for (let i = Math.floor(b.south / GRID); i <= Math.floor(b.north / GRID); i++) for (let j = Math.floor(b.west / GRID); j <= Math.floor(b.east / GRID); j++) { const w = wildSpot(i, j); if (!wetSpot(w.id) && !near.any(w)) out.push(w); }
   return out;
 }
-export const realIn = (b) => lookUp(`(${[b.south, b.west, b.north, b.east].map((x) => x.toFixed(4)).join()})`, 2500, 15000);
+export const realIn = async (b) => { const mine = await ownIn(b); return mine ? sortOut(mine.slice(0, 2500)) : lookUp(`(${[b.south, b.west, b.north, b.east].map((x) => x.toFixed(4)).join()})`, 2500, 15000); };
 // The town (or, failing that, village) nearest to a spot: { town, lat, lng }, or null if there's nothing for miles. The answer is where the town is, not where you asked about.
 export async function townNear(lat, lng) {
+  const x = await ownIndex();
+  if (x?.all.has(`${Math.floor(lat / x.lat)}_${Math.floor(lng / x.lng)}`)) try {
+    const all = (await ownFile('towns', x.date)).map(([town, a, b, small]) => ({ town, lat: a, lng: b, small, d: distance({ lat: a, lng: b }, { lat, lng }) })).sort((a, b) => a.d - b.d);
+    const t = all.find((q) => !q.small && q.d <= 15000) || all.find((q) => q.small && q.d <= 15000) || all.find((q) => !q.small && q.d <= 60000);
+    return t ? { town: t.town, lat: t.lat, lng: t.lng } : null;
+  } catch { /* ask instead */ }
   for (const [kinds, m] of [['city|town', 15000], ['village', 15000], ['city|town', 60000]]) {
     const all = (await ask(`[out:json][timeout:25];node["place"~"^(${kinds})$"](around:${m},${lat.toFixed(2)},${lng.toFixed(2)});out;`, 20000)).elements.filter((e) => e.tags?.name).map((e) => ({ town: e.tags['name:en'] || e.tags.name, lat: e.lat, lng: e.lon }));
     if (all.length) return all.sort((a, b) => distance(a, { lat, lng }) - distance(b, { lat, lng }))[0];
