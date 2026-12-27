@@ -9,11 +9,11 @@
 //   names street and town names   clear  no fog, as only the pins matter   away  don't squeeze yourself into the picture, as it's all a long way off
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, guardWorth, outpostDefence, fight, PIGEON } from './rules.js?v=308';
-import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=308';
-import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=308';
-import { birdsAt, wayOut, secretCost } from './structures.js?v=308';
-import { inWindow } from './planner.js?v=308';
+import { distance, waveOf, guardWorth, outpostDefence, fight, PIGEON } from './rules.js?v=309';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=309';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=309';
+import { birdsAt, wayOut, secretCost } from './structures.js?v=309';
+import { inWindow } from './planner.js?v=309';
 
 // The first five have their own button; the rest are under More. hide: not in the menus, as it opens from the Defence page.
 export const MAIN_VIEWS = 5;
