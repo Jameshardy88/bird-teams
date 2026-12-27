@@ -3546,7 +3546,7 @@ function busyButton(n, k) {
   return `<button class="go" disabled>${w.k === k ? `Level ${w.to} on the way<small>ready in ${left}</small>` : `Upgrade<small>busy with the ${workName(w.k)}: ${left}</small>`}</button>`;
 }
 // Why upgrades cost more at a later nest, or '' at your first.
-const dearerNote = (p, n) => { const x = nestDearer(p, n), i = nestNumber(p, n); return x ? ` Your ${i}${['', '', 'nd', 'rd'][i] || 'th'} nest: upgrades take ${x === 1 ? 'twice the' : `${Math.round(x * 100)}% more`} wood, grain and stone.` : ''; };
+const dearerNote = (p, n) => { const x = nestDearer(p, n), i = nestNumber(p, n); return x ? `<p class="note">${i}${['', '', 'nd', 'rd'][i] || 'th'} nest: upgrades take ${x === 1 ? 'twice the' : `${Math.round(x * 100)}% more`} wood, grain and stone.</p>` : ''; };
 const waitNote = (p, n, k, to) => { const m = upgradeWait(p, n, k, to); return m ? ` · ${waitText(m)}` : ''; };
 // Opening the game: has the shared world sent the squares your birds and builds are in? Until then, what your mines earned while you were away
 // can't be worked out, so it waits (p.paidAt stays put and nothing is lost). If one square never comes, the rest are paid after 2 minutes.
@@ -4840,7 +4840,7 @@ function renderNestView() {
     const canRaise = roomAt(p, n) && afford(p.res, birdCost(n));
     card = `${head(esc(nestName(n, i)), `Level ${n.level} of ${MAX_LEVEL}`)}
       ${tallyHtml(p, n)}
-      <p class="note">${nextLook(n.level)} Birds fly ${flyRange(n.level)} from this nest${n.level < MAX_LEVEL ? ` (${flyRange(n.level + 1)} at level ${n.level + 1})` : ''}. ${n.level < MAX_LEVEL ? `Level ${n.level + 1} adds room for ${nestRoom(n, n.level + 1) - nestRoom(n, n.level)} more birds, a little more range, and lets` : 'It lets'} buildings go ${n.level < MAX_LEVEL ? 'a level higher' : 'all the way to the top level'}.${n.level < MAX_LEVEL ? dearerNote(p, n) : ''}</p>
+      <p class="note">${nextLook(n.level)} Birds fly ${flyRange(n.level)} from this nest${n.level < MAX_LEVEL ? ` (${flyRange(n.level + 1)} at level ${n.level + 1})` : ''}. ${n.level < MAX_LEVEL ? `Level ${n.level + 1} adds room for ${nestRoom(n, n.level + 1) - nestRoom(n, n.level)} more birds, a little more range, and lets` : 'It lets'} buildings go ${n.level < MAX_LEVEL ? 'a level higher' : 'all the way to the top level'}.</p>${n.level < MAX_LEVEL ? dearerNote(p, n) : ''}
       <div class="nv-acts">${nestButton(p, n, true)}<button class="go alt" data-act="raise" data-nest="${n.id}" ${canRaise ? '' : 'disabled'}>Raise a bird<small>${costText(birdCost(n))} · hold for more</small></button><button class="go feather" data-act="feather-bird" data-nest="${n.id}" ${(p.feathers || 0) >= FEATHER.perBird && roomAt(p, n) ? '' : 'disabled'}>Recruit with feathers<small>${FEATHER.perBird} of your ${p.feathers || 0} ${featherIcon(14)}</small></button></div>`;
   } else {
     const b = BUILDINGS[sel], lvl = n.buildings[sel], c = workCost(p, n, sel), top = lvl >= MAX_LEVEL, capped = lvl >= n.level;
@@ -4848,7 +4848,7 @@ function renderNestView() {
     const lk = lockedAt(sel);
     const up = lk ? `<button class="go" disabled>🔒 ${lockWhy(sel)}</button>` : top ? '<button class="go" disabled>Top level reached</button>' : capped ? `<button class="go" disabled>Needs nest level ${lvl + 1}</button>` : busyButton(n, sel) || `<button class="go" data-act="up-${sel}" ${afford(p.res, c) ? '' : 'disabled'}>Upgrade<small>${costText(c)}${waitNote(p, n, sel, lvl + 1)}</small></button>`;
     card = `${head(b.name, `Level ${lvl} of ${MAX_LEVEL}`)}
-      <p class="note">${b.does}${extra}${top || lk ? '' : dearerNote(p, n)}</p>
+      <p class="note">${b.does}${extra}</p>${top || lk ? '' : dearerNote(p, n)}
       <div class="nv-acts">${lk ? '' : sel === 'signal' ? expButton(p, n) : ''}${!lk && sel === 'lookout' ? `<button class="go alt" data-act="nv-look">Look out<small>${metres(lookoutView(lvl))} around</small></button>` : ''}${up}</div>
       ${sel !== 'lookout' && !lk ? upTiles(p, n, sel) : ''}
       ${sel === 'lookout' && !lk ? scoutPanel(p, n) + ambushPanel(p, n) : ''}
