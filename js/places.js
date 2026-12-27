@@ -6,7 +6,6 @@ import { inWater, waterFor } from './water.js?v=304';
 const OVERPASS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
 ];
 let lastGood = 0; // start with the copy that answered last time

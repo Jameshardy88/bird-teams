@@ -6,7 +6,8 @@ import {
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
 } from './rules.js?v=304';
 import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=304';
-import { makeStore, cellOf } from './store.js?v=304';
+import { makeStore, cellOf, bigOf, bigsAround } from './store.js?v=304';
+import { rude } from './names.js?v=304';
 import { placesAround, wildIn, realIn, wetSpot, checkWet, townNear, placesIn } from './places.js?v=304';
 import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=304';
 import { photoFor } from './photos.js?v=304';
@@ -548,7 +549,10 @@ const flightMarkers = new Map();
 const ALLY_VIEW = 15 * MILE; // metres from you or one of your nests; further off isn't worth drawing
 function allyFlights(p) {
   const t = now(), eyes = [...(S.pos ? [S.pos] : []), ...p.nests];
-  return Object.values(S.air || {}).flatMap((x) => x.list).filter((f) => f.depart <= t && f.arrive > t && eyes.some((e) => distance(e, f.from) < ALLY_VIEW || distance(e, f.toPos) < ALLY_VIEW));
+  // A player's note is in each bigger square their birds are going to or from, and may be on the whole team's list too: the newest is right.
+  const from = new Map(), seen = new Set();
+  for (const by of [S.air || {}, ...(S.near?.values() || [])]) for (const [id, x] of Object.entries(by)) { const had = from.get(id); if (!had || x.sent > had.sent) from.set(id, { sent: x.sent, list: [...x.list] }); else if (x.sent === had.sent) had.list.push(...x.list); }
+  return [...from.values()].flatMap((x) => x.list).filter((f) => !seen.has(f.id) && seen.add(f.id) && f.depart <= t && f.arrive > t && eyes.some((e) => distance(e, f.from) < ALLY_VIEW || distance(e, f.toPos) < ALLY_VIEW));
 }
 function gotAir(a) {
   const p = me(), off = S.store.clockOff || 0;
@@ -562,16 +566,47 @@ function gotAir(a) {
   if (!(S.air[a.from]?.sent > (a.sent || 0))) S.air[a.from] = { sent: a.sent || 0, list };
   renderFlights();
 }
+// Teammates' notes for one bigger square of the map (null when we've stopped watching it).
+function gotNear(big, notes) {
+  const p = me(), off = S.store.clockOff || 0, air = {}; S.near ||= new Map(); S.nearRead ||= new Set();
+  if (!notes || !p) { S.near.delete(big); return; }
+  for (const [id, a] of Object.entries(notes)) {
+    if (!a) continue;
+    if (a.kind === 'seen') {
+      if (a.at < now() - HOUR / 6) S.store.dropNear(p.team, big, id); // old: tidy it away
+      else if (a.from !== p.id && !S.nearRead.has(id)) { S.nearRead.add(id); gotSeen(a); }
+      continue;
+    }
+    const list = (Array.isArray(a.list) ? a.list : []).map((x) => unpackFlight(x, a.from, a.who, off)).filter(Boolean);
+    if (list.every((f) => f.arrive < now() - HOUR / 6) && (a.sent || 0) - off < now() - HOUR / 6) S.store.dropNear(p.team, big, id); // all long over
+    else if (a.from !== p.id) air[a.from] = { sent: a.sent || 0, list };
+  }
+  S.near.set(big, air); renderFlights();
+}
+// Leave a note of my flights in each bigger square they start or end in, for teammates near there. False if the server won't have them.
+async function shareNear(p, list, t) {
+  const by = new Map(), off = S.store.clockOff || 0;
+  for (const f of list) {
+    const x = packFlight(f.lead ? f : { ...f, lead: leadOf(p, f) }, { secrets: p.secrets || [], off }), q = x[4];
+    for (const c of new Set([bigOf(q[0][0], q[0][1]), bigOf(q[q.length - 1][0], q[q.length - 1][1])])) by.set(c, [...(by.get(c) || []), x]);
+  }
+  const old = (S.nearMine || []).filter((c) => !by.has(c)), note = (l) => ({ kind: 'air', at: t, sent: Math.round(t + off), who: p.name, list: l });
+  S.nearMine = [...by.keys()];
+  for (const c of old) S.store.postNear(p.team, c, `air-${p.id}`, null);
+  return (await Promise.all([...by].map(([c, l]) => S.store.postNear(p.team, c, `air-${p.id}`, note(l))))).every(Boolean);
+}
 // Tell the team when my flights change. Ones that simply landed need no telling: every phone knows when they're due.
 function shareAir(p, t) {
   if (t - (S.airAt || 0) < 2000) return;
   const list = (p.flights || []).filter((f) => sharable(f, t)), told = S.airTold || new Map(), ids = new Map(list.map((f) => [f.id, f.arrive]));
   const fresh = list.some((f) => told.get(f.id) !== f.arrive), cut = [...told].some(([id, arr]) => !ids.has(id) && arr > t + 3000);
-  if (!fresh && !cut) { if (!list.length && S.airKey) { S.store.dropAlert(p.team, S.airKey); S.airKey = null; } if (!list.length) { S.airTold = new Map(); shareSky(p, [], t); } return; }
+  if (!fresh && !cut) { if (!list.length && S.airKey) { S.store.dropAlert(p.team, S.airKey); S.airKey = null; } if (!list.length) { S.airTold = new Map(); shareSky(p, [], t); if (S.nearMine?.length) shareNear(p, [], t); } return; }
   S.airAt = t; S.airTold = ids;
   const off = S.store.clockOff || 0;
-  // at is in the past, so versions of the game from before this quietly skip it.
-  S.store.postAlert(p.team, { kind: 'air', lat: 0, lng: 0, at: t - 60e3, sent: Math.round(t + off), who: p.name, list: list.map((f) => packFlight(f.lead ? f : { ...f, lead: leadOf(p, f) }, { secrets: p.secrets || [], off })) });
+  // Only teammates near them are told. If the server's rules are from before that was possible, the whole team is.
+  // (No birds left in the air still has to be told the way the last lot were.) at is in the past, so versions of the game from before
+  // this quietly skip it.
+  shareNear(p, list, t).then((ok) => { if (ok && (list.length || !S.airKey)) { if (S.airKey) { S.store.dropAlert(p.team, S.airKey); S.airKey = null; } } else S.store.postAlert(p.team, { kind: 'air', lat: 0, lng: 0, at: t - 60e3, sent: Math.round(t + off), who: p.name, list: list.map((f) => packFlight(f.lead ? f : { ...f, lead: leadOf(p, f) }, { secrets: p.secrets || [], off })) }); });
   shareSky(p, list, t);
 }
 // What other teams get: the mile next to where each flight is going to or leaving, left in the squares of the map it crosses.
@@ -3174,7 +3209,7 @@ function noteSeen(p, rec, type) {
   const snap = type === 'outpost' ? { birds: rec.birds || {}, upgrades: rec.upgrades || {}, loot: Math.round(lootOf(rec).amt) } : Object.fromEntries(STRUCT_SNAP.filter((k) => rec[k] != null).map((k) => [k, rec[k]]));
   const x = { id: rec.id, t: now(), owner: rec.owner, type, snap };
   p.seen = { ...(p.seen || {}), [rec.id]: x };
-  (S.newSeen ||= {})[rec.id] = x;
+  (S.newSeen ||= {})[rec.id] = { x, big: rec.lat != null ? bigOf(rec.lat, rec.lng) : null };
   return true;
 }
 // Teammates see what your scout saw: sent as a team note every couple of minutes, and when it's home or caught.
@@ -3182,8 +3217,9 @@ function shareSeen(p, f, end) {
   if (f?.scout) f.scout.shared = now();
   const list = Object.values(S.newSeen || {}); S.newSeen = {};
   if (!list.length) return;
-  const at = f?.scout || list[0];
-  S.store.postAlert(p.team, { kind: 'seen', lat: at.lat ?? p.nests[0].lat, lng: at.lng ?? p.nests[0].lng, at: now() + SCOUTS.keepHours * HOUR, who: p.name, seen: list });
+  const at = { lat: f?.scout?.lat ?? p.nests[0].lat, lng: f?.scout?.lng ?? p.nests[0].lng }, until = now() + SCOUTS.keepHours * HOUR, by = new Map();
+  for (const { x, big } of list) { const c = big || bigOf(at.lat, at.lng); by.set(c, [...(by.get(c) || []), x]); }
+  for (const [c, seen] of by) S.store.postNear(p.team, c, '', { kind: 'seen', at: until, who: p.name, seen }).then((ok) => { if (!ok) S.store.postAlert(p.team, { kind: 'seen', ...at, at: until, who: p.name, seen }); });
 }
 // The Lookout Tower's scouts: train them here, send them out, call them home.
 function scoutPanel(p, n) {
@@ -3629,7 +3665,8 @@ async function tick() {
   // pigeons push back on outposts you own
   for (const o of Object.values(S.outposts)) if (o.owner === p.id) pigeonCheck(o, t);
   // calls for help from your team
-  if (S.alertTeam !== p.team) { S.alertTeam = p.team; S.alerts = {}; S.teamSeen = {}; S.air = {}; S.airKey = null; S.airTold = null; S.store.onAlerts(p.team, gotAlert); }
+  if (S.alertTeam !== p.team) { S.alertTeam = p.team; S.alerts = {}; S.teamSeen = {}; S.air = {}; S.airKey = null; S.airTold = null; S.near = new Map(); S.nearRead = new Set(); S.store.onAlerts(p.team, gotAlert); }
+  S.store.setNear(p.team, [...(S.pos ? [S.pos] : []), ...p.nests].flatMap((e) => bigsAround(e.lat, e.lng, ALLY_VIEW)), gotNear);
   shareAir(p, t);
   invites.check();
   if ((p.helping || []).length && !S.helpBusy) { S.helpBusy = true; settleHelp().finally(() => (S.helpBusy = false)); }
@@ -5074,16 +5111,16 @@ function helpOption(p, a) {
   }
   return best;
 }
+function gotSeen(a) { // a teammate's scout saw these
+  for (const x of a.seen || []) if (x?.id && (!S.teamSeen[x.id] || S.teamSeen[x.id].t < x.t)) S.teamSeen[x.id] = x;
+  renderMarkers(); if (S.sheet?.kind === 'outpost' || S.sheet?.kind === 'struct') refreshSheet(true);
+}
 function gotAlert(a) {
   const p = me(); if (!p || !a) return;
   if (a.kind === 'air') { if (a.from) gotAir(a); return; }
   if (a.from === p.id) return;
   if (a.at < now() - HOUR / 6) { S.store.dropAlert(p.team, a.id); return; } // old: tidy it away
-  if (a.kind === 'seen') { // a teammate's scout saw these
-    for (const x of a.seen || []) if (x?.id && (!S.teamSeen[x.id] || S.teamSeen[x.id].t < x.t)) S.teamSeen[x.id] = x;
-    renderMarkers(); if (S.sheet?.kind === 'outpost' || S.sheet?.kind === 'struct') refreshSheet(true);
-    return;
-  }
+  if (a.kind === 'seen') return gotSeen(a);
   if (a.at <= now() || a.owner === p.id || S.alerts[a.id]) return;
   S.alerts[a.id] = a;
   if (a.kind === 'fire') {
@@ -6330,7 +6367,8 @@ function settingsSheet() {
     <select id="setSkyTime">${Object.entries(TIME_PREVIEWS).map(([k, v]) => `<option value="${k}" ${(s.skyTime || 'real') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
   <label class="toggle pick"><span><b>Weather</b><small>Shows the real weather where you are. Pick another to preview it.</small></span>
     <select id="setSkyWeather">${Object.entries(WEATHER_PREVIEWS).map(([k, v]) => `<option value="${k}" ${(s.skyWeather || 'real') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-  <button class="ghost danger" data-act="reset">Start over</button>`;
+  ${S.store.shared ? `<button class="ghost" data-act="report">Report a player</button>` : ''}<button class="ghost" data-act="privacy">Privacy</button>
+  <button class="ghost danger" data-act="reset">Start over</button>${S.store.shared ? '<button class="ghost danger" data-act="acct-delete">Delete my account</button>' : ''}`;
 }
 
 // sheet buttons
@@ -6857,14 +6895,27 @@ async function onAct(e) {
     if (!two) return;
     const word = await askText({ title: 'Last check', text: 'Type START OVER to delete your game.', placeholder: 'START OVER', must: 'START OVER', ok: 'Delete my game', cls: 'danger', no: 'Keep my game' });
     if (!word) { toast('Nothing was deleted.'); return; }
-    // Stop anything saving the old game back while it's being deleted (the page saves when it closes).
-    S.resetting = true; clearTimeout(saveTimer); saveTimer = null;
-    for (const o of Object.values(S.outposts)) if (o.birds?.[p.id]) await S.store.txOutpost(o.id, (cur) => { if (!cur) return undefined; const b = { ...cur.birds }; delete b[p.id]; return cur.owner === p.id ? { ...cur, owner: null, team: null, kind: null, birds: {}, pigeons: 2, pigeonRaid: null, upgrades: null } : { ...cur, birds: b }; });
-    for (const st of Object.values(S.structs)) if (st?.owner === p.id) await S.store.txStruct(st.id, () => null);
-    await S.store.txPlayer(p.id, () => null);
-    delete S.players[p.id];
-    if (!S.store.shared) await S.store.reset();
-    explored?.forget(); forgetSpot(); try { localStorage.removeItem('bt-me'); } catch { /* */ }
+    await wipeGame(p);
+    location.reload();
+  }
+  if (act === 'privacy') { window.open('privacy.html', '_blank', 'noopener'); return; }
+  if (act === 'report') {
+    const who = await askText({ title: 'Report a player', text: "Type the player's name, just as it's shown in the game.", placeholder: 'Their name', ok: 'Next' }); if (!who) return;
+    const why = await askText({ title: `Report ${who.slice(0, 60)}`, text: 'What is wrong? Only whoever runs the game sees this.', placeholder: 'A rude name, cheating…', ok: 'Send report' }); if (!why) return;
+    try { await S.store.report(who.slice(0, 60), why.slice(0, 300), p.name); toast('Thank you. Your report has been sent.'); } catch { toast('Could not send your report. Please try again later.'); }
+    return;
+  }
+  if (act === 'acct-delete') {
+    const sure = await askChoice({ at: 'top', title: 'Delete your account?', text: 'This deletes your sign-in and your whole game: nests, birds, resources, badges and everything you have built. It cannot be undone.', buttons: [{ label: 'Keep my account', value: false, cls: 'go' }, { label: 'I want to delete it', value: true, cls: 'danger' }] });
+    if (!sure) return;
+    const word = await askText({ title: 'Last check', text: 'Type DELETE to delete your account for good.', placeholder: 'DELETE', must: 'DELETE', ok: 'Delete my account', cls: 'danger', no: 'Keep my account' });
+    if (!word) { toast('Nothing was deleted.'); return; }
+    if (!await S.store.fresh()) { await askChoice({ title: 'Sign in again first', text: "To be sure it's you, sign out, sign back in, then delete your account within 4 minutes. Nothing has been deleted yet.", buttons: [{ label: 'OK', value: true, cls: 'go' }] }); return; }
+    const code = p.inviteCode, week = trekNow(p, now()).w, treks = Object.keys(TEAMS).flatMap((k) => [0, 1, 2, 3].map((ago) => [k, week - ago]));
+    await wipeGame(p);
+    const gone = await S.store.deleteAccount({ code, treks });
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith('bt-')) localStorage.removeItem(k); } catch { /* */ }
+    await askChoice({ title: gone ? 'Your account is deleted' : 'Your game is deleted', text: gone ? 'Thank you for playing Bird Teams.' : 'Your game is gone, but your sign-in could not be removed. Sign in again and delete your account once more to finish.', buttons: [{ label: 'OK', value: true, cls: 'go' }] });
     location.reload();
   }
   if (act === 'acct-google') {
@@ -6880,6 +6931,17 @@ async function onAct(e) {
     if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Tap again to sign out'; return; }
     savePlayer(true); forgetSpot(); await S.store.signOut(); return;
   }
+}
+// Delete this player's whole game, here and in the shared world.
+async function wipeGame(p) {
+  // Stop anything saving the old game back while it's being deleted (the page saves when it closes).
+  S.resetting = true; clearTimeout(saveTimer); saveTimer = null;
+  for (const o of Object.values(S.outposts)) if (o.birds?.[p.id]) await S.store.txOutpost(o.id, (cur) => { if (!cur) return undefined; const b = { ...cur.birds }; delete b[p.id]; return cur.owner === p.id ? { ...cur, owner: null, team: null, kind: null, birds: {}, pigeons: 2, pigeonRaid: null, upgrades: null } : { ...cur, birds: b }; });
+  for (const st of Object.values(S.structs)) if (st?.owner === p.id) await S.store.txStruct(st.id, () => null);
+  await S.store.txPlayer(p.id, () => null);
+  delete S.players[p.id];
+  if (!S.store.shared) await S.store.reset();
+  explored?.forget(); forgetSpot(); try { localStorage.removeItem('bt-me'); } catch { /* */ }
 }
 // One more bird at a nest, paid for with grain and wood or with feathers. False if there's no room or not enough to pay.
 function addBird(act, id) {
@@ -7424,6 +7486,7 @@ function showOnboarding() {
   };
   const ready = () => {
     if (!$('#name').value.trim()) { toast('Pick a name first.'); return false; }
+    if (rude($('#name').value)) { toast('Other players see your name, so please pick a different one.'); return false; }
     if (!team) { toast('Pick a team.'); return false; }
     return true;
   };
