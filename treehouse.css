@@ -467,3 +467,4 @@ body:not(.cam-locked):not(.in-look) .kb-btns { bottom: calc(env(safe-area-inset-
 .ov-king span { font-size: 20px; }
 .ev-no { color: #fff; font: 17px/1 'Lilita One', sans-serif; }
 .far-out .ov-s.ov-ev > * { transform: none; } .far-out .ov-s.ov-ev > b { display: block; } .ov-ev { z-index: 3; }
+.sore { display: block; margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: #fff3d2; border: 1.5px solid #d98a00; color: #5b3410; font-size: 13px; font-weight: 700; line-height: 1.35; }

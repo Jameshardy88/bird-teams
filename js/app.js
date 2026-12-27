@@ -5513,7 +5513,7 @@ function birdsSheet() {
   <div class="feather-row"><span>${FEATHER_SVG(false)}</span><span><b>Feathers: ${p.feathers || 0}</b><small>Recruit a new bird for ${FEATHER.perBird} feathers. Find them on the map as you walk.${total >= cap ? ' Your nest is full, so save them for later.' : ''}</small></span>
     <button class="mini hot" data-act="feather-bird" ${(p.feathers || 0) >= FEATHER.perBird && realNests(p).some((n) => roomAt(p, n)) ? '' : 'disabled'}>Recruit a bird</button></div>`
     : `${kingCards(p)}${aviaryCard(p)}${kshopCard(p)}${defLink}${todo ? `<h3>Needs you</h3>${todo}` : inc || asks ? '' : `<h3>Needs you</h3><p class="quiet"><span class="ui-ic">${viewIcon('home', 22)}</span><span><b>All quiet</b><small>Nothing needs doing right now</small></span></p>`}<h3>Income</h3>${income}`;
-  return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Your flock</h2><p>${room}</p></div>
+  return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Your flock</h2><p>${room}</p></div>${soreSay(p)}
   ${nav}${body}`;
 }
 
@@ -5951,7 +5951,13 @@ function birdTally(p, n) {
 function tallyHtml(p, n) {
   const t = birdTally(p, n), many = !n.camp && realNests(p).length > 1, full = t.have >= t.cap;
   return `<div class="nv-tally${full ? ' full' : ''}"><b>${n.camp ? 'Camp birds' : 'All your birds'}: ${t.have} of ${t.cap}${full ? ' (full)' : ''}</b><i><u style="width:${Math.min(100, (t.have / Math.max(1, t.cap)) * 100)}%"></u></i>
-    <small>${many ? `${n.birds} of ${nestCap(n)} in this nest · ${t.home} at home in all` : `${t.home} at home`} · ${t.out} out</small></div>`;
+    <small>${many ? `${n.birds} of ${nestCap(n)} in this nest · ${t.home} at home in all` : `${t.home} at home`} · ${t.out} out</small>${soreSay(p, n)}</div>`;
+}
+// Bruised birds are still yours, so they fill up room: say so where you raise birds, or it looks as if lost ones are being counted.
+function soreSay(p, n) {
+  const c = campOf(p), l = (p.hurt || []).filter((h) => !n || (h.nest === c?.id) === !!n.camp), all = l.reduce((a, h) => a + h.n, 0); if (!all) return '';
+  const next = l.reduce((a, h) => (h.until < a.until ? h : a));
+  return `<small class="sore">🩹 ${all} bruised by pigeons and resting. ${all === 1 ? "It's" : "They're"} still yours, so ${all === 1 ? 'it counts' : 'they count'}. ${next.n === all ? 'Ready' : `The next ${next.n} ${next.n === 1 ? 'is' : 'are'} ready`} in ${timeLeft(Math.max(0, next.until - now()))}. Lost birds don't count.</small>`;
 }
 const bestPerch = (p) => Math.max(1, ...realNests(p).map((n) => n.buildings?.perch || 1));
 // Places the camp would leave birds at if it stood at pos: [{ x, n }].
