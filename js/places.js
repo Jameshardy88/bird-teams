@@ -108,7 +108,7 @@ async function fetchReal(lat, lng) {
 let own = null;
 const ownFile = async (name, v) => { const r = await fetch(`places/${name}.json?${v}`); if (!r.ok) throw new Error(`places ${r.status}`); return r.json(); };
 function ownIndex() {
-  own ||= ownFile('index', 'v=307').then((x) => ({ ...x, full: new Set(x.squares), all: new Set([...x.squares, ...x.none]), got: new Map() })).catch(() => { own = null; return null; });
+  own ||= ownFile('index', 'v=309').then((x) => ({ ...x, full: new Set(x.squares), all: new Set([...x.squares, ...x.none]), got: new Map() })).catch(() => { own = null; return null; });
   return own;
 }
 // Everything in a box, just as the map-data service would list it, or null if we don't have all of it.
