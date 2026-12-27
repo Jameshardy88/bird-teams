@@ -1,7 +1,19 @@
 [
 ["n287046884",55.5329799,-5.0875682,{"amenity":"place_of_worship","religion":"buddhist","name":"Holy Isle Centre"}],
 ["n1882741117",55.5000416,-5.0945286,{"amenity":"post_box"}],
+["n2009124688",55.5232616,-5.071225,{"name":"Mullach Mòr"},"hill"],
+["n3163658529",55.5589524,-5.0988557,{"name":"Clauchland Fort"},"trig"],
 ["n12985048264",55.5000836,-5.0931535,{"historic":"memorial","memorial":"stone_of_remembrance","name":"War Memorial"}],
+["r9445887",55.502492,-5.0873941,{},"wood",1],
+["w319591900",55.5511723,-5.0836423,{"name":"Clauchland' Point Lookout"},"ancient"],
 ["w376519713",55.5002556,-5.0930506,{"amenity":"place_of_worship","building":"yes","religion":"christian"}],
-["w680786277",55.5131305,-5.068105,{"landuse":"allotments"}]
+["w400652284",55.5362136,-5.0877804,{"name":"Lamlash Bay No Take Zone"},"reserve"],
+["w671097958",55.5059039,-5.0824589,{},"wood",1],
+["w671105569",55.5049681,-5.0936276,{},"wood",1],
+["w671105570",55.5076468,-5.0922593,{},"wood",1],
+["w680632751",55.5093822,-5.0849801,{},"wood",1],
+["w680786274",55.5122409,-5.0701662,{"name":"Holy Isle Inner Lighthouse","wikidata":"Q26156178"},"lighthouse"],
+["w680786277",55.5131305,-5.068105,{"landuse":"allotments"}],
+["w972652570",55.5173409,-5.0608382,{"name":"Holy Isle Outer or Pillar Rock Lighthouse","wikidata":"Q26156177"},"lighthouse"],
+["w1395018468",55.5094436,-5.0800416,{"name":"Kingscross, dun site"},"ancient"]
 ]

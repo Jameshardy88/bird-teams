@@ -1,10 +1,23 @@
 [
+["n864673894",56.4821706,-6.2188314,{"name":"Beinn Chreagach","wikidata":"Q25635108"},"hill"],
+["n865299619",56.4906008,-6.2885637,{"name":"Gometra"},"hill"],
 ["n1794866338",56.4807359,-6.1533227,{"amenity":"post_box"}],
 ["n1794866339",56.4806195,-6.1532645,{"amenity":"telephone","man_made":"telephone_box","booth":"K6"}],
+["n4172545076",56.4827475,-6.2406682,{"name":"Beinn Eolasary"},"hill"],
+["n4172803902",56.4635353,-6.2068048,{"name":"Tòrr Beag"},"hill"],
+["n4172803909",56.4805062,-6.226548,{"name":"Beinn an Lachain"},"hill"],
+["n4172803912",56.4656217,-6.2016549,{"name":"Tòrr Mòr"},"hill"],
+["n4172803914",56.4675171,-6.1607995,{"name":"Dùn Bhioramuill"},"hill"],
+["n4172803915",56.4692725,-6.1688676,{"name":"A' Chrannag"},"hill"],
+["n6616628902",56.4750276,-6.1822089,{"name":"Standing Stone"},"ancient"],
 ["n8270705534",56.4812648,-6.1537552,{"tourism":"museum","name":"Sheila's Cottage"}],
 ["n9254165694",56.4727496,-6.1558346,{"tourism":"viewpoint","name":"Eagle Watch"}],
 ["n9254165771",56.4802481,-6.1654302,{"historic":"memorial","memorial":"cairn","name":"War Memorial","image":"https://www.geograph.org.uk/photo/6178123"}],
 ["w241660179",56.4423999,-6.1579357,{"building":"house","wikidata":"Q868480","wikipedia":"en:Inch Kenneth"}],
+["w416141174",56.4867456,-6.2782065,{},"wood",1],
 ["w416507616",56.4803402,-6.1653767,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"St Eòghann's Church","wikidata":"Q17771271"}],
-["w1314499659",56.4847211,-6.2953092,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Gometra Chapel"}]
+["w805513915",56.4764499,-6.1639665,{"name":"Coille a' Mhinisteir"},"wood"],
+["w805513916",56.4725216,-6.1621259,{"name":"Coille na Creige Duibhe"},"wood"],
+["w1314499659",56.4847211,-6.2953092,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Gometra Chapel"}],
+["w1393355517",56.4793038,-6.2747521,{"name":"Tigh An Duine, dun site"},"ancient"]
 ]

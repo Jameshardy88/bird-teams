@@ -1,7 +1,12 @@
 [
+["n1111441979",60.4236944,-0.7615585,{},"marina"],
 ["n2911726259",60.4222603,-0.7583732,{"amenity":"post_box"}],
+["n5682529268",60.4400011,-0.861618,{},"lighthouse"],
+["n12120413293",60.4279975,-0.7705106,{"name":"North Hill"},"hill"],
+["n12120413295",60.4140054,-0.7931699,{"name":"Ward of Mioness"},"hill"],
 ["w88284780",60.4223956,-0.7635953,{"amenity":"community_centre","building":"yes"}],
 ["w95641263",60.4227878,-0.7663452,{"amenity":"place_of_worship","building":"yes","religion":"christian"}],
 ["w596456034",60.4234726,-0.7553912,{"leisure":"playground"}],
-["w603653746",60.4251381,-0.753011,{"natural":"water","water":"pond","name":"Da Burn"}]
+["w603653746",60.4251381,-0.753011,{"natural":"water","water":"pond","name":"Da Burn"}],
+["w603666072",60.4206451,-0.775514,{"name":"South Mills"},"beach"]
 ]

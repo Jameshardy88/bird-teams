@@ -1,8 +1,20 @@
 [
+["n1779717251",58.3247232,-4.2788845,{"name":"Round Hill"},"hill"],
+["n2486540347",58.3038868,-4.2778166,{},"ford"],
+["n2486648887",58.3009406,-4.2860497,{},"ford"],
+["n2486818673",58.3009867,-4.3122896,{"name":"Beadaig"},"hill"],
 ["n7051881391",58.391439,-4.2034507,{"tourism":"information","information":"board"}],
+["n7051909729",58.3734904,-4.2290953,{"name":"The Tulloch","wikidata":"Q28598927"},"ancient"],
+["n8839327801",58.3725077,-4.2250564,{"name":"Coille Rèidh Loisgte"},"wood"],
+["n8839343264",58.3031547,-4.3260768,{"name":"Càrn Achach a' Chùil"},"hill"],
+["n11165060800",58.3069722,-4.2719892,{},"ford"],
+["n12271228017",58.3001269,-4.2329174,{"name":"Cnoc na Gamhna"},"hill"],
 ["n12985595075",58.3642275,-4.2345068,{"historic":"memorial","memorial":"pillar","name":"Strathnaver War Memorial","image":"https://www.geograph.org.uk/photo/7981115"}],
 ["n13314411187",58.3480781,-4.2506825,{"tourism":"information","information":"board"}],
 ["n13314411779",58.3480719,-4.2504236,{"historic":"memorial","memorial":"tablet","name":"Donald Macleod Memorial","image":"https://www.geograph.org.uk/photo/7981104"}],
+["n13391748321",58.3139851,-4.3435487,{"name":"Càrn Gruama Beag"},"hill"],
+["r19122451",58.3735065,-4.236966,{"name":"Langdale Broch","wikidata":"Q19585894"},"ancient"],
+["w30688882",58.3206531,-4.2593123,{},"wood",1],
 ["w533145754",58.3642634,-4.234666,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Syre Church","wikidata":"Q56616597","image":"https://www.geograph.org.uk/photo/5986942"}],
 ["w848721342",58.3037337,-4.2522709,{"natural":"water","water":"pond"}],
 ["w848988605",58.3578184,-4.3445495,{"natural":"water","water":"pond"}],
@@ -19,6 +31,7 @@
 ["w922277157",58.321503,-4.2125466,{"natural":"water","water":"pond"}],
 ["w928981863",58.3373711,-4.3446872,{"natural":"water","water":"pond"}],
 ["w928981866",58.3344551,-4.3397983,{"natural":"water","water":"pond"}],
+["w930404723",58.3047601,-4.3196345,{"name":"Coille Achadh a' Chùil"},"wood"],
 ["w935519456",58.3651702,-4.2363605,{"natural":"water","water":"pond"}],
 ["w935617483",58.3832788,-4.2036115,{"natural":"water","water":"pond"}],
 ["w938292481",58.3525289,-4.3192222,{"natural":"water","water":"pond"}],
@@ -31,5 +44,8 @@
 ["w938292493",58.3801224,-4.3306058,{"natural":"water","water":"pond"}],
 ["w938292497",58.3568171,-4.2974325,{"natural":"water","water":"pond"}],
 ["w938292498",58.351202,-4.3206716,{"natural":"water","water":"pond"}],
-["w1315565497",58.3586231,-4.2747729,{"natural":"water","water":"pond"}]
+["w955007692",58.343414,-4.2397871,{"name":"Rosal Clearance Village"},"ancient"],
+["w1315565497",58.3586231,-4.2747729,{"natural":"water","water":"pond"}],
+["w1385456820",58.3113824,-4.291352,{"name":"Coill' Ach' a' Chùil Broch","wikidata":"Q56666945"},"ancient"],
+["w1387550443",58.3117732,-4.2973863,{"name":"Crannog"},"ancient"]
 ]

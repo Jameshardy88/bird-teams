@@ -1,3 +1,8 @@
 [
-["n12165574962",55.3006407,-6.1724918,{"tourism":"information","information":"board"}]
+["n322520629",55.3015803,-6.1711214,{"name":"Rathlin East (Altacarry Head) Lighthouse","wikidata":"Q28465954"},"lighthouse"],
+["n5218111900",55.3045947,-6.2584339,{"name":"Slieveacarn"},"hill"],
+["n9321416027",55.3009153,-6.209806,{"name":"Slieveard"},"hill"],
+["n10536706869",55.3044319,-6.1927121,{},"gate",1],
+["n12165574962",55.3006407,-6.1724918,{"tourism":"information","information":"board"}],
+["w477898770",55.3008332,-6.2800891,{"name":"Rathlin West Lighthouse","wikidata":"Q15873242"},"lighthouse"]
 ]

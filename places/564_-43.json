@@ -1,7 +1,9 @@
 [
 ["n881565088",56.4322565,-6.3432062,{"natural":"cave_entrance","tourism":"attraction","name":"McKinnons's Cave"}],
 ["n881565136",56.4314981,-6.3413582,{"natural":"cave_entrance","tourism":"attraction","name":"Fingal's Cave","wikidata":"Q403134","wikipedia":"en:Fingal's Cave"}],
+["n1828609953",56.4326811,-6.339593,{"name":"Clamshell Cave"},"cave"],
 ["n4355021640",56.4371643,-6.3378684,{"tourism":"viewpoint"}],
+["n11295764613",56.4911363,-6.4233117,{"name":"Cruachan","wikidata":"Q45896115"},"hill"],
 ["n13986032402",56.4918527,-6.426226,{"tourism":"viewpoint"}],
 ["w416164341",56.4781678,-6.3031666,{"natural":"water","water":"pond"}],
 ["w1220992824",56.4989025,-6.4222127,{"natural":"water","water":"pond"}],

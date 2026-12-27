@@ -1,4 +1,11 @@
 [
+["n3074221926",51.7383067,-5.2945022,{},"picnic"],
+["n3074268176",51.7385371,-5.2841069,{"name":"Harold Stone"},"ancient"],
+["n6405110726",51.7377168,-5.2930153,{},"trig"],
+["n9935380361",51.7018686,-5.2669268,{},"hide"],
+["r21201185",51.7392432,-5.2812996,{"name":"Skomer Island National Nature Reserve"},"reserve"],
+["r21217132",51.7021156,-5.277614,{"name":"Skokholm National Nature Reserve"},"reserve"],
+["w303116066",51.7384143,-5.298883,{},"hide"],
 ["w1053619345",51.7401608,-5.2912728,{"natural":"water","water":"pond"}],
 ["w1084256883",51.7008561,-5.2718745,{"natural":"water","water":"pond","name":"Orchid Bog"}],
 ["w1265172566",51.7000635,-5.2791302,{"natural":"water","water":"pond"}]

@@ -1,8 +1,23 @@
 [
+["n31771275",56.5085933,-6.9615483,{"name":"Beinn Hogh","wikidata":"Q40088441"},"hill"],
+["n1435471749",56.5100373,-6.9618983,{"name":"Ben Hough WWII CHL"},"ruin"],
+["n1599712858",56.500906,-6.9862865,{"name":"Dùn Hanais"},"ancient"],
 ["n1741330010",56.5153097,-6.9453282,{"amenity":"telephone","man_made":"telephone_box","booth":"K6"}],
 ["n1741330014",56.5164396,-6.9418103,{"amenity":"post_box"}],
 ["n1801855282",56.5231808,-6.9134181,{"amenity":"post_box"}],
 ["n1801870294",56.5136812,-6.9025122,{"amenity":"post_box"}],
+["n4148514580",56.504129,-6.9637297,{"name":"Cnoc an Fhithich"},"hill"],
+["n10573476535",56.5115927,-6.9616811,{"name":"Beinn Baile a' Mhuilinn"},"hill"],
 ["n11148039346",56.5234688,-6.9135015,{"man_made":"telephone_box","booth":"K6"}],
-["w1094333770",56.5199731,-6.9152542,{"natural":"water","water":"pond"}]
+["n12896512860",56.5256397,-6.9527462,{"name":"Dun Beannaig, dun site"},"ancient"],
+["n12896520777",56.5161906,-6.973189,{"name":"Cnoc Charrastaoin, dun site"},"ancient"],
+["r1980511",56.5279535,-6.9243249,{"name":"Tràigh Chòrnaig"},"beach"],
+["r14884251",56.5101514,-6.9844408,{"name":"Tràigh Hogh"},"beach"],
+["w1094333770",56.5199731,-6.9152542,{"natural":"water","water":"pond"}],
+["w1173963866",56.5228067,-6.954227,{"name":"Tràigh Baile a' Mhuilinn"},"beach"],
+["w1387878834",56.5151532,-6.9285872,{"name":"Crannog"},"ancient"],
+["w1387879675",56.5178033,-6.9216003,{"name":"Eilean Aird nam Brathan"},"ancient"],
+["w1391377997",56.5206149,-6.9660101,{"name":"Dùn Boraige Mòire"},"ancient"],
+["w1393228649",56.5208736,-6.9618288,{"name":"Dun Boraige Bige, dun site"},"ancient"],
+["w1448606907",56.5022108,-7.0046454,{"name":"Clachan Torra Shoghaigir"},"beach"]
 ]

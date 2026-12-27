@@ -8,6 +8,7 @@
 ["n9278781283",55.2034881,-6.6526435,{"amenity":"pub","name":"The Quays"}],
 ["n9962707973",55.2048594,-6.6506645,{"amenity":"pub","name":"Springhill"}],
 ["n11085487187",55.2086888,-6.6540714,{"tourism":"museum","name":"Coastal Zone"}],
+["n11085498241",55.2105806,-6.6552658,{"name":"Portandoo Harbour"},"marina"],
 ["n11342123816",55.2037945,-6.6528811,{"amenity":"pub","name":"The Station"}],
 ["n11500001150",55.2079387,-6.6559582,{"tourism":"gallery","name":"Marney & Bjöurson Art"}],
 ["n11663097416",55.2075448,-6.6544578,{"tourism":"gallery","name":"Frankie Creith Art"}],
@@ -24,6 +25,9 @@
 ["n12926147558",55.2069556,-6.6566333,{"tourism":"information","information":"board"}],
 ["n12926150035",55.2069067,-6.6512053,{"tourism":"information","information":"board","name":"Portneen & Arcadia"}],
 ["n13904639206",55.2038515,-6.6520976,{"amenity":"post_box"}],
+["r2698515",55.2020724,-6.6555353,{"name":"West Strand"},"beach"],
+["w200831667",55.208322,-6.6256325,{"name":"East Strand"},"beach"],
+["w200915236",55.2097201,-6.65914,{"name":"Portrush Recreation Grounds"},"green"],
 ["w200916390",55.200874,-6.6508253,{"tourism":"attraction","building":"yes","name":"Dunluce Centre"}],
 ["w299983580",55.2047646,-6.6531136,{"amenity":"townhall","tourism":"information","information":"office","building":"yes","name":"Town Hall","wikidata":"Q112626781","wikipedia":"en:Portrush Town Hall"}],
 ["w386415505",55.2074072,-6.6528598,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Holy Trinity Parish Church"}],
@@ -42,5 +46,6 @@
 ["w1238834896",55.2026111,-6.6521302,{"amenity":"community_centre","building":"yes"}],
 ["w1238834897",55.2024377,-6.6518973,{"amenity":"community_centre","building":"yes","name":"British Legion"}],
 ["w1411149643",55.2010517,-6.6453851,{"leisure":"park"}],
+["w1413318415",55.2009686,-6.6159762,{},"wood",1],
 ["w1582373290",55.2004443,-6.652023,{"leisure":"playground"}]
 ]

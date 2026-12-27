@@ -1,9 +1,23 @@
 [
 ["n1278633905",56.7454248,-6.1745497,{"amenity":"telephone","booth":"K6"}],
 ["n1844004050",56.7155872,-6.2280658,{"tourism":"viewpoint","name":"Corrachadh Mòr Furthest West Point of British Mainland","wikidata":"Q1135209","wikipedia":"en:Corrachadh Mòr"}],
+["n2723641699",56.7000328,-6.1566284,{"name":"Beinn na Seilg","wikidata":"Q24638506"},"hill"],
+["n2723641700",56.7262711,-6.1574867,{"name":"Beinn na h-Imeilte"},"hill"],
+["n2807475947",56.703572,-6.1777621,{"name":"Beinn nan Ord"},"hill"],
+["n2807479656",56.7397417,-6.1679689,{"name":"Meall Sanna"},"hill"],
+["n2807479657",56.7305189,-6.1939927,{"name":"Beinn Bhuidhe"},"hill"],
+["n2807479659",56.7014376,-6.1963273,{"name":"Druim Reidh-dhalach"},"hill"],
+["n8046397062",56.738796,-6.1797582,{},"ford"],
+["n8046430662",56.7251284,-6.1739635,{},"ford"],
 ["n8769150615",56.7344768,-6.1918406,{"amenity":"telephone","man_made":"telephone_box","booth":"K6"}],
 ["n8769151217",56.7344285,-6.1916848,{"amenity":"post_box"}],
 ["n8933905162",56.745432,-6.1745251,{"amenity":"post_box"}],
+["n9285956656",56.7527156,-6.1753588,{"name":"Dùn Bàn"},"ancient"],
+["n9383470785",56.7574367,-6.1527619,{"name":"Glendrian Cave"},"cave"],
+["n10731174099",56.7349395,-6.1870601,{},"ford"],
 ["w241934527",56.7270939,-6.2259527,{"tourism":"attraction","man_made":"lighthouse","building":"yes","name":"Ardnamurchan Point Lighthouse","wikidata":"Q639663","wikipedia":"en:Ardnamurchan Lighthouse"}],
-["w298254995",56.7420177,-6.1759042,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Mission Hall"}]
+["w298254995",56.7420177,-6.1759042,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Mission Hall"}],
+["w729624942",56.7092482,-6.172081,{"name":"Garbh-dhail"},"wood"],
+["w988010780",56.7205604,-6.163829,{},"wood",1],
+["w988010781",56.7204868,-6.1693811,{},"wood",1]
 ]

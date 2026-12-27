@@ -1,10 +1,21 @@
 [
+["n2392147000",60.5761639,-0.8774956,{"name":"Gillis Field"},"hill"],
 ["n2911726310",60.5947746,-0.8647282,{"amenity":"post_box"}],
+["n7815308306",60.5827779,-0.7923799,{},"stile",1],
+["n12829072739",60.5647864,-0.8787122,{"name":"Lamb Hoga Broch"},"ancient"],
+["n12903315025",60.5780679,-0.7931655,{},"ford"],
+["n12903315026",60.5726581,-0.802223,{},"ford"],
+["n12903521622",60.585954,-0.830422,{"name":"Winna Tonga, promontory fort"},"ancient"],
+["n12926675761",60.5807089,-0.8006574,{"name":"The Crooans"},"ancient"],
+["n12926677089",60.5881579,-0.8034145,{},"stile",1],
 ["n13802311489",60.5938149,-0.8593382,{"man_made":"telephone_box","booth":"K6"}],
 ["n14070425241",60.5934549,-0.8921409,{"tourism":"information","information":"board","name":"Tresta Beach"}],
 ["n14070740739",60.5881508,-0.8094659,{"tourism":"information","information":"board","name":"Welcome To The Loch Of Funzie"}],
 ["n14070740740",60.5880412,-0.8097615,{"tourism":"information","information":"board","name":"Fetlar Rocks"}],
+["w493746428",60.5699742,-0.8969443,{"name":"Mailand"},"ruin"],
 ["w816208670",60.5899199,-0.8541209,{"amenity":"community_centre","building":"yes","name":"Fetlar Community Hall"}],
 ["w816208671",60.5938325,-0.8592086,{"tourism":"museum","building":"civic","name":"Fetlar Interpretive Centre","wikidata":"Q113463332"}],
-["w888377671",60.5936571,-0.8926566,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Tresta Kirk"}]
+["w888377671",60.5936571,-0.8926566,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Tresta Kirk"}],
+["w1385331985",60.5919017,-0.8704814,{"name":"Wick of Houbie Broch","wikidata":"Q56666582"},"ancient"],
+["w1396698363",60.5858611,-0.8003813,{},"hide"]
 ]

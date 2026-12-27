@@ -1,5 +1,11 @@
 [
+["n2441212354",58.1932402,-4.0618574,{"name":"Cnoc na Breun-choille"},"hill"],
+["n8574862155",58.1181695,-4.15963,{"name":"Cnoc an Dail Bhric"},"hill"],
+["n8597053328",58.1010651,-4.1384359,{"name":"Cnoc na Dalach Bàine"},"hill"],
+["n8597053337",58.1054869,-4.0807362,{"name":"Meall na h-Amaite"},"hill"],
+["n8597053338",58.1260128,-4.1171713,{"name":"Pollie Hill"},"hill"],
 ["w318729728",58.1492575,-4.0931644,{"natural":"water","water":"pond"}],
+["w438772591",58.1212113,-4.1160676,{"name":"Pollie Hill"},"wood"],
 ["w929132093",58.1968303,-4.1116538,{"natural":"water","water":"pond"}],
 ["w929381613",58.1528203,-4.1638797,{"natural":"water","water":"pond"}],
 ["w929381616",58.1502005,-4.151663,{"natural":"water","water":"pond"}],

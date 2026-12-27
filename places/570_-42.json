@@ -1,10 +1,25 @@
 [
+["n721461228",57.0061055,-6.2924369,{},"ford"],
+["n721469390",57.0094503,-6.2622559,{},"ford"],
+["n721470729",57.0170042,-6.275219,{},"ford"],
+["n721484584",57.0090472,-6.2557983,{},"ford"],
+["n721518229",57.0074883,-6.2916341,{},"ford"],
+["n721523145",57.0090066,-6.2905169,{},"ford"],
 ["n2561762228",57.0155158,-6.2807384,{"amenity":"post_box"}],
+["n2561877004",57.0105546,-6.2881931,{},"ford"],
+["n2806462955",57.0239173,-6.2729356,{"name":"Meall a' Ghoirtein"},"hill"],
+["n3206476051",57.0096724,-6.265625,{},"ford"],
 ["n4326050590",57.0147086,-6.2798031,{"amenity":"telephone","booth":"K6"}],
 ["n4348849097",57.0186665,-6.2846666,{"natural":"tree","name":"The Millionth Tree"}],
+["n4348856230",57.0203746,-6.2965869,{},"waterfall"],
+["n6939889487",57.019433,-6.2877138,{},"ford"],
+["n6943918875",57.0085083,-6.2523453,{},"ford"],
+["n7845529508",57.0178567,-6.2915612,{},"ford"],
 ["n9733591483",57.0146836,-6.2805319,{"tourism":"museum","name":"Rum Heritage Centre"}],
 ["n9980586585",57.0030727,-6.2942898,{"historic":"memorial","tourism":"artwork","artwork_type":"sculpture","name":"Manx Shearwater"}],
 ["r1229902",57.0135715,-6.2820891,{"historic":"castle","building":"yes","name":"Kinloch Castle","wikidata":"Q281232","wikipedia":"en:Kinloch Castle"}],
+["r5559878",57.0192043,-6.2974416,{"name":"Rùm National Nature Reserve"},"reserve"],
 ["w58644326",57.0139056,-6.2826218,{"leisure":"park","name":"Kinloch Castle Policies"}],
-["w249594120",57.0154491,-6.2806675,{"amenity":"community_centre","building":"hall","name":"Isle of Rum Community Hall"}]
+["w249594120",57.0154491,-6.2806675,{"amenity":"community_centre","building":"hall","name":"Isle of Rum Community Hall"}],
+["w456932465",57.0098287,-6.277113,{},"wood",1]
 ]

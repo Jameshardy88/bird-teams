@@ -1,13 +1,22 @@
 [
 ["n2912006981",60.3374805,-1.0198844,{"amenity":"post_box"}],
 ["n2912006982",60.364264,-0.9868756,{"amenity":"post_box"}],
+["n3903146933",60.3800751,-0.9628936,{},"trig"],
+["n12040501475",60.3627545,-0.9414052,{},"cave"],
+["n12837262262",60.366126,-0.9945997,{"name":"Brough"},"ancient"],
 ["n13074828961",60.3698232,-0.9949061,{"historic":"memorial","memorial":"cross","name":"WW1 War Memorial","image":"https://www.geograph.org.uk/photo/1809170"}],
 ["n13074847882",60.3696649,-0.9955254,{"historic":"memorial","memorial":"stele","name":"WW2 War Memorial","image":"https://www.geograph.org.uk/photo/1809167"}],
+["n13382153971",60.3332577,-1.0056966,{"name":"Ward of Clett"},"hill"],
+["n13382172781",60.3554178,-1.0092822,{"name":"Setter Hill"},"hill"],
+["w173181635",60.3413664,-1.0268381,{},"marina"],
+["w202754644",60.3686041,-1.0028204,{"name":"Suther Ness Lighthouse","wikidata":"Q33062056"},"lighthouse"],
 ["w202754651",60.3695558,-0.9953327,{"amenity":"place_of_worship","building":"yes","religion":"christian"}],
 ["w202867796",60.3420327,-1.0251043,{"tourism":"attraction","name":"Hanseatic Trading Booth"}],
 ["w202870673",60.3417426,-1.0223539,{"amenity":"community_centre","building":"yes","name":"Symbister Hall"}],
 ["w202872680",60.3442588,-1.0183224,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Symbister Kirk"}],
 ["w203143336",60.3429019,-0.9958216,{"amenity":"pub","building":"yes","name":"Oot-Ower Lounge"}],
 ["w378243239",60.3409075,-1.0157223,{"leisure":"playground"}],
-["w653997346",60.3638371,-0.983428,{"leisure":"playground"}]
+["w493269466",60.3747198,-0.9366524,{},"wood",1],
+["w653997346",60.3638371,-0.983428,{"leisure":"playground"}],
+["w780566792",60.3382418,-0.989902,{"name":"Gatehouse Fort","wikidata":"Q5951396","wikipedia":"en:Huxter Fort"},"ancient"]
 ]

@@ -1,8 +1,13 @@
 [
 ["n6174871048",58.5014746,-6.2599915,{"amenity":"post_box"}],
+["n8908409768",58.5136312,-6.2668177,{},"ford"],
 ["n9864058524",58.502069,-6.2651581,{"amenity":"telephone","booth":"K6"}],
+["n11402832467",58.5082125,-6.2727641,{},"ford"],
+["n11403613991",58.5107566,-6.280664,{"name":"Luchruban, Hermitage"},"ancient"],
 ["n13110052089",58.5036532,-6.2600505,{"historic":"memorial","memorial":"celtic_cross","name":"War Memorial"}],
 ["n13442600728",58.5001466,-6.2715151,{"historic":"memorial","memorial":"stele","name":"Cunndal Memorial","image":"https://www.geograph.org.uk/photo/2635377"}],
+["w126548845",58.5109798,-6.2533849,{"name":"Port Stoth","wikidata":"Q7230959","wikipedia":"en:Port Stoth"},"beach"],
 ["w205823796",58.5155863,-6.2609205,{"man_made":"lighthouse","building":"yes","name":"Taigh-solais Rubha Robhanais","wikimedia_commons":"File:Lighthouse buildings, Butt of Lewis - Rubha Robhanais - geograph.org.uk - 76641.jpg","wikidata":"Q13630879","wikipedia":"en:Butt of Lewis Lighthouse"}],
-["w205823824",58.5036911,-6.2600258,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Teampall Mholuaidh","wikidata":"Q2708506","wikipedia":"en:Teampall Mholuaidh"}]
+["w205823824",58.5036911,-6.2600258,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Teampall Mholuaidh","wikidata":"Q2708506","wikipedia":"en:Teampall Mholuaidh"}],
+["w1117857296",58.5033679,-6.232086,{"name":"Dùn Èistean","wikidata":"Q3776514","wikipedia":"en:Dùn Èistean"},"castle"]
 ]

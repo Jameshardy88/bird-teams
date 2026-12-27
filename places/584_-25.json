@@ -1,5 +1,14 @@
 [
+["n652855218",58.4088778,-3.6914031,{"name":"Cnoc Beul na Faire"},"trig"],
+["n653000666",58.469554,-3.6973648,{"name":"Beinn nam Bad Beag"},"hill"],
+["n664697516",58.4480113,-3.731264,{"name":"Bad nam Bò"},"hill"],
+["n664697774",58.4574699,-3.668936,{"name":"Bràigh Fèith Hemigal"},"hill"],
+["n3407009331",58.4718038,-3.7184364,{"name":"Beinn nam Bad Mòr"},"hill"],
+["n5684448606",58.473418,-3.6082712,{"name":"Ben Dorrery"},"hill"],
+["n12167992704",58.4801381,-3.6145584,{"name":"Beinn Freiceadain"},"hill"],
 ["n12973750835",58.4830832,-3.6084022,{"historic":"memorial","memorial":"cairn","name":"Dr John Macdonald Memorial Cairn"}],
+["r20319547",58.4957455,-3.6204345,{"name":"Cnoc an Ràtha"},"wood"],
+["w133380758",58.4837852,-3.6524391,{},"wood",1],
 ["w1052117244",58.4187982,-3.624609,{"natural":"water","water":"pond"}],
 ["w1052118530",58.418867,-3.6553563,{"natural":"water","water":"pond"}],
 ["w1052118533",58.4132837,-3.6195415,{"natural":"water","water":"pond"}],
@@ -12,5 +21,8 @@
 ["w1052154153",58.4364194,-3.6369499,{"natural":"water","water":"pond"}],
 ["w1052154161",58.4497245,-3.6166031,{"natural":"water","water":"pond"}],
 ["w1056657152",58.4099105,-3.7491402,{"natural":"water","water":"pond"}],
-["w1461635051",58.4882352,-3.7415884,{"natural":"water","water":"pond"}]
+["w1385348637",58.4988396,-3.6532512,{"name":"Tota An Dranndain Broch","wikidata":"Q56666367"},"ancient"],
+["w1389395445",58.4824107,-3.6365977,{"name":"Broch"},"ancient"],
+["w1461635051",58.4882352,-3.7415884,{"natural":"water","water":"pond"}],
+["w1488652745",58.4912953,-3.6160305,{"name":"Sithean Mor Long Cairn"},"ancient"]
 ]

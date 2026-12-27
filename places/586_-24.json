@@ -1,9 +1,18 @@
 [
+["n632709813",58.614178,-3.5880305,{"name":"Brims Hill"},"trig"],
+["n2994387272",58.6221471,-3.5387941,{},"bench",1],
 ["n4497819415",58.6102968,-3.5508406,{"amenity":"post_box"}],
 ["n4987869690",58.6123015,-3.5461025,{"tourism":"information","information":"board","name":"Scrabster Harbour"}],
 ["n6154627174",58.6091213,-3.553419,{"amenity":"post_box"}],
+["n6387158918",58.6198566,-3.5710797,{},"ford"],
 ["n9446231259",58.6022315,-3.546508,{"amenity":"post_box"}],
+["n11497050102",58.6009449,-3.5386705,{"name":"Scrabster Castle (site of)","wikidata":"Q56661827","wikipedia":"en:Scrabster Castle"},"ruin"],
+["n12168885462",58.6089484,-3.4790558,{},"ford"],
+["n12296321600",58.609432,-3.4761281,{},"ford"],
 ["n13324432389",58.6225044,-3.5545568,{"historic":"memorial","memorial":"pyramidal_monument","name":"Commander Michael Slater Memorial","image":"https://commons.wikimedia.org/wiki/File:Henry_Otter_-_Captain_Slater%27s_Monument.jpg"}],
 ["w896545037",58.6102779,-3.5551874,{"leisure":"playground"}],
-["w1052623019",58.6229058,-3.5449618,{"natural":"water","water":"pond"}]
+["w1052623019",58.6229058,-3.5449618,{"natural":"water","water":"pond"}],
+["w1385219822",58.6056024,-3.5734806,{"name":"Scrabster Mains Broch","wikidata":"Q56666828"},"ancient"],
+["w1454197873",58.6034863,-3.5027456,{"name":"Lady Janet's Seat Tower"},"tower"],
+["w1484041744",58.6086021,-3.4510875,{"name":"West Murkle, Fort"},"ancient"]
 ]

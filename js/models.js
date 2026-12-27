@@ -15,6 +15,7 @@ import { TEAMS, PIGEON_COLOR } from './rules.js?v=309';
 import { ReachRipples } from './reach.js?v=309';
 import { nestTreeModel } from './nesttree.js?v=309';
 import { skyModel, skyIdle } from './skyscene.js?v=309';
+import { KINDS, landmark } from './landmarks.js?v=309';
 import { campMapModel } from './campscene.js?v=309';
 
 const g = {
@@ -529,6 +530,9 @@ function landmarkModel({ look, team, color, res, kind, strength }) {
     }
     banner(o, team, color, strength);
     tokenY = look === 'park' ? 62 : 52;
+  } else if (KINDS[look] && look !== 'monument') {
+    tokenY = landmark(look, o, { g, g4, prism, part, mat, patchMat, win, shadow });
+    banner(o, team, color, strength, { x: 22, z: 20 });
   } else {
     shadow(o, 30);
     // two steps, a block and a ledge

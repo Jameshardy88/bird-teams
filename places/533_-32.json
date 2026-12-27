@@ -1,7 +1,23 @@
 [
+["n1177709622",53.3045186,-4.6857118,{"name":"Tŷ Mawr Hut Circles"},"ancient"],
+["n1243679980",53.317473,-4.6780633,{"name":"Telegraph Signal Station"},"ancient"],
 ["n1399359446",53.3165274,-4.6639887,{"leisure":"park","name":"Holyhead Breakwater Country Park"}],
+["n1583337170",53.3067458,-4.6995555,{"name":"Goleudy Ynys Lawd","wikidata":"Q15278727","wikipedia":"cy:Goleudy Ynys Lawd"},"lighthouse"],
+["n1721750473",53.3089027,-4.668373,{"name":"Castell"},"ruin"],
+["n3216736373",53.3202561,-4.6806564,{},"cave"],
+["n3216736374",53.3227287,-4.6822177,{},"cave"],
+["n3294985506",53.3133779,-4.6755825,{"name":"Mynydd Twr","wikidata":"Q3397850"},"hill"],
+["n3839755075",53.3115707,-4.6821381,{"name":"Capel Llochwydd (ruined)"},"ancient"],
+["n3839811357",53.3138714,-4.6742146,{"name":"Caer y Twr Hillfort"},"ancient"],
+["n3839867086",53.3072588,-4.6781458,{"name":"Bronze Hoard found A.D. 1832"},"ancient"],
+["n3839979982",53.3208282,-4.6708387,{},"cave"],
+["n3839979983",53.3196747,-4.6674913,{},"cave"],
+["n4206510498",53.3199738,-4.6583231,{},"bench",1],
+["n4547848800",53.3074139,-4.6682282,{"name":"Ffynnon y Wrach"},"spring"],
+["n4548291562",53.3059339,-4.6824212,{"name":"Tŷ Mawr Hut Circles (Northeast Group)"},"ancient"],
 ["n4548355744",53.3051112,-4.6908226,{"tourism":"information","information":"board"}],
 ["n4599921890",53.304745,-4.6933162,{"tourism":"viewpoint","name":"South Stack Lighthouse Viewpoint"}],
+["n11992718446",53.3055513,-4.6674286,{},"ford"],
 ["n12071359485",53.3163718,-4.6642857,{"tourism":"information","information":"board"}],
 ["n12071370923",53.3163384,-4.6642284,{"tourism":"artwork","artwork_type":"mosaic"}],
 ["n12071371354",53.3163351,-4.6642649,{"tourism":"information","information":"board"}],
@@ -27,5 +43,6 @@
 ["w380657359",53.310309,-4.6571309,{"leisure":"playground"}],
 ["w380659054",53.3112246,-4.6556039,{"amenity":"place_of_worship","building":"yes","religion":"christian"}],
 ["w458919013",53.3118397,-4.6627937,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Capel Tabor"}],
-["w458922117",53.3144375,-4.6525126,{"natural":"water","water":"pond"}]
+["w458922117",53.3144375,-4.6525126,{"natural":"water","water":"pond"}],
+["w1422288546",53.3201364,-4.6502225,{"name":"Old Kiln"},"ruin"]
 ]

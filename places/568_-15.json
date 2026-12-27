@@ -1,5 +1,10 @@
 [
+["n898184511",56.8837524,-2.215223,{"name":"Todhead"},"lighthouse"],
 ["n11128568269",56.8957769,-2.2173209,{"man_made":"telephone_box","booth":"K6"}],
 ["n11128568270",56.8958114,-2.2173657,{"amenity":"post_box"}],
-["w303213870",56.8652846,-2.2387274,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Kinneff Old Parish Church"}]
+["w303213870",56.8652846,-2.2387274,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Kinneff Old Parish Church"}],
+["w422302211",56.8970606,-2.2158222,{},"green"],
+["w422500533",56.8696623,-2.237402,{},"wood",1],
+["w946130698",56.8984987,-2.2213645,{},"wood",1],
+["w962642982",56.8688775,-2.2290601,{"name":"Whistleberry Castle"},"ruin"]
 ]

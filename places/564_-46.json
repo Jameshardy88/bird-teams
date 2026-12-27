@@ -12,8 +12,15 @@
 ["n1799332458",56.448431,-6.8952248,{"amenity":"post_box"}],
 ["n3777471938",56.4475216,-6.897303,{"man_made":"water_well"}],
 ["n13227141675",56.4984672,-6.8793146,{"historic":"memorial","memorial":"plaque","name":"RAF Tiree-Halifax LL186 and LL 296 Air Crash Memorial"}],
+["r5569451",56.493248,-6.8478881,{"name":"Tràigh Bhàigh"},"beach"],
+["r5569454",56.4672497,-6.8950061,{"name":"Tràigh Shòrabaidh"},"beach"],
+["r5569477",56.4907971,-6.8127144,{"name":"Tràigh an Dùin"},"beach"],
 ["w145562636",56.4902159,-6.875405,{"amenity":"community_centre","building":"yes","name":"The Island Centre"}],
 ["w168634897",56.4917189,-6.8361469,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Baugh Baptist Church"}],
 ["w210868603",56.4840132,-6.8813811,{"amenity":"community_centre","building":"yes","name":"An Talla"}],
+["w374415475",56.4533085,-6.8942788,{"name":"Cul Sgathain Sand"},"beach"],
+["w1134132332",56.4889985,-6.8120588,{"name":"Dùn Hianais, dun site","wikidata":"Q65234078"},"ancient"],
+["w1134132333",56.4974914,-6.8100592,{"name":"Tràigh na Muic"},"beach"],
+["w1393258905",56.4974713,-6.8343591,{"name":"Dun Ibrig, dun site"},"ancient"],
 ["w1442765290",56.4895835,-6.8800717,{"leisure":"playground"}]
 ]

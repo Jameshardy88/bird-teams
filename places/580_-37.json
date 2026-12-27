@@ -1,11 +1,22 @@
 [
 ["n1707540321",58.0069383,-5.404403,{"natural":"peak","tourism":"viewpoint","name":"Meall Mòr"}],
 ["n2133582259",58.0565996,-5.4186658,{"amenity":"post_box"}],
+["n2723449521",58.0401875,-5.4123893,{"name":"Meall Dearg"},"hill"],
 ["n2996409824",58.0627759,-5.4178718,{"tourism":"viewpoint"}],
 ["n2996409826",58.0565453,-5.4185945,{"amenity":"telephone","booth":"K6"}],
+["n5382944880",58.0024929,-5.4154273,{},"cave"],
+["n9194492895",58.0076315,-5.4391495,{"name":"A' Chlach-bhleith"},"hill"],
+["n9194492896",58.0095528,-5.4304806,{"name":"Meall Garbh"},"hill"],
+["n9194492897",58.0090071,-5.4151384,{"name":"Creag na Coille Dorcha"},"hill"],
+["n9194492904",58.0135691,-5.4053966,{"name":"Cnoc Glas"},"hill"],
+["n9194492911",58.018803,-5.4056005,{"name":"Doire na Sròine"},"hill"],
+["n9194514321",58.0469882,-5.4333023,{"name":"Tràigh an t-Sean Bhaile"},"beach"],
+["n12027973885",58.0452044,-5.4624541,{},"bench",1],
 ["n13860325226",58.0627938,-5.4179101,{"tourism":"information","information":"board","name":"The Summer Isles"}],
 ["w59316035",58.0299488,-5.4712065,{"natural":"water","water":"pond"}],
 ["w59316036",58.0293549,-5.4691083,{"natural":"water","water":"pond"}],
 ["w203176877",58.0542322,-5.4097394,{"amenity":"pub","building":"yes","name":"Am Fuaran Bar"}],
-["w1393589849",58.0148976,-5.4066703,{"natural":"water","water":"pond"}]
+["w209423244",58.0357032,-5.4189148,{"name":"Mol Mòr"},"beach"],
+["w1393589849",58.0148976,-5.4066703,{"natural":"water","water":"pond"}],
+["w1515618531",58.0077953,-5.4360842,{"name":"Mol na Cloiche-bleith"},"beach"]
 ]

@@ -7,7 +7,7 @@ This is an early test version to see how the rules feel.
 ## How to play
 
 - **Start:** pick a name and a team, then build your main nest where you're standing.
-- **Outposts** are real places from OpenStreetMap (parks, churches, statues, playgrounds), plus "wild spots" where real places are thin (never in water: `js/water.js` checks the map, for feathers and things to gather too). Grey ones are held by pigeons.
+- **Outposts** are real places from OpenStreetMap (parks, churches, statues, playgrounds, and in the UK many more, from castles and lighthouses to signposts), plus "wild spots" where real places are thin (never in water: `js/water.js` checks the map, for feathers and things to gather too). In the UK, stiles, kissing gates, benches and little woods stand in for most wild spots in the countryside. A wild spot that a real place replaces stays while somebody holds it. Grey ones are held by pigeons.
 - **Attack:** walk within about 60 m of an outpost, tap it, choose how many birds and attack. Your birds fly from your nearest nest, so there's travel time. Bigger total strength wins.
 - **When you win** an outpost it becomes your **mine**, paying wood, grain, stone or diamonds each hour (more the farther it is from the nest your birds flew from, and each bird counts from its own nest). Upgrades such as a defence tower, scarecrow or gatherers' hut make it stronger or pay more.
 - **Outpost cards** look as if they're made of what the outpost gives: a wooden board, a woven grain sack, a slab of stone or cut crystal.
@@ -143,6 +143,7 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - `js/link.js`: a phone lending its location to a tablet that has no GPS.
 - `js/places.js`: finds outposts from OpenStreetMap.
 - `places/`: our own copy of the UK's real places, one small file for each square of the map, so phones don't have to ask the free map servers. Anywhere outside it (and along the Irish border) still asks them. To refresh it, or add a country, follow the steps at the top of `tools/places.py`.
+- `js/landmarks.js`: the extra kinds of landmark that only our own copy of the map has: names, what they give and 3D models. Which places count is decided in `extra()` in `tools/places.py`. Graves and schools are left out on purpose.
 - `js/explore.js`: the ground you've explored and the places found there, for the town map's fog. Kept on the phone only.
 - `js/overview.js`: the town map, a flat map that opens on the area around you and can be dragged anywhere, with a row of one-tap views and switches for what to show.
 - `js/mapviews.js`: what each view on the town map shows (danger, targets, convoys, the waystation planner, the team's routes, badges, links, earnings, team and history).

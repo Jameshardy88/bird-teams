@@ -1,8 +1,20 @@
 [
+["n332372898",55.0457056,-6.155358,{"name":"Trostan","wikidata":"Q3999762"},"hill"],
+["n332372906",55.0265602,-6.1771284,{"name":"Slievenanee"},"hill"],
+["n332372943",55.073759,-6.2254726,{"name":"Slieveanorra"},"hill"],
+["n332373160",55.0199053,-6.2239327,{"name":"Skerry Hill"},"hill"],
+["n332373255",55.0318126,-6.2544218,{"name":"Slievenahanaghan"},"hill"],
 ["n11835718247",55.0022466,-6.188681,{"tourism":"information","information":"board"}],
 ["n11835718248",55.0023312,-6.1885697,{"tourism":"information","information":"board"}],
 ["n11835718249",55.0023143,-6.1887132,{"tourism":"information","information":"board"}],
 ["n11835718251",55.0027035,-6.1896922,{"tourism":"information","information":"board"}],
 ["n11835718252",55.0022885,-6.1886523,{"tourism":"artwork","artwork_type":"architecture","name":"The Drum"}],
-["n13416359520",55.0932686,-6.162262,{"tourism":"information","information":"board","name":"Glendun"}]
+["n13416359520",55.0932686,-6.162262,{"tourism":"information","information":"board","name":"Glendun"}],
+["n13416359562",55.0479363,-6.1834806,{},"ford"],
+["n13416359618",55.0482531,-6.1910023,{},"stile",1],
+["w76285438",55.0556512,-6.2099773,{"name":"Slieveanorra Forest","wikidata":"Q2738023"},"wood"],
+["w299962446",55.0474744,-6.2548705,{},"wood",1],
+["w479547869",55.0074614,-6.1528563,{},"wood",1],
+["w799716639",55.0462307,-6.2482686,{},"weir"],
+["w1443973528",55.0811244,-6.17947,{},"wood",1]
 ]

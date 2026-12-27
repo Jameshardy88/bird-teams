@@ -1,3 +1,10 @@
 [
-["n633018423",58.6050401,-3.680942,{"man_made":"water_well","name":"St Mary's Well"}]
+["n633018419",58.6011946,-3.6835169,{"name":"Hill of Lybster"},"trig"],
+["n633018423",58.6050401,-3.680942,{"man_made":"water_well","name":"St Mary's Well"}],
+["n12834663737",58.6080977,-3.6799554,{"name":"Crosskirk, Broch","wikidata":"Q923327"},"ancient"],
+["w406360135",58.6165484,-3.6485991,{"name":"Brims Castle","wikidata":"Q17830051","wikipedia":"en:Brims Castle"},"ruin"],
+["w686431925",58.6041879,-3.6028052,{},"wood",1],
+["w1232391294",58.6057993,-3.6727329,{},"weir"],
+["w1385327218",58.6034999,-3.7001199,{"name":"Green Tullochs Broch","wikidata":"Q56666388"},"ancient"],
+["w1389397618",58.6021937,-3.6762714,{"name":"Tulloch of Lybster, Broch"},"ancient"]
 ]

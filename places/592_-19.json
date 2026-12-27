@@ -1,7 +1,19 @@
 [
+["n7474240223",59.2189569,-2.7645603,{"name":"Stone of Setter","wikidata":"Q2351556","wikipedia":"en:Stone of Setter"},"ancient"],
+["n8968545604",59.2309919,-2.7767952,{"name":"Red House Mill - watermill, undershot, threshing"},"mill"],
 ["n9327847368",59.2159746,-2.7614351,{"tourism":"information","information":"board","name":"Eday Heritage Walk"}],
+["n9328283063",59.2309627,-2.7699966,{"name":"Vinquoy Hill"},"hill"],
+["n9328304603",59.2335698,-2.7665552,{"name":"Cairn/disputed earth house"},"ancient"],
+["n9328361858",59.241118,-2.7647747,{"name":"Noup Hill"},"hill"],
 ["n9328373984",59.2086438,-2.7604824,{"amenity":"post_box","name":"Site of the old Faray island post box"}],
+["n12832602688",59.2322587,-2.7394833,{"name":"Calf Of Eday, Settlement"},"ancient"],
+["n13384287554",59.2043165,-2.7668166,{"name":"Stennie Hill"},"hill"],
 ["w199728816",59.2002896,-2.7647489,{"tourism":"museum","building":"chapel","name":"Eday Heritage & Visitor Centre"}],
+["w1009287567",59.2218542,-2.7652417,{"name":"Fold of Setter (undated circular enclosure)"},"ancient"],
+["w1009287568",59.2240603,-2.7680805,{"name":"Huntersquoy Chambered Cairn (Neolithic)"},"ancient"],
 ["w1009292050",59.218248,-2.7567583,{"natural":"water","water":"pond"}],
-["w1011041629",59.2088969,-2.7578319,{"leisure":"park","name":"Mill Hope"}]
+["w1011041629",59.2088969,-2.7578319,{"leisure":"park","name":"Mill Hope"}],
+["w1011084538",59.2273036,-2.7732623,{"name":"Vinquoy Hill Chambered Cairn (Neolithic)"},"ancient"],
+["w1011084542",59.2320478,-2.7661832,{"name":"Vinquoy Plantation"},"wood"],
+["w1011098969",59.2369043,-2.7634451,{"name":"The Taing Calfsound Light"},"lighthouse"]
 ]

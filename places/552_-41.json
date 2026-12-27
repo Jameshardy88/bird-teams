@@ -1,5 +1,12 @@
 [
 ["n1592787567",55.2240926,-6.1403021,{"tourism":"viewpoint","name":"Fair Head"}],
+["n3234427461",55.2015442,-6.1046211,{"name":"Greenanmore"},"hill"],
+["n4293214925",55.2255015,-6.147105,{},"stile",1],
 ["n5637536522",55.2088454,-6.1301444,{"tourism":"viewpoint"}],
-["n13879048894",55.2096682,-6.1291784,{"historic":"film_location","tourism":"attraction","name":"Stannis confronts Renly in the Stormlands"}]
+["n6841508033",55.2118468,-6.1292192,{},"ford"],
+["n13879048894",55.2096682,-6.1291784,{"historic":"film_location","tourism":"attraction","name":"Stannis confronts Renly in the Stormlands"}],
+["w220719975",55.217264,-6.1476908,{"name":"Cranagh Island","wikimedia_commons":"File:Crannog, Lough na Cranagh - geograph.org.uk - 1943493.jpg"},"ancient"],
+["w730275579",55.2097335,-6.1174786,{},"wood",1],
+["w732156077",55.2161321,-6.1333092,{},"wood",1],
+["w1124659056",55.2125959,-6.1467633,{"name":"Cairn"},"ancient"]
 ]

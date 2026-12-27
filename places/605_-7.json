@@ -1,5 +1,13 @@
 [
 ["n2911732747",60.5597743,-1.0351343,{"amenity":"post_box"}],
+["n3891020630",60.5560235,-1.0333001,{},"trig"],
+["n3894475775",60.5902889,-1.0491046,{},"trig"],
 ["n10739622218",60.5477175,-1.0372776,{"historic":"memorial","memorial":"figurehead","name":"White Wife of Otterswick","image":"https://www.geograph.org.uk/photo/2651281"}],
-["w895705182",60.5619872,-1.0333277,{"leisure":"playground"}]
+["n13360109445",60.5056581,-1.0379232,{"name":"Heights of Ramnageo"},"hill"],
+["n13360109465",60.5982858,-0.9224954,{"name":"Gallow Hill"},"hill"],
+["w377679067",60.5303392,-1.0364105,{"name":"Gossabrough Beach"},"beach"],
+["w841439976",60.5008421,-1.0355318,{},"cave"],
+["w895705182",60.5619872,-1.0333277,{"leisure":"playground"}],
+["w1299994532",60.5799877,-1.003633,{"name":"Whitehill Lighthouse","wikidata":"Q33062097"},"lighthouse"],
+["w1385323588",60.5296872,-1.0295085,{"name":"Ness Of Gossabrough Broch","wikidata":"Q56666577"},"ancient"]
 ]

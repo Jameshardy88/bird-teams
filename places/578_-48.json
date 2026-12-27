@@ -1,5 +1,19 @@
 [
+["n348151092",57.8186783,-7.101311,{"name":"Ceapabhal"},"hill"],
+["n353866051",57.8335638,-7.1074837,{"name":"Màs a' Chnuic"},"hill"],
+["n382518859",57.8833213,-7.0725326,{"name":"Buaileabhal"},"hill"],
 ["n2903363854",57.8101778,-7.1027593,{"tourism":"information","information":"board","name":"Rubh' an Teampaill"}],
+["n2903364235",57.8179543,-7.1002984,{},"trig"],
+["n3048900246",57.8900425,-7.0593261,{"name":"Hearrabhal"},"hill"],
+["n7857103898",57.8075436,-7.0509751,{},"ford"],
+["n11117590852",57.8115337,-7.0894788,{},"stile",1],
 ["n13101961489",57.8018443,-7.0565118,{"historic":"memorial","memorial":"cairn","name":"Shackleton WR965 Crash Site Memorial"}],
-["w335758374",57.8820819,-7.0744849,{"natural":"water","water":"pond"}]
+["w33754229",57.8068362,-7.0834608,{"name":"Tràigh na Cleabhaig"},"beach"],
+["w33754230",57.8097747,-7.0992425,{"name":"Traigh an Teampaill"},"beach"],
+["w33754232",57.8257039,-7.0512169,{"name":"Tràigh Sgarasta"},"beach"],
+["w33754239",57.8011828,-7.0754994,{"name":"Traigh na h-Uidhe"},"beach"],
+["w49908060",57.8080922,-7.0620664,{"name":"Tràigh an Taoibh Thuath"},"beach"],
+["w335758374",57.8820819,-7.0744849,{"natural":"water","water":"pond"}],
+["w418472068",57.8786574,-7.0720981,{"name":"Sanduig"},"beach"],
+["w1385349671",57.8087314,-7.1032516,{"name":"Rudh'an Teampuill Broch","wikidata":"Q56666682"},"ancient"]
 ]

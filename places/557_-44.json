@@ -1,3 +1,16 @@
 [
-["n3703924102",55.7866131,-6.4508702,{"tourism":"viewpoint"}]
+["n2868111720",55.7020209,-6.486139,{"name":"Ben Cladville"},"hill"],
+["n3703924102",55.7866131,-6.4508702,{"tourism":"viewpoint"}],
+["n12553632602",55.7827096,-6.4540343,{},"ford"],
+["n12587401641",55.7557533,-6.4533187,{},"ford"],
+["n12905482350",55.7174032,-6.5037429,{"name":"Lossit, promontory fort"},"ancient"],
+["n12906365043",55.7048143,-6.5017284,{"name":"Port Froige, dun site"},"ancient"],
+["w27003269",55.7776242,-6.4588003,{"name":"Traigh Machair"},"beach"],
+["w27003279",55.7145629,-6.4924332,{"name":"Lossit"},"beach"],
+["w207968634",55.7534012,-6.4570155,{"name":"Cill Chiarain","wikidata":"Q1708237"},"ruin"],
+["w252237509",55.7520709,-6.4603518,{"name":"Tràigh Bhàn"},"beach"],
+["w637607123",55.7247741,-6.4679418,{"wikimedia_commons":"File:Cultoon stone circle - geograph.org.uk - 112430.jpg","wikidata":"Q21036261"},"ancient"],
+["w1394124897",55.7149562,-6.4620829,{"name":"Kelsay, dun site"},"ancient"],
+["w1394224808",55.7711484,-6.4571812,{"name":"Tràigh Machir, dun site"},"ancient"],
+["w1394227267",55.7681803,-6.4542095,{"name":"Dun Chroisprig"},"ancient"]
 ]

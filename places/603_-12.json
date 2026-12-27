@@ -1,8 +1,15 @@
 [
+["n4463357717",60.327588,-1.6663827,{"name":"North House"},"ruin"],
 ["n9289370509",60.3018196,-1.654161,{"amenity":"telephone","booth":"K6"}],
 ["n11969315924",60.3258102,-1.6804983,{"tourism":"museum","name":"Norse Stofa","wikimedia_commons":"File:Reconstructed_Norse_Stofa_house_(geograph_3271732).jpg"}],
+["n11969315926",60.3413409,-1.7255201,{},"trig"],
 ["n11971831167",60.3267619,-1.6642031,{"man_made":"cross"}],
+["n11971964472",60.3180816,-1.6996853,{"name":"Hill of Feilie"},"hill"],
 ["n13075923875",60.3021761,-1.6554577,{"historic":"memorial","memorial":"cross","name":"War Memorial"}],
+["n14022485512",60.3317463,-1.7046735,{},"stile",1],
+["n14022616073",60.3330581,-1.7313884,{},"ford"],
+["n14022616085",60.339387,-1.7348762,{},"ford"],
+["w173383181",60.3230488,-1.678698,{"name":"Kirk Sand"},"beach"],
 ["w201813765",60.3241523,-1.6810461,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Papa Stour Kirk"}],
 ["w962916709",60.3338807,-1.6692612,{"natural":"water","water":"pond"}]
 ]

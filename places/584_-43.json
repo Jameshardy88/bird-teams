@@ -5,12 +5,22 @@
 ["n4945606889",58.438077,-6.389291,{"amenity":"telephone","booth":"K6"}],
 ["n4945606890",58.4381039,-6.3892631,{"amenity":"post_box"}],
 ["n4945606892",58.424816,-6.423361,{"amenity":"post_box"}],
+["n5153849468",58.476769,-6.3082615,{},"ford"],
+["n8917647308",58.4700039,-6.3079053,{},"ford"],
 ["n9021146073",58.4248061,-6.423608,{"tourism":"information","information":"board"}],
 ["n9049283331",58.4342125,-6.3997854,{"historic":"memorial","memorial":"stone","name":"Oighreachd Ghabhsainn"}],
+["n10223920316",58.4796967,-6.3096373,{"name":"Dùn Airnistean"},"ancient"],
+["n10261920889",58.4251271,-6.4403179,{},"ford"],
+["n12883028018",58.4491935,-6.3844727,{"name":"Dun Sabhuill, site"},"ancient"],
 ["n13046817225",58.4328068,-6.4001927,{"historic":"monument","name":"Galston Resettlement Centenary Monument"}],
+["w193291601",58.4780435,-6.3091497,{"name":"Tràigh Dhail"},"beach"],
+["w617849752",58.4682842,-6.3040043,{},"mill"],
 ["w689101464",58.4342223,-6.3995235,{"building":"yes","name":"Urras Oighreachd Ghabhsainn","wikidata":"Q31797880","wikipedia":"gd:Oighreachd Ghabhsainn"}],
 ["w788953716",58.4126739,-6.4433649,{"amenity":"community_centre","building":"yes","name":"Clan Macquarrie Community Centre"}],
 ["w790025324",58.4386043,-6.3867492,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Free Church of Scotland Meeting House"}],
 ["w790038163",58.4657915,-6.3098619,{"amenity":"place_of_worship","building":"yes","religion":"christian"}],
-["w790044541",58.4655525,-6.3091954,{"amenity":"place_of_worship","building":"yes","religion":"christian"}]
+["w790044541",58.4655525,-6.3091954,{"amenity":"place_of_worship","building":"yes","religion":"christian"}],
+["w1385346244",58.4340612,-6.424315,{"name":"Dun Borve Broch","wikidata":"Q56666653"},"ancient"],
+["w1385871595",58.4511966,-6.3525335,{"name":"Dun Baravat, Broch","wikidata":"Q56294642"},"ancient"],
+["w1391777845",58.4484853,-6.3276342,{"name":"Dun"},"ancient"]
 ]

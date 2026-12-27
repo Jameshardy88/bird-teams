@@ -1,4 +1,9 @@
 [
 ["n8910637228",54.8014236,-5.6905799,{"tourism":"viewpoint"}],
+["n9321418373",54.8003355,-5.6988119,{"name":"Donalds Carn"},"hill"],
+["n13052188228",54.8122854,-5.6942687,{"name":"Pigeon Cave"},"cave"],
+["n13052188230",54.81127,-5.6931433,{"name":"Caves"},"cave"],
+["n13052188232",54.8089558,-5.6917355,{"name":"Seven Caves"},"cave"],
+["n13052188234",54.8069994,-5.6910293,{"name":"Otter Cave"},"cave"],
 ["r21958501",54.8045047,-5.6920035,{"tourism":"attraction","name":"Gobbins Path","wikimedia_commons":"Category:The Gobbins","wikidata":"Q5575420","wikipedia":"en:The Gobbins"}]
 ]

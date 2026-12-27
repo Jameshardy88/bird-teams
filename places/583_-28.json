@@ -1,4 +1,10 @@
 [
+["n1136276775",58.3892228,-4.1190813,{"name":"Meall Bad na Cuaiche"},"hill"],
+["n1136276795",58.3667217,-4.0680978,{"name":"Cnoc nan Tri-chlach"},"hill"],
+["n1136276817",58.367397,-4.1352174,{"name":"Creag an Dubha"},"hill"],
+["n1136300081",58.3446401,-4.1046862,{"name":"Beinn a' Mhadaidh"},"hill"],
+["n2689670484",58.316919,-4.1242267,{"name":"Sròn nan Èireannach"},"hill"],
+["r13282091",58.3209228,-4.1268892,{"name":"Naver Forest"},"wood"],
 ["r18675301",58.3191236,-4.0817408,{"natural":"water","water":"pond"}],
 ["w848721328",58.3568942,-4.0892397,{"natural":"water","water":"pond"}],
 ["w848721329",58.3688555,-4.0864148,{"natural":"water","water":"pond"}],
@@ -45,5 +51,6 @@
 ["w1054294112",58.3747946,-4.0537833,{"natural":"water","water":"pond"}],
 ["w1054294113",58.3765673,-4.0719687,{"natural":"water","water":"pond"}],
 ["w1054294114",58.378217,-4.0604196,{"natural":"water","water":"pond"}],
-["w1386274175",58.3886728,-4.1980458,{"historic":"archaeological_site","building":"yes","name":"Inshlampie, Broch","wikidata":"Q19585788","wikipedia":"en:Inshlampie Broch"}]
+["w1386274175",58.3886728,-4.1980458,{"historic":"archaeological_site","building":"yes","name":"Inshlampie, Broch","wikidata":"Q19585788","wikipedia":"en:Inshlampie Broch"}],
+["w1389282968",58.3955869,-4.1913808,{"name":"Broch","wikidata":"Q31101092"},"ancient"]
 ]

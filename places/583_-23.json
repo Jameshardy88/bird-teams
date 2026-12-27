@@ -1,4 +1,12 @@
 [
+["n3623960604",58.3845375,-3.4096168,{"name":"Rangag Standing Stone"},"ancient"],
+["n3624001463",58.3868494,-3.3975872,{"name":"Rhianacoil / Rangag East"},"ancient"],
+["n12861589268",58.3839196,-3.3816045,{"name":"Ballachly, Broch site"},"ancient"],
+["n12942791574",58.3558654,-3.401383,{},"milestone"],
+["w133150645",58.3359235,-3.3413458,{},"wood",1],
+["w356994116",58.3790889,-3.3772314,{"name":"Ballachly Broch","wikidata":"Q56666310"},"ancient"],
+["w496600737",58.3007216,-3.4439906,{},"wood",1],
+["w782759661",58.3569034,-3.3894623,{"name":"Achavanich Stone Circle","wikidata":"Q1529774","wikipedia":"en:Achavanich"},"ancient"],
 ["w922969361",58.3168728,-3.4452553,{"natural":"water","water":"pond"}],
 ["w922969362",58.3141026,-3.4403073,{"natural":"water","water":"pond"}],
 ["w922969363",58.3173946,-3.4418467,{"natural":"water","water":"pond"}],
@@ -116,5 +124,11 @@
 ["w922973530",58.3129213,-3.4437904,{"natural":"water","water":"pond"}],
 ["w922973531",58.3144171,-3.4392704,{"natural":"water","water":"pond"}],
 ["w922973532",58.3195428,-3.4485877,{"natural":"water","water":"pond"}],
-["w922973533",58.318805,-3.4485396,{"natural":"water","water":"pond"}]
+["w922973533",58.318805,-3.4485396,{"natural":"water","water":"pond"}],
+["w1385325520",58.3011955,-3.353695,{"name":"Usshilly Tulloch Broch","wikidata":"Q56666284"},"ancient"],
+["w1385345265",58.3188141,-3.3576819,{"name":"Golsary Broch","wikidata":"Q56666282"},"ancient"],
+["w1385373270",58.3166291,-3.3457555,{"name":"Rumster Broch","wikidata":"Q56666283"},"ancient"],
+["w1385450983",58.3074519,-3.3148847,{"name":"Rhianrivach Broch","wikidata":"Q56668561"},"ancient"],
+["w1385798809",58.3048515,-3.3459576,{"name":"Appnag Tulloch Brich","wikidata":"Q56668564"},"ancient"],
+["w1385804134",58.3558247,-3.4040497,{"name":"Greystell Castle, Broch","wikidata":"Q56661898"},"ancient"]
 ]

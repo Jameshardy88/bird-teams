@@ -5,9 +5,14 @@
 ["n10722242893",54.6988445,-4.3623461,{"amenity":"pub","name":"The Steam Packet Inn"}],
 ["n10722263043",54.6830219,-4.4050777,{"amenity":"post_box"}],
 ["n10722305429",54.699282,-4.3620054,{"amenity":"post_box"}],
+["n13956357010",54.6930668,-4.4429446,{"name":"Port Castle"},"castle"],
+["w58576462",54.691282,-4.4278721,{"name":"Smirle Wood"},"wood"],
+["w58603070",54.6962776,-4.4386543,{"name":"Glen Plantation"},"wood"],
+["w380532478",54.6922657,-4.4169897,{},"wood",1],
 ["w710984595",54.6973498,-4.3617164,{"leisure":"playground"}],
 ["w842261684",54.6995546,-4.3626984,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Church of Scotland"}],
 ["w1034261971",54.6810104,-4.4033785,{"leisure":"playground"}],
 ["w1034263064",54.6999996,-4.3684441,{"leisure":"playground"}],
+["w1066683792",54.6966112,-4.3891506,{},"wood",1],
 ["w1067084238",54.6977825,-4.3793779,{"natural":"water","water":"pond"}]
 ]

@@ -1,6 +1,13 @@
 [
+["n3220729307",55.0540282,-5.9944112,{},"waterfall"],
+["n6310878450",55.0459662,-5.9657228,{"name":"Dunmaul Fort"},"ancient"],
+["n9959453958",55.0216543,-5.9956552,{},"ford"],
 ["n10879678762",55.0450584,-5.9645079,{"amenity":"telephone","booth":"K6"}],
 ["n12980505111",55.0575053,-5.9812523,{"tourism":"viewpoint"}],
 ["n13874623730",55.0536219,-5.9813999,{"historic":"film_location","tourism":"attraction","name":"Ser Arlan's Cottage"}],
-["w673871286",55.0061879,-5.9835015,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Ardclinis Church of Ireland"}]
+["w673871286",55.0061879,-5.9835015,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Ardclinis Church of Ireland"}],
+["w843327215",55.0424346,-5.96598,{},"wood",1],
+["w843327216",55.0347354,-5.9704768,{},"wood",1],
+["w1086986224",55.0239985,-5.9900224,{},"wood",1],
+["w1086988687",55.0190673,-5.9843692,{},"wood",1]
 ]

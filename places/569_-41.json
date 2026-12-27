@@ -1,8 +1,22 @@
 [
+["n2400706626",56.90832,-6.1486861,{},"ford"],
+["n2806581507",56.9264321,-6.1333792,{"name":"Sgòrr an Fharaidh"},"hill"],
+["n2807430739",56.9136311,-6.1316481,{"name":"An Cruachan"},"hill"],
+["n4177996118",56.9350366,-6.140186,{},"trig"],
 ["n4335840866",56.9003152,-6.1404042,{"historic":"memorial","memorial":"stone","name":"Glac An Dorchadais, Memorial"}],
 ["n4335840867",56.9201123,-6.1466819,{"historic":"memorial","memorial":"cairn","name":"Eigg War Memorial","wikidata":"Q114169495","image":"https://www.geograph.org.uk/photo/3964221"}],
 ["n4335840868",56.9199282,-6.1466916,{"tourism":"information","information":"board"}],
+["n9710084740",56.9187442,-6.1388622,{"name":"Bidein an Tighearna"},"hill"],
+["n9710084741",56.9171125,-6.1407364,{},"ford"],
+["n9710084742",56.9184876,-6.1370494,{},"ford"],
+["n9710131787",56.9301312,-6.1465155,{},"ford"],
+["n9937515319",56.9354032,-6.1495713,{},"stile",1],
+["n12206915699",56.9435514,-6.1352472,{"name":"Uaimh Mhic 'ic Ailein"},"cave"],
 ["n12959370101",56.9215451,-6.1456338,{"tourism":"museum","name":"Museum of Crofting Life"}],
+["n13000195962",56.9114748,-6.1384177,{"name":"Cnoc Smeòrdail"},"hill"],
+["n13000195965",56.9379879,-6.1423129,{"name":"Dùnan Thalasgair"},"ancient"],
+["n13000195971",56.9315568,-6.1261077,{"name":"Sròn na h-Iolaire"},"hill"],
+["n13000195973",56.9219932,-6.1183764,{"name":"Corragan Mòr"},"hill"],
 ["w207095141",56.9016628,-6.1419518,{"tourism":"museum","building":"yes","name":"Old Shop Museum"}],
 ["w1414759934",56.9014829,-6.1418135,{"leisure":"playground"}]
 ]

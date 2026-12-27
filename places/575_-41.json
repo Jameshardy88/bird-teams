@@ -4,5 +4,9 @@
 ["n5525225321",57.5870555,-6.1382186,{"tourism":"attraction","name":"Dinosaur Footprints"}],
 ["n8796459403",57.5663586,-6.1498004,{"tourism":"viewpoint"}],
 ["n8912252128",57.5663507,-6.1498126,{"tourism":"information","information":"board","name":"An Leth-Allt"}],
-["n12861126946",57.5421492,-6.1451837,{"tourism":"viewpoint"}]
+["n9338095454",57.5525277,-6.1494657,{"name":"Tobhta nan Druidhead"},"ancient"],
+["n9458769004",57.5120125,-6.0005129,{"name":"Meall Mòr"},"hill"],
+["n12861126946",57.5421492,-6.1451837,{"tourism":"viewpoint"}],
+["n14148508425",57.5859736,-6.1488371,{},"ford"],
+["w449035208",57.534774,-6.1481166,{},"wood",1]
 ]

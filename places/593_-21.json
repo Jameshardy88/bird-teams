@@ -1,6 +1,19 @@
 [
+["n1329709825",59.3216183,-3.0480902,{"name":"North Hill","wikidata":"Q65408944"},"hill"],
+["n1329726636",59.3188054,-3.0253183,{"name":"Couters Hill","wikidata":"Q25634958"},"hill"],
 ["n8587825742",59.3209311,-3.0044944,{"tourism":"attraction","name":"Noltland Castle"}],
+["n8592426679",59.3060091,-3.0187646,{"name":"Treb Dyke (Prehistoric)"},"ancient"],
+["n8592427343",59.308395,-3.0007682,{"name":"Chambered Cairn (Neolithic)"},"ancient"],
+["n8592427345",59.3058809,-3.004845,{},"ancient"],
+["n8592480923",59.3180673,-3.0261091,{"name":"Cairn"},"ancient"],
+["n10793625306",59.3157032,-3.0349361,{},"gate",1],
+["n10793625312",59.313142,-3.0375281,{},"stile",1],
+["n11494658701",59.3296631,-3.0703074,{},"trig"],
+["n12829129169",59.3288124,-3.0162606,{"name":"Hoor Ness Broch"},"ancient"],
+["w779116692",59.3261534,-3.0050079,{"name":"Links of Noltland","wikidata":"Q2383540","wikipedia":"en:Links of Noltland"},"ancient"],
 ["w925336236",59.3225801,-3.0008929,{"natural":"water","water":"pond"}],
 ["w925595640",59.3310747,-3.0701265,{"man_made":"lighthouse","building":"lighthouse","name":"Noup Head Lighthouse","wikidata":"Q7063872","wikipedia":"en:Noup Head Lighthouse"}],
-["w925877198",59.3128946,-3.0106483,{"natural":"water","water":"pond"}]
+["w925877198",59.3128946,-3.0106483,{"natural":"water","water":"pond"}],
+["w1056584062",59.3267796,-3.0065009,{"name":"Grobust beach"},"beach"],
+["w1385670710",59.3278312,-3.0121368,{"name":"Queena Howe Broch","wikidata":"Q56668287"},"ancient"]
 ]

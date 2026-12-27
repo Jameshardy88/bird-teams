@@ -1,4 +1,13 @@
 [
+["n292610692",51.9012122,-5.3015999,{},"gate",1],
+["n570061811",51.9045528,-5.289642,{"name":"Carn Llidi","wikidata":"Q20588062","wikipedia":"en:Carn Llidi"},"hill"],
+["n2345995603",51.9030217,-5.3127212,{"name":"St David's Head","wikidata":"Q6976894","wikipedia":"en:St David's Head"},"hill"],
+["n3113683820",51.9034598,-5.2936692,{"name":"Carn Llidi Chambered Tomb"},"ancient"],
+["n3113683821",51.9044936,-5.308215,{"name":"Coetan Arthur Dolmen","wikidata":"Q5140836","wikipedia":"en:Coetan Arthur"},"ancient"],
+["n3129690806",51.9079958,-5.27125,{"name":"Carn Ffald"},"hill"],
+["n3129690808",51.9062852,-5.2762749,{"name":"Carnedd Lleithr"},"hill"],
+["n3129942207",51.9091047,-5.2832802,{"name":"Carneddgwion"},"hill"],
+["n12553991687",51.9046007,-5.3012789,{},"ford"],
 ["r17767565",51.9025582,-5.2588257,{"natural":"water","water":"pond"}],
 ["w308316046",51.9020613,-5.2699255,{"natural":"water","water":"pond"}],
 ["w308316238",51.9043719,-5.2609482,{"natural":"water","water":"pond"}],

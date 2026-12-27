@@ -1,6 +1,14 @@
 [
+["n833186110",58.3728125,-3.1340007,{"name":"Sarclet WWII decoy airfiueld"},"ruin"],
+["n4643732627",58.3641347,-3.1450487,{"name":"Hill of Ulbster"},"hill"],
 ["n6792084259",58.3902023,-3.135778,{"amenity":"post_box"}],
 ["n7346706214",58.385277,-3.1417816,{"historic":"memorial","memorial":"obelisk","name":"Thrumster Estates War Memorial","image":"https://www.geograph.org.uk/photo/7767017"}],
+["n13332632464",58.3859678,-3.1334596,{"name":"Rockhill Standing Stone","image":"https://www.geograph.org.uk/photo/911639"},"ancient"],
 ["w470180946",58.390534,-3.1352201,{"amenity":"pub","building":"yes","name":"The Old Smiddy Inn"}],
-["w785907951",58.3854348,-3.1421024,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Thrumster Parish Church"}]
+["w785907951",58.3854348,-3.1421024,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Thrumster Parish Church"}],
+["w896212982",58.3889099,-3.1314924,{},"green"],
+["w1385168834",58.3888105,-3.1443187,{"name":"Thrumster Mains Broch","wikidata":"Q56668612"},"ancient"],
+["w1385219658",58.3958875,-3.1334795,{"name":"Thrumster Little Broch","wikidata":"Q56666273"},"ancient"],
+["w1385324066",58.3750768,-3.1492192,{"name":"Borrowston Broch","wikidata":"Q56666088"},"ancient"],
+["w1389537803",58.3830641,-3.1367544,{"name":"Gansclet, Broch"},"ancient"]
 ]

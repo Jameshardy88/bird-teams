@@ -1,5 +1,19 @@
 [
+["n310243550",57.8299858,-8.6376062,{"name":"Cnoc Glas","wikidata":"Q24677486"},"hill"],
+["n310466726",57.8142518,-8.6052355,{"name":"Mullach Bi","wikidata":"Q24677484"},"hill"],
+["n310466735",57.809537,-8.5884114,{"name":"Mullach Sgar","wikidata":"Q24677212"},"hill"],
+["n310466831",57.8129943,-8.5565897,{"name":"Oiseabhal","wikidata":"Q24680039"},"hill"],
+["n310466847",57.8209681,-8.5732796,{"name":"Conachair","wikidata":"Q24677222"},"hill"],
+["n310466849",57.819555,-8.5844643,{"name":"Mullach Mòr","wikidata":"Q24677224"},"hill"],
+["n310466901",57.8269417,-8.6151588,{"name":"An Campar"},"hill"],
 ["n1451059149",57.8130196,-8.5677975,{"tourism":"museum","name":"Taigh-tasgaidh"}],
+["n1853847412",57.8126418,-8.5704587,{"name":"Lady Grange's Cleit"},"ancient"],
+["n1853852141",57.8186447,-8.5913055,{"name":"Amazon's House"},"ancient"],
+["n5623284983",57.8147219,-8.5708811,{"name":"Tobar Childa"},"spring"],
+["n5863441248",57.8045673,-8.5735836,{"name":"Tobar na Cille"},"spring"],
+["n13763654202",57.8292333,-8.6399419,{"name":"Tobar Ruadh"},"spring"],
+["n14059945718",57.8040968,-8.5724455,{"name":"Uamh Cailleach Bheag Ruaival"},"cave"],
 ["n14248045801",57.8125922,-8.5911055,{"tourism":"attraction"}],
+["r8307660",57.8109973,-8.566568,{"name":"Tèarmann Nàdair Nàiseanta Hiort"},"reserve"],
 ["w174821176",57.8111253,-8.5651974,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Eaglais"}]
 ]

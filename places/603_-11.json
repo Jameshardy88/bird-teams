@@ -1,4 +1,9 @@
 [
 ["n874379073",60.3007945,-1.6421896,{"amenity":"place_of_worship","religion":"christian"}],
+["n12829062895",60.3011306,-1.5989583,{"name":"Broch of Bousta"},"ancient"],
+["n12834874565",60.3073799,-1.6100377,{"name":"Bay of Garth, promontory fort","wikidata":"Q31118548"},"ancient"],
+["n13382172714",60.3009791,-1.5062235,{"name":"Lang Hill"},"hill"],
+["n13382172745",60.3025711,-1.5304083,{"name":"Engamoor Hill"},"hill"],
+["n13382172817",60.3140125,-1.5169946,{"name":"Northgreen Hill"},"hill"],
 ["n13801993151",60.3024691,-1.6148445,{"man_made":"telephone_box","booth":"K6"}]
 ]

@@ -3,6 +3,7 @@
 ["n197866682",54.2152465,-0.2803142,{"tourism":"attraction","name":"Filey Sailing Club"}],
 ["n1914713785",54.2066447,-0.2943544,{"amenity":"post_box"}],
 ["n1914713823",54.2062401,-0.2897261,{"amenity":"post_box"}],
+["n1923761668",54.2056565,-0.2947561,{"name":"Firefighter Training Tower"},"tower"],
 ["n1923812946",54.2092199,-0.2878938,{"amenity":"pub","name":"The Three Tuns"}],
 ["n2376825986",54.2080884,-0.2845151,{"amenity":"fountain","name":"Compass Fountain"}],
 ["n3727749195",54.214197,-0.2925841,{"amenity":"post_box"}],
@@ -32,6 +33,7 @@
 ["n8795185322",54.2090356,-0.2870727,{"amenity":"post_box"}],
 ["n11182130383",54.2180649,-0.2734696,{"tourism":"information","information":"board","name":"Filey Briggs History"}],
 ["n11182193865",54.2200817,-0.2799462,{"tourism":"information","information":"board","name":"Filey's Rocket Pole"}],
+["n11182203662",54.2190106,-0.2766659,{"image":"https://map.atownsend.org.uk/tmp/173649.jpg"},"sign"],
 ["n11226787420",54.2046416,-0.2857641,{"tourism":"information","information":"board"}],
 ["w18504916",54.2157978,-0.2826858,{"leisure":"park","name":"Filey Country Park"}],
 ["w27633305",54.2016242,-0.2902478,{"leisure":"park"}],
@@ -40,6 +42,7 @@
 ["w123101056",54.2071704,-0.2859403,{"leisure":"park","name":"Crescent Gardens"}],
 ["w123204088",54.213153,-0.2874592,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Saint Oswald's Church","wikidata":"Q17526201","wikipedia":"en:Church of St Oswald, Filey"}],
 ["w181027561",54.2095201,-0.2918053,{"amenity":"library","building":"public","name":"Filey Library"}],
+["w182038775",54.2081536,-0.2942807,{"name":"Filey Playing Fields"},"green"],
 ["w182950486",54.2118237,-0.2978813,{"landuse":"allotments","name":"Filey Allotments"}],
 ["w237336103",54.2099016,-0.2892062,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Filey Methodist Church"}],
 ["w318714171",54.2038409,-0.2880246,{"leisure":"park","name":"Glen Gardens"}],
@@ -52,6 +55,8 @@
 ["w368947731",54.2068467,-0.2876325,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"St. Mary","wikidata":"Q26676993","wikipedia":"en:St Mary's Church, Filey"}],
 ["w368947732",54.2080521,-0.2898223,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"St. John's Church","wikidata":"Q105106342"}],
 ["w368954046",54.2114135,-0.289298,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"The Salvation Army"}],
+["w384672203",54.2178806,-0.2963654,{"name":"Parish Wood"},"wood"],
+["w384672205",54.2189658,-0.2968957,{"name":"The Old Tip"},"reserve"],
 ["w510049897",54.2056515,-0.2924396,{"leisure":"playground"}],
 ["w510051257",54.2058798,-0.2933965,{"leisure":"playground"}],
 ["w571089434",54.2085892,-0.2864631,{"amenity":"community_centre","building":"yes","name":"The Evron Centre"}],
@@ -63,5 +68,6 @@
 ["w894318424",54.2084606,-0.2929171,{"leisure":"playground"}],
 ["w905759314",54.2158616,-0.2977154,{"leisure":"playground"}],
 ["w1107767009",54.2024498,-0.2907484,{"leisure":"playground"}],
-["w1112370117",54.211828,-0.289722,{"amenity":"pub","building":"yes","name":"The Station"}]
+["w1112370117",54.211828,-0.289722,{"amenity":"pub","building":"yes","name":"The Station"}],
+["w1292485275",54.2167142,-0.2671296,{},"hide"]
 ]

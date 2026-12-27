@@ -1,6 +1,13 @@
 [
+["n1528106045",53.0016252,-4.3745054,{"name":"Gyrn Goch"},"hill"],
+["n4922365423",53.0370736,-4.350378,{},"bench",1],
 ["n11879370447",53.0100347,-4.3827921,{"amenity":"post_box"}],
 ["n11879370448",53.0212988,-4.3639983,{"amenity":"post_box"}],
+["n12133778279",53.0189594,-4.3752728,{"name":"Bachwen Dolmen","wikimedia_commons":"File:Bachwen Dolmen.jpg"},"ancient"],
+["n12999571661",53.0104929,-4.3917965,{},"ford"],
 ["w92848238",53.0209733,-4.3652932,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Saint Beuno's Church","wikidata":"Q17738584"}],
-["w895836878",53.021731,-4.3620165,{"leisure":"playground"}]
+["w383806691",53.0089894,-4.3694442,{"name":"Cwm-gwared Plantation"},"wood"],
+["w895836878",53.021731,-4.3620165,{"leisure":"playground"}],
+["w1414700048",53.0025817,-4.3962799,{},"wood",1],
+["w1569573096",53.0008117,-4.3873492,{},"wood",1]
 ]

@@ -1,4 +1,8 @@
 [
 ["n602822636",50.1271873,-5.7088012,{"tourism":"viewpoint","name":"Cape Cornwall"}],
-["w50589917",50.1276181,-5.705846,{"amenity":"place_of_worship","historic":"ruins","religion":"christian","name":"St. Helen's Oratory"}]
+["w50589917",50.1276181,-5.705846,{"amenity":"place_of_worship","historic":"ruins","religion":"christian","name":"St. Helen's Oratory"}],
+["w390426614",50.1314529,-5.7003137,{"name":"Wheal Castle (Boswedden Mine)"},"ruin"],
+["w390426630",50.1251495,-5.7046205,{"name":"St Just Amalgamated Mine Shaft"},"ruin"],
+["w390426632",50.1222823,-5.7014519,{"name":"Ballowall Barrow","wikidata":"Q1043850","wikipedia":"en:Ballowall Barrow"},"ancient"],
+["w390426638",50.1231005,-5.7020514,{"name":"Mine Shaft"},"ruin"]
 ]

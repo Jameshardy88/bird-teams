@@ -1,10 +1,18 @@
 [
 ["n581188077",51.6814264,-5.1752274,{"tourism":"viewpoint","name":"Cobbler's Hole"}],
+["n1180602225",51.6747514,-5.112817,{},"stile",1],
+["n1180602322",51.6699105,-5.1043082,{},"stile",1],
+["n1556386650",51.6812667,-5.1737333,{"wikidata":"Q7586969"},"lighthouse"],
 ["n6765090695",51.6858241,-5.1833027,{"tourism":"viewpoint","name":"Vomit Point"}],
+["n10702621151",51.693515,-5.1630487,{},"ford"],
+["n11077211426",51.6903772,-5.1128251,{},"bench",1],
 ["r15901261",51.691769,-5.1177508,{"historic":"fort","building":"yes","name":"Thorn Island Fort","wikidata":"Q7796288","wikipedia":"en:Thorne Island"}],
 ["w45579438",51.6883782,-5.1580346,{"historic":"building","building":"yes","name":"West Blockhouse","wikidata":"Q17741760","wikipedia":"en:West Blockhouse Fort"}],
+["w45579870",51.6927812,-5.1603551,{"name":"Watwick Bay"},"beach"],
+["w153191458",51.6974173,-5.1561598,{},"wood",1],
 ["w444411691",51.6987049,-5.1676843,{"natural":"water","water":"pond"}],
 ["w444411971",51.6943365,-5.164364,{"natural":"water","water":"pond"}],
 ["w444414586",51.6880561,-5.1732162,{"natural":"water","water":"pond"}],
+["w1175710418",51.6853362,-5.1031467,{},"wood",1],
 ["w1493746447",51.6892052,-5.1706388,{"natural":"water","water":"pond"}]
 ]

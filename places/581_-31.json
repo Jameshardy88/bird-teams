@@ -1,9 +1,13 @@
 [
 ["n453670709",58.1864756,-4.5119804,{"amenity":"pub","name":"The Crask Inn"}],
+["n5894272038",58.1002545,-4.5556619,{},"ford"],
 ["n7322708555",58.1800705,-4.5161924,{"tourism":"viewpoint"}],
 ["n7322708556",58.1800119,-4.5160834,{"tourism":"information","information":"board","name":"Crask"}],
 ["n8016733377",58.1958788,-4.5168786,{"tourism":"information","information":"board","name":"Cnoc an Alaskie Site of Special Scientific"}],
 ["n8016733378",58.1953778,-4.5231588,{"tourism":"information","information":"board","name":"Cnoc an Alaskie Site of Special Scientific"}],
+["n8689001619",58.1929642,-4.5924966,{},"spring"],
+["r7606384",58.1821014,-4.5134413,{"name":"Shin Forest"},"wood"],
+["w223731298",58.1987332,-4.5169369,{},"wood",1],
 ["w921863311",58.146306,-4.5255559,{"natural":"water","water":"pond"}],
 ["w921863313",58.1459844,-4.5256389,{"natural":"water","water":"pond"}],
 ["w921863318",58.1461221,-4.5254456,{"natural":"water","water":"pond"}],
@@ -32,6 +36,7 @@
 ["w1027182143",58.187196,-4.5394496,{"natural":"water","water":"pond"}],
 ["w1050077551",58.1839486,-4.5119803,{"natural":"water","water":"pond"}],
 ["w1050077558",58.1925041,-4.5140075,{"natural":"water","water":"pond"}],
+["w1388850609",58.1018666,-4.5004477,{"name":"Broch"},"ancient"],
 ["w1427550895",58.199673,-4.5772618,{"natural":"water","water":"pond"}],
 ["w1427550904",58.19947,-4.5777284,{"natural":"water","water":"pond"}],
 ["w1427550905",58.1992403,-4.5776844,{"natural":"water","water":"pond"}]

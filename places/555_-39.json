@@ -1,5 +1,15 @@
 [
 ["n523373190",55.5233028,-5.7108402,{"amenity":"pub","name":"The Putechan"}],
+["n9950962208",55.5130462,-5.7047724,{},"ford"],
+["n12909357970",55.5088607,-5.7135522,{"name":"Dun Mhic Choigil, dun site"},"ancient"],
+["n13612532656",55.5206049,-5.7131635,{"name":"Putechantuy Hillfort"},"ancient"],
+["n13612567317",55.5169617,-5.7104478,{"name":"Killocraw Hillfort"},"ancient"],
 ["w223416248",55.5289918,-5.7053906,{"amenity":"pub","tourism":"hotel","building":"hotel","name":"Argyll Hotel"}],
+["w666930747",55.5627128,-5.7005422,{},"wood",1],
+["w1394494736",55.575346,-5.7145609,{"name":"Glenacardoch, dun site","wikidata":"Q56667955"},"ancient"],
+["w1394533417",55.5132279,-5.7121381,{"name":"Dun Fhinn, dun site"},"ancient"],
+["w1394534085",55.5411163,-5.7011583,{"name":"Dùn a' Bhuic"},"ancient"],
+["w1394534464",55.5291891,-5.7023789,{"name":"Bellochantuy, dun site"},"ancient"],
+["w1394535044",55.5502578,-5.702143,{"name":"Dùn Sheallaidh","wikidata":"Q56664276"},"ancient"],
 ["w1554647363",55.5743265,-5.7032092,{"natural":"water","water":"pond"}]
 ]

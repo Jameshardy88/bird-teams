@@ -1,8 +1,19 @@
 [
+["n339343220",51.0114953,-4.5251095,{},"gate",1],
+["n704412557",51.0190352,-4.5072423,{},"gate",1],
 ["n927123920",51.0026106,-4.5308309,{"tourism":"viewpoint","name":"Dyer's Lookout"}],
 ["n942687782",51.0042629,-4.5300659,{"tourism":"viewpoint"}],
 ["n1347469551",51.0202981,-4.5232545,{"tourism":"viewpoint","name":"Hartland Point"}],
+["n4130248216",51.0054625,-4.5299616,{},"waterfall"],
 ["n4524630405",51.0185285,-4.525334,{"historic":"memorial","memorial":"war_memorial","name":"Glenart Castle","wikidata":"Q1530878","wikipedia":"en:HMHS Glenart Castle"}],
+["w112454829",51.0045741,-4.5123928,{"name":"Markadon Wood"},"wood"],
+["w112454830",51.002054,-4.5010713,{},"wood",1],
+["w117358473",51.019524,-4.5028266,{"name":"Shipload Beach"},"beach"],
 ["w1026250380",51.0219987,-4.5254556,{"man_made":"lighthouse","building":"yes","name":"Hartland Point Lighthouse","wikidata":"Q2752855","wikipedia":"en:Hartland Point Lighthouse"}],
-["w1117492515",51.0167333,-4.5038411,{"natural":"water","water":"pond"}]
+["w1117440136",51.0135061,-4.5015618,{},"orchard",1],
+["w1117492515",51.0167333,-4.5038411,{"natural":"water","water":"pond"}],
+["w1161852187",51.0134477,-4.5186437,{},"wood",1],
+["w1184277884",51.0068372,-4.5042631,{},"wood",1],
+["w1323637734",51.0004589,-4.5272657,{},"wood",1],
+["w1337157589",51.0177285,-4.5173161,{},"wood",1]
 ]

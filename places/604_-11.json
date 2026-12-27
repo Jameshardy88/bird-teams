@@ -1,8 +1,16 @@
 [
+["n1927639426",60.4907606,-1.6067986,{"name":"Esha Ness"},"ruin"],
+["n1927639777",60.4689631,-1.6039174,{},"cave"],
 ["n2911983018",60.4941431,-1.5658294,{"amenity":"post_box"}],
+["n3875397561",60.4973028,-1.6138285,{},"waterfall"],
 ["n13074835230",60.4855755,-1.6152101,{"historic":"memorial","memorial":"stele","name":"War Memorial"}],
+["n13362348428",60.4858528,-1.5309347,{"name":"Watch Hill"},"hill"],
 ["n13404711018",60.4767717,-1.6079812,{"man_made":"cross","name":"Stenness Cross","image":"https://www.geograph.org.uk/photo/2741826"}],
 ["n14077255607",60.4893747,-1.627005,{"tourism":"information","information":"board"}],
+["n14097788909",60.477236,-1.6117575,{"name":"Stenness haaf fishing böd"},"ruin"],
 ["n14097788910",60.4778518,-1.6127152,{"tourism":"information","information":"board"}],
-["w367799458",60.4822252,-1.5789665,{"tourism":"museum","building":"yes","name":"Tangwick Haa Museum","wikidata":"Q108042270"}]
+["w367799458",60.4822252,-1.5789665,{"tourism":"museum","building":"yes","name":"Tangwick Haa Museum","wikidata":"Q108042270"}],
+["w840697352",60.4985195,-1.6166017,{},"cave"],
+["w1385346664",60.4854538,-1.6186575,{"name":"Sae Breck Broch","wikidata":"Q56666506"},"ancient"],
+["w1385840501",60.4956722,-1.6123773,{"name":"Broch of Houlland","wikidata":"Q56293344"},"ancient"]
 ]

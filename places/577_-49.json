@@ -1,3 +1,14 @@
 [
-["n421827840",57.7038295,-7.2128192,{"historic":"monument","name":"Angus MacAskill Monument"}]
+["n421827840",57.7038295,-7.2128192,{"historic":"monument","name":"Angus MacAskill Monument"}],
+["n3395460941",57.7779569,-7.2271838,{"name":"Beinn a' Chàrnain"},"hill"],
+["n5150776346",57.7060207,-7.2165183,{"name":"Cnoc nan Claigeann"},"hill"],
+["n5247884018",57.7070966,-7.2141964,{},"sign"],
+["n5625558226",57.7140267,-7.2926284,{"name":"Mullach Mòr"},"hill"],
+["n12888565110",57.7022335,-7.213941,{"name":"Dun"},"ancient"],
+["n12890557763",57.763664,-7.2393361,{"name":"Dun"},"ancient"],
+["n12907200890",57.7713662,-7.2371118,{"name":"Creag Thuristen, dun site"},"ancient"],
+["w207233501",57.7221666,-7.2063473,{"name":"Tràigh Iar"},"beach"],
+["w1286632162",57.761735,-7.2225189,{"name":"Traigh an t-Seana-chaisteil"},"beach"],
+["w1286636581",57.7686771,-7.2035647,{"name":"Traigh Baile Fo Thuath"},"beach"],
+["w1391268307",57.7665106,-7.212478,{"name":"Seana Caisteal, broch site"},"ancient"]
 ]

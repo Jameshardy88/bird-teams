@@ -1,7 +1,12 @@
 [
+["n294062204",55.9910783,-5.8189625,{"name":"Beinn Sgaillinish"},"hill"],
 ["n539417200",55.9621287,-5.700411,{"amenity":"place_of_worship","historic":"yes","religion":"christian","name":"Keills Chapel","wikidata":"Q2780450","wikipedia":"en:Keills Chapel"}],
 ["n564119241",55.9117469,-5.735339,{"historic":"wayside_cross"}],
 ["n564119259",55.9139837,-5.7357595,{"amenity":"place_of_worship","name":"Chapel"}],
 ["n6245489092",55.9624538,-5.7006866,{"historic":"wayside_cross","name":"Keills Cross (replica)"}],
-["n12044625340",55.9742222,-5.8376036,{"tourism":"information","information":"board","name":"Tarbert of the crossings"}]
+["n12044625340",55.9742222,-5.8376036,{"tourism":"information","information":"board","name":"Tarbert of the crossings"}],
+["w165551371",55.9515783,-5.8468961,{},"wood",1],
+["w454627898",55.9645449,-5.8367698,{},"wood",1],
+["w454629880",55.9720984,-5.8308046,{},"wood",1],
+["w454630936",55.9970873,-5.8294957,{},"wood",1]
 ]

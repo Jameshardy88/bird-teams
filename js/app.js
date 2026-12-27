@@ -8,7 +8,8 @@ import {
 import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=309';
 import { makeStore, cellOf, bigOf, bigsAround } from './store.js?v=309';
 import { rude } from './names.js?v=309';
-import { placesAround, wildIn, realIn, wetSpot, checkWet, townNear, placesIn } from './places.js?v=309';
+import { placesAround, wildIn, realIn, wetSpot, replacedSpot, checkWet, townNear, placesIn } from './places.js?v=309';
+import { KINDS as LANDMARKS } from './landmarks.js?v=309';
 import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=309';
 import { photoFor } from './photos.js?v=309';
 import { GameMap } from './gamemap.js?v=309';
@@ -155,10 +156,10 @@ function outpostView(id) {
   if (!rec) return { ...base, owner: null, team: null, kind: null, birds: {}, pigeons: defaultPigeons(id) };
   return { ...base, ...rec, birds: rec.birds || {} };
 }
-// Wild spots used to turn up in water. Any that somebody holds, or has birds flying to, stay until they're given up.
+// Wild spots used to turn up in water, and some give way to real places when the map gets better. Any that somebody holds, or has birds flying to, stay until they're given up.
 const inUse = (o) => !!o && (!!o.owner || Object.values(o.birds || {}).some((n) => n > 0) || Object.values(o.inbound || {}).some((x) => x.at > now()));
 function allOutpostIds() {
-  return new Set([...Object.keys(S.places), ...Object.keys(S.outposts)].filter((id) => !wetSpot(id) || inUse(S.outposts[id])));
+  return new Set([...Object.keys(S.places), ...Object.keys(S.outposts)].filter((id) => !(wetSpot(id) || replacedSpot(id)) || inUse(S.outposts[id])));
 }
 function stationedTotal(o) { return Object.values(o.birds || {}).reduce((a, b) => a + b, 0); }
 
@@ -173,7 +174,8 @@ function placeModel(key, kind, opts, ll) {
 }
 // How much ground each model takes up, in metres: map buildings and trees there are hidden.
 const CLEAR_R = { banner: 9, statue: 11, monument: 10, church: 18, dome: 17, playground: 15, allotment: 14, park: 13, wild: 11, nest: 16, fountain: 13, library: 19, windmill: 12, war: 11, bench: 10, pond: 15, pub: 19,
-  postbox: 8, phonebox: 9, plaque: 13, board: 10, viewpoint: 13, museum: 20, manor: 19, clock: 11, well: 10, cross: 11, tree: 14, mural: 15, hall: 19 };
+  postbox: 8, phonebox: 9, plaque: 13, board: 10, viewpoint: 13, museum: 20, manor: 19, clock: 11, well: 10, cross: 11, tree: 14, mural: 15, hall: 19,
+  ...Object.fromEntries(Object.entries(LANDMARKS).map(([look, x]) => [look, x[2]])) };
 function renderMarkers() {
   const seen = new Set(), clear = [];
   for (const id of allOutpostIds()) {

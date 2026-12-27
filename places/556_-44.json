@@ -3,8 +3,15 @@
 ["n4362222644",55.6803442,-6.5062882,{"amenity":"post_box"}],
 ["n4362222680",55.676299,-6.5054353,{"amenity":"post_box"}],
 ["n4362223093",55.6762763,-6.5054353,{"amenity":"telephone","booth":"K6"}],
+["n9961544839",55.6913,-6.4528129,{},"ford"],
+["n10210010986",55.6833228,-6.476997,{"name":"Cladh Eilisteir"},"ancient"],
 ["n11147354773",55.6805938,-6.5052138,{"amenity":"telephone","booth":"K6"}],
+["n12565169146",55.6821316,-6.4975523,{},"ford"],
 ["n13230756549",55.6778475,-6.5076043,{"historic":"memorial","memorial":"celtic_cross","name":"War Memorial"}],
+["w120923851",55.6754785,-6.5125025,{"name":"St Oran’s Chapel","wikidata":"Q1684310"},"ruin"],
+["w252234962",55.6902456,-6.518622,{"name":"currie sands"},"beach"],
+["w252234964",55.6869182,-6.5125142,{"name":"Port bhaigh"},"beach"],
 ["w560556087",55.681094,-6.5068718,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Portnahaven Church","wikidata":"Q1439321"}],
+["w1357542818",55.6730772,-6.5131738,{"name":"Rinns of Islay Lighthouse","wikidata":"Q2148102"},"lighthouse"],
 ["w1358138076",55.683371,-6.4702089,{"natural":"water","water":"pond"}]
 ]

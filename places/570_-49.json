@@ -1,9 +1,21 @@
 [
 ["n1311905934",57.0867049,-7.3060962,{"tourism":"viewpoint"}],
 ["n1311930246",57.0843681,-7.3058536,{"amenity":"post_box"}],
+["n3395598916",57.0605818,-7.2973075,{"name":"Beinn nan Stac"},"hill"],
+["n3396544136",57.020626,-7.331401,{"name":"Mullach a' Chàrnain"},"hill"],
 ["n5681266013",57.0701225,-7.2955101,{"amenity":"post_box"}],
+["n9644352867",57.069461,-7.3042346,{"name":"Beinn Cracabhaig"},"hill"],
+["n9644352870",57.06405,-7.3095025,{"name":"Uamh Lice Ruaidhe"},"cave"],
 ["n9858593604",57.0799703,-7.2916658,{"tourism":"viewpoint","man_made":"survey_point"}],
+["n10734982533",57.0988766,-7.2333474,{"name":"Rubha Mealabhaig"},"hill"],
+["n10795800881",57.0431986,-7.3014958,{"name":"Caisteal a' Bhreabadair"},"ancient"],
+["n10802107820",57.0080084,-7.334527,{"name":"Meall Mòr"},"hill"],
+["n10858927883",57.0973503,-7.3008783,{"name":"Oitir an Leisgein"},"beach"],
+["n10858947734",57.0666119,-7.3083731,{"name":"Tobar na Rèilig"},"spring"],
+["n12915487797",57.0128569,-7.3419686,{"name":"Hellisay, dun site"},"ancient"],
 ["n13440724762",57.0751721,-7.3051613,{"historic":"memorial","memorial":"cairn","name":"250th Anniversary of Charles Edward Stewart's Landing Cairn","image":"https://www.geograph.org.uk/photo/2579036"}],
 ["w208110102",57.0868482,-7.3067886,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Eaglais Naoimh Mhìcheil","wikidata":"Q2426324"}],
-["w208317325",57.0843981,-7.3091674,{"amenity":"pub","building":"yes","name":"The Politician"}]
+["w208317325",57.0843981,-7.3091674,{"amenity":"pub","building":"yes","name":"The Politician"}],
+["w953536159",57.0873427,-7.2765237,{"name":"Taigh Dhòmhnaill Bhàin"},"ruin"],
+["w1167623295",57.0948359,-7.2735587,{"name":"Banca Chalbhaigh"},"beach"]
 ]

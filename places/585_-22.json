@@ -1,6 +1,22 @@
 [
 ["n7925700340",58.5448105,-3.2067902,{"amenity":"post_box"}],
 ["n7925722908",58.5292363,-3.2628269,{"amenity":"post_box"}],
+["n12861720040",58.5984533,-3.2092609,{"name":"Scoolary, Broch site"},"ancient"],
+["n12861720041",58.5853858,-3.2932585,{"name":"Ha' Of Greenland, Broch site"},"ancient"],
 ["n12988033186",58.5528047,-3.2362776,{"historic":"memorial","memorial":"pillar","name":"Barrock Estate War Memorial","image":"https://www.geograph.org.uk/photo/354431"}],
-["w1000595608",58.5858086,-3.2175904,{"natural":"water","water":"pond"}]
+["r13677706",58.5503226,-3.2212068,{"name":"Lyth Arts Centre"},"theatre"],
+["w131856855",58.5787244,-3.1519075,{"name":"Shroubster Forest"},"wood"],
+["w131921741",58.5504229,-3.2283705,{},"wood",1],
+["w131922436",58.5263555,-3.2564586,{},"wood",1],
+["w131922559",58.5313159,-3.2585454,{},"wood",1],
+["w132278313",58.5203379,-3.24435,{},"wood",1],
+["w132280476",58.5821467,-3.2971359,{},"wood",1],
+["w132569164",58.5342752,-3.2763067,{},"wood",1],
+["w638955705",58.5452485,-3.2209065,{"name":"Hill of Works Broch","wikidata":"Q56666824"},"ancient"],
+["w1000595608",58.5858086,-3.2175904,{"natural":"water","water":"pond"}],
+["w1299862407",58.5452927,-3.2114381,{"name":"Barrock Mill","wikidata":"Q127252545"},"mill"],
+["w1385325075",58.5057879,-3.2499635,{"name":"Gearsay Cairn Broch","wikidata":"Q56666279"},"ancient"],
+["w1389421971",58.5401876,-3.2396515,{"name":"Gunn's Hillock, Broch site"},"ancient"],
+["w1389422028",58.5476645,-3.2837295,{"name":"Murza, Broch site"},"ancient"],
+["w1483959849",58.5385767,-3.2334656,{"name":"Ring of Castle Hill"},"ancient"]
 ]

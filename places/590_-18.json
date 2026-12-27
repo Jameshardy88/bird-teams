@@ -1,5 +1,9 @@
 [
 ["n10748598579",59.0948407,-2.5814114,{"amenity":"post_box"}],
+["n11999939948",59.032275,-2.5751073,{"name":"West Hill"},"hill"],
+["n11999940104",59.0301263,-2.5762055,{"name":"Roundal"},"cave"],
+["n11999940117",59.0340745,-2.5761005,{},"cave"],
+["w204252647",59.0259018,-2.5723746,{"name":"Auskerry Lighthouse","wikidata":"Q3378153"},"lighthouse"],
 ["w418973297",59.034683,-2.5688344,{"natural":"water","water":"pond","name":"Loch of Dinnapow"}],
 ["w1161123799",59.0939414,-2.6686283,{"natural":"water","water":"pond"}],
 ["w1161123801",59.0928756,-2.6668445,{"natural":"water","water":"pond"}],
@@ -24,5 +28,6 @@
 ["w1294867349",59.0295283,-2.5671156,{"natural":"water","water":"pond"}],
 ["w1294867350",59.0292805,-2.5684816,{"natural":"water","water":"pond"}],
 ["w1294867351",59.0311906,-2.569573,{"natural":"water","water":"pond"}],
-["w1294867352",59.0318798,-2.568951,{"natural":"water","water":"pond"}]
+["w1294867352",59.0318798,-2.568951,{"natural":"water","water":"pond"}],
+["w1384802183",59.0783449,-2.5750133,{"name":"Benni Cuml, broch site","wikidata":"Q56666877"},"ancient"]
 ]

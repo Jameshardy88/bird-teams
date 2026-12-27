@@ -1,7 +1,13 @@
 [
 ["n474728538",58.0987303,-3.6855155,{"amenity":"post_box"}],
+["n4052752581",58.0960481,-3.7413176,{"name":"Culgower Hill"},"hill"],
 ["n6154163750",58.0820004,-3.7449484,{"amenity":"post_box"}],
+["n11981077532",58.0891999,-3.7025516,{},"ford"],
+["n12860949166",58.0776679,-3.7371952,{"name":"Loth, Broch"},"ancient"],
+["n12861472331",58.092808,-3.6964906,{"name":"Portgower, Broch site"},"ancient"],
+["n12922300496",58.0903732,-3.7128331,{},"milestone"],
 ["n13070605809",58.0794389,-3.7463443,{"historic":"memorial","memorial":"celtic_cross","name":"Loth War Memorial","image":"https://www.geograph.org.uk/photo/6715368"}],
+["w438495681",58.0847877,-3.7381707,{},"wood",1],
 ["w898068884",58.0982533,-3.6842612,{"leisure":"playground"}],
 ["w1053767594",58.0731502,-3.7457502,{"natural":"water","water":"pond"}],
 ["w1053767596",58.0715395,-3.7473121,{"natural":"water","water":"pond"}],

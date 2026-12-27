@@ -1,7 +1,13 @@
 [
+["n8320867220",58.8740568,-2.8292319,{"name":"Beacon, Rose Ness"},"lighthouse"],
+["n8320874799",58.8727358,-2.8319798,{"name":"Rose Ness Beacon","wikidata":"Q108408489"},"lighthouse"],
+["n8322009182",58.8960117,-2.825105,{"name":"Ward of Paplay (mound and cairn/pillar)"},"ancient"],
+["n8325396912",58.8803179,-2.832701,{"name":"Sand of Cornquoy"},"beach"],
+["n8929019411",58.8771474,-2.8236474,{"name":"North Cairn (Chambered, Neolithic - possible)","wikidata":"Q56666887"},"ancient"],
 ["n8929223033",58.8862791,-2.8261785,{"tourism":"attraction","name":"Start of Roseness walk (Orkney.com)"}],
 ["w895297138",58.8962023,-2.8208387,{"natural":"water","water":"pond"}],
 ["w895297139",58.8962154,-2.8170597,{"natural":"water","water":"pond"}],
+["w895667920",58.8874172,-2.8453022,{"name":"Castle Howe","wikidata":"Q56661920"},"castle"],
 ["w965217540",58.8749119,-2.8287843,{"natural":"water","water":"pond"}],
 ["w965220858",58.8760435,-2.8259153,{"natural":"water","water":"pond"}],
 ["w965220859",58.8756483,-2.8273404,{"natural":"water","water":"pond"}]

@@ -1,5 +1,6 @@
 // Outposts on the map: real places from OpenStreetMap, plus generated spots where real ones are thin.
 import { distance, hash, seeded } from './rules.js?v=309';
+import { KINDS } from './landmarks.js?v=309';
 import { inWater, waterFor } from './water.js?v=309';
 
 // The free map-data service has several public copies. If one is busy we try the next.
@@ -83,7 +84,7 @@ function labelOf(tags) {
 }
 
 async function fetchReal(lat, lng) {
-  const key = `bt-osm8-${lat.toFixed(2)},${lng.toFixed(2)}`;
+  const key = `bt-osm9-${lat.toFixed(2)},${lng.toFixed(2)}`;
   try {
     const cached = JSON.parse(localStorage.getItem(key));
     if (cached && Date.now() - cached.at < 7 * 864e5) return cached.list;
@@ -94,7 +95,7 @@ async function fetchReal(lat, lng) {
     kept = mine ? sortOut(mine.slice(0, 2500)) : await lookUp(`(around:${RADIUS},${lat.toFixed(3)},${lng.toFixed(3)})`, 2500);
   } catch (e) {
     // Every copy failed: use what we saved last time, even if it's old.
-    for (const k of [key, key.replace('bt-osm8-', 'bt-osm7-'), key.replace('bt-osm8-', 'bt-osm6-')]) {
+    for (const k of [key, key.replace('bt-osm9-', 'bt-osm8-'), key.replace('bt-osm9-', 'bt-osm7-')]) {
       try { const old = JSON.parse(localStorage.getItem(k)); if (old?.list?.length) return Object.assign(old.list, { stale: true }); } catch { /* ignore */ }
     }
     throw e;
@@ -103,7 +104,7 @@ async function fetchReal(lat, lng) {
   return kept;
 }
 // Our own copy of the real places, made by tools/places.py: a small file for each square of the map it covers. No waiting, and nobody
-// else's server is asked. Anywhere it doesn't cover, the map-data service is.
+// else's server is asked. Anywhere it doesn't cover, the map-data service is. It has more kinds of place too (js/landmarks.js).
 let own = null;
 const ownFile = async (name, v) => { const r = await fetch(`places/${name}.json?${v}`); if (!r.ok) throw new Error(`places ${r.status}`); return r.json(); };
 function ownIndex() {
@@ -116,11 +117,11 @@ async function ownIn(b) {
   const want = [];
   for (let i = Math.floor(b.south / x.lat); i <= Math.floor(b.north / x.lat); i++) for (let j = Math.floor(b.west / x.lng); j <= Math.floor(b.east / x.lng); j++) { const k = `${i}_${j}`; if (!x.all.has(k)) return null; if (x.full.has(k)) want.push(k); }
   try {
-    const lists = await Promise.all(want.map((k) => { if (!x.got.has(k)) { if (x.got.size > 40) x.got.clear(); x.got.set(k, ownFile(k, x.date).catch((e) => { x.got.delete(k); throw e; })); } return x.got.get(k); }));
+    const lists = await Promise.all(want.map((k) => { if (!x.got.has(k)) { if (x.got.size > 40) x.got.clear(); x.got.set(k, ownFile(k, x.v).catch((e) => { x.got.delete(k); throw e; })); } return x.got.get(k); }));
     const TYPE = { n: 'node', w: 'way', r: 'relation' }, KIND = 'nwr';
     return lists.flat().filter(([, lat, lng]) => lat >= b.south && lat <= b.north && lng >= b.west && lng <= b.east)
-      .sort(([p], [q]) => KIND.indexOf(p[0]) - KIND.indexOf(q[0]) || p.slice(1) - q.slice(1))
-      .map(([id, lat, lng, tags]) => ({ type: TYPE[id[0]], id: +id.slice(1), lat, lon: lng, center: { lat, lon: lng }, tags }));
+      .sort(([p, , , , x], [q, , , , y]) => !!x - !!y || KIND.indexOf(p[0]) - KIND.indexOf(q[0]) || p.slice(1) - q.slice(1))
+      .map(([id, lat, lng, tags, look]) => ({ look, type: TYPE[id[0]], id: +id.slice(1), lat, lon: lng, center: { lat, lon: lng }, tags }));
   } catch { return null; }
 }
 // Ask the map-data service, trying each copy in turn.
@@ -185,15 +186,16 @@ function sortOut(elements) {
     if (tags.wikidata) photo.wikidata = tags.wikidata;
     if (tags.image) photo.image = tags.image;
     if (tags.wikipedia) photo.wikipedia = tags.wikipedia;
-    list.push({ id: `osm-${e.type[0]}${e.id}`, lat: p.lat, lng: p.lng, name: labelOf(tags), res: kindOf(tags, `${e.type}${e.id}`), look: lookOf(tags), photo });
+    const x = KINDS[e.look], id = `${e.type}${e.id}`; // an extra kind, from our own copy
+    list.push({ id: `osm-${e.type[0]}${e.id}`, lat: p.lat, lng: p.lng, name: x ? tags.name || x[0] : labelOf(tags), res: x ? (hash('diamond' + id) % 30 ? x[1] : 'diamonds') : kindOf(tags, id), look: x ? e.look : lookOf(tags), photo, ...(x && { extra: 1 }) });
   }
   // Keep spots at least 60 m apart so models never overlap. Where two clash, the bigger landmark wins,
   // then the one more likely to have a photo.
   const RANK = { postbox: 4, bench: 3, plaque: 3, board: 3, pond: 2, phonebox: 2, well: 1, cross: 1, tree: 1, mural: 1, clock: 1, viewpoint: 1, hall: 1 };
-  const score = (s) => (RANK[s.look] || 0) * 2 - (s.photo.wikidata || s.photo.commons || s.photo.image || s.photo.wikipedia ? 1 : 0);
+  const score = (s) => (s.extra ? 9 : RANK[s.look] || 0) * 2 - (s.photo.wikidata || s.photo.commons || s.photo.image || s.photo.wikipedia ? 1 : 0);
   list.sort((x, y) => score(x) - score(y));
   const near = nearIn(60), kept = [];
-  for (const s of list) if (!near.any(s)) { kept.push(s); near.add(s); }
+  for (const s of list) if (!near.any(s)) { kept.push(s); near.add(s); delete s.extra; }
   return kept;
 }
 // Is anything added so far closer than r metres? Quick even with thousands of places.
@@ -221,6 +223,9 @@ export function wetSpot(id) {
 const around = (lat, lng, m) => { const y = m / 110540, x = m / (111320 * Math.cos((lat * Math.PI) / 180)); return { south: lat - y, north: lat + y, west: lng - x, east: lng + x }; };
 // Finds out about the water round these wild spots, so wetSpot knows.
 export const checkWet = async (list) => { for (const p of list) if (p.id.startsWith('grid-') && !wet.has(p.id)) { await waterFor(around(p.lat, p.lng, 1)); wetSpot(p.id); } };
+// Wild spots with a real place standing in for them now, as far as the last look round there could tell.
+const replaced = new Set();
+export const replacedSpot = (id) => replaced.has(id);
 function generated(lat, lng, real) {
   const out = [];
   const span = Math.ceil(RADIUS / 600);
@@ -229,7 +234,8 @@ function generated(lat, lng, real) {
     for (let j = cj - span; j <= cj + span; j++) {
       const p = wildSpot(i, j);
       if (distance(p, { lat, lng }) > RADIUS) continue;
-      if (wetSpot(p.id) || real.some((r) => distance(r, p) < 300)) continue;
+      const taken = real.some((r) => distance(r, p) < 300); if (real.length) replaced[taken ? 'add' : 'delete'](p.id);
+      if (wetSpot(p.id) || taken) continue;
       out.push(p);
     }
   }
@@ -254,7 +260,7 @@ export const realIn = async (b) => { const mine = await ownIn(b); return mine ? 
 export async function townNear(lat, lng) {
   const x = await ownIndex();
   if (x?.all.has(`${Math.floor(lat / x.lat)}_${Math.floor(lng / x.lng)}`)) try {
-    const all = (await ownFile('towns', x.date)).map(([town, a, b, small]) => ({ town, lat: a, lng: b, small, d: distance({ lat: a, lng: b }, { lat, lng }) })).sort((a, b) => a.d - b.d);
+    const all = (await ownFile('towns', x.v)).map(([town, a, b, small]) => ({ town, lat: a, lng: b, small, d: distance({ lat: a, lng: b }, { lat, lng }) })).sort((a, b) => a.d - b.d);
     const t = all.find((q) => !q.small && q.d <= 15000) || all.find((q) => q.small && q.d <= 15000) || all.find((q) => !q.small && q.d <= 60000);
     return t ? { town: t.town, lat: t.lat, lng: t.lng } : null;
   } catch { /* ask instead */ }

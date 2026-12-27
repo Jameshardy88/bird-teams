@@ -2,6 +2,12 @@
 ["n4431892100",59.2548441,-2.5483697,{"man_made":"telephone_box","booth":"K6"}],
 ["n4431892102",59.2548304,-2.5485441,{"amenity":"post_box"}],
 ["n4443199653",59.2854001,-2.4213912,{"amenity":"post_box"}],
+["n5509254823",59.2972175,-2.4458846,{"name":"Meur Burnt Mound (original location)"},"ancient"],
+["n9018132188",59.2830739,-2.4492857,{},"bench",1],
 ["n10174147217",59.2479776,-2.5209022,{"tourism":"attraction","name":"Tresness"}],
-["w332117027",59.2545288,-2.5499211,{"tourism":"museum","building":"yes","name":"Sanday Heritage Centre"}]
+["n12588640573",59.2523963,-2.5157265,{"name":"Cata Sand"},"beach"],
+["n12862487557",59.2801477,-2.4253402,{"name":"Ore Ledge, Broch site"},"ancient"],
+["w332117027",59.2545288,-2.5499211,{"tourism":"museum","building":"yes","name":"Sanday Heritage Centre"}],
+["w1384381302",59.2270563,-2.5112582,{"name":"Broch of Wasso","wikidata":"Q56666893"},"ancient"],
+["w1388669370",59.2764917,-2.4007793,{"name":"Broch"},"ancient"]
 ]

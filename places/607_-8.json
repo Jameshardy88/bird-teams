@@ -1,5 +1,12 @@
 [
 ["n1838234343",60.7207154,-1.0735671,{"historic":"memorial","memorial":"sculpture","name":"Gloup Fishermens Memorial","image":"https://www.geograph.org.uk/photo/101402"}],
 ["n6622091295",60.7307539,-1.0746317,{"tourism":"artwork","artwork_type":"sculpture"}],
+["n7897320138",60.7070406,-1.0744016,{},"ford"],
+["n8790602770",60.7247984,-1.0728513,{},"ford"],
+["n12902169482",60.71075,-1.1257827,{"name":"Burgi Geos, promontory fort site"},"ancient"],
+["n13359742940",60.7131616,-1.0663562,{"name":"Scordaback"},"hill"],
+["n13359742945",60.7000198,-1.1182022,{"name":"Hill of Markamouth"},"hill"],
+["n13359742956",60.7079994,-1.1044662,{"name":"Hill of Vigon"},"hill"],
+["n13359742957",60.7111611,-1.0881619,{"name":"Hill of Bakkanalee"},"hill"],
 ["r9804168",60.730755,-1.0746174,{"natural":"water","water":"pond"}]
 ]

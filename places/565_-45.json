@@ -2,6 +2,20 @@
 ["n1741330033",56.5413319,-6.7449011,{"amenity":"telephone","man_made":"telephone_box","booth":"K6"}],
 ["n1798672143",56.5411491,-6.7453954,{"amenity":"post_box"}],
 ["n1803681606",56.5980997,-6.6163862,{"amenity":"post_box"}],
+["n11738423734",56.5960347,-6.6026791,{},"stile",1],
 ["n13421371514",56.5983291,-6.6528531,{"historic":"memorial","memorial":"tablet","name":"Kenneth Stewart Memorial","image":"https://www.geograph.org.uk/photo/7251882"}],
-["w211191249",56.591608,-6.6295796,{"historic":"castle","building":"yes","name":"Breachacha House","wikidata":"Q15116815","wikipedia":"en:Breachacha Castle"}]
+["r18594887",56.596442,-6.6119418,{"name":"Coll Nature Reserve"},"reserve"],
+["w211191247",56.5907709,-6.6279908,{"name":"Breachacha Castle"},"castle"],
+["w211191249",56.591608,-6.6295796,{"historic":"castle","building":"yes","name":"Breachacha House","wikidata":"Q15116815","wikipedia":"en:Breachacha Castle"}],
+["w486821610",56.5926044,-6.6650688,{"name":"Tràigh Feall"},"beach"],
+["w486821614",56.58846,-6.601699,{"name":"Tràigh Ghortain"},"beach"],
+["w486825702",56.5729969,-6.7025365,{"name":"Tràigh nan Siolag"},"beach"],
+["w486825706",56.5823664,-6.6990416,{"name":"Tràigh Halum"},"beach"],
+["w487004810",56.5829676,-6.6729786,{"name":"Tràigh Gharbh"},"beach"],
+["w487004832",56.5844954,-6.6554107,{"name":"Tràigh Chrossapol"},"beach"],
+["w487004840",56.577849,-6.6442132,{"name":"Tràigh Sgaisteil"},"beach"],
+["w754330518",56.5828202,-6.6330499,{"name":"Breachacha Crannog","wikidata":"Q4959118","wikipedia":"en:Breachacha crannog"},"ancient"],
+["w1173963864",56.5452769,-6.7437409,{"name":"An Tràigh-lochain"},"beach"],
+["w1309400351",56.5416407,-6.728127,{"name":"Tràigh na h-Osnaishe"},"beach"],
+["w1385457129",56.5303011,-6.7452732,{"name":"Dùn Mòr a' Chaolais","wikidata":"Q56662146"},"ancient"]
 ]

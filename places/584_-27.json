@@ -1,5 +1,8 @@
 [
+["n612934353",58.4659275,-4.0498149,{},"waterfall"],
 ["n5560626104",58.4731578,-3.9000862,{"historic":"memorial","memorial":"celtic_cross","name":"Strath Halladale War Memorial","wikidata":"Q114168798","image":"https://www.geograph.org.uk/photo/2442233"}],
+["n8839384971",58.4886968,-3.9176508,{"name":"Bighouse Hill"},"hill"],
+["n9698850680",58.4972081,-3.903519,{},"ford"],
 ["w428888771",58.4763066,-3.9006459,{"amenity":"community_centre","building":"yes","name":"Halladale Hall","wikidata":"Q17827895"}],
 ["w933943719",58.4616569,-4.0246107,{"natural":"water","water":"pond","name":"Lock na Main"}],
 ["w933943721",58.4575343,-4.0264105,{"natural":"water","water":"pond"}],
@@ -57,5 +60,7 @@
 ["w1055473102",58.4514811,-3.9362004,{"natural":"water","water":"pond"}],
 ["w1055512436",58.4900149,-3.9603407,{"natural":"water","water":"pond"}],
 ["w1055590424",58.4143009,-4.0498029,{"natural":"water","water":"pond"}],
-["w1055590425",58.4144445,-4.0495195,{"natural":"water","water":"pond"}]
+["w1055590425",58.4144445,-4.0495195,{"natural":"water","water":"pond"}],
+["w1389290162",58.4916605,-3.9065108,{"name":"Broch"},"ancient"],
+["w1389290276",58.4545743,-3.9007044,{"name":"Trantlemore, Broch"},"ancient"]
 ]

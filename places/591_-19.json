@@ -1,6 +1,21 @@
 [
+["n1756005926",59.172471,-2.7815253,{"name":"Flaughton Hill","wikidata":"Q109222564"},"hill"],
+["n1756005948",59.1544764,-2.7834433,{"name":"Ward Hill","wikidata":"Q25635109"},"hill"],
+["n7354818633",59.179353,-2.8110788,{"name":"Fersness Hill"},"hill"],
+["n7357015401",59.1443331,-2.7632755,{"name":"Stackel Brae"},"ancient"],
+["n7371442349",59.1821115,-2.8247325,{"name":"Burnt Mount"},"ancient"],
+["n7394373972",59.1721176,-2.8239349,{},"cave"],
+["n8745987024",59.145352,-2.7561449,{"name":"Sands of Green"},"beach"],
+["n8746073088",59.1443,-2.78322,{"name":"Knol of Merrigarth"},"ancient"],
+["n9296392866",59.1475235,-2.7682382,{"name":"Standing Stone (Prehistoric)"},"ancient"],
+["n9296464276",59.1617736,-2.7634513,{"name":"Burnt Mound (Prehistoric)"},"ancient"],
 ["n9301075885",59.1835378,-2.7657601,{"historic":"memorial","memorial":"obelisk","name":"Eday War Memorial","wikidata":"Q114169166"}],
+["n9301079926",59.1807674,-2.7594874,{"name":"Burnt Mound (Prehistoric)"},"ancient"],
+["n13384287538",59.1738447,-2.787621,{"name":"Whitemaw Hill"},"hill"],
+["n13384287549",59.1720581,-2.773512,{"name":"Chapel Hill"},"hill"],
+["n13384287553",59.1650525,-2.7849913,{"name":"Leeniesdale Hill"},"hill"],
 ["w199878434",59.1877397,-2.8231437,{"natural":"water","water":"pond"}],
 ["w895735558",59.161559,-2.7677384,{"leisure":"playground"}],
+["w944684087",59.1467308,-2.7464469,{"name":"Lochend"},"ruin"],
 ["w1313943771",59.1888874,-2.82594,{"natural":"water","water":"pond"}]
 ]
