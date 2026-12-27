@@ -1,0 +1,23 @@
+[
+["n925366123",52.9482353,-3.720336,{"amenity":"post_box"}],
+["n1585699919",52.9058566,-3.6055624,{"tourism":"viewpoint","name":"Llyn Tegid foreshore"}],
+["n1710569632",52.9500196,-3.6745594,{"historic":"memorial","name":"Hafod Fadog Memorial"}],
+["n2274074562",52.9096269,-3.6012337,{"amenity":"post_box"}],
+["n2355736630",52.92995,-3.6157128,{"amenity":"post_box"}],
+["n2473306945",52.9171105,-3.7460435,{"historic":"memorial","memorial":"plaque","name":"Flying Fortress Crash August 1943"}],
+["n4625534742",52.9294069,-3.6768071,{"amenity":"post_box"}],
+["n4625534743",52.9293825,-3.6768205,{"amenity":"telephone","booth":"K6"}],
+["n6501076666",52.9406565,-3.6336498,{"historic":"memorial","memorial":"plaque","name":"Cofeb gwersyll carchar Frongoch","wikidata":"Q1782603","wikipedia":"en:Frongoch internment camp"}],
+["n6646885675",52.9398303,-3.6312143,{"amenity":"post_box"}],
+["n8843062666",52.9387478,-3.7357566,{"amenity":"post_box"}],
+["n9217306071",52.9387411,-3.7357746,{"amenity":"telephone","booth":"K6"}],
+["w314144616",52.9002718,-3.6148751,{"amenity":"place_of_worship","building":"yes","religion":"christian"}],
+["w338879583",52.9569099,-3.7158917,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Capel Celyn Memorial Chapel","wikidata":"Q81503603"}],
+["w601800193",52.9963607,-3.6409122,{"natural":"water","water":"pond"}],
+["w964274697",52.9547894,-3.6236895,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Cwmtirmynach Chapel","wikidata":"Q99449670"}],
+["w1022044268",52.9152256,-3.6006973,{"amenity":"college","building":"yes","name":"Coleg y Bala","wikidata":"Q13127200","wikipedia":"cy:Coleg y Bala"}],
+["w1395995908",52.9555502,-3.6236097,{"amenity":"community_centre","building":"hall","name":"Neuadd Mynach"}],
+["w1453335194",52.927003,-3.6373403,{"leisure":"playground"}],
+["w1453336275",52.9014045,-3.6132178,{"leisure":"playground"}],
+["w1585805655",52.9009699,-3.6140069,{"tourism":"attraction","name":"Mary Jones Pilgrim Centre"}]
+]

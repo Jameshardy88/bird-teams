@@ -1,0 +1,18 @@
+[
+["n708821654",54.8781785,-4.811738,{"amenity":"post_box"}],
+["n7935055759",54.8787933,-4.8853422,{"amenity":"post_box"}],
+["n10836833705",54.880487,-4.8086242,{"amenity":"place_of_worship","religion":"christian","name":"North Street Gospel Hall"}],
+["n11062779034",54.8807966,-4.8053142,{"historic":"memorial","memorial":"cenotaph","name":"War Memorial"}],
+["n11688531927",54.8812882,-4.8032307,{"amenity":"post_box"}],
+["n11688531948",54.8785013,-4.8112901,{"tourism":"information","information":"board","name":"Glenluce Village Square"}],
+["w561856631",54.8759764,-4.8255539,{"building":"yes","name":"Castle of Park","wikidata":"Q2339964","wikipedia":"en:Castle of Park"}],
+["w842254458",54.8790201,-4.8119535,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Luce Valley Parish Church"}],
+["w850566518",54.8881718,-4.8819378,{"leisure":"garden","tourism":"attraction","name":"Glenwhan Gardens","wikidata":"Q116193756"}],
+["w958877422",54.8801882,-4.8057193,{"leisure":"park","name":"Lady Stair Park"}],
+["w998589966",54.8808147,-4.8049419,{"leisure":"playground"}],
+["w1069794219",54.8785294,-4.884975,{"leisure":"playground"}],
+["w1069794290",54.8783678,-4.8126986,{"leisure":"playground"}],
+["w1127533380",54.8779256,-4.8133607,{"leisure":"park"}],
+["w1127533399",54.8791121,-4.8097171,{"amenity":"pub","building":"hotel","name":"The Crown Hotel"}],
+["w1524988704",54.8994153,-4.800028,{"natural":"water","water":"pond"}]
+]

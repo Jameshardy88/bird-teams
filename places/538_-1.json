@@ -1,0 +1,23 @@
+[
+["n307062216",53.8285866,-0.1157891,{"amenity":"pub","name":"The George and Dragon","wikidata":"Q26596570"}],
+["n307062252",53.8285744,-0.1143135,{"amenity":"place_of_worship","religion":"christian","name":"Aldbrough Methodist Church"}],
+["n307062288",53.8285663,-0.1131896,{"amenity":"pub","name":"Elm Tree"}],
+["n307063062",53.8362922,-0.0924638,{"amenity":"pub","name":"Royal Hotel"}],
+["n307063082",53.8297441,-0.1131564,{"historic":"memorial"}],
+["n354588443",53.8762265,-0.1363696,{"amenity":"post_box"}],
+["n1436594911",53.8760356,-0.137562,{"amenity":"telephone","booth":"K6"}],
+["n1436594925",53.8764799,-0.1375485,{"amenity":"clock"}],
+["n1628562656",53.865267,-0.1345501,{"amenity":"telephone","booth":"K6"}],
+["n5179219846",53.865348,-0.1345719,{"amenity":"post_box"}],
+["n5179272265",53.807712,-0.1483994,{"amenity":"telephone","man_made":"telephone_box","booth":"K6"}],
+["n8618206045",53.8285811,-0.1128099,{"amenity":"telephone","man_made":"telephone_box","booth":"K6"}],
+["n14379183401",53.8297359,-0.1129041,{"amenity":"post_box"}],
+["w106798875",53.8298441,-0.1110012,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"St Bartholomew's Church","wikidata":"Q17554443"}],
+["w130427188",53.8765147,-0.1373632,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"All Saints","wikidata":"Q17554423"}],
+["w149920509",53.8652787,-0.1341666,{"amenity":"pub","building":"retail","name":"The Cross Keys"}],
+["w237940298",53.8292324,-0.1253512,{"landuse":"allotments"}],
+["w605222887",53.8251415,-0.1143996,{"leisure":"playground"}],
+["w1089428270",53.8670561,-0.1308429,{"leisure":"playground"}],
+["w1280816181",53.8027874,-0.0864309,{"man_made":"windmill","building":"yes","name":"Garton Mill"}],
+["w1459945727",53.8638034,-0.1391409,{"natural":"water","water":"pond"}]
+]

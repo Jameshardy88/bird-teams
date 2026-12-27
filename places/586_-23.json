@@ -1,0 +1,20 @@
+[
+["n428939024",58.6414838,-3.3419191,{"tourism":"information","information":"board"}],
+["n462356320",58.669025,-3.371794,{"tourism":"viewpoint","name":"Dunnet Head"}],
+["n1793336881",58.6152151,-3.3455439,{"tourism":"information","information":"board","name":"Seadrift-Dunnet Visitor Centre"}],
+["n4242579420",58.615258,-3.3456952,{"man_made":"water_well"}],
+["n4808126723",58.6708197,-3.3761911,{"tourism":"attraction","name":"Dunnet Head"}],
+["n6154632007",58.6225816,-3.3428408,{"amenity":"telephone","booth":"K6"}],
+["n6154632008",58.6225998,-3.342814,{"amenity":"post_box"}],
+["n6154639499",58.6412062,-3.3416305,{"amenity":"post_box"}],
+["n8947470638",58.6117707,-3.3362913,{"tourism":"artwork","artwork_type":"installation","name":"The Log Cabin"}],
+["n8947470664",58.6132307,-3.3380708,{"tourism":"artwork","artwork_type":"sculpture","name":"Totem Poles"}],
+["n8948432804",58.6122297,-3.3392953,{"tourism":"artwork","artwork_type":"sculpture","name":"Xylophone"}],
+["n13043538421",58.6283281,-3.3736689,{"historic":"memorial","memorial":"stone","name":"S B 1806 Memorial"}],
+["n13070950806",58.6299133,-3.3018234,{"historic":"memorial","memorial":"celtic_cross","name":"Dunnet War Memorial"}],
+["r7891590",58.6279598,-3.3207089,{"natural":"water","water":"pond"}],
+["w168001246",58.6215548,-3.3449251,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Dunnet Church","wikidata":"Q5315585","wikipedia":"en:Dunnet Church"}],
+["w204823546",58.671476,-3.3766358,{"man_made":"lighthouse","building":"yes","name":"Dunnet Head Lighthouse","wikidata":"Q5856486","wikipedia":"en:Dunnet Head Lighthouse"}],
+["w307004102",58.6231067,-3.3403921,{"leisure":"playground"}],
+["w1052857630",58.6458563,-3.3307168,{"natural":"water","water":"pond"}]
+]

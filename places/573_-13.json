@@ -1,0 +1,15 @@
+[
+["n5660635421",57.3478986,-1.9307774,{"tourism":"viewpoint","name":"Cransdale Vantage Point"}],
+["n9063909278",57.3482986,-1.9356373,{"amenity":"public_bookcase","man_made":"telephone_box","booth":"K6"}],
+["n9063909280",57.3482288,-1.9357801,{"amenity":"post_box"}],
+["n11453818571",57.3456884,-1.9374333,{"amenity":"post_box"}],
+["n12330432574",57.3896087,-1.8661344,{"amenity":"post_box"}],
+["n13110631407",57.3509979,-1.9337721,{"historic":"memorial","memorial":"tablet","name":"Slains-Collieston War Memorial","image":"https://www.geograph.org.uk/photo/6589757"}],
+["w105133428",57.3510114,-1.9454016,{"tourism":"museum","building":"yes","name":"Forvie National Nature Reserve Visitor Centre"}],
+["w387203792",57.3605103,-1.9130833,{"historic":"yes","tourism":"attraction","building":"yes","name":"Old Slains Castle","wikidata":"Q2018473","wikipedia":"en:Old Slains Castle"}],
+["w593370781",57.3512332,-1.9333141,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Slains Kirk","wikidata":"Q17778991","image":"https://www.geograph.org.uk/photo/6552548"}],
+["w594699942",57.3493959,-1.9335434,{"amenity":"community_centre","building":"yes","name":"Collieston Community Centre"}],
+["w903080826",57.3719779,-1.9003553,{"natural":"water","water":"pond"}],
+["w998839160",57.3890555,-1.8663756,{"leisure":"playground"}],
+["w998839769",57.3473934,-1.9362706,{"leisure":"playground"}]
+]

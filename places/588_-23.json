@@ -1,0 +1,15 @@
+[
+["n979091924",58.8856449,-3.4283774,{"tourism":"viewpoint"}],
+["n1915182146",58.8753992,-3.3866824,{"amenity":"post_box"}],
+["n1915182147",58.8775385,-3.3893251,{"amenity":"telephone","booth":"K6"}],
+["n8857888454",58.8864222,-3.4308992,{"tourism":"attraction","name":"Old Man of Hoy"}],
+["n9839896566",58.8772947,-3.3899935,{"tourism":"museum","name":"Glen House"}],
+["n13028674823",58.8837354,-3.3219221,{"tourism":"artwork","artwork_type":"sculpture"}],
+["w118150559",58.8718225,-3.3802738,{"natural":"water","water":"pond"}],
+["w118151153",58.8694981,-3.3789969,{"natural":"water","water":"pond"}],
+["w118151630",58.8764955,-3.3932363,{"tourism":"museum","building":"yes","name":"Craa Nest","wikidata":"Q108000305","image":"https://upload.wikimedia.org/wikipedia/commons/d/d6/Crow%27s_Nest_Museum%2C_Rackwick_-_geograph.org.uk_-_1388829.jpg"}],
+["w621142276",58.8844421,-3.3143176,{"natural":"bare_rock","historic":"archaeological_site","tourism":"attraction","name":"Dwarfie Stane","wikidata":"Q1268415","wikipedia":"en:Dwarfie Stane"}],
+["w682498981",58.8684291,-3.3790925,{"natural":"water","water":"pond"}],
+["w971253422",58.8772272,-3.3897386,{"tourism":"museum","building":"school","name":"The Old School","wikidata":"Q107992494"}],
+["w1475685314",58.8712956,-3.3904611,{"natural":"water","water":"pond"}]
+]

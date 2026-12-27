@@ -1,0 +1,21 @@
+[
+["n891532094",56.4367167,-5.2293314,{"tourism":"museum","name":"Bonawe Iron Furnace","wikidata":"Q1870352","wikipedia":"en:Bonawe Iron Furnace"}],
+["n1810647735",56.455259,-5.2427145,{"amenity":"post_box"}],
+["n1810647750",56.4513769,-5.2321115,{"amenity":"post_box"}],
+["n1842971171",56.4298218,-5.238792,{"amenity":"post_box"}],
+["n1842984598",56.4282359,-5.2392376,{"amenity":"post_box"}],
+["n1842989631",56.4262868,-5.2273685,{"amenity":"post_box"}],
+["n1843008324",56.4344128,-5.2347285,{"amenity":"post_box"}],
+["n2372460901",56.4431481,-5.2253838,{"historic":"memorial","name":"Obelisk"}],
+["n4316494291",56.461316,-5.1668451,{"historic":"memorial","memorial":"cairn","name":"MacIntyre Cairn"}],
+["n9674299752",56.4293638,-5.2388891,{"amenity":"social_facility","man_made":"telephone_box","booth":"K6","name":"Community Food Hub"}],
+["n9674299753",56.4293277,-5.2388874,{"amenity":"bench","historic":"memorial","memorial":"bench","name":"William Macbean Memorial Bench"}],
+["n9674299754",56.4290039,-5.2391697,{"historic":"memorial","memorial":"statue","name":"War Memorial"}],
+["n11596616503",56.4296157,-5.2366071,{"historic":"monument","name":"Nelson's Monument","wikidata":"Q56663110"}],
+["r8666596",56.422623,-5.2268586,{"natural":"water","water":"pond"}],
+["w125508702",56.4288571,-5.2367216,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Muckairn Parish Church"}],
+["w446835348",56.4329996,-5.2391883,{"leisure":"playground","name":"Playpark"}],
+["w819135020",56.4347233,-5.2347791,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Church of the Visitation"}],
+["w1093547473",56.4317505,-5.2374703,{"amenity":"community_centre","building":"public","name":"Taynuilt Village Hall"}],
+["w1534248370",56.4571615,-5.2448983,{"amenity":"community_centre","building":"yes","name":"The Ardchattan Centre"}]
+]

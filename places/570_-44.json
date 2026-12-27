@@ -1,0 +1,9 @@
+[
+["n9845509393",57.0576261,-6.5006115,{"amenity":"telephone","booth":"K6"}],
+["n10568981900",57.05764,-6.5006887,{"amenity":"post_box"}],
+["n12966834953",57.0595875,-6.505091,{"man_made":"cross","name":"Sculptured Cross"}],
+["n13314246517",57.0541131,-6.5088341,{"historic":"memorial","memorial":"shrine","name":"Shrine Memorial","image":"https://www.geograph.org.uk/photo/6451815"}],
+["w206996519",57.0533309,-6.4947232,{"amenity":"place_of_worship","building":"yes","religion":"christian","wikidata":"Q17829531","wikipedia":"en:St Edward's Church, Sanday"}],
+["w206996526",57.0587017,-6.4934929,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"St Columba's Church","wikidata":"Q17829526","wikipedia":"en:St Columba's Church, Canna"}],
+["w206996555",57.0569086,-6.5028493,{"amenity":"place_of_worship","building":"yes","religion":"christian"}]
+]

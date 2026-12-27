@@ -1,0 +1,19 @@
+[
+["n402900792",55.7060573,-2.4653148,{"amenity":"post_box"}],
+["n402900794",55.7066074,-2.4618978,{"amenity":"post_box"}],
+["n402989801",55.7068704,-2.4564771,{"amenity":"post_box"}],
+["n1097025926",55.7065971,-2.4618952,{"man_made":"telephone_box","booth":"K6"}],
+["n5034557967",55.706913,-2.4607059,{"historic":"memorial","memorial":"cenotaph","name":"War Memorial"}],
+["n8343706599",55.7069544,-2.4607138,{"historic":"monument","name":"Mercat Cross"}],
+["n8343706600",55.7078717,-2.4605944,{"historic":"monument","name":"Mercat Cross"}],
+["n11172478587",55.7223632,-2.4908819,{"historic":"memorial"}],
+["n13026514929",55.7144617,-2.549824,{"tourism":"information","information":"board","name":"Hexpath Picnic Site"}],
+["n13434230967",55.7962859,-2.5315217,{"historic":"memorial","memorial":"cairn","name":"Alisdair Thomson Memorial","image":"https://www.geograph.org.uk/photo/6883551"}],
+["w206521209",55.7071807,-2.4607642,{"amenity":"townhall","building":"yes","name":"Greenlaw Town Hall","wikidata":"Q17568859","wikipedia":"en:Greenlaw Town Hall"}],
+["w554279731",55.707939,-2.4603713,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Greenlaw Parish Church","wikidata":"Q17568850"}],
+["w554279735",55.7072021,-2.4601704,{"leisure":"playground"}],
+["w914064132",55.707475,-2.4623591,{"amenity":"community_centre","historic":"memorial","memorial":"hall","building":"residential","name":"Greenlaw Memorial Hall"}],
+["w943790226",55.7292238,-2.4103003,{"building":"residential","name":"Marchmont House","wikidata":"Q4165332","wikipedia":"en:Marchmont House"}],
+["w1023058717",55.7070755,-2.4601666,{"leisure":"playground"}],
+["w1490502368",55.730087,-2.5237177,{"natural":"water","water":"pond","name":"Mill Pond"}]
+]

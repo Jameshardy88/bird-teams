@@ -1,0 +1,16 @@
+[
+["n1311939531",58.2044145,-6.9243582,{"amenity":"post_box"}],
+["n4805560520",58.2227773,-6.9522262,{"amenity":"telephone","booth":"K6"}],
+["n4805561445",58.2227791,-6.9522588,{"amenity":"post_box"}],
+["n4825124275",58.2249569,-6.9568269,{"amenity":"post_box"}],
+["n4825175151",58.2052977,-6.9615857,{"amenity":"telephone","booth":"K6"}],
+["n4825175152",58.2053065,-6.9616145,{"amenity":"post_box"}],
+["n4864411723",58.2197456,-6.9431175,{"tourism":"viewpoint"}],
+["n4929482871",58.2143416,-6.9684023,{"amenity":"post_box"}],
+["n5083569523",58.239034,-7.0365149,{"tourism":"viewpoint"}],
+["n5083978321",58.2020776,-7.0295632,{"tourism":"viewpoint"}],
+["r19127142",58.2097745,-6.9334043,{"historic":"archaeological_site","building":"yes","name":"Loch na Berie, Broch","wikidata":"Q19585958","wikipedia":"en:Loch na Berie"}],
+["w252043704",58.200388,-7.0132598,{"leisure":"playground"}],
+["w490323725",58.2058538,-6.9610702,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Miavaig Free Presbyterian Church of Scotland"}],
+["w490323736",58.2053773,-6.960897,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Church of Scotland Uig"}]
+]

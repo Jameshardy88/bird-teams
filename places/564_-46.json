@@ -1,0 +1,19 @@
+[
+["n1435471751",56.4916608,-6.8392175,{"historic":"monument","name":"Buchanan Monument"}],
+["n1435471755",56.4488015,-6.8941185,{"tourism":"attraction","name":"Treshnish Isles Centre"}],
+["n1741329946",56.4896783,-6.8787715,{"amenity":"post_box"}],
+["n1741329947",56.4896927,-6.8787249,{"amenity":"telephone","man_made":"telephone_box","booth":"K6"}],
+["n1741329982",56.4999688,-6.807549,{"amenity":"social_facility","man_made":"telephone_box","booth":"K6","name":"Community Cupboard"}],
+["n1798632225",56.4916948,-6.8348241,{"amenity":"telephone","booth":"K6"}],
+["n1798632231",56.491721,-6.834919,{"amenity":"post_box"}],
+["n1799301592",56.4679128,-6.8969881,{"amenity":"post_box"}],
+["n1799305828",56.4600782,-6.8928009,{"amenity":"telephone","man_made":"telephone_box","booth":"K6"}],
+["n1799305829",56.4600611,-6.8929268,{"amenity":"post_box"}],
+["n1799332458",56.448431,-6.8952248,{"amenity":"post_box"}],
+["n3777471938",56.4475216,-6.897303,{"man_made":"water_well"}],
+["n13227141675",56.4984672,-6.8793146,{"historic":"memorial","memorial":"plaque","name":"RAF Tiree-Halifax LL186 and LL 296 Air Crash Memorial"}],
+["w145562636",56.4902159,-6.875405,{"amenity":"community_centre","building":"yes","name":"The Island Centre"}],
+["w168634897",56.4917189,-6.8361469,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Baugh Baptist Church"}],
+["w210868603",56.4840132,-6.8813811,{"amenity":"community_centre","building":"yes","name":"An Talla"}],
+["w1442765290",56.4895835,-6.8800717,{"leisure":"playground"}]
+]

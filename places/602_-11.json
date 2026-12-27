@@ -1,0 +1,15 @@
+[
+["n874379136",60.297741,-1.6468708,{"amenity":"place_of_worship","religion":"christian"}],
+["n2912006980",60.2989612,-1.6481478,{"amenity":"post_box"}],
+["n2912006996",60.2440869,-1.5241439,{"amenity":"post_box"}],
+["n2912075739",60.2288676,-1.5633218,{"amenity":"post_box"}],
+["n3819067257",60.228844,-1.5654418,{"historic":"memorial","memorial":"war_memorial","name":"Walls War Memorial","image":"https://www.geograph.org.uk/photo/1783666"}],
+["n9284621101",60.24355,-1.5129736,{"amenity":"telephone","booth":"K6"}],
+["n13074643363",60.2953902,-1.5111484,{"historic":"memorial","memorial":"tablet","name":"War Memorial","image":"https://www.geograph.org.uk/photo/1783719"}],
+["n13802218866",60.2203102,-1.6088047,{"tourism":"attraction","man_made":"telephone_box","booth":"K6","name":"Leravoe Telephone Box"}],
+["n13802319241",60.216749,-1.5516897,{"man_made":"telephone_box","booth":"K6"}],
+["r19174319",60.2982235,-1.5383447,{"historic":"archaeological_site","building":"yes","name":"Broch of West Burrafirth","wikidata":"Q508036","wikipedia":"en:Broch of West Burrafirth"}],
+["w197276774",60.2276523,-1.5676902,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"St Paul's Church"}],
+["w895735074",60.2281199,-1.5626858,{"leisure":"playground"}],
+["w999530998",60.2303028,-1.5615387,{"amenity":"place_of_worship","building":"yes"}]
+]

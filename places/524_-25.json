@@ -1,0 +1,20 @@
+[
+["n206187776",52.4300269,-3.7076717,{"amenity":"post_box"}],
+["n954038727",52.4606141,-3.7395472,{"tourism":"viewpoint","name":"Source of Wye view"}],
+["n4881961604",52.4694818,-3.6051156,{"tourism":"viewpoint"}],
+["n4881961908",52.4678478,-3.6006859,{"tourism":"information","information":"board","name":"Glyndŵr's Way"}],
+["n4881961909",52.4678437,-3.6006363,{"tourism":"information","information":"board","name":"Llyn Clywedog"}],
+["n4881961970",52.4688691,-3.6004814,{"tourism":"information","information":"board"}],
+["n4882308731",52.4890702,-3.6655819,{"tourism":"information","information":"board","name":"Llyn Clywedog"}],
+["n4885533613",52.4935978,-3.6642704,{"tourism":"information","information":"board","name":"Ospreys"}],
+["n5111307311",52.493526,-3.6645042,{"tourism":"viewpoint"}],
+["n5398126373",52.4478561,-3.6073732,{"amenity":"place_of_worship","religion":"christian"}],
+["n9202432586",52.4303503,-3.7076122,{"amenity":"post_box"}],
+["n13395063727",52.4821962,-3.7255339,{"tourism":"information","information":"board"}],
+["r9270018",52.4458697,-3.7354521,{"natural":"water","water":"pond"}],
+["w635678470",52.4441161,-3.7217921,{"natural":"water","water":"pond"}],
+["w666296741",52.4475172,-3.7337174,{"natural":"water","water":"pond"}],
+["w996611728",52.4062726,-3.6069732,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"St Curig's Church","wikidata":"Q17741114"}],
+["w996611735",52.4063232,-3.6055064,{"amenity":"pub","building":"yes","name":"Black Lion Hotel","wikidata":"Q80858820"}],
+["w996611736",52.4066373,-3.6064418,{"amenity":"pub","building":"yes","name":"The Blue Bell Inn"}]
+]

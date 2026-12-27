@@ -1,0 +1,14 @@
+[
+["n402900708",55.7174374,-2.5884122,{"amenity":"post_box"}],
+["n1771706967",55.7050302,-2.5903085,{"amenity":"post_box"}],
+["n2168818374",55.7196092,-2.6209109,{"amenity":"clock"}],
+["n2399352459",55.7444153,-2.6612642,{"historic":"memorial","memorial":"cairn","name":"George's Cairn","image":"https://www.geograph.org.uk/photo/6006257"}],
+["n6573303095",55.7421187,-2.5843975,{"amenity":"post_box"}],
+["n11261553150",55.7420187,-2.5842487,{"historic":"memorial","memorial":"cross","name":"War Memorial","wikidata":"Q114169115"}],
+["n13435942565",55.7907984,-2.6771545,{"historic":"memorial","memorial":"cairn","name":"Lord Biddulph Memorial","image":"https://www.geograph.org.uk/photo/103862"}],
+["w207046321",55.7252758,-2.6636801,{"leisure":"playground"}],
+["w208555248",55.7419704,-2.5840017,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Westruther Parish Church"}],
+["w208555596",55.7425904,-2.5826221,{"amenity":"community_centre","building":"public","name":"Westruther Village Hall"}],
+["w435534553",55.7425639,-2.5857799,{"leisure":"playground"}],
+["w915102021",55.7421448,-2.5847204,{"amenity":"pub","building":"yes","name":"Old Thistle Inn","wikidata":"Q17849773"}]
+]

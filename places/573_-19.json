@@ -1,0 +1,23 @@
+[
+["n32448436",57.3787619,-2.7969032,{"amenity":"post_box"}],
+["n32709657",57.3325107,-2.8328043,{"amenity":"pub","name":"Gordon Arms"}],
+["n4238552345",57.3318927,-2.8346538,{"historic":"memorial","tourism":"artwork","memorial":"statue","name":"Rhynie and Kearn War Memorial","wikidata":"Q17778659","image":"https://www.geograph.org.uk/photo/6669209"}],
+["n4267448286",57.3219566,-2.7668051,{"historic":"memorial","memorial":"pillar","name":"Clatt War Memorial","image":"https://www.geograph.org.uk/photo/5561262"}],
+["n10059811832",57.3319634,-2.8334751,{"amenity":"post_box"}],
+["n12987280246",57.3219645,-2.767241,{"historic":"memorial","memorial":"obelisk","name":"Gordon's of Knockespock Memorial","image":"https://www.geograph.org.uk/photo/1240022"}],
+["n12987370204",57.3481269,-2.7590029,{"historic":"memorial","memorial":"tablet","name":"Kennethmont WW2 War Memorial"}],
+["n13013410503",57.3016599,-2.8196477,{"historic":"memorial","memorial":"cross"}],
+["n13131699618",57.3221411,-2.7674264,{"historic":"memorial","memorial":"tablet","name":"War Memorial"}],
+["n13136191327",57.353282,-2.7664746,{"historic":"memorial","memorial":"celtic_cross","name":"Kennethmont WW1 War Memorial","image":"https://www.geograph.org.uk/photo/8146388"}],
+["n13279108751",57.3899214,-2.7322076,{"historic":"memorial","memorial":"cairn","name":"Dominie's Cairn"}],
+["r17702232",57.3942234,-2.7621684,{"natural":"water","water":"pond"}],
+["w221846437",57.3562536,-2.7647955,{"historic":"castle","building":"yes","name":"Leith Hall","wikidata":"Q6520390","wikipedia":"en:Leith Hall"}],
+["w221850475",57.3574402,-2.767262,{"leisure":"garden","tourism":"attraction","name":"Leith Hall Gardens"}],
+["w424450343",57.3322405,-2.8360443,{"leisure":"playground"}],
+["w427539145",57.3221485,-2.7675857,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Clatt Kirk"}],
+["w1005627550",57.3237712,-2.7657798,{"leisure":"playground"}],
+["w1017911411",57.3242595,-2.8482907,{"natural":"water","water":"pond"}],
+["w1130769463",57.3321564,-2.8356386,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Noth Parish Church"}],
+["w1130769465",57.332176,-2.8269335,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"St Mary's Episcopal Church"}],
+["w1174944158",57.348873,-2.7605014,{"amenity":"community_centre","building":"yes","name":"Rannes Public Hall","image":"https://www.geograph.org.uk/photo/288424"}]
+]

@@ -1,0 +1,21 @@
+[
+["n1571491938",56.6137255,-5.9831681,{"amenity":"public_bookcase","man_made":"telephone_box","booth":"K6"}],
+["n3661309402",56.6913532,-5.9397752,{"tourism":"attraction","name":"Ardnamurchan Distillery Visitor Centre"}],
+["n6367631244",56.6132477,-5.9848423,{"historic":"memorial","memorial":"cairn","name":"Memorial to Charles Maclean"}],
+["n7131629017",56.6911829,-5.9412706,{"amenity":"post_box"}],
+["n7325193039",56.6826412,-5.9817004,{"tourism":"viewpoint"}],
+["n7325193040",56.6825878,-5.9817611,{"tourism":"information","information":"board"}],
+["n7325193041",56.6825623,-5.9816684,{"tourism":"information","information":"board"}],
+["n8769150616",56.6796939,-5.9055426,{"amenity":"post_box"}],
+["n11005587004",56.6797219,-5.9054137,{"amenity":"telephone","booth":"K6"}],
+["n11136527498",56.6391253,-5.8581203,{"historic":"memorial","memorial":"stele"}],
+["n11657328222",56.6814993,-5.8663524,{"amenity":"post_box"}],
+["n14145437717",56.6905286,-5.9993433,{"tourism":"information","information":"board","name":"Deserted Village of Bourblaige"}],
+["n14145437718",56.6860628,-5.983344,{"tourism":"information","information":"board","name":"Camas nan Geall"}],
+["n14367101645",56.6082418,-5.9745065,{"amenity":"post_box"}],
+["w58805953",56.6909177,-5.9428571,{"tourism":"attraction","name":"Ardnamurchan Natural History Visitor Centre"}],
+["w653803659",56.6236603,-5.9900846,{"landuse":"industrial","tourism":"attraction","name":"Nc'nean Distillery"}],
+["w826971605",56.6222538,-5.9990592,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"St Columba's Chapel"}],
+["w1359912358",56.6178124,-5.9200323,{"natural":"water","water":"pond"}],
+["w1359912359",56.6175555,-5.9203059,{"natural":"water","water":"pond"}]
+]

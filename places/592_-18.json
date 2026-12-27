@@ -1,0 +1,22 @@
+[
+["n4431892089",59.2813502,-2.5807949,{"man_made":"telephone_box","booth":"K6"}],
+["n4431892096",59.2812172,-2.5808754,{"amenity":"post_box"}],
+["n4431892097",59.2317025,-2.6001649,{"amenity":"post_box"}],
+["n4431892101",59.2314541,-2.5998565,{"man_made":"telephone_box","booth":"K6"}],
+["n4431902779",59.2452279,-2.5702273,{"amenity":"post_box"}],
+["n4431915936",59.2500555,-2.6174441,{"amenity":"post_box"}],
+["n5094939878",59.2539039,-2.5513288,{"historic":"memorial","memorial":"obelisk","name":"Sanday War Memorial","wikidata":"Q114169279"}],
+["n5931441411",59.2544864,-2.5504636,{"tourism":"information","information":"board"}],
+["n5931441424",59.2544874,-2.5511958,{"tourism":"information","information":"board"}],
+["n5931441518",59.2568461,-2.5954865,{"amenity":"post_box"}],
+["n6182283292",59.2212278,-2.6676098,{"amenity":"post_box"}],
+["n6182283363",59.2383571,-2.6115972,{"tourism":"information","information":"board","name":"Orkney walks - Backaskaill Bay"}],
+["n6484563559",59.225466,-2.5681052,{"tourism":"information","information":"board"}],
+["w331787439",59.2511978,-2.5886148,{"amenity":"community_centre","building":"yes","name":"Heilsa Fjold"}],
+["w331813394",59.2523676,-2.5991594,{"amenity":"place_of_worship","building":"chapel","religion":"christian","name":"Cross Kirk"}],
+["w332116982",59.2545267,-2.551326,{"tourism":"museum","building":"house","name":"The Croft"}],
+["w628291383",59.2508963,-2.5862986,{"leisure":"playground"}],
+["w1428818773",59.2030654,-2.6956705,{"natural":"water","water":"pond"}],
+["w1428818786",59.2062593,-2.6783972,{"natural":"water","water":"pond"}],
+["w1428818787",59.2296879,-2.6473401,{"natural":"water","water":"pond"}]
+]

@@ -1,0 +1,22 @@
+[
+["n415545289",56.554912,-5.4093603,{"amenity":"public_bookcase","man_made":"telephone_box","booth":"K6","name":"Port Appin Book Exchange"}],
+["n1810979542",56.5107574,-5.4046104,{"amenity":"post_box"}],
+["n2512114422",56.5550082,-5.4094674,{"amenity":"post_box"}],
+["n6369283236",56.534174,-5.4803727,{"historic":"memorial","memorial":"celtic_cross","name":"War Memorial"}],
+["n6818278676",56.5114231,-5.4933033,{"tourism":"information","man_made":"telephone_box","booth":"K6"}],
+["n6818278677",56.5114264,-5.4933394,{"amenity":"post_box"}],
+["n6818278678",56.5221532,-5.4976115,{"amenity":"post_box"}],
+["n6818278679",56.5098366,-5.5139318,{"amenity":"post_box"}],
+["n6818305421",56.5170132,-5.4877577,{"historic":"monument","name":"Waverley Arthur Cameron memorial"}],
+["n6818305435",56.5384986,-5.4723678,{"amenity":"post_box"}],
+["n6818305508",56.5524427,-5.4479361,{"amenity":"post_box"}],
+["n6818305509",56.5524517,-5.4479619,{"amenity":"telephone","booth":"K6"}],
+["n10186712382",56.5598096,-5.4279793,{"tourism":"information","man_made":"telephone_box","booth":"K6"}],
+["r19122471",56.5297243,-5.4690338,{"historic":"archaeological_site","building":"yes","name":"Tirefour Castle, Broch","wikidata":"Q923383","wikipedia":"en:Tirefour Castle"}],
+["w279679336",56.5543709,-5.4085253,{"amenity":"community_centre","building":"public","name":"Port Appin Village Hall"}],
+["w280325931",56.5346632,-5.4803162,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"St Moluag's Cathedral","wikidata":"Q1949638","wikipedia":"en:St Moluag's Cathedral, Lismore"}],
+["w282679643",56.5105277,-5.4016193,{"tourism":"guest_house","building":"yes","name":"Barcaldine Castle","wikidata":"Q3202","wikipedia":"en:Barcaldine Castle"}],
+["w818510565",56.5286681,-5.4885224,{"tourism":"museum","building":"yes","name":"Ionad Naomh Moluag","wikidata":"Q113363757"}],
+["w1018730401",56.501278,-5.4063659,{"natural":"water","water":"pond"}],
+["w1058170832",56.5557548,-5.4020629,{"leisure":"playground"}]
+]

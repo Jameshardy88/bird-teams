@@ -1,0 +1,20 @@
+[
+["n1843154737",56.3568,-5.1759518,{"amenity":"post_box"}],
+["n1843169920",56.3510599,-5.1766575,{"amenity":"post_box"}],
+["n1843210765",56.3091723,-5.2366933,{"amenity":"post_box"}],
+["n2513280310",56.3568045,-5.1764762,{"amenity":"telephone","booth":"K6"}],
+["n5163623167",56.3392894,-5.1594412,{"amenity":"post_box"}],
+["n10032463472",56.3937438,-5.1120418,{"tourism":"information","information":"board"}],
+["n11148086074",56.3402169,-5.1562734,{"man_made":"telephone_box","booth":"K6"}],
+["n11148094345",56.3458517,-5.104198,{"man_made":"telephone_box","booth":"K6","name":"Honesty Bakery Phone Box"}],
+["n11149266014",56.3442971,-5.1604669,{"amenity":"telephone","man_made":"telephone_box","booth":"K6"}],
+["n11617043227",56.3577431,-5.1798834,{"historic":"monument","name":"Robert MacIntyre Monument","wikidata":"Q56618757"}],
+["n11734175160",56.3414492,-5.1489128,{"amenity":"post_box"}],
+["n11734180069",56.343122,-5.1238629,{"amenity":"post_box"}],
+["n12987986443",56.353292,-5.1781021,{"historic":"memorial","memorial":"celtic_cross","name":"War Memorial"}],
+["w180423249",56.343739,-5.1256181,{"amenity":"pub","tourism":"chalet","building":"yes","name":"Ardbrecknish House","wikidata":"Q17776592"}],
+["w180424294",56.3440594,-5.121017,{"amenity":"place_of_worship","building":"church","religion":"christian"}],
+["w180484890",56.3944873,-5.1161549,{"tourism":"information","information":"office","building":"yes","name":"Cruachan Power Station Visitor Centre","wikidata":"Q15212096","wikipedia":"en:Cruachan Power Station"}],
+["w207506552",56.3576194,-5.1797604,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Kilchrenan Kirk","wikidata":"Q17769897"}],
+["w1416112919",56.303101,-5.1846349,{"natural":"water","water":"pond"}]
+]

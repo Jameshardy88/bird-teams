@@ -1,0 +1,22 @@
+[
+["n842982176",55.7814061,-6.2494593,{"amenity":"post_box"}],
+["n845814164",55.7852058,-6.2991633,{"amenity":"post_box"}],
+["n846153313",55.7811463,-6.2491971,{"amenity":"telephone","booth":"K6"}],
+["n846153314",55.7813915,-6.2492177,{"historic":"memorial","memorial":"obelisk;fountain","name":"Memorial to Dr Archibald McArthur"}],
+["n1773119292",55.7567508,-6.2879342,{"amenity":"post_box"}],
+["n1774444522",55.7571756,-6.2827331,{"amenity":"post_box"}],
+["n1774450988",55.7574407,-6.2860018,{"amenity":"post_box"}],
+["n1829906982",55.7903403,-6.2264454,{"amenity":"post_box"}],
+["n2777275095",55.7572358,-6.2825918,{"amenity":"telephone","booth":"K6"}],
+["n4151701603",55.7756287,-6.2488243,{"historic":"memorial","name":"John Francis Campbell Monument","wikidata":"Q1700101"}],
+["n4153440692",55.7846433,-6.2513032,{"tourism":"gallery","name":"Islay Studios Gallery"}],
+["w91015010",55.7550709,-6.286424,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Kilarrow Parish Church","wikidata":"Q1366926","wikipedia":"en:Kilarrow Parish Church"}],
+["w91015037",55.7563526,-6.2864955,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Islay Baptist Church"}],
+["w362612509",55.7560136,-6.2867808,{"amenity":"community_centre","building":"yes","name":"Bowmore Community Hall"}],
+["w365245056",55.7568083,-6.2902112,{"landuse":"industrial","tourism":"attraction","name":"Bowmore Distillery","wikidata":"Q51905","wikipedia":"en:Bowmore distillery"}],
+["w365286942",55.7770856,-6.2479185,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"The Church of St Columba"}],
+["w933636916",55.7547736,-6.28709,{"leisure":"playground"}],
+["w933637554",55.7532022,-6.2911561,{"leisure":"playground"}],
+["w1104477686",55.7581164,-6.2830594,{"leisure":"playground"}],
+["w1352118911",55.7055806,-6.2349149,{"landuse":"allotments"}]
+]

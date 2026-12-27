@@ -1,0 +1,11 @@
+[
+["n1803673705",56.682737,-6.4866731,{"amenity":"post_box"}],
+["n4361729158",56.6235335,-6.5271452,{"amenity":"post_box"}],
+["n10176044811",56.6248176,-6.528011,{"historic":"memorial","memorial":"cairn"}],
+["n10176044814",56.6241742,-6.5274405,{"historic":"memorial","memorial":"stone_of_remembrance","name":"War Memorial"}],
+["n11745179385",56.6702342,-6.5295209,{"tourism":"information","information":"board"}],
+["w125510518",56.6252864,-6.5307768,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Coll Free Church"}],
+["w211176488",56.6258745,-6.527717,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Coll Parish Church"}],
+["w211176547",56.6242657,-6.529267,{"amenity":"community_centre","building":"yes","name":"An Cridhe"}],
+["w1112304132",56.624427,-6.526738,{"leisure":"playground"}]
+]

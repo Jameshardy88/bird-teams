@@ -1,0 +1,19 @@
+[
+["n888164585",57.0361307,-4.8121167,{"amenity":"post_box"}],
+["n955112870",57.0682842,-4.8033264,{"amenity":"post_box"}],
+["n1332805651",57.0702635,-4.8108075,{"amenity":"post_box"}],
+["n2427061529",57.0848861,-4.909748,{"tourism":"attraction","name":"Daingean Deserted Settlement"}],
+["n2427061595",57.085573,-4.9081792,{"tourism":"information","information":"board"}],
+["n2917125373",57.0258951,-4.8315758,{"tourism":"information","information":"board"}],
+["n2917125374",57.0263229,-4.8247308,{"tourism":"information","information":"board","name":"Great Glen Ways"}],
+["n2917125376",57.0257477,-4.8250795,{"tourism":"information","information":"board"}],
+["n5049336533",57.081484,-4.8835153,{"historic":"memorial","memorial":"stele","name":"Bill Muirhead memorial"}],
+["n12974686965",57.0723619,-4.8104373,{"historic":"memorial","memorial":"cairn","name":"Coronation Cairn"}],
+["n14022829434",57.0695442,-4.8118925,{"tourism":"museum","name":"Glengarry Heritage Centre"}],
+["r11270218",57.0742205,-4.8283582,{"natural":"water","water":"pond"}],
+["w234455418",57.069499,-4.8117291,{"amenity":"community_centre","building":"hall","name":"Glengarry Community Hall"}],
+["w810246592",57.0528624,-4.8180686,{"natural":"water","water":"pond"}],
+["w810246595",57.0298846,-4.8414235,{"natural":"water","water":"pond"}],
+["w822847725",57.0985631,-4.849132,{"natural":"water","water":"pond"}],
+["w996337139",57.0684711,-4.801681,{"leisure":"playground"}]
+]

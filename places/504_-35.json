@@ -1,0 +1,17 @@
+[
+["n806745460",50.4037896,-5.1308716,{"amenity":"pub","name":"The Bowgie Inn"}],
+["n806749690",50.4035394,-5.1301295,{"amenity":"post_box"}],
+["n806772572",50.4032557,-5.110665,{"amenity":"place_of_worship","religion":"christian","name":"St Carantoc's Church"}],
+["n806777365",50.4013657,-5.1097049,{"amenity":"post_box"}],
+["n806778372",50.4011756,-5.1193225,{"amenity":"post_box"}],
+["n6263891105",50.4034344,-5.1057327,{"historic":"wayside_cross"}],
+["n11739942925",50.4115553,-5.1010182,{"amenity":"post_box"}],
+["n11739942931",50.4111897,-5.1093478,{"amenity":"post_box"}],
+["n13514497184",50.4072128,-5.11408,{"tourism":"information","information":"board","name":"Crantock"}],
+["n14398979188",50.4124642,-5.1055246,{"tourism":"information","information":"board"}],
+["w118568193",50.402604,-5.1101912,{"amenity":"pub","building":"yes","name":"The Old Albion","wikidata":"Q26436905"}],
+["w118568398",50.4024245,-5.1104425,{"amenity":"pub","building":"retail","name":"The Cornishman"}],
+["w471562666",50.4046877,-5.1086981,{"leisure":"playground"}],
+["w668889721",50.4032485,-5.1107238,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"St Carantoc's Church","wikidata":"Q7592739","wikipedia":"en:St Carantoc's Church, Crantock"}],
+["w1466072819",50.4118414,-5.103907,{"leisure":"playground"}]
+]

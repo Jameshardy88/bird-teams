@@ -1,0 +1,21 @@
+[
+["n3485372916",55.1064415,-4.1656334,{"man_made":"telephone_box","booth":"K6"}],
+["n5834101046",55.1053306,-4.1656744,{"historic":"memorial","memorial":"celtic_cross","name":"War Memorial"}],
+["n5834101489",55.1050497,-4.1653526,{"amenity":"pub","name":"Lochinvar Hotel"}],
+["n5834101496",55.1059596,-4.1649154,{"amenity":"post_box"}],
+["n5834101510",55.1058852,-4.1649516,{"amenity":"fountain","name":"McNaught Fountain"}],
+["n5834101533",55.1056528,-4.1664201,{"historic":"memorial","name":"Alexander Gordon, Covenanter Memorial"}],
+["n10721892145",55.1071871,-4.1588388,{"amenity":"post_box"}],
+["n12205560004",55.1304822,-4.1760903,{"natural":"tree","name":"Covenanters Oak"}],
+["n12973704883",55.1383536,-4.1079265,{"historic":"memorial","memorial":"cairn","name":"Lochinver Memorial Cairn"}],
+["w115455859",55.1065696,-4.1606276,{"amenity":"library","building":"yes","name":"Dalry Library","wikidata":"Q62610928"}],
+["w231958042",55.1058499,-4.1666566,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Dalry Parish Church"}],
+["w320437279",55.103378,-4.1624729,{"leisure":"playground"}],
+["w617151079",55.1057648,-4.1653228,{"amenity":"pub","building":"yes","name":"The Clachan Inn"}],
+["w892797544",55.1020001,-4.1020854,{"historic":"castle","building":"yes","name":"Barscobe Castle","wikidata":"Q4864982","wikipedia":"en:Barscobe Castle"}],
+["w964415436",55.1168143,-4.0758269,{"natural":"water","water":"pond"}],
+["w964415437",55.1167564,-4.0759975,{"natural":"water","water":"pond"}],
+["w1107833008",55.1533843,-4.1199718,{"natural":"water","water":"pond"}],
+["w1155308281",55.1068353,-4.1568503,{"leisure":"playground"}],
+["w1462705604",55.1013516,-4.1965454,{"natural":"water","water":"pond"}]
+]

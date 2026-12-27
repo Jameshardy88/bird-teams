@@ -1,0 +1,21 @@
+[
+["n1866319444",54.3226066,-2.3292686,{"booth":"K6"}],
+["n1866319445",54.3226586,-2.3293182,{"amenity":"post_box"}],
+["n1866331119",54.3014363,-2.3892554,{"amenity":"post_box"}],
+["n1866331120",54.3011357,-2.3902668,{"booth":"K6"}],
+["n1896170325",54.3282399,-2.3174668,{"amenity":"post_box"}],
+["n1896170329",54.3358766,-2.3199141,{"amenity":"post_box"}],
+["n1896170332",54.3359102,-2.319961,{"amenity":"telephone","booth":"K6"}],
+["n3502813129",54.3619894,-2.3437178,{"amenity":"post_box"}],
+["n3502820514",54.3868584,-2.3384169,{"amenity":"post_box"}],
+["n3750972793",54.3215196,-2.3260607,{"tourism":"artwork","artwork_type":"statue","name":"Ruswarp","wikimedia_commons":"File:Ruswarp - geograph.org.uk - 1259798.jpg"}],
+["n7948013694",54.3816821,-2.3317248,{"amenity":"bench","tourism":"artwork","artwork_type":"sculpture","name":"Water Cut","wikimedia_commons":"File:Water_Cut_-_geograph.org.uk_-_1754234.jpg"}],
+["n13364044410",54.3385037,-2.2622084,{"historic":"memorial","memorial":"obelisk","name":"Bill Ashcroft memorial"}],
+["w92134547",54.3293459,-2.3126751,{"building":"pub","name":"Moorcock Inn","wikidata":"Q117019873","wikipedia":"en:Moorcock Inn, Hawes"}],
+["w92134555",54.3276362,-2.3195416,{"amenity":"place_of_worship","building":"chapel","religion":"christian","name":"Hawes Junction Mount Zion Chapel"}],
+["w403847505",54.346229,-2.3187234,{"building":"church","name":"Lunds Church","wikidata":"Q26603186","wikipedia":"en:Lunds Church"}],
+["w478667703",54.3294284,-2.3126242,{"landuse":"retail","amenity":"pub","name":"The Moorcock Inn"}],
+["w860403443",54.3008799,-2.3914066,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"St John the Baptist","wikidata":"Q26663857","image":"https://www.geograph.org.uk/photo/1403998"}],
+["w1075698325",54.3014151,-2.3929734,{"amenity":"community_centre","building":"school","name":"Garsdale Village Hall"}],
+["w1211919969",54.3004592,-2.3988303,{"amenity":"place_of_worship","building":"chapel","religion":"christian","name":"Low Smithy Methodist Chapel","wikidata":"Q26663892","image":"https://www.geograph.org.uk/photo/405120"}]
+]

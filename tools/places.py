@@ -2,8 +2,12 @@
 """Makes the game's own copy of the real places that can be outposts, so phones don't have to ask the free map servers.
 
 1. Download an OpenStreetMap extract, such as https://download.geofabrik.de/europe/united-kingdom-latest.osm.pbf
-2. pip install osmium
-3. python3 tools/places.py united-kingdom-latest.osm.pbf
+2. Shrink it to what's needed (about 2 minutes; without this, step 3 takes far longer). Install osmium-tool, then:
+   osmium tags-filter -o small.pbf united-kingdom-latest.osm.pbf nwr/leisure=park,playground nwr/landuse=allotments \\
+     nwr/amenity=place_of_worship,fountain,library,pub,clock,community_centre,post_box,bench nwr/man_made=windmill,water_well,cross \\
+     nwr/water=pond nwr/historic nwr/tourism n/booth n/memorial nwr/tower:type=clock n/natural=tree n/place n/highway n/barrier \\
+     wr/wikipedia w/admin_level=2
+3. pip install osmium, then: python3 tools/places.py small.pbf
 
 It writes places/index.json (which squares are covered, and which of those have nothing in), places/towns.json (cities, towns and villages) and places/<y>_<x>.json, one for each square of SQ_LAT by SQ_LNG degrees.
 Each place is [kind of record and number, lat, lng, tags]. js/places.js turns those into outposts in just the same way as an answer
@@ -112,13 +116,16 @@ def main(src):
         l.sort(key=lambda p: (p[0][0], int(p[0][1:])))  # always the same order, so an update only changes what's new
         with open(os.path.join(OUT, k + '.json'), 'w') as f:
             f.write('[\n' + ',\n'.join(json.dumps(p, ensure_ascii=False, separators=(',', ':')) for p in l) + '\n]\n')
+    # Empty squares only count next to one with something in: others are at sea, or a bit of the next country's coast.
+    near = {(y + i, x + j) for y, x in (map(int, k.split('_')) for k in squares) for i in (-1, 0, 1) for j in (-1, 0, 1)}
+    none = sorted('%d_%d' % c for c in (covered - half) & near if '%d_%d' % c not in squares)
     towns.sort()
     with open(os.path.join(OUT, 'towns.json'), 'w') as f:
         f.write('[\n' + ',\n'.join(json.dumps(t, ensure_ascii=False, separators=(',', ':')) for t in towns) + '\n]\n')
     with osmium.io.Reader(src) as rd: date = rd.header().get('osmosis_replication_timestamp', '')[:10]
     with open(os.path.join(OUT, 'index.json'), 'w') as f:
-        json.dump({'lat': SQ_LAT, 'lng': SQ_LNG, 'date': date, 'from': 'OpenStreetMap contributors, ODbL', 'squares': sorted(squares), 'none': sorted(k for k in ('%d_%d' % c for c in covered - half) if k not in squares)}, f, separators=(',', ':'))
-    print(f'{len(places)} places in {len(squares)} squares, {len(covered - half) - len(squares)} empty ones, {len(half)} left out by a border, {len(towns)} towns, map from {date}')
+        json.dump({'lat': SQ_LAT, 'lng': SQ_LNG, 'date': date, 'from': 'OpenStreetMap contributors, ODbL', 'squares': sorted(squares), 'none': none}, f, separators=(',', ':'))
+    print(f'{len(places)} places in {len(squares)} squares, {len(none)} empty ones, {len(half)} left out by a border, {len(towns)} towns, map from {date}')
 
 
 main(sys.argv[1])

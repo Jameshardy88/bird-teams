@@ -1,0 +1,16 @@
+[
+["n803756740",52.819065,0.189183,{"amenity":"post_box"}],
+["n803759426",52.840866,0.168515,{"amenity":"post_box"}],
+["n3511735752",52.8072535,0.2131785,{"tourism":"information","information":"board","name":"Nature reserve info"}],
+["n3514101436",52.811482,0.2862204,{"tourism":"information","information":"board","name":"Nature reserve information"}],
+["n3514155555",52.8075583,0.2131651,{"tourism":"information","information":"board","name":"Wildfowling info"}],
+["n3514155556",52.8074043,0.2133046,{"tourism":"information","information":"board","name":"Snowgoose Trust info"}],
+["n3675199557",52.8413205,0.1702453,{"amenity":"pub","name":"The Wildfowler On The Wash"}],
+["w344558311",52.8089344,0.2794106,{"natural":"water","water":"pond"}],
+["w344563931",52.8081711,0.2139651,{"natural":"water","water":"pond"}],
+["w344563932",52.807816,0.2138525,{"natural":"water","water":"pond"}],
+["w383456909",52.8430771,0.1684645,{"leisure":"playground"}],
+["w383456910",52.8428257,0.1684713,{"amenity":"community_centre","building":"public","name":"Gedney Drove End and Dawsmere Village Hall"}],
+["w1375820580",52.8086589,0.2073356,{"natural":"water","water":"pond"}],
+["w1375820581",52.8086819,0.2073184,{"natural":"water","water":"pond"}]
+]

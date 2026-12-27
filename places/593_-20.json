@@ -1,0 +1,23 @@
+[
+["n1295452396",59.3230343,-2.9866437,{"historic":"memorial","memorial":"obelisk","name":"Westray War Memorial","wikidata":"Q77775970","image":"https://www.geograph.org.uk/photo/3720021"}],
+["n4394778356",59.3469207,-2.8955824,{"amenity":"pub","name":"The Papay Pub"}],
+["n4394778357",59.3489913,-2.8999493,{"historic":"memorial","memorial":"obelisk","name":"War Memorial","image":"https://www.geograph.org.uk/photo/2621158"}],
+["n4536676363",59.3213519,-2.9883355,{"amenity":"post_box"}],
+["n4536676370",59.3348624,-2.9713377,{"amenity":"post_box"}],
+["n11157761601",59.3386386,-2.9799845,{"tourism":"information","information":"board","name":"Quoygrew viking house"}],
+["n12992616552",59.3760984,-2.8688737,{"historic":"memorial","memorial":"statue","name":"Great Auk Memorial","image":"https://www.geograph.org.uk/photo/4589771"}],
+["w185831360",59.3184785,-2.9907924,{"leisure":"playground"}],
+["w196209117",59.3575238,-2.9019666,{"building":"church","name":"St Boniface's Church","wikidata":"Q15129924","wikipedia":"en:St Boniface's Church, Papa Westray"}],
+["w199252078",59.3223505,-2.9879699,{"amenity":"community_centre","building":"yes","name":"Youth Centre"}],
+["w199400002",59.3197223,-2.9905812,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Gospel Hall"}],
+["w199478533",59.3096401,-2.9770313,{"amenity":"community_centre","building":"yes","name":"Old Community Centre (disused)"}],
+["w199478542",59.3086501,-2.9751622,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"United Free Church (disused)"}],
+["w199687328",59.3507417,-2.8858591,{"tourism":"museum","building":"yes","name":"The Kelp Store"}],
+["w199714062",59.3470021,-2.8957618,{"amenity":"community_centre","building":"yes","name":"Beltane House"}],
+["w926209602",59.3221021,-2.9879886,{"landuse":"allotments"}],
+["w927302213",59.3174114,-2.9897275,{"leisure":"park"}],
+["w927832685",59.3167475,-2.9907351,{"tourism":"museum","building":"yes","name":"Westray Heritage Trust Museum","wikidata":"Q113454684"}],
+["w927910293",59.3145289,-2.9843725,{"amenity":"pub","building":"yes","name":"The Barn"}],
+["w929260518",59.3084982,-2.9754249,{"amenity":"community_centre","building":"yes","name":"Reid Memorial Hall"}],
+["w929269528",59.3118726,-2.971275,{"natural":"water","water":"pond"}]
+]

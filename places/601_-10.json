@@ -1,0 +1,15 @@
+[
+["n2912075737",60.1778331,-1.4661036,{"amenity":"post_box"}],
+["n2912075738",60.1838454,-1.4096621,{"amenity":"post_box"}],
+["n2912075741",60.1835298,-1.4430626,{"amenity":"post_box"}],
+["n9289348443",60.1778289,-1.4659614,{"amenity":"telephone","man_made":"telephone_box","booth":"K6"}],
+["n12834791770",60.1780288,-1.4668755,{"tourism":"artwork","artwork_type":"stone"}],
+["n12834792849",60.1777853,-1.4652245,{"historic":"memorial","name":"Skeld War Memorial"}],
+["n13785056594",60.1862099,-1.4377886,{"amenity":"public_bookcase","man_made":"telephone_box","booth":"K6","name":"The Book Swap"}],
+["n13785056595",60.1862344,-1.4377866,{"tourism":"information","information":"board"}],
+["n13801737158",60.1795962,-1.4138072,{"amenity":"telephone","booth":"K6"}],
+["w378534465",60.1881719,-1.4426124,{"leisure":"playground"}],
+["w378534495",60.1886947,-1.442684,{"amenity":"community_centre","building":"yes","name":"Skeld Public Hall"}],
+["w1220585866",60.1780463,-1.4684164,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"Wester Skeld Methodist Church","wikimedia_commons":"File:Wester Skeld Methodist Church - geograph.org.uk - 5011417.jpg"}],
+["w1441928183",60.1865315,-1.4315372,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Congregational Church"}]
+]

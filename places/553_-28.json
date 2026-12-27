@@ -1,0 +1,20 @@
+[
+["n504404162",55.3947359,-4.1850499,{"amenity":"post_box"}],
+["n2923717365",55.393881,-4.1809487,{"amenity":"post_box"}],
+["n3994797587",55.3896681,-4.1793646,{"amenity":"post_box"}],
+["n10308810836",55.3782086,-4.1891371,{"historic":"memorial","memorial":"cairn","name":"Robert Burns Cairn"}],
+["n12366160959",55.3929243,-4.1740154,{"amenity":"post_box"}],
+["n12919718864",55.3925146,-4.1117014,{"historic":"memorial","name":"Covenanters grave"}],
+["n12949240718",55.3979037,-4.1832214,{"historic":"memorial","memorial":"sculpture","name":"New Cumnock Mine Workers Memorial","image":"https://www.geograph.org.uk/photo/6324425"}],
+["n12967353506",55.3851258,-4.1911906,{"historic":"memorial","memorial":"cairn","name":"Knockshinnoch Mining Disaster Memorial","image":"https://www.geograph.org.uk/photo/6324366"}],
+["n12987322545",55.3868445,-4.1861825,{"historic":"memorial","memorial":"cenotaph","name":"War Memorial","image":"https://www.geograph.org.uk/photo/6324255"}],
+["n12987624169",55.3960075,-4.184559,{"historic":"memorial","memorial":"celtic_cross","name":"War Memorial"}],
+["n13357511054",55.3977605,-4.1839239,{"historic":"memorial","memorial":"statue","name":"Robert Burns Statue","image":"https://www.geograph.org.uk/photo/2529692"}],
+["w93953828",55.3891729,-4.1767307,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"New Cumnock Baptist Church"}],
+["w637315640",55.3959823,-4.1847991,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"New Cumnock Parish Church"}],
+["w970460384",55.3917318,-4.1825187,{"leisure":"playground"}],
+["w1039283546",55.390867,-4.1846506,{"leisure":"playground"}],
+["w1336974236",55.3968989,-4.1667628,{"natural":"water","water":"pond"}],
+["w1337241993",55.3990698,-4.0623866,{"natural":"water","water":"pond"}],
+["w1463863684",55.3979073,-4.1833291,{"leisure":"park"}]
+]

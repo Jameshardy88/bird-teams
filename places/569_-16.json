@@ -1,0 +1,19 @@
+[
+["n9351522231",56.9198416,-2.3543204,{"amenity":"place_of_worship","religion":"christian","name":"St John the Baptist"}],
+["n9351523643",56.918236,-2.3507965,{"amenity":"pub","name":"Drumlithie Inn"}],
+["n11450084596",56.9187545,-2.3527265,{"amenity":"post_box"}],
+["n12906226996",56.9928132,-2.3044296,{"man_made":"telephone_box","booth":"K6"}],
+["n12906226997",56.9928317,-2.3044546,{"amenity":"post_box"}],
+["n12908401250",56.9919238,-2.2680612,{"amenity":"post_box"}],
+["n13131392128",56.9170844,-2.3853892,{"historic":"memorial","memorial":"cross","name":"War Memorial","image":"https://www.geograph.org.uk/photo/644222"}],
+["n13131406320",56.9171227,-2.3854013,{"historic":"memorial","memorial":"tablet","name":"War Memorial","image":"https://www.geograph.org.uk/photo/1387836"}],
+["n13132905275",56.9924782,-2.3053934,{"historic":"memorial","memorial":"tablet","name":"Rickarton War Memorial","image":"https://www.geograph.org.uk/photo/737359"}],
+["n13277394354",56.927657,-2.2953668,{"historic":"memorial","memorial":"cairn","name":"Burnes Memorial","image":"https://www.geograph.org.uk/photo/959109"}],
+["w114845908",56.9603874,-2.2605163,{"historic":"manor","building":"yes","name":"Fetteresso Castle","wikidata":"Q1145710","wikipedia":"en:Fetteresso Castle"}],
+["w699686314",56.9171776,-2.385416,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Glenbervie Parish Church"}],
+["w730335962",56.9184336,-2.3572597,{"leisure":"park"}],
+["w1006802688",56.9185131,-2.3568044,{"leisure":"playground"}],
+["w1006804165",56.9194342,-2.3532263,{"leisure":"playground"}],
+["w1013602002",56.9183297,-2.3497628,{"amenity":"community_centre","building":"civic","name":"Drumlithie Village Hall"}],
+["w1180994742",56.9156581,-2.3756439,{"natural":"water","water":"pond"}]
+]

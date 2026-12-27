@@ -1,0 +1,17 @@
+[
+["n492099382",56.4076867,-4.9837238,{"amenity":"post_box"}],
+["n1394203610",56.4023199,-4.9707103,{"amenity":"post_box"}],
+["n1811676267",56.4051026,-4.9737203,{"historic":"monument","memorial":"celtic_cross","name":"War Memorial","wikidata":"Q114169406"}],
+["n2513304281",56.4019676,-4.963311,{"amenity":"post_box"}],
+["n3367432549",56.4000041,-5.0245276,{"tourism":"viewpoint"}],
+["n4376126464",56.40145,-4.9830778,{"amenity":"telephone","man_made":"telephone_box","booth":"K6"}],
+["n4547437747",56.4009544,-5.0447381,{"amenity":"post_box"}],
+["n4937569294",56.4026213,-4.96089,{"amenity":"post_box"}],
+["n12918957658",56.4194877,-5.0048805,{"historic":"monument","name":"Monument To Duncan McLaren"}],
+["n13086776599",56.4014418,-5.042204,{"historic":"memorial","memorial":"cairn","name":"Battle of the Pass of Brander Memorial"}],
+["r5272331",56.4037584,-5.0274174,{"historic":"castle","tourism":"attraction","building":"castle","name":"Kilchurn Castle","wikidata":"Q1741258","wikipedia":"en:Kilchurn Castle"}],
+["w252158936",56.4016747,-4.9649808,{"leisure":"playground"}],
+["w503449081",56.4016888,-4.9591983,{"amenity":"community_centre","building":"yes","name":"Dalmally Community Centre"}],
+["w521002826",56.4081156,-5.0317886,{"amenity":"community_centre","building":"public","name":"Lochawe Village Hall"}],
+["w560558420",56.4042388,-4.9710231,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"Glenorchy Parish Church","wikidata":"Q1531148","wikipedia":"en:Glenorchy Parish Church"}]
+]

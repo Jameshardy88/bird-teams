@@ -1,0 +1,20 @@
+[
+["n430948979",51.2113524,-3.6760345,{"amenity":"pub","name":"Culborne Stables Inn"}],
+["n1743751478",51.2159307,-3.7313467,{"booth":"K6"}],
+["n1743751482",51.2160873,-3.7313455,{"amenity":"post_box"}],
+["n2759705798",51.2112528,-3.6749838,{"amenity":"post_box"}],
+["n2759803468",51.2127302,-3.7173244,{"amenity":"post_box"}],
+["n3741923714",51.2172375,-3.6025002,{"historic":"memorial","name":"Liberator Monument"}],
+["n4678787663",51.2185537,-3.6273497,{"amenity":"post_box"}],
+["n7724469386",51.2049172,-3.6419691,{"tourism":"viewpoint"}],
+["n7940029463",51.2162037,-3.7313266,{"amenity":"pub","name":"Lorna Doone Inn"}],
+["n11025065102",51.2183692,-3.6275007,{"amenity":"telephone","booth":"K6"}],
+["w397275118",51.2214338,-3.6593298,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"St Beuno's Church","wikidata":"Q5192866","wikipedia":"en:Culbone Church"}],
+["w625215765",51.2123792,-3.7163643,{"amenity":"place_of_worship","building":"yes","religion":"christian","name":"St Mary","wikidata":"Q17556082","wikipedia":"en:Church of St Mary, Oare"}],
+["w814937222",51.2171817,-3.6260465,{"amenity":"place_of_worship","building":"church","religion":"christian","name":"St Nicholas","wikidata":"Q105091210"}],
+["w932782407",51.20281,-3.6008117,{"natural":"water","water":"pond"}],
+["w932782408",51.2027756,-3.601043,{"natural":"water","water":"pond"}],
+["w932782409",51.2026235,-3.6013283,{"natural":"water","water":"pond"}],
+["w932782446",51.2035242,-3.6021329,{"natural":"water","water":"pond"}],
+["w1540974184",51.2185719,-3.6276869,{"amenity":"pub","building":"yes","name":"The Ship Inn","wikidata":"Q99592681"}]
+]
