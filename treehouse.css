@@ -41,22 +41,22 @@ body.in-town #sheet .panel { min-height: 0; max-height: 52vh; }
 #sheet .res-head { text-align: left; margin-right: 0; padding: 8px 12px; } #sheet .res-head p { font-size: 16px; margin: 0; color: var(--ink); }
 
 /* Words */
-:is(#sheet, .ask, .exp, .nv-card, .look-bar, .guide, .lvlup, .finding, .nest-later, .onboard) .note { color: #634a30; }
+:is(#sheet, .ask, .exp, .nv-card, .look-bar, .guide, .lvlup, .finding, .nest-later, .onboard, .skyfight) .note { color: #634a30; }
 #sheet .panel[data-res]:not([data-res=""]) .note { color: #3b3024; }
 #sheet h3 { display: flex; align-items: center; gap: 10px; font: 18px/1.15 var(--fun); color: #5b3416; letter-spacing: .3px; margin: 18px 0 9px; } #sheet h3.warn-h { color: #a12b1f; }
 #sheet h3::after { content: ''; flex: 1; min-width: 20px; height: 5px; background: repeating-linear-gradient(115deg, #a97a42 0 5px, #6f4a22 5px 7px, #d6ab6b 7px 10px); border-radius: 3px; box-shadow: 0 1px 1px #0004; } /* a bit of rope */
 
 /* Raised buttons: a lip along the top and a thick edge underneath, which they sink into when pressed.
    Green for go, red for attacks and anything you can't undo, wood for the rest. */
-:is(#sheet, .ask, .exp, .nv-card, .look-bar, .guide, .lvlup, .finding, .nest-later, .onboard) :where(.go, .ghost, .mini, .danger, .bld button:not(.link)) { --a: #86bf3a; --b: #548a1e; --e: #2f560d; border: 2px solid var(--e); border-radius: 14px; color: #fff; text-shadow: 0 1px 0 var(--e), 0 0 3px var(--e); font: 17px/1.15 var(--fun); letter-spacing: .3px;
+:is(#sheet, .ask, .exp, .nv-card, .look-bar, .guide, .lvlup, .finding, .nest-later, .onboard, .skyfight) :where(.go, .ghost, .mini, .danger, .bld button:not(.link)) { --a: #86bf3a; --b: #548a1e; --e: #2f560d; border: 2px solid var(--e); border-radius: 14px; color: #fff; text-shadow: 0 1px 0 var(--e), 0 0 3px var(--e); font: 17px/1.15 var(--fun); letter-spacing: .3px;
   background: linear-gradient(#ffffff4d, #ffffff0d 46%, #0000 47%), linear-gradient(var(--a), var(--b)); box-shadow: inset 0 2px 0 #ffffff80, 0 4px 0 var(--e), 0 7px 8px rgba(40,20,0,.3); margin-bottom: 6px; touch-action: manipulation; }
-:is(#sheet, .ask, .exp, .nv-card, .look-bar, .guide, .lvlup, .finding, .nest-later, .onboard) :is(.go, .ghost, .mini, .danger, .bld button) small { font-family: Nunito, sans-serif; font-weight: 800; letter-spacing: 0; opacity: 1; }
-:is(#sheet, .ask, .exp, .nv-card, .look-bar, .guide, .lvlup, .finding, .nest-later, .onboard) :where(.go, .ghost, .mini, .danger, .bld button:not(.link)):active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 2px 0 #ffffff50, 0 1px 0 var(--e); }
-:is(#sheet, .ask, .exp, .nv-card, .look-bar, .guide, .lvlup, .finding, .nest-later, .onboard) :is(.go.danger, .mini.hot, .danger, .ghost.warn, .ghost.danger) { --a: #ea6446; --b: #b82a19; --e: #6b140a; }
-:is(#sheet, .ask, .exp, .nv-card, .look-bar, .guide, .lvlup, .finding, .nest-later, .onboard) :is(.ghost, .mini.plain, .go.alt):where(:not(.danger, .warn)):where(:not(:disabled)) { --e: #45260f; color: #fff3d2; background: linear-gradient(#ffe0a833, #0000 45%), #985f36 url("assets/ui/wood-mid.webp") 0 0 / 340px 230px; }
-:is(#sheet, .ask, .exp, .nv-card, .look-bar, .guide, .lvlup, .finding, .nest-later, .onboard) .mini { font-size: 14.5px; padding: 7px 12px; min-height: 42px; border-radius: 12px; }
-:is(#sheet, .ask, .exp, .nv-card, .look-bar, .guide, .lvlup, .finding, .nest-later, .onboard) .bld button:not(.link) { font-size: 15px; } #sheet .build-row button:not(.link) { font-size: 17px; }
-:is(#sheet, .ask, .exp, .nv-card, .look-bar, .guide, .lvlup, .finding, .nest-later, .onboard) :where(.go, .ghost, .mini, .danger, .bld button:not(.link)):disabled { opacity: 1; border-color: #b39d78; color: #5a4a35; text-shadow: none; background: #ddcfb2; box-shadow: inset 0 2px 5px #0002; }
+:is(#sheet, .ask, .exp, .nv-card, .look-bar, .guide, .lvlup, .finding, .nest-later, .onboard, .skyfight) :is(.go, .ghost, .mini, .danger, .bld button) small { font-family: Nunito, sans-serif; font-weight: 800; letter-spacing: 0; opacity: 1; }
+:is(#sheet, .ask, .exp, .nv-card, .look-bar, .guide, .lvlup, .finding, .nest-later, .onboard, .skyfight) :where(.go, .ghost, .mini, .danger, .bld button:not(.link)):active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 2px 0 #ffffff50, 0 1px 0 var(--e); }
+:is(#sheet, .ask, .exp, .nv-card, .look-bar, .guide, .lvlup, .finding, .nest-later, .onboard, .skyfight) :is(.go.danger, .mini.hot, .danger, .ghost.warn, .ghost.danger) { --a: #ea6446; --b: #b82a19; --e: #6b140a; }
+:is(#sheet, .ask, .exp, .nv-card, .look-bar, .guide, .lvlup, .finding, .nest-later, .onboard, .skyfight) :is(.ghost, .mini.plain, .go.alt):where(:not(.danger, .warn)):where(:not(:disabled)) { --e: #45260f; color: #fff3d2; background: linear-gradient(#ffe0a833, #0000 45%), #985f36 url("assets/ui/wood-mid.webp") 0 0 / 340px 230px; }
+:is(#sheet, .ask, .exp, .nv-card, .look-bar, .guide, .lvlup, .finding, .nest-later, .onboard, .skyfight) .mini { font-size: 14.5px; padding: 7px 12px; min-height: 42px; border-radius: 12px; }
+:is(#sheet, .ask, .exp, .nv-card, .look-bar, .guide, .lvlup, .finding, .nest-later, .onboard, .skyfight) .bld button:not(.link) { font-size: 15px; } #sheet .build-row button:not(.link) { font-size: 17px; }
+:is(#sheet, .ask, .exp, .nv-card, .look-bar, .guide, .lvlup, .finding, .nest-later, .onboard, .skyfight) :where(.go, .ghost, .mini, .danger, .bld button:not(.link)):disabled { opacity: 1; border-color: #b39d78; color: #5a4a35; text-shadow: none; background: #ddcfb2; box-shadow: inset 0 2px 5px #0002; }
 #sheet [data-act="feather-bird"]:not(:disabled) { --a: #86bf3a; --b: #548a1e; --e: #2f560d; }
 #sheet .link { color: #3d6b16; }
 /* room for the thick edge between one button and the next */
@@ -477,21 +477,21 @@ body:not(.cam-locked):not(.in-look) .kb-btns { bottom: calc(env(safe-area-inset-
 .rc-h { --rb: #7a4b22; }
 /* Things to do round town during the Pigeon King event, and the sky battle */
 .mk.forage.loot .bub { background: #efe7ff; border-color: #7c3aed; }
-.work { display: flex; gap: 10px; margin: 0 0 8px; padding: 10px; border: 2px solid #c9a574; border-radius: 14px; background: #fffaf0; }
-.work.done { border-color: #6f9a34; background: #f2f8e4; }
+.work { display: flex; gap: 10px; margin: 0 0 11px; padding: 10px; border: 2px solid var(--edge); border-radius: 12px; background: var(--paper); box-shadow: 0 3px 0 var(--edge), 0 6px 7px #0002; }
+.work.done { background: #f2f8e4; }
 .wk-ic { flex: none; width: 34px; font-size: 26px; line-height: 34px; text-align: center; }
 .wk-t { flex: 1; min-width: 0; } .wk-t b { display: block; } .wk-t small { display: block; line-height: 1.35; } .wk-t .wk-ok { color: #3f6a12; font-weight: 900; }
 .wk-bar { position: relative; display: block; height: 20px; margin: 6px 0 8px; border: 2px solid #45260f; border-radius: 10px; background: #e6d3b3; overflow: hidden; }
 .wk-bar i { position: absolute; inset: 0 auto 0 0; background: #a98be8; } .wk-bar em { position: absolute; inset: 0; font: 800 12px/16px Nunito, sans-serif; text-align: center; color: #2e1a0a; }
 .wk-b { display: flex; flex-wrap: wrap; gap: 6px; }
-.skyfight { position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 14px); z-index: 46; max-width: 520px; margin: 0 auto; padding: 12px; border: 3px solid #2f6fb3; border-radius: 18px; background: #fdf3dc; box-shadow: 0 0 0 2px #3e2310, 0 6px 14px #0006; color: #3e2310; font-family: Nunito, sans-serif; }
+.skyfight { position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 14px); z-index: 46; max-width: 520px; box-sizing: border-box; margin: 0 auto; padding: 12px; border: 6px solid #6b4423; border-radius: 17px; background: #f7e9cb url("assets/ui/paper.webp") 0 0 / 360px; box-shadow: 0 0 0 2px #3a2110, inset 0 0 0 2px #3a2110, inset 0 3px 8px rgba(50,25,5,.35), 0 10px 24px #0006; color: var(--ink); font-family: Nunito, sans-serif; }
 .skyfight[hidden] { display: none; }
-.sf-bar { height: 16px; border: 2px solid #3e2310; border-radius: 9px; background: #8a97a8; overflow: hidden; } .sf-bar i { display: block; height: 100%; transition: width 1.6s ease-in-out; }
+.sf-bar { height: 16px; border: 2px solid #3a2110; border-radius: 9px; background: #8a97a8; overflow: hidden; } .sf-bar i { display: block; height: 100%; transition: width 1.6s ease-in-out; }
 .sf-n { display: flex; justify-content: space-between; margin: 3px 2px 0; font-size: 13px; font-weight: 800; }
-.sf-say { margin: 6px 0; text-align: center; } .sf-say b { display: block; font: 21px/1.15 'Lilita One', sans-serif; } .sf-say small { display: block; font-size: 14px; font-weight: 700; line-height: 1.35; color: #5b3f20; } .sf-say .sf-fps { margin-top: 6px; }
+.sf-say { margin: 6px 0; text-align: center; } .sf-say b { display: block; font: 21px/1.15 var(--fun); color: var(--carve); } .sf-say small { display: block; font-size: 14px; font-weight: 700; line-height: 1.35; color: #5b3f20; } .sf-say .sf-fps { margin-top: 6px; }
 .sf-time { height: 6px; margin: 0 0 8px; border-radius: 3px; background: #e0cba6; overflow: hidden; } .sf-time i { display: block; height: 100%; background: #d5304a; }
 .sf-moves { display: flex; gap: 8px; }
-.sf-moves button { flex: 1; min-height: 52px; padding: 6px 4px; border: 3px solid #1c4a7c; border-radius: 14px; background: linear-gradient(#5a9be0, #2f6fb3); color: #fff; font: 17px/1.15 'Lilita One', sans-serif; text-shadow: 0 1px 2px #0008; }
-.sf-moves button span { margin-right: 5px; } .sf-moves button.on { border-color: #ffd36b; box-shadow: 0 0 0 3px #ffd36b; }
-.sf-back { display: block; width: 100%; min-height: 44px; margin: 6px 0 0; padding: 6px; border: 0; background: none; color: #6d2b17; font: 800 15px Nunito, sans-serif; text-decoration: underline; } .sf-back:disabled { text-decoration: none; opacity: .8; }
+.sf-moves button { flex: 1; width: auto; min-height: 52px; margin: 0 0 6px; padding: 6px 4px; }
+.sf-moves button span { margin-right: 5px; } #skyfight .sf-moves button.on { --e: #8a5a06; color: var(--carve); text-shadow: none; background: linear-gradient(#ffe9a3, #e09a12); }
+.skyfight .sf-back { display: block; width: auto; min-width: 150px; margin: 8px auto 6px; }
 body.in-sky :is(.kb, .king-btn, .kb-btns, .tabs, .centre, .guide, .menu-btn, .steps) { display: none; }
