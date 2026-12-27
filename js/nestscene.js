@@ -458,7 +458,7 @@ export class NestScene {
     this.perchBirds(n.birds, team, color);
     this.team = team;
   }
-  // Put out the decorations you own. They're only for show, so they aren't among the parts you can tap.
+  // Put out the decorations you own. They're only for show, apart from the Pigeon King's statue, which you can tap (tap).
   decorate(list) {
     this.decor ||= {};
     for (const [k, d] of Object.entries(this.decor)) if (!list.includes(k)) { this.scene.remove(d.o); d.unjoin?.(); delete this.decor[k]; }
@@ -555,6 +555,9 @@ export class NestScene {
       const hit = ray.intersectObject(p.o, true)[0];
       if (hit && hit.distance < bestD) { best = k; bestD = hit.distance; }
     }
+    // A Royal Perch opens the Aviary, and the Pigeon King's statue his shop.
+    const extra = [...(this.royals || []).map((q) => ['aviary', q.o]), ...Object.entries(this.decor || {}).filter(([k]) => k.startsWith('statue')).map(([, d]) => ['kshop', d.o])];
+    for (const [k, o] of extra) { const hit = ray.intersectObject(o, true)[0]; if (hit && hit.distance < bestD) { best = k; bestD = hit.distance; } }
     this.onPick(best || null); // tapping open ground closes the card
   }
   start() {
