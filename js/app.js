@@ -1,61 +1,61 @@
-import { ADMIN_IDS } from '../config.js?v=311';
+import { ADMIN_IDS } from '../config.js?v=312';
 import {
   SHARE, remoteAt, remoteAfter, waveOf, TEAMS, PIGEON_COLOR, MILE, dist, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, guardWorth, tidyGuards, outpostRate, COVER_BONUS,
   mineRatePerHour, rateText, levelForNest, levelReward, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, shareOut, defaultPigeons, distance, nearestNest, canAfford, pay,
   CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeWait, workCost, nestNumber, nestDearer, workOn, startWork, finishWork, nestRoom, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap as nestStores, lookoutMinutes,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=311';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=311';
-import { makeStore, cellOf, bigOf, bigsAround } from './store.js?v=311';
-import { rude } from './names.js?v=311';
-import { placesAround, wildIn, realIn, wetSpot, replacedSpot, checkWet, townNear, placesIn } from './places.js?v=311';
-import { KINDS as LANDMARKS } from './landmarks.js?v=311';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=311';
-import { photoFor } from './photos.js?v=311';
-import { GameMap } from './gamemap.js?v=311';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=311';
-import { Overview, OV_RADIUS } from './overview.js?v=311';
-import { Explored, EXPLORE_R } from './explore.js?v=311';
-import { makeViews, BEEN } from './mapviews.js?v=311';
-import { LOOT, lootNear, takeLoot, carried, handIn, CAGE, cagesLeft, cageOf, strikeCage, DAYTIME, inDaytime, WORKS, SUPPLY, workPrice, workDone, workOpen, giveWork, restHoursAt, nextWave } from './kingtown.js?v=311';
-import { SKY, SKY_KINDS, INTENTS, MOVES, newSky, pickMove, pullBack, stepSky, foesLeft } from './skyfight.js?v=311';
-import { RAID, RAID_TAIL, newRaid, raidDue, kingLvl, landsWith, addFlock, flockAt, flocksUp, circling, fighters, dropsOf, playedNow, joinFlock, hitFlock, lureWait } from './skyraid.js?v=311';
-import { FREED, FREED_STR, STAGES, SORTS, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, countKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, KING_FROM, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=311';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=311';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, trailPast, trailLength, pathR, spotR, trailLine } from './trails.js?v=311';
-import { NestScene, stageOf, decorModel } from './nestscene.js?v=311';
-import { COINS, COIN_ITEMS, coinsFor, stockNow, stockEnds, coinsOf, pretendOf, payCoins, buyItem, dropPretend, coinPic } from './coins.js?v=311';
-import { ROYAL, ROYALS, ROYAL_STATS, royalOf, royalsOf, eggsOf, addEggs, tokensOf, addTokens, dropsToken, perches, perchFree, warm, hatch, worth, perfect, royalState, canLead, spares, CHAMP, champOf, isChamp, earnChamp, raiseStat, reroll, spared, royalPic, eggPic } from './royal.js?v=311';
-import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=311';
-import { makeInvites, packsOf, waiting as giftsWaiting } from './invites.js?v=311';
-import { NEST_LOOKS } from './nesttree.js?v=311';
-import { CAMP_LOOKS, tentPic } from './campscene.js?v=311';
-import { drawEmoji } from './icons.js?v=311';
-import { sound, startSounds } from './sound.js?v=311';
-import { showHatch } from './hatch.js?v=311';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=311';
-import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=311';
-import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=311';
-import { PET, petPath, petSpot } from './petflight.js?v=311';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=311';
+} from './rules.js?v=312';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=312';
+import { makeStore, cellOf, bigOf, bigsAround } from './store.js?v=312';
+import { rude } from './names.js?v=312';
+import { placesAround, wildIn, realIn, wetSpot, replacedSpot, checkWet, townNear, placesIn } from './places.js?v=312';
+import { KINDS as LANDMARKS } from './landmarks.js?v=312';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=312';
+import { photoFor } from './photos.js?v=312';
+import { GameMap } from './gamemap.js?v=312';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=312';
+import { Overview, OV_RADIUS } from './overview.js?v=312';
+import { Explored, EXPLORE_R } from './explore.js?v=312';
+import { makeViews, BEEN } from './mapviews.js?v=312';
+import { LOOT, lootNear, takeLoot, carried, handIn, CAGE, cagesLeft, cageOf, strikeCage, DAYTIME, inDaytime, WORKS, SUPPLY, workPrice, workDone, workOpen, giveWork, restHoursAt, nextWave } from './kingtown.js?v=312';
+import { SKY, SKY_KINDS, INTENTS, MOVES, newSky, pickMove, pullBack, stepSky, foesLeft } from './skyfight.js?v=312';
+import { RAID, RAID_TAIL, newRaid, raidDue, kingLvl, landsWith, addFlock, flockAt, flocksUp, circling, fighters, dropsOf, playedNow, joinFlock, hitFlock, lureWait } from './skyraid.js?v=312';
+import { FREED, FREED_STR, STAGES, SORTS, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, countKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, KING_FROM, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=312';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=312';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, trailPast, trailLength, pathR, spotR, trailLine } from './trails.js?v=312';
+import { NestScene, stageOf, decorModel } from './nestscene.js?v=312';
+import { COINS, COIN_ITEMS, coinsFor, stockNow, stockEnds, coinsOf, pretendOf, payCoins, buyItem, dropPretend, coinPic } from './coins.js?v=312';
+import { ROYAL, ROYALS, ROYAL_STATS, royalOf, royalsOf, eggsOf, addEggs, tokensOf, addTokens, dropsToken, perches, perchFree, warm, hatch, worth, perfect, royalState, canLead, spares, CHAMP, champOf, isChamp, earnChamp, raiseStat, reroll, spared, royalPic, eggPic } from './royal.js?v=312';
+import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=312';
+import { makeInvites, packsOf, waiting as giftsWaiting } from './invites.js?v=312';
+import { NEST_LOOKS } from './nesttree.js?v=312';
+import { CAMP_LOOKS, tentPic } from './campscene.js?v=312';
+import { drawEmoji } from './icons.js?v=312';
+import { sound, startSounds } from './sound.js?v=312';
+import { showHatch } from './hatch.js?v=312';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=312';
+import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=312';
+import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=312';
+import { PET, petPath, petSpot } from './petflight.js?v=312';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=312';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterBy, musterCount, lentAt, lentPool, tidyLend, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, joinedSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, netRec, netStruct, netSame, wayNetwork, needRec, needOld, needSame, askOn, ASK_HOURS, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=311';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=311';
-import { GOODS, WORN, PACK_IDS, owns, decorOut } from './goods.js?v=311';
-import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=311';
-import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=311';
-import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=311';
-import { MILES, STEPS as TREK_STEPS, journeyOf, trekNow, addTrip, recOf, recSame, standing } from './journey.js?v=311';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=311';
-import { askText } from './ask.js?v=311';
-import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=311';
-import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=311';
-import { makeLink } from './link.js?v=311';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=311';
-import { HAZE_TO } from './haze.js?v=311';
-import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=311';
+} from './structures.js?v=312';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=312';
+import { GOODS, WORN, PACK_IDS, owns, decorOut } from './goods.js?v=312';
+import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=312';
+import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=312';
+import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=312';
+import { MILES, STEPS as TREK_STEPS, journeyOf, trekNow, addTrip, recOf, recSame, standing } from './journey.js?v=312';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=312';
+import { askText } from './ask.js?v=312';
+import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=312';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=312';
+import { makeLink } from './link.js?v=312';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=312';
+import { HAZE_TO } from './haze.js?v=312';
+import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=312';
 // Before daily challenges open, the day's record is an empty one (off), so nothing counts towards them or shows.
 function dailyFor(p) {
   if (!lockedAt('daily', p)) { if (p.daily?.off) p.daily = null; return dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c)); }
@@ -2193,7 +2193,15 @@ function petTick() {
     if (mine?.[f.id]) continue; // you got there first
     y.got++; (take === 'feather' ? takeFeather : takeForage)(p, f);
   }
+  if (S.pos && t - (y.spied ?? -9) >= 1) { y.spied = t; petSpy(p); }
   if (t >= y.plan.secs) petBack();
+}
+// Enemy outposts near you, scouted as it circles. What it saw is kept as long as a scout's report, but only for you: scouts tell your team too.
+function petSpy(p) {
+  const got = Object.values(S.outposts).filter((o) => { const at = o?.owner && o.team !== p.team && (outpostView(o.id) || o); return at && at.lat != null && distance(S.pos, at) <= PET.spy; });
+  if (!got.length) return;
+  p.seen = { ...(p.seen || {}), ...Object.fromEntries(got.map((o) => [o.id, sightOf(o, 'outpost')])) };
+  renderMarkers(); if (S.sheet?.kind === 'outpost' && got.some((o) => o.id === S.sheet.id)) refreshSheet(true);
 }
 function petBack(gone = false) {
   const y = petFly; petFly = null; clearInterval(petTimer);
@@ -3439,7 +3447,7 @@ function intel(rec, type) {
   if (s && s.owner === rec.owner && now() - s.t < SCOUTS.keepHours * HOUR) return now() - s.t < 15e3 ? { live: true, scout: true } : { snap: s.snap || {}, t: s.t };
   return { fog: true };
 }
-const fogBox = () => `<div class="fog-box"><b>Not scouted yet</b><small>You'll see who's here and how many birds when you're within ${SCOUTS.near} m, when it's in view of your Lookout Tower or a lookout post, in range of your team's watchtower, within ${SCOUTS.near} m of an outpost where you have birds, or when a scout flies over.</small></div>`;
+const fogBox = () => `<div class="fog-box"><b>Not scouted yet</b><small>You'll see who's here and how many birds when you're within ${SCOUTS.near} m, when it's in view of your Lookout Tower or a lookout post, in range of your team's watchtower, within ${SCOUTS.near} m of an outpost where you have birds, or when a scout flies over. Your own bird scouts outposts within ${PET.spy} m: tap your character to send it up.</small></div>`;
 // What an outpost gives shows at a glance: its card has a picture of it by the name, and a background to match (style.css).
 const resOf = (o) => (RES_NAME[o?.res] ? o.res : 'grain');
 const resHead = (o, color, name, sub) => `<div class="head res-head" style="--c:${color}"><span class="res-mark">${resIcon(resOf(o), 34)}<small>${RES_NAME[resOf(o)]}</small></span><div><h2>${name}</h2><p>${sub}</p></div></div>`;
@@ -3619,9 +3627,12 @@ function scoutLook(p, f, t0, t1) {
   if (now() - (sc.shared || 0) > 120e3) shareSeen(p, f);
 }
 const STRUCT_SNAP = ['birds', 'level', 'stage', 'refreshed', 'built', 'ownerName'];
-function noteSeen(p, rec, type) {
+function sightOf(rec, type) {
   const snap = type === 'outpost' ? { birds: rec.birds || {}, upgrades: rec.upgrades || {}, loot: Math.round(lootOf(rec).amt) } : Object.fromEntries(STRUCT_SNAP.filter((k) => rec[k] != null).map((k) => [k, rec[k]]));
-  const x = { id: rec.id, t: now(), owner: rec.owner, type, snap };
+  return { id: rec.id, t: now(), owner: rec.owner, type, snap };
+}
+function noteSeen(p, rec, type) {
+  const x = sightOf(rec, type);
   p.seen = { ...(p.seen || {}), [rec.id]: x };
   (S.newSeen ||= {})[rec.id] = { x, big: rec.lat != null ? bigOf(rec.lat, rec.lng) : null };
   return true;
@@ -4318,7 +4329,7 @@ function howtoSheet() {
   const p = me(), L = levelOf(p.xp), next = nextFeature(p, L), got = ALL.filter((f) => isOpen(p, f, L));
   const row = (icon, name, say, extra = '') => `<div class="bld howto"><span class="ico" aria-hidden="true">${icon}</span><span class="txt"><b>${upFirst(name)}</b><small>${say}</small>${extra}</span></div>`;
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>How to play</h2><p>Everything you've unlocked so far, in a sentence each</p></div>
-  <h3>The basics</h3>${STEPS.filter((x) => x.say).map((x) => row(x.icon, x.name, x.say)).join('')}${row(`<img src="assets/birds/${p.team}.webp" alt="" width="36">`, `Your own ${p.team}`, `Tap your character and it flies off to show you further round, and picks up the feathers and supplies close by. It can go every ${PET.everyMins} minutes.`)}
+  <h3>The basics</h3>${STEPS.filter((x) => x.say).map((x) => row(x.icon, x.name, x.say)).join('')}${row(`<img src="assets/birds/${p.team}.webp" alt="" width="36">`, `Your own ${p.team}`, `Tap your character and it flies off to show you further round, scouts enemy outposts within ${PET.spy} m, and picks up the feathers and supplies close by. It can go every ${PET.everyMins} minutes.`)}
   ${got.length ? `<h3>What you can use now</h3>${got.map((f) => row(featPic(f, 36), f.name, f.say, `<small class="feat-where">${f.where}</small><button data-act="show-${f.id}">Show me</button>`)).join('')}` : ''}
   ${next ? `<p class="next-up">🔒 ${nextLine(next, p)}</p>` : ''}`;
 }
@@ -7950,7 +7961,7 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 311;
+const APP_VERSION = 312;
 async function checkForUpdate() {
   if (S.taken) return; // opening the game again here would take over from the other device
   try {

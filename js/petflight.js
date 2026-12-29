@@ -3,6 +3,7 @@
 export const PET = {
   everyMins: 3,   // how often it can go, counted from when it sets off
   see: 200,       // metres: while it's up, feathers and things to gather show from this far (it only picks up what already showed)
+  spy: 500,       // metres: enemy outposts this close are scouted, so you see who's there and how many birds
 };
 
 const TURNS = 1.5, POINTS = 8; // laps before and after collecting, and points along each lap
