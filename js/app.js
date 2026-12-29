@@ -5383,7 +5383,7 @@ function outpostSheet() {
   const iv = intel(o, 'outpost');
   if (iv.fog) return fogOutpostCard(p, o);
   if (iv.snap) o = { ...o, birds: iv.snap.birds || {}, upgrades: iv.snap.upgrades || {} };
-  const seenNote = iv.snap ? `<p class="note seen-note">🔭 Seen by a scout ${ago(iv.t)}. It may have changed since.</p>` : iv.scout ? '<p class="note seen-note">🔭 Your team\'s scout is watching it now.</p>' : '';
+  const seenNote = iv.snap ? `<p class="note seen-note">🔭 Seen from the air ${ago(iv.t)}. It may have changed since.</p>` : iv.scout ? '<p class="note seen-note">🔭 Being watched from the air right now.</p>' : '';
   const ownerP = o.owner && S.players[o.owner];
   const color = o.team ? TEAMS[o.team].color : PIGEON_COLOR;
   const here = S.pos ? distance(S.pos, o) : Infinity;
@@ -6180,7 +6180,7 @@ function structSheet() {
   const iv = intel(st, 'struct');
   if (iv.fog) return fogStructCard(p, st);
   if (iv.snap) st = { ...st, ...iv.snap };
-  const seenNote = iv.snap ? `<p class="note seen-note">🔭 Seen by a scout ${ago(iv.t)}. It may have changed since.</p>` : iv.scout ? '<p class="note seen-note">🔭 Your team\'s scout is watching it now.</p>' : '';
+  const seenNote = iv.snap ? `<p class="note seen-note">🔭 Seen from the air ${ago(iv.t)}. It may have changed since.</p>` : iv.scout ? '<p class="note seen-note">🔭 Being watched from the air right now.</p>' : '';
   const d = STRUCTS[st.kind], color = TEAMS[st.team]?.color || '#333', t = now();
   const here = S.pos ? distance(S.pos, st) : Infinity, friendly = st.team === p.team;
   const who = st.owner === p.id ? 'Yours' : `${isNpc(st.owner) ? esc(S.players[st.owner]?.name || 'A player') + npcTag(st.owner) : esc(st.ownerName || 'A player')} · ${TEAMS[st.team]?.name} team`;
