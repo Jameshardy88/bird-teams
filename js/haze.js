@@ -105,6 +105,7 @@ export class HazeSheet {
   // Each frame: keep it centred on you, and ease in or out (it's off in the free camera and lookout views).
   frame(x, z, on, dt) {
     const v = U.uHazeOn, step = Math.min(1, dt * 2.5);
+    U.uHazeEnd.value += (edgeTo - U.uHazeEnd.value) * step; // drifts out or in, never jumps
     v.value += (on - v.value) * step; if (Math.abs(on - v.value) < 0.01) v.value = on;
     U.uHazeAt.value.set(x, z); this.mesh.position.set(x, 0.05, z); this.bank.position.set(x, 0, z); this.mesh.visible = this.bank.visible = v.value > 0;
   }
@@ -112,4 +113,6 @@ export class HazeSheet {
 // col: [r, g, b] 0 to 255, the sky's colour at the horizon. ground: how much the mist hides the land (0 to 1).
 export function setHaze(col, ground) { U.uHazeCol.value.setRGB(col[0] / 255, col[1] / 255, col[2] / 255, THREE.LinearSRGBColorSpace); U.uHazeGround.value = ground; }
 // Very dense cities reach the limit on houses before 600 m, so the mist closes in to match.
-export function setHazeEdge(metres) { U.uHazeEnd.value = Math.min(HAZE_TO, Math.max(200, metres * (HAZE_TO / 600))); }
+// most: how far it may go, a bit further while your own bird is up looking round (see setWide in gamemap.js).
+let edgeTo = HAZE_TO;
+export function setHazeEdge(metres, most = HAZE_TO) { edgeTo = Math.min(most, Math.max(200, metres * (HAZE_TO / 600))); }

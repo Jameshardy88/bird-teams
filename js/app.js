@@ -36,6 +36,7 @@ import { showHatch } from './hatch.js?v=311';
 import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=311';
 import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=311';
 import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=311';
+import { PET, petPath, petSpot } from './petflight.js?v=311';
 import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=311';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterBy, musterCount, lentAt, lentPool, tidyLend, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
@@ -140,6 +141,7 @@ map.on('dragstart', () => { if (!map.locked) followMe = false; });
 map.setLocked(!dbg('freeCam'), true);
 map.on('click', (e) => {
   if (S.look?.pick) return openSheet(S.look.mode === 'ambush' ? 'ambush' : 'scout', { lat: e.latlng.lat, lng: e.latlng.lng, nest: S.look.pick });
+  if (!S.look && me() && meMarker?.hit(e.point.x, e.point.y)) { if (performance.now() - petTwice > 500) petTap = setTimeout(() => { petTap = 0; sendPet(); }, 330); return; }
   if (dbg('testWalk') && !S.look) {
     const far = !map.locked && map.map.getZoom() < 12;
     setPos({ lat: e.latlng.lat, lng: e.latlng.lng, acc: 5 });
@@ -2068,16 +2070,17 @@ const FEATHER_ART = (gold) => {
 const FEATHER_SVG = (gold) => `<svg width="34" height="40" viewBox="0 0 34 40" aria-hidden="true"><ellipse cx="15" cy="38" rx="8" ry="2" fill="rgba(0,0,0,.18)"/>${FEATHER_ART(gold)}</svg>`;
 // small inline icon, for buttons, pop-ups and labels
 const featherIcon = (size = 18, gold = false) => `<svg class="fth-ic" width="${size}" height="${Math.round(size * 1.1)}" viewBox="2 0 30 40" aria-hidden="true">${FEATHER_ART(gold)}</svg>`;
+const seesTo = () => (petFly ? PET.see : undefined); // your own bird is up: they show from further off
 function featherList() {
   const p = me(); if (!p || !S.pos) return [];
   const t = now(), taken = p.feathersTaken || {};
   const tree = structList().some((x) => x.kind === 'tree' && x.team === p.team && distance(x, S.pos) <= TREE.radius(x.stage || 1));
-  return feathersNear(S.pos, t, { low: birdsTotal(p) < FEATHER.comebackBelow || tree, mult: spawnBoost(p).mult }).filter((f) => !taken[f.id]);
+  return feathersNear(S.pos, t, { low: birdsTotal(p) < FEATHER.comebackBelow || tree, mult: spawnBoost(p).mult, within: seesTo() }).filter((f) => !taken[f.id]);
 }
 function forageList() {
   const p = me(); if (!p || !S.pos) return [];
   const taken = p.forageTaken || {};
-  return forageNear(S.pos, now(), { rich: bestTree(p.team, S.pos) > 0, mult: spawnBoost(p).mult }).filter((f) => !taken[f.id]);
+  return forageNear(S.pos, now(), { rich: bestTree(p.team, S.pos) > 0, mult: spawnBoost(p).mult, within: seesTo() }).filter((f) => !taken[f.id]);
 }
 // Bird tables: everyone within 500 m finds 3 times the feathers and forage. Whoever built one also gets
 // twice as many everywhere else for an hour, starting when they first walk out of its area.
@@ -2125,6 +2128,9 @@ function collectFeather(id, auto = false) {
   const f = featherList().find((x) => x.id === id); if (!f) return;
   const d = distance(f, S.pos);
   if (d > FEATHER.pickUp) { if (!auto) toast(`Walk closer to pick it up (${Math.round(d)} m away).`); return; }
+  takeFeather(p, f);
+}
+function takeFeather(p, f) {
   // forget feathers that have already gone, then mark this one as taken
   const t = now();
   p.feathersTaken = Object.fromEntries(Object.entries(p.feathersTaken || {}).filter(([, until]) => until > t));
@@ -2142,6 +2148,9 @@ function gatherForage(id, auto = false) {
   const f = forageList().find((x) => x.id === id); if (!f) return;
   const d = distance(f, S.pos);
   if (d > FEATHER.pickUp) { if (!auto) toast(`${f.name}: walk closer to gather (${Math.round(d)} m away).`); return; }
+  takeForage(p, f);
+}
+function takeForage(p, f) {
   const t = now();
   p.forageTaken = Object.fromEntries(Object.entries(p.forageTaken || {}).filter(([, until]) => until > t));
   p.forageTaken[f.id] = f.until;
@@ -2150,6 +2159,63 @@ function gatherForage(id, auto = false) {
   quick(`+${f.worth} ${f.res}`, resIcon(f.res, 18));
   bump('forage');
   savePlayer(); renderFeathers(); renderHud();
+}
+
+// ---------- your own bird ----------
+// Tap your character and their bird flies off, circles, picks up what's showing, and comes back (its path is in petflight.js).
+// While it's up you see further. How long since it last went is in your save (p.birdOut), so reopening the game doesn't reset it.
+let petFly = null, petTap = 0, petTwice = -1e4, petTimer = 0;
+map.map.getCanvasContainer().addEventListener('pointerdown', () => { if (petTap) { clearTimeout(petTap); petTap = 0; petTwice = performance.now(); } }); // it was a double tap (zooming), so leave the bird be
+const petWait = (p) => { const w = (p.birdOut || 0) + (PET.everyMins * 60e3) / speed() - now(); return w > PET.everyMins * 60e3 ? 0 : Math.max(0, w); };
+function petRest(ms) { const s = Math.ceil(ms / 1000), m = Math.floor(s / 60); return [m && `${m} min`, s % 60 && `${s % 60} sec`].filter(Boolean).join(' '); }
+function sendPet() {
+  const p = me(); if (!p || !S.pos || S.look || !meMarker || pageOpen()) return;
+  if (petFly) return toast(`Your ${p.team} is already out. It'll be back in a moment.`);
+  const wait = petWait(p); if (wait > 0) return toast(`Your ${p.team} is having a rest. It can fly again in ${petRest(wait)}.`);
+  const world = map.world, seat = meMarker.petAt(), at = meMarker.spot();
+  const rel = (f, take) => { const [x, z] = world.local(f.lat, f.lng); return { f, take, x: x - at.x, z: z - at.z }; };
+  const items = [...featherList().map((f) => rel(f, 'feather')), ...forageList().map((f) => rel(f, 'forage'))]; // only what's showing now
+  const plan = petPath({ x: seat.x - at.x, z: seat.z - at.z, h: seat.y }, items);
+  petFly = { pid: p.id, team: p.team, plan, t0: performance.now(), from: meMarker.latLng(), picks: [...plan.picks], got: 0, yaw: null, model: world.add('birds', { team: p.team, color: TEAMS[p.team].color, count: 1, size: 1, glow: true }, [S.pos.lat, S.pos.lng]) };
+  p.birdOut = now(); savePlayer(true);
+  map.setWide(true); sound('chirp'); drawPet(); petTick(); renderFeathers();
+  petTimer = setInterval(petTick, 200);
+}
+// What it picks up goes by the clock, not by what's drawn, so nothing is missed while a page is open.
+function petTick() {
+  const y = petFly; if (!y) return;
+  const p = me(), t = (performance.now() - y.t0) / 1000;
+  if (p?.id !== y.pid || p.team !== y.team) return petBack(true);
+  meMarker?.setPetOut(true); // again each time, as your character is made afresh when its looks change
+  if (S.look && map.wide) map.setWide(false); // looking round from somewhere else: that view has its own limits
+  while (y.picks.length && y.picks[0].t <= t) {
+    const { f, take } = y.picks.shift().item, mine = take === 'feather' ? p.feathersTaken : p.forageTaken;
+    if (mine?.[f.id]) continue; // you got there first
+    y.got++; (take === 'feather' ? takeFeather : takeForage)(p, f);
+  }
+  if (t >= y.plan.secs) petBack();
+}
+function petBack(gone = false) {
+  const y = petFly; petFly = null; clearInterval(petTimer);
+  y.model.remove(); meMarker?.setPetOut(false); map.setWide(false); renderFeathers();
+  if (gone) return;
+  sound('chirp'); if (!y.got) toast(`Your ${y.team} is back. There was nothing to pick up this time.`);
+}
+function drawPet() {
+  const y = petFly; if (!y || !meMarker) return;
+  const { plan } = y, t = Math.min(plan.secs, (performance.now() - y.t0) / 1000), you = meMarker.spot(), [ox, oz] = map.world.local(...y.from);
+  const spot = (s) => { const q = petSpot(plan, s); return { x: ox + q.x + (you.x - ox) * q.w, z: oz + q.z + (you.z - oz) * q.w, h: q.h }; };
+  const a = spot(t), b = spot(t + 0.12), seat = meMarker.petAt(), land = Math.max(0, 1 - (plan.secs - t) / plan.land), k = land * land * (3 - 2 * land);
+  const want = Math.hypot(b.x - a.x, b.z - a.z) > 0.05 ? Math.atan2(b.x - a.x, b.z - a.z) : y.yaw ?? 0, turn = want - (y.yaw ?? want);
+  y.yaw = (y.yaw ?? want) + Math.atan2(Math.sin(turn), Math.cos(turn)) * 0.2;
+  const up = Math.min(1, t / 2.5) * (1 - k); // it looks bigger in the air, so you can follow it from further out
+  y.model.pose(a.x + (seat.x - a.x) * k, a.h + (seat.y - a.h) * k, a.z + (seat.z - a.z) * k, y.yaw, 0.8 + 1.8 * up);
+}
+map.map.on('render', drawPet);
+// Once only: say it can be done, at a moment when there's something for it to pick up.
+function petHint(p) {
+  if (p.birdOut || p.birdTip || stepNow(p) || document.hidden || pageOpen() || popQueue.length || !S.pos || !(featherList().length + forageList().length)) return;
+  p.birdTip = 1; toast(`Tip: tap your character and your ${p.team} will fly off, look around and pick these up for you.`);
 }
 
 // ---------- tending great trees, and what falls out ----------
@@ -4021,7 +4087,7 @@ async function tick() {
   invites.check();
   if ((p.helping || []).length && !S.helpBusy) { S.helpBusy = true; settleHelp().finally(() => (S.helpBusy = false)); }
   renderHud(); renderFlights();
-  if (Math.floor(t / 5000) !== Math.floor((t - 1000) / 5000)) renderFeathers(); // new feathers appear every so often
+  if (Math.floor(t / 5000) !== Math.floor((t - 1000) / 5000)) { renderFeathers(); petHint(p); } // new feathers appear every so often
   if (Math.floor(t / 30000) !== Math.floor((t - 1000) / 30000)) renderMarkers(); // banners fade
   dirWatch();
   if (S.sheet) refreshSheet(true);
@@ -4252,7 +4318,7 @@ function howtoSheet() {
   const p = me(), L = levelOf(p.xp), next = nextFeature(p, L), got = ALL.filter((f) => isOpen(p, f, L));
   const row = (icon, name, say, extra = '') => `<div class="bld howto"><span class="ico" aria-hidden="true">${icon}</span><span class="txt"><b>${upFirst(name)}</b><small>${say}</small>${extra}</span></div>`;
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>How to play</h2><p>Everything you've unlocked so far, in a sentence each</p></div>
-  <h3>The basics</h3>${STEPS.filter((x) => x.say).map((x) => row(x.icon, x.name, x.say)).join('')}
+  <h3>The basics</h3>${STEPS.filter((x) => x.say).map((x) => row(x.icon, x.name, x.say)).join('')}${row(`<img src="assets/birds/${p.team}.webp" alt="" width="36">`, `Your own ${p.team}`, `Tap your character and it flies off to show you further round, and picks up the feathers and supplies close by. It can go every ${PET.everyMins} minutes.`)}
   ${got.length ? `<h3>What you can use now</h3>${got.map((f) => row(featPic(f, 36), f.name, f.say, `<small class="feat-where">${f.where}</small><button data-act="show-${f.id}">Show me</button>`)).join('')}` : ''}
   ${next ? `<p class="next-up">🔒 ${nextLine(next, p)}</p>` : ''}`;
 }

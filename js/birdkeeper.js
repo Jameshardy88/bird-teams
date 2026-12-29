@@ -84,7 +84,7 @@ function dress(base, color, look, bare, gear = []) {
 }
 
 // At night he and his bird get a soft light of their own, so they stand out from the dark ground.
-function nightLight(m, glow, from = null) {
+export function nightLight(m, glow, from = null) {
   m.onBeforeCompile = (sh, r) => {
     from?.onBeforeCompile.call(m, sh, r);
     sh.uniforms.uSelf = glow;

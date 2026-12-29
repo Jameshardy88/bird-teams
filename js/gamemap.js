@@ -161,6 +161,7 @@ function pattern(name) {
 const LOCK_MIN_ZOOM = 16, LOCK_MAX_ZOOM = 18.5, LOCK_MIN_PITCH = 40, LOCK_MAX_PITCH = 72; // keeps the far-off map out of view, so less has to load
 const WIDE_MIN_ZOOM = 1;
 const widePitch = (z) => 65 * Math.min(1, Math.max(0, (z - 8) / 5.5));
+const PET_ZOOM = 15.4, PET_HOUSES = 860, PET_HAZE = 745; // while your own bird is up looking round: how far out, how far houses are drawn, and where the mist closes in (metres)
 const RIDE_MAX_ZOOM = 17.6; // flying with a scout: any closer and the bird, up in the air, leaves the top of the screen
 // Like other walk-around map games, zoom and tilt go together: zoomed out you look down on the map,
 // zoomed in the camera drops lower towards the horizon.
@@ -383,7 +384,7 @@ export class GameMap {
     // Once a building has been seen it stays: zooming or the map reloading its pieces never makes
     // buildings vanish and come back. Only ones well out of range (over 900 m away) are let go.
     const blds = [], cache = (this.houseCache ||= new Map()), mid = this.map.getCenter();
-    let added = 0, dropped = 0;
+    let added = 0, dropped = 0; const far = this.wide ? PET_HOUSES : 600;
     for (const f of this.map.querySourceFeatures('omt', { sourceLayer: 'building' })) {
       const rh = f.properties.render_height ?? 6;
       for (const poly of polysOf(f)) {
@@ -391,7 +392,7 @@ export class GameMap {
         const pad = 0.00006; blds.push([x0 - pad, y0 - pad, x1 + pad, y1 + pad, poly]);
         if (z < HOUSE_ZOOM) continue;
         const k = poly[0][0].map((v) => v.toFixed(6)).join(',') + ':' + poly[0].length;
-        if (cache.has(k) || metresBetween(mid.lng, mid.lat, x0, y0) > 600) continue;
+        if (cache.has(k) || metresBetween(mid.lng, mid.lat, x0, y0) > far) continue;
         cache.set(k, { ring: poly[0], x: x0, y: y0, h: Math.max(4, 0.55 * Math.min(rh, 24)), seed: Math.floor(hash2(Math.round(x0 * 1e5), Math.round(y0 * 1e5)) * 4096) });
         added++;
       }
@@ -460,7 +461,7 @@ export class GameMap {
           const off = sg.w + 5 + DEP / 2;
           const px = sg.ax + ux * d + nx * off * side, py = sg.ay + uy * d + ny * off * side;
           const lng = px / KX, lat = py / KY;
-          if (metresBetween(mid.lng, mid.lat, lng, lat) > 600) continue;
+          if (metresBetween(mid.lng, mid.lat, lng, lat) > far) continue;
           const cell = fcell(px, py); if (fakeAt.has(cell)) continue;
           const [ci, cj] = cell.split(',').map(Number);
           let crowded = false;
@@ -478,18 +479,18 @@ export class GameMap {
         }
       }
     }
-    for (const [k, b] of cache) if (metresBetween(mid.lng, mid.lat, b.x, b.y) > 900) { cache.delete(k); if (b.fake) this.fakeAt?.delete(b.cell); dropped++; }
+    for (const [k, b] of cache) if (metresBetween(mid.lng, mid.lat, b.x, b.y) > far + 300) { cache.delete(k); if (b.fake) this.fakeAt?.delete(b.cell); dropped++; }
     // rebuild only when something actually changed (new buildings, old ones let go, or our models moved)
     const key = cache.size + ':' + (this.clearKey || '');
     if (z >= HOUSE_ZOOM && (added || dropped || key !== this.houseKey)) {
       this.houseKey = key;
       let houses = [...cache.values()].filter((b) => !cl.some((c) => nearPoly(c, [b.ring])));
-      let edge = 600;
+      let edge = far;
       if (houses.length > 3000) {
         const near = houses.map((b) => [metresBetween(mid.lng, mid.lat, b.x, b.y), b]).sort((a, b) => a[0] - b[0]).slice(0, 3000);
         edge = near[near.length - 1][0]; houses = near.map((x) => x[1]);
       }
-      this.world.setHazeEdge(edge);
+      this.houseEdge = edge; this.world.setHazeEdge(edge, this.wide ? PET_HAZE : undefined);
       this.world.setBuildings(houses);
     }
 
@@ -599,7 +600,7 @@ export class GameMap {
     this.world.setCritters(ducks, pigeons);
   }
   on(type, cb) {
-    if (type === 'click') this.map.on('click', (e) => { if (performance.now() - (this.justDragged || 0) < 300) return; const p = e.lngLat.wrap(); cb({ latlng: { lat: p.lat, lng: p.lng } }); });
+    if (type === 'click') this.map.on('click', (e) => { if (performance.now() - (this.justDragged || 0) < 300) return; const p = e.lngLat.wrap(); cb({ latlng: { lat: p.lat, lng: p.lng }, point: e.point }); });
     else if (type === 'dragstart') this.map.on('dragstart', cb);
   }
   setView([lat, lng], zoom) { this.adrift = false; this.lockAt = [lng, lat]; this.map.jumpTo({ center: [lng, lat], zoom: zoom ?? this.map.getZoom() }); }
@@ -635,13 +636,13 @@ export class GameMap {
     const m = this.map;
     // Further out it looks straighter down, so the far-off distance never has to load.
     m.transformCameraUpdate = !on && wide ? ({ zoom, pitch }) => ({ pitch: Math.min(pitch, widePitch(zoom)) }) : null;
-    this.locked = !!on;
+    this.locked = !!on; this.stopGlide();
     this.world.hazeOn = this.locked; // no haze in the free camera or lookout views: there you're meant to see far
     document.body.classList.toggle('cam-locked', this.locked);
     if (this.locked) {
       m.dragPan.disable(); m.doubleClickZoom.disable(); m.keyboard.disable(); m.touchPitch.disable(); m.dragRotate.disable();
       m.scrollZoom.enable({ around: 'center' }); m.touchZoomRotate.enable({ around: 'center' }); m.touchZoomRotate.enableRotation(); // two fingers: pinch to zoom, twist to turn
-      m.setMinZoom(LOCK_MIN_ZOOM); m.setMaxPitch(LOCK_MAX_PITCH);
+      m.setMinZoom(this.wide ? PET_ZOOM : LOCK_MIN_ZOOM); m.setMaxPitch(LOCK_MAX_PITCH);
       m.setPadding(lockPadding(m.getZoom()));
       m.jumpTo({ center: this.lockAt || m.getCenter(), pitch: pitchForZoom(m.getZoom()) });
     } else {
@@ -697,7 +698,7 @@ export class GameMap {
       if (pend.frame) return;
       pend.frame = requestAnimationFrame(() => {
         pend.frame = null;
-        const z = Math.min(this.riding ? RIDE_MAX_ZOOM : LOCK_MAX_ZOOM, Math.max(LOCK_MIN_ZOOM, m.getZoom() + pend.zoom));
+        const z = Math.min(this.riding ? RIDE_MAX_ZOOM : LOCK_MAX_ZOOM, Math.max(this.wide ? PET_ZOOM : LOCK_MIN_ZOOM, m.getZoom() + pend.zoom));
         m.jumpTo({ center: this.lockAt || m.getCenter(), bearing: m.getBearing() + pend.turn, zoom: z, pitch: pitchForZoom(z), padding: lockPadding(z) });
         m.redraw(); // draw the scenery now, in step with the labels (they move straight away)
         pend.turn = 0; pend.zoom = 0;
@@ -713,7 +714,7 @@ export class GameMap {
       if (e.target.closest?.('.mk')) return stopSpin(); // pressing something you can tap stops a spin, but doesn't turn
       pts.set(e.pointerId, [e.clientX, e.clientY]); two = null;
       stopSpin();
-      if (pts.size !== 1) { grab = null; return; } // two fingers: pinch zoom
+      if (pts.size !== 1) { grab = null; this.stopGlide(); return; } // two fingers: pinch zoom
       const t = performance.now();
       const zoomMode = lastTap && t - lastTap.t < (this.doubleTapMs || 320) && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40;
       grab = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, ...polar(e.clientX, e.clientY), moved: false, v: 0, t, zoomMode };
@@ -731,7 +732,7 @@ export class GameMap {
       }
       grab = null;
     };
-    el.addEventListener('wheel', (e) => { if (!this.riding) return; e.preventDefault(); pend.zoom -= e.deltaY * 0.002; apply(); }, { passive: false });
+    el.addEventListener('wheel', (e) => { this.stopGlide(); if (!this.riding) return; e.preventDefault(); pend.zoom -= e.deltaY * 0.002; apply(); }, { passive: false });
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
     el.addEventListener('pointermove', (e) => {
       if (this.riding && pts.size === 2 && pts.has(e.pointerId)) { // pinch to zoom, twist to turn
@@ -745,6 +746,7 @@ export class GameMap {
       grab.moved = true;
       const now = performance.now();
       if (grab.zoomMode) {
+        this.stopGlide();
         pend.zoom += (e.clientY - grab.y) * 0.012; // slide down to zoom in, up to zoom out
         grab.y = e.clientY; return apply();
       }
@@ -757,6 +759,29 @@ export class GameMap {
       pend.turn += turn; apply();
     });
   }
+  // Your own bird is up: draw back to see further, and let the player zoom out that far. Off: back to how it was, unless
+  // they've zoomed for themselves. Only for the normal camera; other views (lookout, flying along) look after themselves.
+  setWide(on) {
+    if (!!on === !!this.wide) return;
+    const m = this.map, z = m.getZoom(), mine = this.locked && !this.riding;
+    this.wide = !!on; this.houseKey = ''; // houses are drawn further out, or not, next time the map settles
+    if (on) { this.wideFrom = z; if (mine) { m.setMinZoom(PET_ZOOM); this.glide(PET_ZOOM, 1800); } return; }
+    this.world.setHazeEdge(Math.min(600, this.houseEdge || 600));
+    if (!mine) return;
+    this.glide(z - PET_ZOOM < 0.15 ? Math.max(LOCK_MIN_ZOOM, this.wideFrom) : Math.max(LOCK_MIN_ZOOM, z), 1500, () => { if (this.locked) m.setMinZoom(LOCK_MIN_ZOOM); });
+  }
+  // Zoom smoothly while still keeping up with you (the map's own easing would stop each time you take a step).
+  glide(to, ms, then) {
+    this.stopGlide();
+    const m = this.map, from = m.getZoom(), t0 = performance.now(); this.glideThen = then;
+    const step = (t) => {
+      const k = Math.min(1, Math.max(0, (t - t0) / ms)), z = from + (to - from) * k * k * (3 - 2 * k);
+      m.jumpTo({ center: this.lockAt || m.getCenter(), zoom: z, pitch: pitchForZoom(z), padding: lockPadding(z) });
+      if (k < 1) this.gliding = requestAnimationFrame(step); else this.stopGlide();
+    };
+    this.gliding = requestAnimationFrame(step);
+  }
+  stopGlide() { cancelAnimationFrame(this.gliding); this.gliding = null; const then = this.glideThen; this.glideThen = null; then?.(); }
   marker([lat, lng], { html, className = '', anchor = 'bottom', onClick } = {}) {
     const el = document.createElement('div');
     el.className = 'mk ' + className;

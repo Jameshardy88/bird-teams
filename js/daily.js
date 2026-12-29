@@ -36,11 +36,12 @@ function keepDry(key, first, spot) {
 // worked out from the square and the time. make(rnd) decides what's there (or null for nothing).
 // mult: how many times the normal amount turn up (a bird table nearby gives 3). Each extra "layer" of the
 // square gets its own roll, so 3 times as many things appear on average, not just more often in the same place.
-export function spawnsNear(pos, t, { cell, windowMins, seed, mult = 1 }, make) {
+// within: how many metres off they show from.
+export function spawnsNear(pos, t, { cell, windowMins, seed, mult = 1, within = FEATHER.showWithin }, make) {
   const win = windowMins * 60e3, w = Math.floor(t / win);
   const lat0 = Math.floor(pos.lat) + 0.5, kx = mLng(lat0); // fixed per 1-degree band, so squares don't move
   const cx0 = Math.floor((pos.lng * kx) / cell), cy0 = Math.floor((pos.lat * M_LAT) / cell);
-  const reach = Math.ceil(FEATHER.showWithin / cell), out = [];
+  const reach = Math.ceil(within / cell), out = [];
   for (let dx = -reach; dx <= reach; dx++) for (let dy = -reach; dy <= reach; dy++) {
     const cx = cx0 + dx, cy = cy0 + dy;
     for (let k = 0; k < mult; k++) {
@@ -51,7 +52,7 @@ export function spawnsNear(pos, t, { cell, windowMins, seed, mult = 1 }, make) {
       if (!at) continue;
       const { lat, lng } = at;
       const d = Math.hypot((lat - pos.lat) * M_LAT, (lng - pos.lng) * kx);
-      if (d > FEATHER.showWithin) continue;
+      if (d > within) continue;
       out.push({ id: key, lat, lng, until: (w + 1) * win, metres: d, ...what });
     }
   }
@@ -59,9 +60,9 @@ export function spawnsNear(pos, t, { cell, windowMins, seed, mult = 1 }, make) {
 }
 
 // The feathers near a spot right now. Each has id, lat, lng, worth, golden and until (when it goes).
-export function feathersNear(pos, t, { low = false, mult = 1 } = {}) {
+export function feathersNear(pos, t, { low = false, mult = 1, within } = {}) {
   const chance = low ? FEATHER.comebackChance : FEATHER.chance;
-  return spawnsNear(pos, t, { cell: FEATHER.cell, windowMins: FEATHER.windowMins, seed: 'f', mult }, (rnd, part) => {
+  return spawnsNear(pos, t, { cell: FEATHER.cell, windowMins: FEATHER.windowMins, seed: 'f', mult, within }, (rnd, part) => {
     const roll = rnd(), gold = rnd() < FEATHER.goldenChance, extra = rnd() < 0.3;
     return roll > chance * part ? null : { golden: gold, worth: gold ? FEATHER.golden : 1 + (extra ? 1 : 0) };
   });
@@ -80,8 +81,8 @@ export const FORAGE = {
   ],
   bumperChance: 0.08,   // now and then a big find, worth 3 times as much
 };
-export function forageNear(pos, t, { rich = false, mult = 1 } = {}) { // rich: near a great tree, more turns up
-  return spawnsNear(pos, t, { cell: FORAGE.cell, windowMins: FORAGE.windowMins, seed: 'g', mult }, (rnd, part) => {
+export function forageNear(pos, t, { rich = false, mult = 1, within } = {}) { // rich: near a great tree, more turns up
+  return spawnsNear(pos, t, { cell: FORAGE.cell, windowMins: FORAGE.windowMins, seed: 'g', mult, within }, (rnd, part) => {
     const roll = rnd(), pick = rnd(), amt = rnd(), bumper = rnd() < FORAGE.bumperChance;
     if (roll > FORAGE.chance * (rich ? 1.6 : 1) * part) return null;
     let acc = 0; const k = FORAGE.kinds.find((x) => (acc += x.weight) >= pick) || FORAGE.kinds[0];

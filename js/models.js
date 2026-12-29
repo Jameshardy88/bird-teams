@@ -2,7 +2,7 @@
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
 import { towerPatrol, ambushPatrol, mobPatrol } from './patrols.js?v=311';
-import { buildCharacter, animateCharacter } from './character.js?v=311';
+import { buildCharacter, animateCharacter, nightLight } from './character.js?v=311';
 import { teamCloth } from './art.js?v=311';
 import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=311';
 import { statueFigure, scarecrowFigure, towerRoof, archDoor, thatchRoof, heap, barrel, barrow } from './figures.js?v=311';
@@ -1291,7 +1291,7 @@ export class World3D {
   }
   // Distance haze: its colour comes from the sky, and it closes in where a dense city runs out of houses sooner.
   setHaze(col, ground) { setHaze(col, ground); }
-  setHazeEdge(metres) { setHazeEdge(metres); }
+  setHazeEdge(metres, most) { setHazeEdge(metres, most); }
   // Rain: puddles show, with little ripples while it's still raining. Snow: white roofs and trees.
   setWeather({ wet, snow, raining }) {
     this.wet = wet; this.raining = raining;
@@ -1505,6 +1505,8 @@ export class World3D {
     }
     const root = new THREE.Group(); root.add(model.group); this.scene.add(root);
     root.traverse((o) => { if (o.isMesh && o.material !== shadowMat && !o.material.userData.flat && o.material !== FOOT_MIST && kind !== 'sky') o.castShadow = true; });
+    const glow = opts.glow ? { value: 0 } : null; // your own bird flying keeps the soft light it has on your glove
+    if (glow) root.traverse((o) => { if (o.isMesh && o.material !== shadowMat) o.material = nightLight(o.material.clone(), glow, o.material); });
     // Places light up; people, flying birds, the glowing tree spots and secret rookeries don't.
     const how = kind === 'struct' ? STRUCT_LIGHT[opts.kind] : kind === 'person' || kind === 'birds' || kind === 'sky' ? null : { spots: 4 };
     const lights = how ? addFloodlights(model, how) : null;
@@ -1517,14 +1519,31 @@ export class World3D {
         model.group.remove(model.body); model.group.add(ch.group); model.char = ch; self.dirty = true;
       }).catch((e) => { model.body.visible = true; self.dirty = true; console.warn('Character did not load, keeping the simple one', e); });
     }
-    const size = opts.size || 1;
+    let size = opts.size || 1, petOut = false, at = [lat, lng];
     const it = {
-      setLatLng([la, ln]) { const [x, z] = self.local(la, ln); root.position.set(x, 0, z); },
+      setLatLng([la, ln]) { const [x, z] = self.local(la, ln); at = [la, ln]; root.position.set(x, 0, z); },
       faceToward([la, ln]) {
         const [x, z] = self.local(la, ln);
         const dx = x - root.position.x, dz = z - root.position.z;
         if (Math.hypot(dx, dz) > 0.5) target = Math.atan2(dx, dz);
       },
+      // Your own bird, when it flies off on its own (petflight.js). petAt: where it sits, in the 3D world's metres.
+      setPetOut(v) { petOut = v; },
+      spot: () => ({ x: root.position.x, z: root.position.z }), latLng: () => at,
+      petAt() {
+        const pet = model.char?.pet; if (!pet) return { x: root.position.x, y: root.scale.x * 30, z: root.position.z };
+        const q = pet.getWorldPosition(new THREE.Vector3()); return { x: q.x, y: q.y, z: q.z };
+      },
+      // Is this spot on the screen (in pixels) on the person, or on the bird at their side?
+      hit(x, y) {
+        const c = self.map.getCanvas(), w = c.clientWidth, h = c.clientHeight, s = root.scale.x, { x: rx, z: rz } = root.position, pet = it.petAt();
+        const px = (a, b, d) => { const q = new THREE.Vector3(a, b, d).project(self.camera); return [((q.x + 1) / 2) * w, ((1 - q.y) / 2) * h]; };
+        const near = (a, b, r) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, k = L ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)) : 0; return Math.hypot(a[0] + dx * k - x, a[1] + dy * k - y) <= r; };
+        const foot = px(rx, 0, rz), head = px(rx, 52 * s, rz), r = Math.max(20, Math.hypot(head[0] - foot[0], head[1] - foot[1]) * 0.35);
+        return near(foot, head, r) || (!petOut && near(px(pet.x, pet.y, pet.z), px(pet.x, pet.y + (model.char?.walker ? 26 : 8) * s, pet.z), r));
+      },
+      // Put a bird exactly here, in the 3D world's metres, facing this way.
+      pose(x, y, z, yaw, big) { root.position.set(x, y, z); model.group.rotation.y = yaw; size = big; },
       setWalking(v, mps) { walking = v; if (mps) pace = Math.max(0.6, Math.min(2, mps / 1.4)); }, // mps: metres a second; steps speed up or slow to match
       // Birds: fly from one spot to another between two times (ms), arcing up and down.
       // With stops, the flock lands at each one briefly (between its arr and dep times) before flying on.
@@ -1542,7 +1561,7 @@ export class World3D {
       show(x) { model.show?.(x); }, count: () => model.count?.() || 0, // sky battles
       remove() { gone = true; self.scene.remove(root); model.dispose?.(); self.items.delete(it); unjoin?.(); unjoin = null; },
       frame(px, t) {
-        root.scale.setScalar(px * size);
+        root.scale.setScalar(px * size); if (glow) glow.value = self.night || 0;
         if (lights) { lights.show(FLOOD.value > 0.02); lights.place(root.position, px * size, t); }
         if (model.route) {
           const now = Date.now(), legs = model.route.legs;
@@ -1575,7 +1594,7 @@ export class World3D {
         const dt = lastT == null ? 0 : Math.max(0, t - lastT); lastT = t;
         model.tick?.(t, dt);
         if (model.char) {
-          model.char.glow.value = self.night || 0;
+          model.char.glow.value = self.night || 0; model.char.pet.visible = !petOut;
           let d = target - heading; d = Math.atan2(Math.sin(d), Math.cos(d));
           heading += d * 0.15; model.group.rotation.y = heading;
           walkAmt += ((walking ? 1 : 0) - walkAmt) * 0.12;
