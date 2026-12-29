@@ -1174,6 +1174,9 @@ const kingBar = (k) => `<div class="cv-bar king-bar" role="img" aria-label="${Ma
 const SWOOP = 15e3; // how long birds from the Roost take to reach a mob you're standing at
 const flyMins = (x) => (x.swoop ? `${SWOOP / 1e3} sec` : mins(x.mins));
 const squadsOut = (p, k) => (p.flights || []).filter((f) => f.squad === k.id && !f.air).length; // sky battles don't count
+// Being at the event is worth something: only players further off are held to so many squads at once.
+const atEvent = (k) => !!S.pos && distance(S.pos, k) <= KING_NEAR;
+const squadsMost = (k) => (atEvent(k) ? Infinity : MOB.squads);
 const mobHere = (p, oid) => kingsNow(p).map((k) => [foeOf(k, 'king'), k.mobs?.[oid]].filter((m) => m?.left > 0 && (!m.boss || k.boss.spot.id === oid)).map((m) => `<button class="def-link alarm" data-act="roost-mob" data-mob="${esc(m.id)}" data-id="${esc(k.id)}"><span class="ui-ic">👑</span><span><b>${foeName(m)}${m.boss ? ' is' : ''} here</b><small>${m.boss ? 'He has landed right on top of it.' : `${m.left} pigeons are sitting on it.`} Whoever holds it keeps it.</small></span><i>›</i></button>`).join('')).join('');
 // Where a squad can come from: your birds at the Roost, or a nest of yours if you're standing at the mob. [{ key, nest, n, from, to, mins, label }]
 function squadSources(p, k, m) {
@@ -1188,7 +1191,7 @@ function squadSources(p, k, m) {
 }
 // The part of a mob's or a cage's page where you choose a squad.
 function squadPick(p, s, k, m, here, list, out) {
-  if (out >= MOB.squads) return `<p class="note">You have ${out} squads out, which is the most at once. Send another when one gets back.</p>`;
+  if (out >= squadsMost(k)) return `<p class="note">You have ${out} squads out. From afar you can have ${MOB.squads} at once, so send another when one gets back. Come to the event and you can send as many as you like.</p>`;
   if (!list.length) return `<p class="note">You have no birds ready for this. ${here ? 'Raise more, or wait for some to rest.' : `Send some to the Rebel Roost, or walk within ${RANGE.outpostAttack} m to attack straight from your nests.`}</p>${homeBirds(p) > 0 ? `<button class="go" data-act="roost-open" data-id="${esc(k.id)}">Send birds to the Roost</button>` : ''}`;
   const x = list.find((q) => q.key === s.src) || list[0], max = Math.min(MOB.squad, x.n); s.src = x.key; if (s.count == null) s.count = max;
   const pick = countPicker(max, `ready, ${MOB.squad} at most`), rp = royalPick(p, x.key.startsWith('r:') ? null : x.nest.id, k.id), str = (x.nest.buildings ? nestStrength(x.nest) : x.nest.id === FREED ? FREED_STR : 1) * (1 + worth(royalsOf(p).find((b) => b.id === s.royal), 'might')), r = (s.count * str) / mobPower(m);
@@ -1206,11 +1209,11 @@ function mobSheet() {
   const body = squadPick(p, s, k, m, here, list, out);
   return `${head}<div class="stats"><div><b>${m.left}</b><small>of ${m.size} ${m.boss ? 'health left' : m.guard ? 'guards left' : 'pigeons left'}</small></div>${m.boss ? '' : `<div><b>${group}</b><small>in the next fight</small></div>`}${S.pos ? `<div><b>${metres(distance(S.pos, m))}</b><small>from you</small></div>` : ''}</div>
   ${m.guard ? `<p class="note">They fight twice as hard as any other pigeon, so bring your best-trained birds. You don't have to beat them, but every group you beat takes ${Math.round(KING.guardHurts * 100)}% off the King's health.</p>` : SORTS[m.sort] ? `<p class="note"><b>${SORTS[m.sort].name}.</b> ${SORTS[m.sort].say} They pay ${Math.round((SORTS[m.sort].pay - 1) * 100)}% more.</p>` : m.boss ? '<p class="note">Everyone on every team is fighting him together. Each time he loses a third of his health, he flies somewhere new.</p>' : ''}<h3>Attack</h3>${body}
-  <p class="note">You can have ${MOB.squads} squads out at once${out ? ` (${out} out now)` : ''}. Most beaten birds are only bruised, and need ${MOB.restHours === 1 ? 'an hour' : `${MOB.restHours} hours`} of rest. About 1 in ${Math.round(1 / MOB.lost)} is lost. Whoever holds this outpost keeps it, whatever happens.</p>
+  <p class="note">${atEvent(k) ? `You're at the event, so you can have as many squads out at once as you like${out ? ` (${out} out now)` : ''}.` : out >= MOB.squads ? '' : `From afar you can have ${MOB.squads} squads out at once${out ? ` (${out} out now)` : ''}. At the event there's no limit.`} Most beaten birds are only bruised, and need ${MOB.restHours === 1 ? 'an hour' : `${MOB.restHours} hours`} of rest. About 1 in ${Math.round(1 / MOB.lost)} is lost. Whoever holds this outpost keeps it, whatever happens.</p>
   ${seeRow(k, m.id)}${here ? '' : guideRow({ type: 'mob', king: k.id, id: m.id, name: m.boss ? 'The Pigeon King' : m.name, lat: m.lat, lng: m.lng })}`;
 }
 function sendSquad(p, k, s) {
-  const m = foeAt(p, k, s.id); if (!(m?.left > 0) || kingStage(k, now()) >= STAGES.length || squadsOut(p, k) >= MOB.squads) return refreshSheet();
+  const m = foeAt(p, k, s.id); if (!(m?.left > 0) || kingStage(k, now()) >= STAGES.length || squadsOut(p, k) >= squadsMost(k)) return refreshSheet();
   const { here, list } = squadSources(p, k, m), x = list.find((q) => q.key === s.src); if (!x || (m.cage && !here)) return refreshSheet();
   const n = Math.min(s.count || 0, MOB.squad, x.n), roost = x.key.startsWith('r:'); if (n < 1) return refreshSheet();
   const led = canLead(p, now(), x.nest.id, roost ? k.id : null).find((b) => b.id === s.royal); if (led) quicken(x.plan, worth(led, 'speed'));
@@ -1299,7 +1302,7 @@ function cageSheet(p, s, k) {
 }
 // On the Roost's page: what you're carrying, the cages left, and the upgrades.
 function townBlock(p, k, t) {
-  const mine = partOf(p, k), i = kingStage(k, t), at = atRoost(k), n = carried(mine), near = !!S.pos && distance(S.pos, k) <= KING_NEAR, cages = near ? cagesLeft(k, mine, kingNow(k)) : [], dark = i >= 1 && !inDaytime(k, kingNow(k));
+  const mine = partOf(p, k), i = kingStage(k, t), at = atRoost(k), n = carried(mine), near = atEvent(k), cages = near ? cagesLeft(k, mine, kingNow(k)) : [], dark = i >= 1 && !inDaytime(k, kingNow(k));
   const loot = `<h3>Stolen loot</h3><p class="note">${i < 1 ? 'When the pigeons land, they\'ll drop shiny things all over town. People there can pick them up.' : n ? `You're carrying <b>${n}</b>. ${at ? 'Swap it, or put it towards an upgrade below.' : 'Walk it to the Roost to use it.'}` : `The pigeons keep dropping shiny things round town. Walk past to pick them up, then bring them here.${dark ? ` They'll be back at ${DAYTIME[0]} in the morning.` : ''}`}</p>${n && at ? `<button class="go" data-act="roost-trade" data-id="${esc(k.id)}">Swap it all<small>${n * LOOT.per} each of wood, grain and stone</small></button>` : ''}`;
   const cage = i < 1 ? '' : `<h3>Caged birds</h3><p class="note">${mine?.follow ? `<b>${nBirds(mine.follow)} are following you.</b> Bring them here, to the Roost.` : cages.length ? 'Beat the guards, then walk the birds here. They\'ll fight for you until he goes.' : near ? (dark ? `The cages can be opened again from ${DAYTIME[0]} in the morning.` : (k.waves || 0) < 3 ? 'You\'ve opened them all. More turn up with each wave.' : 'You\'ve opened them all!') : 'The pigeons have locked birds up near the Roost. Only people in town can free them.'}</p>${cages.length ? `<ul class="olist">${cages.map((c) => `<li class="low"><span class="ot"><b>Cage at ${esc(c.name)}</b><small>${nBirds(c.birds)}, ${c.left} guard${c.left === 1 ? '' : 's'} · ${metres(distance(S.pos, c))} from you</small></span><button class="mini hot" data-act="roost-mob" data-mob="${esc(c.id)}" data-id="${esc(k.id)}">Free</button></li>`).join('')}</ul>` : ''}`;
   const can = afford(p.res, SUPPLY.cost), works = Object.entries(WORKS).filter(([id]) => workOpen(k, kingNow(k))(id)).map(([id, w]) => {
@@ -1522,7 +1525,7 @@ setInterval(() => { for (const q of S.skyItems?.values() || []) { const t = king
 // birds go in. It shows no more of what's round it than you could see anyway (setArea only loads the ground).
 const seeRow = (k, mob) => `<button class="go alt" data-act="roost-visit" data-id="${esc(k.id)}"${mob ? ` data-mob="${esc(mob)}"` : ''}>${S.look?.king === k.id ? 'Back to the view' : mob ? 'Watch from above' : 'Go and look<small>See the event from above, wherever you are</small>'}</button>`;
 const KING_NEAR = MOB.range + 1000; // metres from the Roost that count as being at the event
-const kbHere = (k) => !!S.pos && !S.look && distance(S.pos, k) <= KING_NEAR;
+const kbHere = (k) => !S.look && atEvent(k);
 // The event the bar is about: the one you're looking at, else the nearest one that's any use to you.
 function kbEvent(p) {
   const on = kingsNow(p).filter((k) => kingStage(k, now()) < STAGES.length);

@@ -59,7 +59,7 @@ export function takeRoost(p, id, nestId) {
 // pigeons at a time, by squads of up to ten birds, so a big flock can't flatten one in a single go.
 export const MOB = {
   range: 5000,                 // how far from the Roost they land
-  group: 10, squad: 10, squads: 3, // pigeons in a fight, birds in a squad, and squads one player can have out at once
+  group: 10, squad: 10, squads: 3, // pigeons in a fight, birds in a squad, and squads one player can have out at once from afar (at the event there's no limit)
   strength: [0.6, 0.8, 0.95],  // how hard one pigeon fights, wave by wave, next to a bird with no training
   groups: [2, 5, 8],           // tens of pigeons in each wave for one player...
   least: [4, 6, 8],            // ...but always about this many mobs, however few are playing: smaller ones if need be
