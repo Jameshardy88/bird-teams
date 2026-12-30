@@ -61,6 +61,7 @@ import { HAZE_TO } from './haze.js?v=321';
 import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=321';
 import { COLLECTIONS, ART_PRIZES, RARITY, artifactOf, lookAround, addArtifact, foundIn, foundAll, countOf, pickTier } from './artifacts.js?v=321';
 import { artPic } from './artpics.js?v=321';
+import { showArtifact } from './artshow.js?v=321';
 import { artPage, artCard, artRow, artLink } from './artpage.js?v=321';
 // Before daily challenges open, the day's record is an empty one (off), so nothing counts towards them or shows.
 function dailyFor(p) {
@@ -2353,7 +2354,7 @@ let popBusy = false; // one is showing, or it's the break after it
 // While a page is open the rest wait until you've closed it. Two kinds still come through: attack warnings, and answers to
 // something you've just tapped on that page (own), like a reward you collected.
 let popRetry = 0, popFreeAt = 0, lastTap = -1e9;
-const pageOpen = () => !!(S.sheet || S.nv || S.look || S.exp || S.prof || inTown() || document.querySelector('.ask'));
+const pageOpen = () => !!(S.sheet || S.nv || S.look || S.exp || S.prof || inTown() || document.querySelector('.ask, .artshow'));
 const justTapped = () => performance.now() - lastTap < 2000;
 document.addEventListener('click', (e) => { if (!e.target.closest?.('.rpop, .lvlup')) lastTap = performance.now(); }, true);
 // Swipe a message up to send it away. It follows your finger, and drops back if you didn't mean it.
@@ -2396,6 +2397,7 @@ function nextPop() {
   }
   const x = popQueue[0]; popBusy = true;
   if (x.feature) return showFeature(x.feature, popGone);
+  if (x.found) { return showArtifact({ ...artCard(me(), x.found.id, x.found), more: { label: 'See my collections', go: x.tap }, done: popGone }); }
   if (x.levelUp) { const { L, got, fresh } = x.levelUp; x.shown = true; return showLevelUp(L, got, fresh, popGone); }
   const el = document.createElement('div');
   el.className = 'rpop' + (x.warn ? ' warn' : '') + (x.tap ? ' taps' : ''); el.setAttribute('role', x.warn ? 'alert' : 'status');
@@ -2495,8 +2497,9 @@ function lookForArtifact(p, o) {
   if (got.id) gotArtifact(p, got.id, o.name); savePlayer();
 }
 function gotArtifact(p, id, place) {
-  const a = artifactOf(id), firstEver = !foundAll(p), { first, done } = addArtifact(p, id, now()), rare = RARITY[a.tier].name, from = place ? `At ${place}` : 'Your weekly prize', open = (tab) => () => openArts(tab, a.set.id);
-  pop({ title: firstEver ? `Your first artifact: ${a.name}!` : first ? `New artifact: ${a.name}!` : `${a.name}, now ×${countOf(p, id)}`, sub: firstEver ? 'Real places hide little treasures. Tap to see your collections.' : `${from}. ${rare}, ${a.set.name} ${foundIn(p, a.set)} of ${a.set.items.length}.`, icon: artPic(id, 44), tap: open('sets') });
+  const a = artifactOf(id), { first, done } = addArtifact(p, id, now()), rare = RARITY[a.tier].name, from = place ? `At ${place}` : 'Your weekly prize', open = (tab) => () => openArts(tab, a.set.id);
+  // a new one gets the whole screen (nextPop), another of the same just a message
+  pop({ title: first ? `New artifact: ${a.name}!` : `${a.name}, now ×${countOf(p, id)}`, sub: `${from}. ${rare}, ${a.set.name} ${foundIn(p, a.set)} of ${a.set.items.length}.`, icon: artPic(id, 44), tap: open('sets'), found: first ? { id, place: place ? esc(place) : '' } : null });
   log(`${first ? 'New artifact' : 'Another artifact'}: ${a.name} (${rare.toLowerCase()})${place ? `, found at ${place}` : ', your weekly prize'}.`, first || a.tier > 2);
   for (const x of done) {
     const earned = `${x.title ? `The title ${x.title}, and the` : 'You earned the'} ${x.prize.name[0].toLowerCase() + x.prize.name.slice(1)}`;
@@ -2521,7 +2524,7 @@ function artsAct(act, btn) {
   const p = me(), id = btn.dataset.id;
   if (act === 'open') return openArts('sets', id);
   if (act === 'tab') { S.sheet.tab = id; refreshSheet(); $('#sheet .panel').scrollTop = 0; return; }
-  if (act === 'item') { const c = artCard(p, id); askChoice({ ...c, buttons: [{ label: 'Close', value: null }] }).then(() => {}); document.querySelector('.ask:last-child')?.classList.add('art-ask'); return; }
+  if (act === 'item') { return showArtifact(artCard(p, id)); }
   const it = act === 'use' && ART_PRIZES.find((x) => x.id === id); if (!it || !owns(p, it.kind, id)) return;
   if (WORN[it.kind]) { p.look = { ...(p.look || {}), [it.kind]: p.look?.[it.kind] === id ? WORN[it.kind] : id }; if (S.pos) setPos(S.pos); } else p.decorOff = { ...p.decorOff, [id]: !p.decorOff?.[id] };
   savePlayer(true); renderHud(); refreshSheet();

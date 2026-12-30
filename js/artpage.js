@@ -38,10 +38,12 @@ export function artPage(p, tab, { pic, on, color }) {
     return `<section class="art-shelf" id="art-${c.id}" style="--c:${c.color}"><h3>${c.name}<small>${done ? '✓ Complete' : `${have} of ${c.items.length}`}</small></h3><p class="art-where">Found at ${c.where}.</p><div class="art-items">${c.items.map(([id]) => slot(p, id)).join('')}</div><p class="note">${done ? 'You earned' : 'Finish it for'} ${prizeText(c)}.</p></section>`;
   }).join('')}`;
 }
-// One artifact up close: { title, html } for a little card.
-export function artCard(p, id) {
-  const a = artifactOf(id), n = countOf(p, id), r = RARITY[a.tier], sets = THEMES.filter((x) => x.needs.includes(id));
-  return { title: n ? a.name : 'Not found yet', html: `<span class="art-big">${artPic(id, 120, !n)}</span>${rarityTag(a.tier)}<span class="art-say">${n ? `You have ${n}. ` : ''}${r.odds} in every 100 artifacts from ${a.set.name} are like this.</span><span class="art-say">Found at ${a.set.where}.</span>${sets.length ? `<span class="art-say">Also part of ${sets.map((x) => x.name).join(' and ')}.</span>` : ''}` };
+// One artifact up close, for showArtifact (artshow.js). fresh: { place } if it's just been found.
+export function artCard(p, id, fresh = null) {
+  const a = artifactOf(id), n = countOf(p, id), r = RARITY[a.tier], sets = THEMES.filter((x) => x.needs.includes(id)), have = foundIn(p, a.set), of = a.set.items.length;
+  const lines = fresh ? [`${fresh.place ? `Found at ${fresh.place}` : 'Your weekly prize'}. ${a.set.name}: ${have} of ${of}.`, ...(foundAll(p) === 1 ? ['Your first artifact! Real places hide little treasures, so keep exploring.'] : [])]
+    : [`${n ? `You have ${n}. ` : ''}${r.odds} in every 100 artifacts from ${a.set.name} are like this.`, `Found at ${a.set.where}.`, ...(sets.length ? [`Also part of ${sets.map((x) => x.name).join(' and ')}.`] : [])];
+  return { id, dark: !n, fresh: !!fresh, tag: fresh ? 'New!' : '', title: n ? a.name : 'Not found yet', tier: { ...r, n: a.tier }, lines, slots: fresh ? a.set.items.map(([k]) => [k, countOf(p, k)]) : null, button: fresh ? 'Keep it' : 'Close' };
 }
 // On an outpost's page: which collection it's part of, and whether it's worth walking up to.
 export function artRow(p, place, t, reach) {
