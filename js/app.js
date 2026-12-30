@@ -33,7 +33,7 @@ import { CAMP_LOOKS, tentPic } from './campscene.js?v=330';
 import { drawEmoji } from './icons.js?v=330';
 import { sound, startSounds } from './sound.js?v=330';
 import { showHatch } from './hatch.js?v=330';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=330';
+import { faceSvg, resIcon, teamLogo, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=330';
 import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=330';
 import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=330';
 import { PET, petPath, petSpot } from './petflight.js?v=330';
@@ -868,7 +868,7 @@ function roostCrowd(p, k) {
   if (!all.length) return '<h3>Everyone at the Roost</h3><p class="note">No birds yet. Yours could be the first!</p>';
   const sum = (l) => l.reduce((a, w) => a + w.b, 0), teams = Object.entries(TEAMS).map(([t, d]) => ({ t, d, l: all.filter((w) => w.t === t) })).filter((x) => x.l.length).sort((a, b) => sum(b.l) - sum(a.l)), mates = all.filter((w) => w.t === p.team), top = mates.filter((w, i) => i < 20 || w.id === p.id);
   return `<h3>Everyone at the Roost</h3><p class="note"><b>${nBirds(sum(all))}</b> from ${all.length} player${all.length === 1 ? '' : 's'}${k.sq ? '' : '. A test event just for you only has yours'}.</p>
-  <div class="rc-teams">${teams.map((x) => `<div style="--c:${x.d.color}">${emblemSvg(x.t, 26)}<b>${fmt(sum(x.l))}</b><small>${esc(x.d.name)} · ${x.l.length} player${x.l.length === 1 ? '' : 's'}</small></div>`).join('')}</div>
+  <div class="rc-teams">${teams.map((x) => `<div style="--c:${x.d.color}">${teamLogo(x.t, 26)}<b>${fmt(sum(x.l))}</b><small>${esc(x.d.name)} · ${x.l.length} player${x.l.length === 1 ? '' : 's'}</small></div>`).join('')}</div>
   ${mates.length ? `<p class="rb-h rc-h">Your team</p><ul class="olist">${top.map((w) => `<li style="--c:${TEAMS[w.t].color}" class="king-who"><span class="ot"><b>${esc(w.n)}${w.id === p.id ? ' (you)' : ''}</b></span><small>${nBirds(w.b)}</small></li>`).join('')}</ul>${mates.length > top.length ? `<p class="note">And ${mates.length - top.length} more.</p>` : ''}` : ''}`;
 }
 // Everyone who has joined in, whatever their team. The ten who've done the most, and you.
@@ -2530,7 +2530,7 @@ function lookForArtifact(p, o) {
 const contest = makeContest({
   me, now, level: (p) => levelOf(p.xp), store: () => S.store, here: (p) => S.pos || p.nests?.find((n) => n.main) || p.nests?.[0], held: (p) => Object.values(S.outposts).filter((o) => o.birds?.[p.id] > 0), ready: () => settledIn,
   show: () => (S.sheet?.kind === 'contest' || S.sheet?.kind === 'journal' ? S.sheet : null), redraw: () => { if (S.sheet?.kind === 'contest' || S.sheet?.kind === 'journal') refreshSheet(); }, pop, log: (x) => log(x, true), save: () => savePlayer(),
-  give: (r, title, sub) => { giveReward(r, title, sub, '🏆'); renderHud(); }, text: rewardText, left: timeLeft, esc, emblem: emblemSvg, npcTag: (id) => npcTag(id), hidden: (p) => !!stepNow(p), open: () => { closeProfile(); openSheet('contest', {}); },
+  give: (r, title, sub) => { giveReward(r, title, sub, '🏆'); renderHud(); }, text: rewardText, left: timeLeft, esc, emblem: teamLogo, npcTag: (id) => npcTag(id), hidden: (p) => !!stepNow(p), open: () => { closeProfile(); openSheet('contest', {}); },
 });
 // The season that's on (seasons.js has them, seasonpage.js the page).
 const season = makeSeason({
@@ -4545,7 +4545,7 @@ function renderHud() {
   const color = TEAMS[p.team].color;
   const L = levelOf(p.xp), lo = 50 * (L - 1) ** 2, hi = 50 * L ** 2;
   const pct = Math.round(((p.xp || 0) - lo) / (hi - lo) * 100);
-  const html = `<span class="face" style="border-color:${color}">${myFace(color, p.look)}<i style="background:${color}">${emblemSvg(p.team, 18)}</i></span>
+  const html = `<span class="face" style="border-color:${color}">${myFace(color, p.look)}<i style="background:${color}">${teamLogo(p.team, 18)}</i></span>
     <span class="who-txt"><b>${esc(p.name)}</b><span class="lv">Lvl. ${L}</span><span class="xp" role="img" aria-label="${pct}% of the way to level ${L + 1}"><i style="width:${pct}%"></i></span></span>`;
   if ($('#who')._html !== html) { $('#who').innerHTML = html; $('#who')._html = html; }
   const capR = storageCap(p);
@@ -5029,7 +5029,7 @@ function renderProfile() {
   const team = TEAMS[p.team], L = levelOf(p.xp);
   $('#profile .prof-sub').textContent = `${team.name} team`;
   const looking = x.tab === 'look', pan = $('#profile .prof-panel'), at = pan.scrollTop, along = $('#profile .wr-cats')?.scrollLeft || 0; $('#profile').classList.toggle('looking', looking); // the wardrobe keeps your character in view while you scroll
-  $('#profile .prof-id').innerHTML = looking && x.cat !== 'title' ? tryBar(p, x, itemsOpen(p)) : `<b>${esc(p.name)}</b>${titleOf(p) ? `<em>${titleOf(p)}</em>` : ''}<span style="background:${team.color}">${emblemSvg(p.team, 16)} ${team.name} · Level ${L}</span>`;
+  $('#profile .prof-id').innerHTML = looking && x.cat !== 'title' ? tryBar(p, x, itemsOpen(p)) : `<b>${esc(p.name)}</b>${titleOf(p) ? `<em>${titleOf(p)}</em>` : ''}<span style="background:${team.color}">${teamLogo(p.team, 16)} ${team.name} · Level ${L}</span>`;
   $('#profile .prof-tabs').innerHTML = ['stats', 'progress', 'look', 'friends'].map((t) => `<button class="${x.tab === t ? 'on' : ''}" data-act="prof-${t}">${{ stats: 'Stats', progress: 'Progress', look: 'Customise', friends: 'Friends' }[t]}${t === 'friends' && giftsWaiting(p) ? ` <i class="inv-dot">${giftsWaiting(p)}</i>` : ''}</button>`).join('');
   pan.innerHTML = x.tab === 'friends' ? invites.page(p) : x.tab === 'look' ? profileLook(p, x) : x.tab === 'progress' ? profileProgress(p) : profileStats(p);
   if (looking) { pan.scrollTop = at; const c = pan.querySelector('.wr-cats'), b = c?.querySelector('.on'); if (c) { c.scrollLeft = along; if (b.offsetLeft < c.scrollLeft || b.offsetLeft + b.offsetWidth > c.scrollLeft + c.clientWidth) c.scrollLeft = b.offsetLeft - 60; } }
@@ -5618,7 +5618,7 @@ function holdersTable(o, p) {
   const total = stationedTotal(o), waves = Math.max(1, Math.ceil(total / SHARE.wave)), helping = (q) => (S.players[q]?.helping || []).some((h) => h.tid === o.id);
   const color = TEAMS[o.team].color, people = rows.map(([q, n]) => ({ q, n, look: lookOf(q) })), missing = people.filter((x) => personThumb(color, x.look) == null);
   if (missing.length && !peopleBusy) { peopleBusy = true; personThumbs(color, missing.map((x) => x.look)).then(() => { if (S.sheet?.kind === 'outpost') refreshSheet(true); }).catch(() => {}).finally(() => { peopleBusy = false; }); }
-  return `<ul class="holders" style="--c:${color}">${people.map(({ q, n, look }) => { const pic = personThumb(color, look); return `<li class="${q === p.id ? 'me' : ''}"><span class="who-pic">${pic ? `<img src="${pic}" alt="">` : pic === '' ? faceSvg(color, 62, look) : ''}</span><b>${esc(S.players[q]?.name || 'someone')}${npcTag(q)}</b><span class="who-birds" aria-label="${n} birds">${emblemSvg(o.team, 20)}${n}</span>${q === o.owner || q === p.id || q === remoteAt(o) || n > SHARE.perPlayer ? `<small>${[q === o.owner ? 'owner' : '', q === p.id ? 'you' : '', q === remoteAt(o) ? 'from afar' : '', n > SHARE.perPlayer ? 'helping' : ''].filter(Boolean).join(' · ')}</small>` : ''}</li>`; }).join('')}</ul>
+  return `<ul class="holders" style="--c:${color}">${people.map(({ q, n, look }) => { const pic = personThumb(color, look); return `<li class="${q === p.id ? 'me' : ''}"><span class="who-pic">${pic ? `<img src="${pic}" alt="">` : pic === '' ? faceSvg(color, 62, look) : ''}</span><b>${esc(S.players[q]?.name || 'someone')}${npcTag(q)}</b><span class="who-birds" aria-label="${n} birds">${teamLogo(o.team, 20)}${n}</span>${q === o.owner || q === p.id || q === remoteAt(o) || n > SHARE.perPlayer ? `<small>${[q === o.owner ? 'owner' : '', q === p.id ? 'you' : '', q === remoteAt(o) ? 'from afar' : '', n > SHARE.perPlayer ? 'helping' : ''].filter(Boolean).join(' · ')}</small>` : ''}</li>`; }).join('')}</ul>
   <p class="note">${rows.length} of ${SHARE.seats} places taken, up to ${SHARE.perPlayer} birds each. ${total > SHARE.wave ? `Attackers face ${waves} waves of up to ${SHARE.wave} birds: the rest wait as reserves.` : `Up to ${SHARE.wave} birds defend at once.`}</p>`;
 }
 // ---------- attacking from afar ----------
@@ -7080,7 +7080,7 @@ function journalSheet() {
   ${stepNow(p) ? '' : `<h3>Collections</h3>${artLink(p)}`}
   <h3>Lately</h3><ul class="journal">${items}</ul>`;
 }
-// A team's bird in a little frame, for where there's room to see it (emblemSvg is for the tiny badges).
+// A team's bird in a little frame, for where there's room to see it (teamLogo is for the tiny badges).
 const birdPic = (k) => `<span class="bird-pic"><img src="assets/birds/${k}.webp" alt="" width="300" height="340"></span>`;
 function teamsSheet() {
   const p = me();
@@ -8104,7 +8104,7 @@ const views = makeViews({
   mineRate: (p, o) => mineRate(p, o) * cutPay(p, o) * badgeBoost(p, o) * placeBoost(p, o) * rich(),
   wayPlan, wayKind, standAlone, aloneRange: () => joinedSources({ ...me(), nests: realNests(me()) }, planAll(me(), 'secret'), now()), growNest, nestLabel: (n) => nestName(n, me().nests.indexOf(n)), planReady: () => !S.store.cellsReady || S.store.cellsReady(planCells(me())), metres, costText, build: STRUCTS, thumb: (k) => buildThumbs()[k] || '', towerPlan, bannerPlan, guiding, goalNest, nestCount: (p) => realNests(p).length, towerRange: (s) => TOWER.range(s.level || 1), teamName: (t) => `the ${TEAMS[t]?.name || 'rival'} team`,
   circle: (c, r) => Array.from({ length: 49 }, (_, i) => { const a = (i / 48) * Math.PI * 2; return [c.lng + (Math.cos(a) * r) / (111320 * Math.cos((c.lat * Math.PI) / 180)), c.lat + (Math.sin(a) * r) / 110540]; }),
-  lockedAt, lockWhy, esc, kingMap, dirTo, pigeonSvg: emblemSvg('pigeon', 24), nestSvg: `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON.nest}</svg>`,
+  lockedAt, lockWhy, esc, kingMap, dirTo, pigeonSvg: teamLogo('pigeon', 24), nestSvg: `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON.nest}</svg>`,
   structIcon: { tower: '🗼', tree: '🌳', waystation: '🛖', post: '🔭', scout: '🔭', rookery: '🐦', fire: '🔥', table: '🐦', banner: '🚩' },
   resColor: { wood: '#a0612b', grain: '#c08a10', stone: '#64748b', diamonds: '#2b8fbf' },
   // Outposts on the town map. more: also ones a bit further off where you have birds or a badge.

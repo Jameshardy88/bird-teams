@@ -1,16 +1,8 @@
 // Drawings used on the map and in the menus. All plain SVG so they're easy to swap for real art later.
 
-// Team emblems, drawn in a 40 x 40 box.
-export const EMBLEM = {
-  owl: '<ellipse cx="20" cy="23" rx="11" ry="12" fill="#8a6a4a"/><path d="M10 14 L13 7 L17 13 M30 14 L27 7 L23 13" fill="#8a6a4a"/><ellipse cx="20" cy="27" rx="7" ry="7" fill="#d9c3a0"/><circle cx="15.5" cy="18" r="4.6" fill="#fff"/><circle cx="24.5" cy="18" r="4.6" fill="#fff"/><circle cx="15.5" cy="18" r="2.2" fill="#1f2937"/><circle cx="24.5" cy="18" r="2.2" fill="#1f2937"/><path d="M18.5 21 L20 24.5 L21.5 21 Z" fill="#f59e0b"/>',
-  eagle: '<path d="M8 33 Q10 20 18 16 L30 15 Q34 20 30 33 Z" fill="#6b4423"/><path d="M14 20 Q16 8 26 9 Q33 10 32 17 Q29 22 22 22 Q17 22 14 20 Z" fill="#fff"/><path d="M28 12 Q37 12 36 18 Q35 21 32 19 Q33 16 29 16 Z" fill="#f5b700"/><circle cx="26" cy="13.5" r="1.6" fill="#1f2937"/>',
-  flamingo: '<path d="M22 34 Q14 30 15 24 Q16 18 22 20 Q29 22 27 28 Q25 33 22 34 Z" fill="#f472b6"/><path d="M19 21 Q15 14 18 9 Q21 5 25 7" stroke="#f472b6" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="25" cy="8" r="3.2" fill="#f472b6"/><path d="M27 8 L31 10 L28.5 12 Z" fill="#1f2937"/><circle cx="25.5" cy="7.3" r="0.9" fill="#1f2937"/>',
-  robin: '<ellipse cx="19" cy="23" rx="12" ry="10" fill="#7c4a26"/><ellipse cx="22" cy="25" rx="7.5" ry="7" fill="#e2452f"/><circle cx="27" cy="15" r="6.5" fill="#7c4a26"/><circle cx="28" cy="17" r="4" fill="#e2452f"/><circle cx="28.5" cy="13.5" r="1.4" fill="#1f2937"/><path d="M33 14.5 L37 15.5 L33 17 Z" fill="#f59e0b"/><path d="M8 22 L3 18 L6 26 Z" fill="#5a3418"/>',
-  pigeon: '<ellipse cx="19" cy="24" rx="12" ry="9" fill="#94a3b8"/><circle cx="27" cy="15" r="6" fill="#64748b"/><path d="M22 19 Q27 22 31 18" stroke="#34d399" stroke-width="2" fill="none"/><circle cx="28.5" cy="14" r="1.4" fill="#f97316"/><path d="M32.5 15 L36 16 L32.5 17.5 Z" fill="#f59e0b"/><path d="M8 24 L3 20 L5 28 Z" fill="#64748b"/>',
-};
-export function emblemSvg(key, size = 40) {
-  return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" aria-hidden="true">${EMBLEM[key] || EMBLEM.pigeon}</svg>`;
-}
+// A team's logo for small places: the head of its 3D bird (birdPic in app.js is the bigger picture).
+const HEADS = ['owl', 'eagle', 'flamingo', 'robin', 'pigeon'];
+export const teamLogo = (key, size = 40) => `<img class="team-logo" src="assets/birds/${HEADS.includes(key) ? key : 'pigeon'}-head.webp?v=330" width="${size}" height="${size}" alt="" draggable="false">`;
 
 // Resource symbols (24 x 24).
 // Bold shapes, one dark outline and light from the top left, so they still read at 13 px.
@@ -23,24 +15,6 @@ export const RES_ICON = {
 };
 export function resIcon(k, size = 22) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${RES_ICON[k] || ''}</svg>`;
-}
-
-// A team banner on a pole over a little stone base: outposts.
-export function bannerPin({ team, color, res, count, kind }) {
-  const cloth = color;
-  const badge = kind === 'defence'
-    ? '<path d="M0 -6 L6 -3.5 L6 1 Q6 5 0 7.5 Q-6 5 -6 1 L-6 -3.5 Z" fill="#1e3a8a" stroke="#fff" stroke-width="1"/>'
-    : `<g transform="translate(-9 -9) scale(0.75)">${RES_ICON[res] || ''}</g>`;
-  return `<svg width="58" height="80" viewBox="0 0 58 80" aria-hidden="true">
-  <ellipse cx="29" cy="74" rx="22" ry="5.5" fill="rgba(0,0,0,.22)"/>
-  <path d="M10 72 L13 62 L45 62 L48 72 Z" fill="#a8a29e"/><path d="M13 62 L16 56 L42 56 L45 62 Z" fill="#d6d3d1"/>
-  <path d="M15 66 L21 66 M26 66 L33 66 M38 66 L44 66" stroke="#78716c" stroke-width="1.5"/>
-  <rect x="27.5" y="4" width="3" height="54" rx="1.5" fill="#7a4a22"/>
-  <rect x="9" y="7" width="40" height="3.5" rx="1.75" fill="#7a4a22"/><circle cx="29" cy="4" r="3" fill="#f5c400"/>
-  <path d="M11 10.5 L47 10.5 L47 48 L29 41 L11 48 Z" fill="${cloth}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
-  <g transform="translate(13 11) scale(0.8)">${EMBLEM[team] || EMBLEM.pigeon}</g>
-  <g transform="translate(46 58)"><circle r="10" fill="#fff" stroke="${cloth}" stroke-width="2"/>${badge}</g>
-  </svg><span class="count" style="background:${cloth}">${count}</span>`;
 }
 
 // You, seen from behind, in your team's hoodie. Legs swing while walking.
