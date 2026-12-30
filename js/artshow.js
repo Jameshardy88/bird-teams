@@ -1,7 +1,7 @@
 // An artifact up close: the 3D model turning in the light, for when you find a new one and when you tap one in your collections.
 // Drag it to spin it round. The models only load the first time one is needed.
-import { sound } from './sound.js?v=321';
-import { artPic } from './artpics.js?v=321';
+import { sound } from './sound.js?v=322';
+import { artPic } from './artpics.js?v=322';
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 // x: { id, dark (not found yet), fresh (just found), tag, title, tier: { name, color, n }, lines: [], slots: [ids and whether each is found], button, more: { label, go }, done() }
@@ -18,7 +18,7 @@ export function showArtifact(x) {
   const key = (e) => { if (e.key === 'Escape') shut(); }; addEventListener('keydown', key);
   box.addEventListener('click', (e) => { if (e.target.closest('[data-more]')) shut(x.more.go); else if (e.target.closest('[data-shut]') || e.target === box) shut(); });
   if (x.fresh) { sound(x.tier.n > 2 ? 'level' : 'reward'); navigator.vibrate?.(x.tier.n > 2 ? [60, 40, 120] : 50); }
-  if (!x.dark) import('./artmodels.js?v=321').then(({ artModel, artStage }) => import('../vendor/three.module.min.js').then((T) => {
+  if (!x.dark) import('./artmodels.js?v=322').then(({ artModel, artStage }) => import('../vendor/three.module.min.js').then((T) => {
     if (!live) return; const r = new T.WebGLRenderer({ antialias: true, alpha: true }); end = () => { r.dispose(); r.forceContextLoss?.(); };
     r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); const { scene, cam, done } = artStage(r), m = artModel(x.id); scene.add(m); view.replaceChildren(r.domElement);
     let spin = -0.32, tilt = 0, vel = 0, held = null, t0 = 0, last = 0, w = 0;

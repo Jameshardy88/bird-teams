@@ -71,7 +71,7 @@
 </main>
 <script type="module">
   // The contact address is set on inbox.html
-  import { FIREBASE_CONFIG } from './config.js?v=321';
+  import { FIREBASE_CONFIG } from './config.js?v=322';
   try {
     const mail = await (await fetch(FIREBASE_CONFIG.databaseURL + '/board/links/contact.json')).json();
     if (typeof mail === 'string' && /^[^\s@]+@[^\s@]+$/.test(mail)) { const a = document.createElement('a'); a.href = 'mailto:' + mail; a.textContent = mail; document.getElementById('contact').append(' (', a, ')'); }
