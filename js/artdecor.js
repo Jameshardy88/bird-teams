@@ -1,6 +1,6 @@
 // Decorations for your nests, earned by finishing collections and themed sets of artifacts (artifacts.js). Used by nestscene.js.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part } from './models.js?v=324';
+import { GEOM as g, mat, part } from './models.js?v=326';
 
 const WOOD = '#9a6a3c', DARK = '#6b4423', STONE = '#d8ccb0', STONE2 = '#bfb093', GOLD = '#e0a43a', IRON = '#3a3f47', RED = '#c8322b';
 const glows = {}, glow = (c, k = 0.7) => (glows[c + k] ||= new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: k }));
@@ -95,6 +95,25 @@ export const ART_DECOR = {
     plinth(o, 8); part(g.rock, mat('#8c8577'), [9, 8.5, 3.4], [0, 14.5, -0.6], o);
     for (let i = 0; i < 38; i++) { const a = i * 0.36 + 0.4, r = 6.8 * Math.pow(1 - i / 40, 0.95), s = 0.45 + r * 0.235; part(g.ball, mat(i % 2 ? '#c98a45' : '#e6b673'), [s, s, s * 0.9], [Math.cos(a) * r * 0.9, 14.5 + Math.sin(a) * r * 0.9, 2.2], o); }
   },
+  // The Long Frost
+  icelantern(o) {
+    part(g.ball, mat('#f4faff'), [9, 2.6, 9], [0, 0.8, 0], o); const ice = new THREE.MeshLambertMaterial({ color: '#a9dcf5', transparent: true, opacity: 0.62, depthWrite: false });
+    part(g.ball, glow('#ffb640', 1), [1.5, 3, 1.5], [0, 8.4, 0], o); part(g.ball, glow('#fff0b0', 1), [0.8, 1.7, 0.8], [0, 7.9, 1.1], o); part(g.cyl, mat('#fffaf0'), [2, 4.2, 2], [0, 4.4, 0], o);
+    round(7, (a, i) => { const h = 11 + (i % 3) * 2.2, b = part(g.box, ice, [5.2, h, 2], [Math.sin(a) * 6, 2 + h / 2, Math.cos(a) * 6], o); b.rotation.y = a; const t = part(g.cone, mat('#eaf7ff'), [0.9, 3 + (i % 2) * 1.6, 0.9], [Math.sin(a + 0.45) * 6.4, 3 + h, Math.cos(a + 0.45) * 6.4], o); t.rotation.z = -Math.sin(a) * 0.12; });
+    for (const [x, z, s] of [[-7, 5, 2.6], [6.6, 5.6, 2.1], [0, 8.6, 1.7]]) part(g.ball, mat('#ffffff'), [s, s * 0.8, s], [x, 1.8, z], o);
+  },
+  snowowl(o) {
+    const snow = mat('#f7fbff'), shade = mat('#dfeaf5'), fleck = mat('#8fa3b8'), dark = mat('#20252d'); plinth(o, 8.5);
+    part(g.ball, shade, [7, 8.8, 6.4], [0, 14.6, 0], o); part(g.ball, snow, [5.6, 7.4, 4.6], [0, 14.2, 2.6], o); part(g.ball, snow, [6, 5.4, 5.4], [0, 25, 0.3], o);
+    for (const s of [-1, 1]) {
+      const w = part(g.ball, snow, [2.3, 7.4, 4.8], [s * 6.3, 14.4, -0.6], o); w.rotation.z = s * 0.14; for (const [y, z] of [[18, 1.6], [15.4, 2.8], [12.8, 1.2], [15.8, -1.4]]) { const f = part(g.ball, fleck, [0.5, 0.55, 1.2], [s * (8.4 - (18 - y) * 0.04), y, z], o); f.rotation.x = 0.7; }
+      part(g.ball, shade, [2.9, 2.9, 1.2], [s * 2.35, 25.4, 4.7], o); part(g.ball, mat('#ffc62e'), [1.55, 1.55, 0.9], [s * 2.3, 25.5, 5.5], o); part(g.ball, dark, [0.85, 0.95, 0.6], [s * 2.2, 25.5, 6.2], o); part(g.ball, glow('#ffffff', 1), [0.3, 0.3, 0.3], [s * 2.2 + 0.4, 26, 6.7], o);
+      for (const d of [-0.9, 0, 0.9]) part(g.ball, dark, [0.45, 0.5, 1.1], [s * 2.5 + d, 7.5, 5.4], o);
+    }
+    const beak = part(g.cone, dark, [0.9, 2.4, 0.9], [0, 23.6, 6], o); beak.rotation.x = Math.PI - 0.35;
+    for (const [x, y] of [[-2.2, 17.5], [0, 18.2], [2.2, 17.5], [-1.1, 15.4], [1.1, 15.4], [-2.6, 13], [0, 13], [2.6, 13]]) part(g.ball, fleck, [0.75, 0.35, 0.4], [x, y, 2.6 + 4.5 * Math.sqrt(Math.max(0, 1 - (x / 5.6) ** 2 - ((y - 14.2) / 7.4) ** 2))], o);
+    for (const [x, z, s] of [[-6.4, 4.8, 2.2], [6.6, 4.2, 1.9], [5, -5, 2.4]]) part(g.ball, snow, [s, s * 0.55, s], [x, 7.5, z], o);
+  },
   globe(o) {
     plinth(o); part(g.cyl, mat(DARK), [4, 1.2, 4], [0, 7.7, 0], o); part(g.cyl, mat(GOLD), [0.9, 3, 0.9], [0, 9.5, 0], o);
     const w = new THREE.Group(); w.position.set(0, 16.5, 0); w.rotation.z = 0.41; o.add(w); part(g.ball, mat('#4a93b5'), [5.5, 5.5, 5.5], [0, 0, 0], w);
@@ -119,6 +138,7 @@ const HORN = new THREE.LatheGeometry([[0.7, 0], [0.9, 3], [1.4, 6], [2.5, 9], [4
 // Where each stands: [angle from the front, distance from the middle]. The big ones are inside the fence, and the themed ones line the
 // front of it on the outside, facing you.
 export const ART_SPOTS = {
+  snowowl: [104, 108], icelantern: [75, 147], // from the first season
   cabinet: [40, 112], glasslamp: [-41, 114], redbox: [68, 110], innsign: [-69, 110], wreath: [-104, 108],
   tinbox: [27, 147], letterstack: [-27, 147], bunting: [39, 148], gramophone: [-39, 148], bigfossil: [51, 148], globe: [-51, 148], crowncushion: [63, 148], standingstones: [-63, 148],
 };

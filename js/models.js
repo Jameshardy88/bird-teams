@@ -1,24 +1,24 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { towerPatrol, ambushPatrol, mobPatrol } from './patrols.js?v=324';
-import { buildCharacter, animateCharacter, nightLight } from './character.js?v=324';
-import { teamCloth } from './art.js?v=324';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=324';
-import { statueFigure, scarecrowFigure, towerRoof, archDoor, thatchRoof, heap, barrel, barrow } from './figures.js?v=324';
-import { birdModel, canLand, settle } from './birdshapes.js?v=324';
-import { royalFlyer, royalModel, ROYAL_FEET } from './royalshapes.js?v=324';
+import { towerPatrol, ambushPatrol, mobPatrol } from './patrols.js?v=326';
+import { buildCharacter, animateCharacter, nightLight } from './character.js?v=326';
+import { teamCloth } from './art.js?v=326';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=326';
+import { statueFigure, scarecrowFigure, towerRoof, archDoor, thatchRoof, heap, barrel, barrow } from './figures.js?v=326';
+import { birdModel, canLand, settle } from './birdshapes.js?v=326';
+import { royalFlyer, royalModel, ROYAL_FEET } from './royalshapes.js?v=326';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=324';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge, setPeep } from './haze.js?v=324';
-import { TEAMS, PIGEON_COLOR } from './rules.js?v=324';
-import { ReachRipples } from './reach.js?v=324';
-import { Heavens } from './heavens.js?v=324';
-import { Tufts } from './tufts.js?v=324';
-import { nestTreeModel } from './nesttree.js?v=324';
-import { skyModel, skyIdle } from './skyscene.js?v=324';
-import { KINDS, landmark } from './landmarks.js?v=324';
-import { campMapModel } from './campscene.js?v=324';
+import { buildHouses, setHouseNight } from './houses.js?v=326';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge, setPeep } from './haze.js?v=326';
+import { TEAMS, PIGEON_COLOR } from './rules.js?v=326';
+import { ReachRipples } from './reach.js?v=326';
+import { Heavens } from './heavens.js?v=326';
+import { Tufts } from './tufts.js?v=326';
+import { nestTreeModel } from './nesttree.js?v=326';
+import { skyModel, skyIdle } from './skyscene.js?v=326';
+import { KINDS, landmark } from './landmarks.js?v=326';
+import { campMapModel } from './campscene.js?v=326';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -678,7 +678,7 @@ export const LOOKS = {
   skin: ['#f6d2b4', '#f1c19a', '#d9a07a', '#b97850', '#8d5a3b', '#5e3b26'],
   hair: ['#2b1d14', '#5a3418', '#8a5a2b', '#c98a3c', '#e8c27a', '#b04a2a', '#9aa0a6', '#f2f2f2'],
   legs: ['#3d5a80', '#2f3640', '#6b4f3a', '#5a6e3a', '#8a8f98', '#b4573a'],
-  hat: ['none', 'viking', 'pharaoh', 'bamboo', 'ranger', 'penguin', 'crown', 'jester', 'straw', 'knight', 'leaf', 'ringmaster'], // bought with trade goods (goods.js), then two with King's Coins (coins.js), then four for finishing collections of artifacts (artifacts.js)
+  hat: ['none', 'viking', 'pharaoh', 'bamboo', 'ranger', 'penguin', 'crown', 'jester', 'straw', 'knight', 'leaf', 'ringmaster', 'bobble'], // bought with trade goods (goods.js), then two with King's Coins (coins.js), then four for finishing collections of artifacts (artifacts.js)
   pack: ['brown', 'none', 'green', 'red', 'gold', 'diamond', 'vineyard', 'desert', 'blossom', 'toucan', 'reef', 'royal', 'midnight', 'founder', 'creel', 'explorer'], // gold and diamond are for inviting friends, the rest after them are bought with trade goods (goods.js) or King's Coins (coins.js)
   body: ['m', 'f'],
   hairStyle: ['short', 'buzzed', 'long', 'buns'],
@@ -1724,7 +1724,7 @@ export class PersonView {
     const ground = new THREE.Mesh(new THREE.CircleGeometry(30, 40).rotateX(-Math.PI / 2), mat('#b7c98a')); this.scene.add(ground);
     this.spin = 0.5; this.vel = 0.25; this.t0 = performance.now();
     let last = null;
-    canvas.addEventListener('pointerdown', (e) => { last = e.clientX; canvas.setPointerCapture(e.pointerId); this.vel = 0; });
+    canvas.addEventListener('pointerdown', (e) => { last = e.clientX; canvas.setPointerCapture(e.pointerId); this.vel = 0; this.face = null; });
     canvas.addEventListener('pointermove', (e) => { if (last == null) return; const dx = e.clientX - last; last = e.clientX; this.spin += dx * 0.012; this.vel = dx * 0.6; });
     const up = () => { last = null; };
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
@@ -1732,6 +1732,8 @@ export class PersonView {
     const loop = () => { if (!this.running) return; this.frame(); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
+  // Closer to the 'head', round to the 'back', or nothing for all of you.
+  focus(k) { if (k === this.on) return; this.on = k; const tau = Math.PI * 2, a = k === 'back' ? Math.PI + 0.5 : 0.3; this.vel = 0; this.face = this.spin + ((((a - this.spin) % tau) + tau * 1.5) % tau) - Math.PI; }
   show(color, look) {
     if (this.model) this.scene.remove(this.model.group);
     this.model = personModel(color, look); this.model.body.visible = false;
@@ -1749,7 +1751,9 @@ export class PersonView {
     }
     const t = (performance.now() - this.t0) / 1000;
     const dt = Math.min(0.1, t - (this.prevT ?? t)); this.prevT = t;
-    this.vel *= 0.94; this.spin += (0.004 + this.vel * 0.002);
+    this.vel *= 0.94;
+    if (this.face != null) this.spin += (this.face - this.spin) * Math.min(1, dt * 7); else this.spin += (this.on ? 0 : 0.004) + this.vel * 0.002;
+    this.near = (this.near || 0) + ((this.on === 'head' ? 1 : 0) - (this.near || 0)) * Math.min(1, dt * 7);
     if (this.model?.char) {
       this.model.group.rotation.y = this.spin;
       animateCharacter(this.model.char, dt, 0);
@@ -1759,7 +1763,7 @@ export class PersonView {
       for (const [i, a] of this.model.arms.entries()) a.rotation.x = Math.sin(t * 1.5 + i * Math.PI) * 0.08;
       this.model.head.rotation.y = Math.sin(t * 0.7) * 0.25;
     }
-    if (this.model?.char) { this.cam.position.set(0, 34, 150); this.cam.lookAt(0, 25, 0); } else { this.cam.position.set(0, 34, 165); this.cam.lookAt(0, 20, 0); }
+    if (this.model?.char) { const q = this.near; this.cam.position.set(0, 34 + q * 13, 158 - q * 70); this.cam.lookAt(0, 27 + q * 16, 0); } else { this.cam.position.set(0, 34, 165); this.cam.lookAt(0, 20, 0); }
     this.r.render(this.scene, this.cam);
   }
   destroy() { this.running = false; this.r.dispose(); this.r.forceContextLoss?.(); }
@@ -1780,7 +1784,7 @@ export async function personThumbs(color, looks) {
     try {
       const ch = await buildCharacter(color, look); group = ch.group; animateCharacter(ch, 0.1, 0);
       group.rotation.y = look.view === 'pack' ? Math.PI + 0.5 : 0.3; if (look.view) ch.pet.visible = false;
-      cam.fov = look.view === 'hat' ? 15 : look.view ? 19 : 22; cam.position.set(0, look.view === 'hat' ? 53 : 36, 160); cam.lookAt(0, look.view === 'hat' ? 49 : 30, 0); cam.updateProjectionMatrix();
+      cam.fov = look.view === 'hat' ? 15 : look.view === 'pack' ? 19 : 22; cam.position.set(0, look.view === 'hat' ? 53 : 36, 160); cam.lookAt(0, look.view === 'hat' ? 49 : 30, 0); cam.updateProjectionMatrix();
       if (ch.walker) { group.position.x = -9; group.scale.setScalar(0.88); } scene.add(group); r.render(scene, cam); // room for a bird at their side
       personCache.set(key, r.domElement.toDataURL('image/png'));
     } catch { personCache.set(key, ''); setTimeout(() => personCache.delete(key), 60e3); } // the files didn't load: try again later

@@ -1,69 +1,71 @@
-import { ADMIN_IDS, TESTING } from '../config.js?v=324';
+import { ADMIN_IDS, TESTING } from '../config.js?v=326';
 import {
   SHARE, remoteAt, remoteAfter, waveOf, TEAMS, PIGEON_COLOR, MILE, dist, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, guardWorth, tidyGuards, outpostRate, COVER_BONUS,
   mineRatePerHour, rateText, levelForNest, levelReward, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, shareOut, defaultPigeons, distance, nearestNest, canAfford, pay,
   CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeWait, workCost, nestNumber, nestDearer, workOn, startWork, finishWork, nestRoom, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap as nestStores, lookoutMinutes,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=324';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=324';
-import { makeStore, cellOf, bigOf, bigsAround, tidy } from './store.js?v=324';
-import { rude } from './names.js?v=324';
-import { placesAround, wildIn, realIn, wetSpot, replacedSpot, checkWet, townNear, placesIn } from './places.js?v=324';
-import { KINDS as LANDMARKS } from './landmarks.js?v=324';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=324';
-import { photoFor } from './photos.js?v=324';
-import { GameMap } from './gamemap.js?v=324';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=324';
-import { Overview, OV_RADIUS } from './overview.js?v=324';
-import { Explored, EXPLORE_R } from './explore.js?v=324';
-import { makeViews, BEEN } from './mapviews.js?v=324';
-import { LOOT, lootNear, takeLoot, carried, handIn, CAGE, cagesLeft, cageOf, strikeCage, DAYTIME, inDaytime, WORKS, SUPPLY, workPrice, workDone, workOpen, giveWork, restHoursAt, nextWave } from './kingtown.js?v=324';
-import { SKY, SKY_KINDS, INTENTS, MOVES, newSky, pickMove, pullBack, stepSky, foesLeft } from './skyfight.js?v=324';
-import { RAID, RAID_TAIL, newRaid, raidDue, kingLvl, landsWith, addFlock, flockAt, flocksUp, circling, fighters, dropsOf, playedNow, joinFlock, hitFlock, lureWait } from './skyraid.js?v=324';
-import { FREED, FREED_STR, STAGES, SORTS, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, countKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, KING_TOWNS, KING_FROM, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=324';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells, roughly } from './allies.js?v=324';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, trailPast, trailLength, pathR, spotR, trailLine } from './trails.js?v=324';
-import { NestScene, stageOf, decorModel } from './nestscene.js?v=324';
-import { COINS, COIN_ITEMS, coinsFor, stockNow, stockEnds, coinsOf, pretendOf, payCoins, buyItem, dropPretend, coinPic } from './coins.js?v=324';
-import { ROYAL, ROYALS, ROYAL_STATS, royalOf, royalsOf, eggsOf, addEggs, tokensOf, addTokens, dropsToken, perches, perchFree, warm, hatch, worth, perfect, royalState, canLead, spares, CHAMP, champOf, isChamp, earnChamp, raiseStat, reroll, spared, royalPic, eggPic } from './royal.js?v=324';
-import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=324';
-import { makeInvites, packsOf, waiting as giftsWaiting } from './invites.js?v=324';
-import { NEST_LOOKS } from './nesttree.js?v=324';
-import { CAMP_LOOKS, tentPic } from './campscene.js?v=324';
-import { drawEmoji } from './icons.js?v=324';
-import { sound, startSounds } from './sound.js?v=324';
-import { showHatch } from './hatch.js?v=324';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=324';
-import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=324';
-import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=324';
-import { PET, petPath, petSpot } from './petflight.js?v=324';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, rewardAt, WEEK_PRIZES, EGG_DAYS, streakExtras, eggIn, streakLapse, streakDay, streakKept, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=324';
+} from './rules.js?v=326';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=326';
+import { makeStore, cellOf, bigOf, bigsAround, tidy } from './store.js?v=326';
+import { rude } from './names.js?v=326';
+import { placesAround, wildIn, realIn, wetSpot, replacedSpot, checkWet, townNear, placesIn } from './places.js?v=326';
+import { KINDS as LANDMARKS } from './landmarks.js?v=326';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=326';
+import { photoFor } from './photos.js?v=326';
+import { GameMap } from './gamemap.js?v=326';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=326';
+import { Overview, OV_RADIUS } from './overview.js?v=326';
+import { Explored, EXPLORE_R } from './explore.js?v=326';
+import { makeViews, BEEN } from './mapviews.js?v=326';
+import { LOOT, lootNear, takeLoot, carried, handIn, CAGE, cagesLeft, cageOf, strikeCage, DAYTIME, inDaytime, WORKS, SUPPLY, workPrice, workDone, workOpen, giveWork, restHoursAt, nextWave } from './kingtown.js?v=326';
+import { SKY, SKY_KINDS, INTENTS, MOVES, newSky, pickMove, pullBack, stepSky, foesLeft } from './skyfight.js?v=326';
+import { RAID, RAID_TAIL, newRaid, raidDue, kingLvl, landsWith, addFlock, flockAt, flocksUp, circling, fighters, dropsOf, playedNow, joinFlock, hitFlock, lureWait } from './skyraid.js?v=326';
+import { FREED, FREED_STR, STAGES, SORTS, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, countKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, KING_TOWNS, KING_FROM, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=326';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells, roughly } from './allies.js?v=326';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, trailPast, trailLength, pathR, spotR, trailLine } from './trails.js?v=326';
+import { NestScene, stageOf, decorModel } from './nestscene.js?v=326';
+import { COINS, COIN_ITEMS, coinsFor, stockNow, stockEnds, coinsOf, pretendOf, payCoins, buyItem, dropPretend, coinPic } from './coins.js?v=326';
+import { ROYAL, ROYALS, ROYAL_STATS, royalOf, royalsOf, eggsOf, addEggs, tokensOf, addTokens, dropsToken, perches, perchFree, warm, hatch, worth, perfect, royalState, canLead, spares, CHAMP, champOf, isChamp, earnChamp, raiseStat, reroll, spared, royalPic, eggPic } from './royal.js?v=326';
+import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=326';
+import { makeInvites, packsOf, waiting as giftsWaiting } from './invites.js?v=326';
+import { NEST_LOOKS } from './nesttree.js?v=326';
+import { CAMP_LOOKS, tentPic } from './campscene.js?v=326';
+import { drawEmoji } from './icons.js?v=326';
+import { sound, startSounds } from './sound.js?v=326';
+import { showHatch } from './hatch.js?v=326';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=326';
+import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=326';
+import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=326';
+import { PET, petPath, petSpot } from './petflight.js?v=326';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, rewardAt, WEEK_PRIZES, EGG_DAYS, streakExtras, eggIn, streakLapse, streakDay, streakKept, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=326';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterBy, musterCount, lentAt, lentPool, tidyLend, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, joinedSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, netRec, netStruct, netSame, wayNetwork, needRec, needOld, needSame, askOn, ASK_HOURS, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=324';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=324';
-import { GOODS, WORN, PACK_IDS, owns, decorOut } from './goods.js?v=324';
-import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=324';
-import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=324';
-import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=324';
-import { MILES, STEPS as TREK_STEPS, journeyOf, trekNow, addTrip, recOf, recSame, standing } from './journey.js?v=324';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=324';
-import { askText } from './ask.js?v=324';
-import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=324';
-import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=324';
-import { makeLink } from './link.js?v=324';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=324';
-import { makeSetup } from './setup.js?v=324';
-import { makeTester } from './tester.js?v=324';
-import { fillOf, sharePlan, KEEP_STEP } from './topup.js?v=324';
-import { HAZE_TO } from './haze.js?v=324';
-import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=324';
-import { COLLECTIONS, ART_PRIZES, RARITY, artifactOf, lookAround, addArtifact, foundIn, foundAll, countOf, pickTier } from './artifacts.js?v=324';
-import { artPic } from './artpics.js?v=324';
-import { showArtifact } from './artshow.js?v=324';
-import { makeContest } from './contestpage.js?v=324';
-import { artPage, artCard, artRow, artLink } from './artpage.js?v=324';
+} from './structures.js?v=326';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=326';
+import { GOODS, WORN, owns, decorOut } from './goods.js?v=326';
+import { SLOTS, lookOf as fullLook, itemsOf, has as hasItem, wearable, tryBar, wardrobePage, decorPage, brushPic } from './wardrobe.js?v=326';
+import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=326';
+import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=326';
+import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=326';
+import { MILES, STEPS as TREK_STEPS, journeyOf, trekNow, addTrip, recOf, recSame, standing } from './journey.js?v=326';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=326';
+import { askText } from './ask.js?v=326';
+import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=326';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=326';
+import { makeLink } from './link.js?v=326';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=326';
+import { makeSetup } from './setup.js?v=326';
+import { makeTester } from './tester.js?v=326';
+import { fillOf, sharePlan, KEEP_STEP } from './topup.js?v=326';
+import { HAZE_TO } from './haze.js?v=326';
+import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=326';
+import { COLLECTIONS, ART_PRIZES, RARITY, artifactOf, lookAround, addArtifact, foundIn, foundAll, countOf, pickTier } from './artifacts.js?v=326';
+import { artPic } from './artpics.js?v=326';
+import { showArtifact } from './artshow.js?v=326';
+import { makeContest } from './contestpage.js?v=326';
+import { makeSeason } from './seasonpage.js?v=326';
+import { artPage, artCard, artRow, artLink } from './artpage.js?v=326';
 // Before daily challenges open, the day's record is an empty one (off), so nothing counts towards them or shows.
 function dailyFor(p) {
   if (!lockedAt('daily', p)) { if (p.daily?.off) p.daily = null; return dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c)); }
@@ -2041,7 +2043,7 @@ const invites = makeInvites({ S, $, esc, toast, pop, me, now, save: () => { save
 const setup = makeSetup({ S, $, esc, toast, isIOS, installed: isInstalled, now, invite: () => invites.code(), found: () => !!lastSpot, signIn: { google: () => withGoogle(), email: () => withEmail() },
   prompter: { get: () => installPrompt, used: () => { installPrompt = null; } } });
 // For testers: feedback, error reports, messages, sign-up and so on. step: how far through First steps (8 if skipped, 9 if done).
-const APP_VERSION = 324;
+const APP_VERSION = 326;
 const tester = makeTester({ S, $, esc, pop, toast, me, now, save: () => savePlayer(true), on: TESTING, version: APP_VERSION, calm: () => calmNow() && !(S.fought > now() - 5 * 60e3) && !(me()?.flights || []).some((f) => f.purpose === 'mob'), level: () => levelOf(me()?.xp), stepsClear,
   step: (p) => { const s = stepsOf(p); return s.skipped ? 8 : s.done ? 9 : s.i || 0; }, signIn: { google: () => withGoogle(), email: () => withEmail() }, installed: isInstalled,
   redraw: () => { if (S.sheet?.kind === 'test') refreshSheet(); }, openPage: (k) => { if (k === 'look') { closeSheet(); openProfile('look'); } else openSheet(k); } });
@@ -2474,7 +2476,7 @@ function bumpDaily(stat, n = 1) {
   for (const id of d.picks) {
     const c = CHALLENGES.find((x) => x.id === id);
     if (!c || d.done.includes(id) || (d.prog[c.stat] || 0) < c.goal) continue;
-    d.done.push(id);
+    d.done.push(id); season.challenge();
     const won = rewardAt(c.reward, levelOf(p.xp)); giveReward(won, 'Challenge complete!', c.text, '✅'); gainXp(25);
     log(`Daily challenge done: ${c.text}! +${rewardText(won)}.`, true);
     // the first challenge finished today keeps your streak going
@@ -2499,7 +2501,7 @@ function noteBeen(id, what) {
 // Artifacts (artifacts.js): a chance of one at each place you walk up to, once First steps are behind you.
 function lookForArtifact(p, o) {
   const look = S.places[o.id]?.look || S.outposts[o.id]?.look; if (!look || stepNow(p)) return; // no look: we don't know yet what kind of place it is
-  const got = lookAround(p, { id: o.id, look }, now()); if (!got) return;
+  const got = lookAround(p, { id: o.id, look }, now(), season.on()); if (!got) return;
   if (got.id) gotArtifact(p, got.id, o.name); savePlayer();
 }
 // The weekly team contest (contest.js has the rules, contestpage.js the page).
@@ -2508,11 +2510,16 @@ const contest = makeContest({
   show: () => (S.sheet?.kind === 'contest' || S.sheet?.kind === 'journal' ? S.sheet : null), redraw: () => { if (S.sheet?.kind === 'contest' || S.sheet?.kind === 'journal') refreshSheet(); }, pop, log: (x) => log(x, true), save: () => savePlayer(),
   give: (r, title, sub) => { giveReward(r, title, sub, '🏆'); renderHud(); }, text: rewardText, left: timeLeft, esc, emblem: emblemSvg, npcTag: (id) => npcTag(id), hidden: (p) => !!stepNow(p), open: () => { closeProfile(); openSheet('contest', {}); },
 });
-function gotArtifact(p, id, place) {
-  const a = artifactOf(id), { first, done } = addArtifact(p, id, now()), rare = RARITY[a.tier].name, from = place ? `At ${place}` : 'Your weekly prize', open = (tab) => () => openArts(tab, a.set.id);
+// The season that's on (seasons.js has them, seasonpage.js the page).
+const season = makeSeason({
+  me, now, level: (p) => levelOf(p.xp), hidden: (p) => !!stepNow(p), pop, log: (x) => log(x, true), save: () => savePlayer(), left: timeLeft, text: rewardText, tokens: addTokens, tokenPic: '🎲', art: (p, id, why) => gotArtifact(p, id, null, why),
+  give: (r, title, sub) => { giveReward(r, title, sub, '🎁'); renderHud(); }, redraw: () => { if (S.sheet?.kind === 'season' || S.sheet?.kind === 'journal') refreshSheet(); }, open: () => { closeProfile(); openSheet('season', {}); }, pics: (p) => artPrizePics(p),
+});
+function gotArtifact(p, id, place, why = 'Your weekly prize') {
+  const a = artifactOf(id), { first, done } = addArtifact(p, id, now()), rare = RARITY[a.tier].name, from = place ? `At ${place}` : why, open = (tab) => () => openArts(tab, a.set.id);
   // a new one gets the whole screen (nextPop), another of the same just a message
-  pop({ title: first ? `New artifact: ${a.name}!` : `${a.name}, now ×${countOf(p, id)}`, sub: `${from}. ${rare}, ${a.set.name} ${foundIn(p, a.set)} of ${a.set.items.length}.`, icon: artPic(id, 44), tap: open('sets'), found: first ? { id, place: place ? esc(place) : '' } : null });
-  log(`${first ? 'New artifact' : 'Another artifact'}: ${a.name} (${rare.toLowerCase()})${place ? `, found at ${place}` : ', your weekly prize'}.`, first || a.tier > 2);
+  pop({ title: first ? `New artifact: ${a.name}!` : `${a.name}, now ×${countOf(p, id)}`, sub: `${from}. ${rare}, ${a.set.name} ${foundIn(p, a.set)} of ${a.set.items.length}.`, icon: artPic(id, 44), tap: open('sets'), found: first ? { id, place: place ? esc(place) : '', why } : null });
+  log(`${first ? 'New artifact' : 'Another artifact'}: ${a.name} (${rare.toLowerCase()})${place ? `, found at ${place}` : `. ${why}`}.`, first || a.tier > 2);
   for (const x of done) {
     const earned = `${x.title ? `The title ${x.title}, and the` : 'You earned the'} ${x.prize.name[0].toLowerCase() + x.prize.name.slice(1)}`;
     pop({ title: x.id === 'grand' ? 'Every collection complete!' : `${x.name} complete!`, sub: `${earned}. Tap to see it.`, icon: '🏆', tap: open('prizes') }); log(`${x.name} complete! ${earned}.`, true);
@@ -2525,12 +2532,14 @@ function openArts(tab = 'sets', set = null) {
 const artDecorPics = ART_PRIZES.filter((x) => x.kind === 'decor').map(({ id }) => ({ kind: 'coin-' + id, make: () => decorModel(id) }));
 let artsBusy = false;
 function artsSheet() {
-  const p = me(), tab = S.sheet.tab || 'sets', color = TEAMS[p.team].color; let pics = null;
-  if (tab === 'prizes') { // their pictures are drawn the first time you look
-    const looks = ART_PRIZES.filter((x) => WORN[x.kind]).map((x) => kshopLook(p, x)), missing = looks.filter((l) => personThumb(color, l) == null); pics = structThumbsReady(artDecorPics, p.team, color);
-    if ((missing.length || !pics) && !artsBusy) { artsBusy = true; Promise.all([pics || structThumbs(artDecorPics, p.team, color), missing.length ? personThumbs(color, missing) : null]).catch(() => {}).finally(() => { artsBusy = false; if (S.sheet?.kind === 'arts') refreshSheet(); }); }
-  }
-  return artPage(p, tab, { color, pic: (x) => (WORN[x.kind] ? personThumb(color, kshopLook(p, x)) : pics?.['coin-' + x.id]) || '', on: (x) => (WORN[x.kind] ? p.look?.[x.kind] === x.id : !p.decorOff?.[x.id]) });
+  const p = me(), tab = S.sheet.tab || 'sets', color = TEAMS[p.team].color;
+  return artPage(p, tab, { color, season: season.on(), pic: tab === 'prizes' ? artPrizePics(p) : () => '', on: (x) => (WORN[x.kind] ? p.look?.[x.kind] === x.id : !p.decorOff?.[x.id]) });
+}
+// Pictures of what artifacts and seasons earn, drawn the first time you look. Gives (prize) => its picture, or ''.
+function artPrizePics(p) {
+  const color = TEAMS[p.team].color, looks = ART_PRIZES.filter((x) => WORN[x.kind]).map((x) => kshopLook(p, x)), missing = looks.filter((l) => personThumb(color, l) == null), pics = structThumbsReady(artDecorPics, p.team, color);
+  if ((missing.length || !pics) && !artsBusy) { artsBusy = true; Promise.all([pics || structThumbs(artDecorPics, p.team, color), missing.length ? personThumbs(color, missing) : null]).catch(() => {}).finally(() => { artsBusy = false; if (S.sheet?.kind === 'arts' || S.sheet?.kind === 'season') refreshSheet(); }); }
+  return (x) => (WORN[x.kind] ? personThumb(color, kshopLook(p, x)) : pics?.['coin-' + x.id]) || '';
 }
 function artsAct(act, btn) {
   const p = me(), id = btn.dataset.id;
@@ -4170,7 +4179,7 @@ async function tick() {
   for (const e of p.expeditions || []) if (!e.told && t >= e.end) { e.told = true; pop({ title: `Your flock is back from ${destOf(e.dest)?.name || 'its expedition'}!`, sub: 'Tap to open the Migration Tree and see how it went.', icon: '🧭', tap: () => openExp(e.nest || selNest(p).id) }); savePlayer(); }
   // a new week: say what's on, once
   if (!lockedAt('signal') && p.expWeek !== weekOf(t)) { p.expWeek = weekOf(t); const on = eventsNow(t); pop({ title: 'This week in the world', sub: `${on.map((v) => v.name).join(', and ')}. Better expeditions until Monday.`, icon: '🧭', tap: () => openExp(selNest(p).id) }); savePlayer(); }
-  trekTick(p); trekTell(p); contest.tick();
+  trekTick(p); trekTell(p); contest.tick(); season.tick();
   if (S.exp) renderExp(true);
   // badge points for time spent holding outposts
   for (const o of Object.values(S.outposts)) if (o.birds?.[p.id] > 0) badgePoints(o, (BADGE_POINTS.perHour * dt * speed()) / HOUR);
@@ -4614,7 +4623,7 @@ function refreshSheet(fromTick = false) {
   const s = S.sheet; if (!s) return;
   if (fromTick && s.kind === 'dir') return dirPaint();
   if (fromTick && !['birds', 'defence', 'outpost', 'journal', 'struct', 'camp', 'roost', 'mob', 'flock'].includes(s.kind)) return; // avoid redrawing forms every second
-  const html = { sky: skySheet, roost: roostSheet, mob: mobSheet, flock: flockSheet, aviary: aviarySheet, kshop: kshopSheet, arts: artsSheet, contest: () => contest.sheet(S.sheet.area), camp: campSheet, ambush: ambushSheet, scout: scoutSheet, outpost: outpostSheet, old: oldSheet, explore: () => exploreSheet() + guideRow({ lat: S.sheet.lat, lng: S.sheet.lng }), flag: flagSheet, stop: stopSheet, finds: findsSheet, nest: nestSheet, birds: birdsSheet, dir: dirSheet, defence: defenceSheet, settings: settingsSheet, journal: journalSheet, howto: howtoSheet, test: () => tester.sheet(), teams: teamsSheet, build: buildSheet, struct: () => (S.sheet.back ? `<div class="op-nav">${backBtn()}</div>` : "") + structSheet(), seed: seedSheet }[s.kind]();
+  const html = { sky: skySheet, roost: roostSheet, mob: mobSheet, flock: flockSheet, aviary: aviarySheet, kshop: kshopSheet, arts: artsSheet, contest: () => contest.sheet(S.sheet.area), season: () => season.sheet(), camp: campSheet, ambush: ambushSheet, scout: scoutSheet, outpost: outpostSheet, old: oldSheet, explore: () => exploreSheet() + guideRow({ lat: S.sheet.lat, lng: S.sheet.lng }), flag: flagSheet, stop: stopSheet, finds: findsSheet, nest: nestSheet, birds: birdsSheet, dir: dirSheet, defence: defenceSheet, settings: settingsSheet, journal: journalSheet, howto: howtoSheet, test: () => tester.sheet(), teams: teamsSheet, build: buildSheet, struct: () => (S.sheet.back ? `<div class="op-nav">${backBtn()}</div>` : "") + structSheet(), seed: seedSheet }[s.kind]();
   const body = $('#sheetBody'), spot = s.kind === 'outpost' ? outpostView(s.id) : s.kind === 'old' ? explored?.get(s.id) : null;
   body.parentElement.dataset.res = spot ? resOf(spot) : '';
   if (body._html === html) { landTimes(); return signTitle(); }
@@ -4781,7 +4790,7 @@ function openNest(id) {
   $('#nestView').hidden = false; document.body.classList.add('in-nest'); $('#nestView canvas').after(sky.canvas); map.world.paused = true;
   if (!nestScene) {
     nestScene = new NestScene($('#nestView'));
-    nestScene.onPick = (k) => { if (k === 'aviary' || k === 'kshop') return openSheet(k); // a Royal Perch, or the Pigeon King's statue
+    nestScene.onPick = (k) => { if (S.nv.deco) { S.nv.deco.pick = k?.startsWith('statue') ? 'statue' : k; return renderNestView(); } if (k === 'aviary' || k === 'kshop') return openSheet(k); // a Royal Perch, or the Pigeon King's statue
       S.nv.sel = k; S.nv.list = false; if (k) nvTapped(); renderNestView(); };
     nestScene.setShadows(S.settings.shadows !== false);
     if (lastLight) nestScene.setLighting(lastLight);
@@ -4820,10 +4829,10 @@ function openProfile(tab = 'stats') {
   tester.saw('profile');
   const p = me(); if (!p) return;
   overview.close(); closeSheet(); closeNestView();
-  S.prof = { tab };
+  S.prof = { tab, cat: 'you' };
   $('#profile').hidden = false;
   if (!personView) personView = new PersonView($('#profile canvas'));
-  personView.show(TEAMS[p.team].color, p.look);
+  wrShow(p, tab === 'look' ? S.prof : {});
   renderProfile();
 }
 function closeProfile() {
@@ -4832,11 +4841,6 @@ function closeProfile() {
   personView?.destroy(); personView = null;
   const c = $('#profile canvas'); c.replaceWith(c.cloneNode(false)); // a fresh canvas next time
 }
-const LOOK_NAMES = { body: 'Character', skin: 'Skin', hair: 'Hair colour', hairStyle: 'Hairstyle', beard: 'Beard', legs: 'Trousers', hood: 'Goggles', hat: 'Hat', pack: 'Backpack' };
-const WORDS = { body: { m: 'Man', f: 'Woman' }, hairStyle: { short: 'Windswept', buzzed: 'Buzzed', long: 'Long', buns: 'Bun' }, hood: { up: 'On', down: 'Off' }, beard: { false: 'None', true: 'Beard' } };
-const HER_HAIR = { short: 'Bob', buzzed: 'Buzzed', long: 'Braid', buns: 'Buns' };
-const HAT_NAMES = { none: 'None', ...Object.fromEntries(Object.values(GOODS).map((g) => [g.hat.id, g.hat.name.replace(/ (hat|helmet|headdress)$/, '')])), crown: 'Royal crown', jester: 'Jester', ...Object.fromEntries(ART_PRIZES.filter((x) => x.kind === 'hat').map((x) => [x.id, x.name])) };
-const PACK_NAMES = { brown: 'Brown', none: 'None', green: 'Green', red: 'Red', gold: 'Gold', diamond: 'Diamond', ...Object.fromEntries(Object.values(GOODS).map((g) => [g.pack.id, g.pack.name.replace(' backpack', '')])), founder: 'Founding Flock', royal: 'Royal purple', midnight: 'Midnight', ...Object.fromEntries(ART_PRIZES.filter((x) => x.kind === 'pack').map((x) => [x.id, x.name.replace(' backpack', '')])) };
 function profileStats(p) {
   const st = p.stats || {}, km = (st.walk || 0) / 1000;
   const won = wins(p), lost = (st.lost || 0) + (st.outpostsLost || 0), open = S.prof?.feat;
@@ -4902,29 +4906,85 @@ function profileProgress(p) {
       <div class="ks-rows">${ROUTES.map((r) => `<div class="ks-row" style="--c:${r.color}"><b>${esc(r.name)}</b><span>${r.keepsakes.map(([id, name, icon]) => (own[id] ? `<i title="${esc(name)}">${icon}</i>` : '<i class="gap">?</i>')).join('')}</span></div>`).join('')}</div></div>`}
   </div>`;
 }
-function profileLook(p) {
-  const look = p.look || {};
-  const row = (k, opts, label = (v) => '') => `<div class="lrow"><b>${LOOK_NAMES[k]}</b><div class="lopts">${opts.map((v, i) => {
-    i = LOOKS[k].indexOf(v); const dflt = k === 'skin' ? '#f1c19a' : k === 'hair' ? '#5a3418' : k === 'legs' ? '#3d5a80' : k === 'hairStyle' ? (look.body === 'f' ? 'long' : 'short') : opts[0];
-    const on = (look[k] ?? dflt) === v;
-    const txt = label(v);
-    return `<button class="${on ? 'on' : ''} ${txt ? 'word' : ''}" data-act="look-${k}-${i}" ${txt ? '' : `style="background:${v}"`} aria-label="${LOOK_NAMES[k]} ${txt || i + 1}">${txt}</button>`;
-  }).join('')}</div></div>`;
-  const w = (k) => (v) => k === 'hairStyle' && look.body === 'f' ? HER_HAIR[v] : WORDS[k][v];
-  const titles = titlesOf(p), worn = titleOf(p); // earned with badges on the Stats page, or by inviting friends
-  return `${titles.length ? `<div class="lrow"><b>Title</b><div class="lopts">${['', ...titles].map((t, i) => `<button class="word ${t === worn ? 'on' : ''}" data-act="title-${i}">${t || 'None'}</button>`).join('')}</div></div>` : ''}
-    <p class="note">Your cape, scarf and bird always match your team.</p>
-    ${row('body', LOOKS.body, w('body'))}${row('skin', LOOKS.skin)}${row('hairStyle', LOOKS.hairStyle, w('hairStyle'))}${row('hair', LOOKS.hair)}
-    ${look.body === 'f' ? '' : row('beard', LOOKS.beard, w('beard'))}${row('legs', LOOKS.legs)}
-    ${row('hood', LOOKS.hood, w('hood'))}${LOOKS.hat.some((v) => owns(p, 'hat', v)) ? row('hat', LOOKS.hat.filter((v) => v === 'none' || owns(p, 'hat', v)), (v) => HAT_NAMES[v]) : ''}${row('pack', LOOKS.pack.filter((v) => (PACK_IDS.includes(v) ? owns(p, 'pack', v) : !['gold', 'diamond'].includes(v) || packsOf(p).includes(v))), (v) => PACK_NAMES[v])}`;
+// ---- the wardrobe and decorating your nests (wardrobe.js) ----
+// Which parts of the game are open, so nothing's shown from a place you can't get to yet.
+const itemsOpen = (p) => ({ t: now(), trips: !lockedAt('signal'), king: !!(coinsOf(p) || pretendOf(p) || statueTier(p) || COIN_ITEMS.some((x) => owns(p, x.kind, x.id))), season: season.on()?.id });
+// Pictures still to be drawn, a few at a time so the page never freezes, and shown as they come.
+let wrBusy = false;
+function wrDraw(p, looks, things) {
+  if (wrBusy) return;
+  const color = TEAMS[p.team].color, l = looks.filter((x) => personThumb(color, x) == null).slice(0, 4), d = things.filter((x) => !structThumbsReady([x], p.team, color)).slice(0, 4);
+  if (!l.length && !d.length) return;
+  wrBusy = true;
+  Promise.all([l.length && personThumbs(color, l), d.length && structThumbs(d, p.team, color)]).then(() => true, () => false).then((ok) => { wrBusy = false; if (!ok) return; if (S.prof?.tab === 'look') renderProfile(); if (S.nv?.deco) renderNestView(); });
 }
+const lookPic = (p, k, v) => (k === 'fit' ? { ...cleanLook(v), view: 'fit' } : WORN[k] ? kshopLook(p, { kind: k, id: v }) : { ...cleanLook(p.look), hat: 'none', pack: 'none', hood: 'down', [k]: v, view: k === 'body' ? 'fit' : 'hat' });
+function profileLook(p, x) {
+  const color = TEAMS[p.team].color, want = [], on = itemsOpen(p);
+  const pic = (k, v) => { const l = lookPic(p, k, v), got = personThumb(color, l); if (got == null) want.push(l); return got || ''; };
+  const html = wardrobePage(p, x, { pic, on, titles: titlesOf(p), worn: titleOf(p), nest: decorOpen(p) });
+  wrDraw(p, want, []);
+  return html;
+}
+const wrShow = (p, x) => { personView?.show(TEAMS[p.team].color, x.try ? { ...p.look, [x.try[0]]: x.try[1] } : p.look); personView?.focus({ hat: 'head', hair: 'head', pack: 'back' }[x.cat]); };
+function wrAct(p, act) {
+  const x = S.prof, [, does, a, b] = act.split('-'), wore = () => { x.try = null; wrShow(p, x); savePlayer(true); renderHud(); if (S.pos) setPos(S.pos); renderProfile(); };
+  if (does === 'go') return itemGo(p, a);
+  if (does === 'cat') { if (a === 'nest') return openDecor(); x.cat = a; x.try = null; x.bin = false; wrShow(p, x); renderProfile(); $('#profile .prof-panel').scrollTop = 0; return; }
+  if (does === 'off') { x.try = null; wrShow(p, x); return renderProfile(); }
+  if (does === 'bin') { x.bin = !x.bin; return renderProfile(); }
+  if (does === 'set') {
+    const v = LOOKS[a]?.[+b]; if (v === undefined) return;
+    if (WORN[a] && !hasItem(p, a, v)) { x.try = [a, v]; wrShow(p, x); return renderProfile(); }
+    p.look = { ...(p.look || {}), [a]: v }; return wore();
+  }
+  if (does === 'save') { const k = SLOTS.find((q) => !p.outfits?.[q]); if (!k) return; p.outfits = { ...p.outfits, [k]: cleanLook(fullLook(p.look)) }; savePlayer(true); return renderProfile(); }
+  if (does === 'fit' && p.outfits?.[a]) {
+    if (x.bin) { p.outfits = { ...p.outfits }; delete p.outfits[a]; if (!Object.keys(p.outfits).length) x.bin = false; savePlayer(true); return renderProfile(); }
+    p.look = wearable(p, cleanLook(p.outfits[a])); return wore();
+  }
+}
+// To wherever something is earned or sold.
+function itemGo(p, to) {
+  if (to === 'friends') { if (S.prof) { S.prof.tab = 'friends'; S.prof.try = null; wrShow(p, { ...S.prof, cat: null }); return renderProfile(); } return openProfile('friends'); }
+  closeProfile(); if (S.nv) S.nv.deco = null;
+  if (to === 'arts') return openArts('prizes');
+  if (to === 'season') return openSheet('season', {});
+  if (to === 'kshop') return openSheet('kshop');
+  if (to === 'shop') { openExp(selNest(p).id); S.exp.tab = 'shop'; renderExp(); }
+}
+const tentThing = (id) => ({ kind: 'coin-' + id, make: () => tentPic(me().team, TEAMS[me().team].color, id === 'plain' ? undefined : id) }), decorThing = (id) => ({ kind: 'coin-' + id, make: () => decorModel(id) });
+// The button to decorate waits until there's something to put out, or you've settled in.
+const decorOpen = (p, camp) => itemsOf(p, camp ? 'tent' : 'decor', itemsOpen(p)).mine.length > (camp ? 1 : 0) || (!camp && levelOf(p.xp) >= 5);
+function openDecor() { const p = me(); closeProfile(); openNest((realNests(p).find((n) => n.id === S.nv?.nest) || realNests(p)[0])?.id); if (S.nv) { S.nv.sel = null; S.nv.deco = {}; renderNestView(); } }
+function decorCard(p, n, head) {
+  const color = TEAMS[p.team].color, want = [];
+  const pic = (kind, id) => { const t = kind === 'tent' ? tentThing(id) : decorThing(id === 'statue' ? 'statue' + (statueTier(p) || 1) : id), got = structThumbsReady([t], p.team, color)?.[t.kind]; if (got == null) want.push(t); return got || ''; };
+  const html = decorPage(p, S.nv.deco, { camp: !!n.camp, pic, on: itemsOpen(p), head }); wrDraw(p, [], want); return html;
+}
+function decoAct(p, act) {
+  const d = S.nv?.deco, [, does, id] = act.split('-'), camp = !!p.nests.find((n) => n.id === S.nv?.nest)?.camp;
+  if (does === 'open') { S.nv.sel = null; S.nv.list = false; S.nv.deco = {}; return renderNestView(); }
+  if (!d) return;
+  const mine = itemsOf(p, camp ? 'tent' : 'decor', itemsOpen(p)).mine;
+  if (does === 'all' || does === 'clear') { p.decorOff = { ...p.decorOff, ...Object.fromEntries(mine.map((k) => [k, does === 'clear'])) }; d.pick = null; }
+  else {
+    d.pick = id;
+    if (mine.includes(id)) { if (camp) { if (id === 'plain') delete p.tent; else p.tent = id; renderMarkers(); } else p.decorOff = { ...p.decorOff, [id]: !p.decorOff?.[id] }; }
+    if (!camp) nestScene?.lookAt(decorKey(p, id));
+  }
+  savePlayer(true); renderNestView();
+}
+const decorKey = (p, id) => (id === 'statue' ? 'statue' + (statueTier(p) || 1) : id);
 function renderProfile() {
   const p = me(), x = S.prof; if (!p || !x) return;
   const team = TEAMS[p.team], L = levelOf(p.xp);
   $('#profile .prof-sub').textContent = `${team.name} team`;
-  $('#profile .prof-id').innerHTML = `<b>${esc(p.name)}</b>${titleOf(p) ? `<em>${titleOf(p)}</em>` : ''}<span style="background:${team.color}">${emblemSvg(p.team, 16)} ${team.name} · Level ${L}</span>`;
+  const looking = x.tab === 'look', pan = $('#profile .prof-panel'), at = pan.scrollTop, along = $('#profile .wr-cats')?.scrollLeft || 0; $('#profile').classList.toggle('looking', looking); // the wardrobe keeps your character in view while you scroll
+  $('#profile .prof-id').innerHTML = looking && x.cat !== 'title' ? tryBar(p, x, itemsOpen(p)) : `<b>${esc(p.name)}</b>${titleOf(p) ? `<em>${titleOf(p)}</em>` : ''}<span style="background:${team.color}">${emblemSvg(p.team, 16)} ${team.name} · Level ${L}</span>`;
   $('#profile .prof-tabs').innerHTML = ['stats', 'progress', 'look', 'friends'].map((t) => `<button class="${x.tab === t ? 'on' : ''}" data-act="prof-${t}">${{ stats: 'Stats', progress: 'Progress', look: 'Customise', friends: 'Friends' }[t]}${t === 'friends' && giftsWaiting(p) ? ` <i class="inv-dot">${giftsWaiting(p)}</i>` : ''}</button>`).join('');
-  $('#profile .prof-panel').innerHTML = x.tab === 'friends' ? invites.page(p) : x.tab === 'look' ? profileLook(p) : x.tab === 'progress' ? profileProgress(p) : profileStats(p);
+  pan.innerHTML = x.tab === 'friends' ? invites.page(p) : x.tab === 'look' ? profileLook(p, x) : x.tab === 'progress' ? profileProgress(p) : profileStats(p);
+  if (looking) { pan.scrollTop = at; const c = pan.querySelector('.wr-cats'), b = c?.querySelector('.on'); if (c) { c.scrollLeft = along; if (b.offsetLeft < c.scrollLeft || b.offsetLeft + b.offsetWidth > c.scrollLeft + c.clientWidth) c.scrollLeft = b.offsetLeft - 60; } }
 }
 $('#profile').addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
@@ -4935,15 +4995,10 @@ $('#profile').addEventListener('click', (e) => {
   if (act === 'howto') { closeProfile(); return openSheet('howto'); }
   if (act === 'royal-open' || act === 'kshop-open') { closeProfile(); return openSheet(act === 'royal-open' ? 'aviary' : 'kshop'); }
   if (act === 'prof-badges') { S.prof.allBadges = true; return renderProfile(); }
-  if (act.startsWith('prof-')) { S.prof.tab = act.slice(5); return renderProfile(); }
+  if (act.startsWith('prof-')) { const was = S.prof.tab === 'look'; S.prof.tab = act.slice(5); S.prof.try = null; if (was || S.prof.tab === 'look') wrShow(p, S.prof.tab === 'look' ? S.prof : {}); $('#profile .prof-panel').scrollTop = 0; return renderProfile(); }
+  if (act.startsWith('wr-')) return wrAct(p, act);
   if (act.startsWith('feat-')) { const k = act.slice(5); S.prof.feat = S.prof.feat === k ? null : k; return renderProfile(); }
   if (act.startsWith('title-')) { p.title = titlesOf(p)[act.slice(6) - 1] || 'none'; savePlayer(true); return renderProfile(); }
-  if (act.startsWith('look-')) {
-    const [, k, i] = act.split('-'); p.look = { ...(p.look || {}), [k]: LOOKS[k][+i] };
-    personView?.show(TEAMS[p.team].color, p.look);
-    savePlayer(true); renderHud(); if (S.pos) setPos(S.pos);
-    return renderProfile();
-  }
 });
 $('#profClose').onclick = closeProfile;
 $('#who').onclick = () => openProfile();
@@ -5394,7 +5449,9 @@ function renderNestView() {
   const p = me(), n = p.nests.find((x) => x.camp && x.id === S.nv.nest) || selNest(p), i = p.nests.indexOf(n), team = TEAMS[p.team], sel = S.nv.sel, NAMES = n.camp ? CAMP_NAMES : NV_NAMES;
   const own = p.keepsakes || {}, keepTotal = ROUTES.reduce((a, r) => a + r.keepsakes.length, 0), keepHave = ROUTES.reduce((a, r) => a + r.keepsakes.filter(([id]) => own[id]).length, 0);
   const shelf = ROUTES.map((r) => ({ color: r.color, items: r.keepsakes.map(([id, , icon]) => (own[id] ? icon : '')) }));
-  nestScene.show(n, { team: p.team, color: team.color, decor: decorOut(p), royals: royalsAt(p, n), tent: p.tent }); nestScene.select(sel);
+  const deco = S.nv.deco, pick = deco?.pick, trying = pick && !hasItem(p, n.camp ? 'tent' : 'decor', pick); // decorating: something that isn't yours yet can still be seen in place
+  nestScene.show(n, { team: p.team, color: team.color, decor: [...decorOut(p), ...(trying && !n.camp ? [decorKey(p, pick)] : [])], royals: royalsAt(p, n), tent: trying && n.camp ? pick : p.tent }); nestScene.select(sel); nestScene.setDeco(!!deco, pick && decorKey(p, pick));
+  $('#nestView').classList.toggle('decorating', !!deco); const db = $('#decoBtn'); db.hidden = !!(deco || sel || S.nv.list) || !decorOpen(p, n.camp); db.setAttribute('aria-label', n.camp ? 'Change the look of your tent' : 'Decorate your nests'); db.innerHTML ||= brushPic;
   const lv = (k) => (k === 'nest' ? n.level : n.camp ? kitLevel(n, k) || '+' : k === 'shelf' ? `${keepHave}/${keepTotal}` : n.buildings[k] || 1);
   const labels = Object.keys(NAMES).map((k) => `<button class="nv-label" data-k="${k}" data-act="nv-${k}"><b>${NAMES[k]}${workOn(n, k)?.k === k ? ' 🔨' : ''}</b><i>${(n.camp ? kitLocked(n, k) : lockedAt(k)) ? "🔒" : lv(k)}</i></button>`).join('');
   const lab = $('#nestView .nv-labels'); if (lab._html !== labels) { lab.innerHTML = labels; lab._html = labels; }
@@ -5412,7 +5469,9 @@ function renderNestView() {
   let card = '';
   const nextLook = (l) => (l < MAX_LEVEL ? `Level ${l + 1} adds ${NEST_LOOKS[l + 1]}.` : 'Your tree is fully grown.');
   const head = (title, small) => `<div class="nv-head"><h3>${title} <small>${small}</small></h3><button class="nv-x" data-act="nv-none" aria-label="Close">✕</button></div>`;
-  if (!sel) {
+  if (deco) {
+    card = decorCard(p, n, head);
+  } else if (!sel) {
     card = '';
   } else if (n.camp) {
     card = campCard(p, n, sel, head);
@@ -5438,10 +5497,10 @@ function renderNestView() {
       ${sel === 'lookout' && !lk ? scoutPanel(p, n) + ambushPanel(p, n) : ''}
       ${sel === 'lookout' && myPosts(p).length ? `<h4 class="nv-sub">Your lookout posts</h4><div class="nv-posts">${myPosts(p).map((x) => `<button class="ghost" data-act="postlook-${esc(x.id)}">${esc(postName(x))}<small>${metres(POST.view(x.level))} around</small></button>`).join('')}</div>` : ''}`;
   }
-  const noHint = !sel && (nvTaps() >= 3 || levelOf(p.xp) >= 5);
-  if (!sel) card = noHint ? '' : `<p class="nv-hint">${S.nvHinted ? 'Tap a building to see it' : 'Tap a building to see it. Drag to look around, pinch to zoom'}</p>`;
-  const cd = $('#nvCard'); cd.hidden = noHint; cd.classList.toggle('empty', !sel); const all = !!sel && S.nv.more === sel; cd.classList.toggle('all', all);
-  if (cd._html !== card) { cd.innerHTML = card; cd._html = card; }
+  const noHint = !sel && !deco && (nvTaps() >= 3 || levelOf(p.xp) >= 5);
+  if (!sel && !deco) card = noHint ? '' : `<p class="nv-hint">${S.nvHinted ? 'Tap a building to see it' : 'Tap a building to see it. Drag to look around, pinch to zoom'}</p>`;
+  const cd = $('#nvCard'); cd.hidden = noHint; cd.classList.toggle('empty', !sel && !deco); const all = !!sel && S.nv.more === sel; cd.classList.toggle('all', all);
+  if (cd._html !== card) { const at = deco ? cd.scrollTop : 0; cd.innerHTML = card; cd._html = card; cd.scrollTop = at; }
   if (all) cd.querySelectorAll('.nv-read').forEach((b) => b.remove());
   else for (const x of cd.querySelectorAll('.note')) if (x.scrollHeight > x.clientHeight + 2 && !x.nextElementSibling?.classList.contains('nv-read')) x.insertAdjacentHTML('afterend', '<button class="link nv-read" data-act="readmore">Read more</button>');
 }
@@ -6962,7 +7021,7 @@ function journalSheet() {
   <p class="next-up">🔒 ${nextLine(featureOf('daily'), p)}</p>
   <h3>Lately</h3><ul class="journal">${items}</ul>`;
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Journal</h2><p>Today's challenges and what's happened lately</p></div>
-  ${contest.card(p)}<h3>Today's challenges</h3><ul class="daily">${ch}</ul>
+  ${season.card(p)}${contest.card(p)}<h3>Today's challenges</h3><ul class="daily">${ch}</ul>
   <p class="note">${d.all ? 'All 3 done! Come back tomorrow for new ones.' : `Finish all 3 for a bonus: ${rewardText(rewardAt(ALL_THREE, L))}. Rewards grow with your level. New challenges at midnight.`}</p>
   <h3>Daily streak · ${live} day${live === 1 ? '' : 's'}</h3>
   <p class="note">Finish at least one challenge a day to keep it going. ${st.last === d.day ? "Today's day is done." : live ? 'Finish one today to keep your streak.' : 'Finish one today to start a streak.'}</p>
@@ -7084,16 +7143,18 @@ async function onAct(e) {
     const k = act.slice(5), i = p.nests.findIndex((x) => x.id === S.nv.nest);
     if (k === 'list') { S.nv.list = !S.nv.list; return renderNestView(); }
     const to = k === 'prev' ? p.nests[(i - 1 + p.nests.length) % p.nests.length] : k === 'next' ? p.nests[(i + 1) % p.nests.length] : p.nests.find((x) => x.id === k);
-    if (to) { S.nv.sel = nvSel(p, to, S.nv); S.nv.nest = to.id; S.nv.list = false; }
+    if (to) { if (S.nv.deco) S.nv.deco = decorOpen(p, to.camp) ? {} : null; S.nv.sel = nvSel(p, to, S.nv); S.nv.nest = to.id; S.nv.list = false; }
     return renderNestView();
   }
   if (act.startsWith('nv-')) {
     const k = act.slice(3);
     if (k === 'close') { closeNestView(); setTab('map'); return; }
     if (k === 'look') { const id = S.nv.nest; startLookout(id); setTab('map'); return; }
-    if (k === 'none') { S.nv.sel = null; return renderNestView(); }
+    if (k === 'none') { S.nv.sel = null; S.nv.deco = null; return renderNestView(); }
     S.nv.sel = k; S.nv.list = false; if (k) nvTapped(); return renderNestView();
   }
+  if (act.startsWith('deco-')) return decoAct(p, act);
+  if (act.startsWith('wr-go-')) return itemGo(p, act.slice(6));
   if (act === 'readmore') { S.nv.more = S.nv.sel; return renderNestView(); }
   if (act === 'manage') return p.nests.find((x) => x.id === S.nv?.nest)?.camp ? openSheet('camp') : openSheet('nest', { nest: S.nv?.nest });
   if (act.startsWith('exp')) return expAct(act, btn);
@@ -7249,6 +7310,8 @@ async function onAct(e) {
   if (act.startsWith('royal-')) return royalAct(act.slice(6), btn);
   if (act.startsWith('kshop-')) return kshopAct(act.slice(6), btn);
   if (act.startsWith('arts-')) return artsAct(act.slice(5), btn);
+  if (act === 'sea-open') return openSheet('season', {});
+  if (act === 'sea-collect') return season.collect();
   if (act === 'con-open') return openSheet('contest', {});
   if (act === 'con-collect') return contest.collect();
   if (act === 'con-area') { S.sheet.area = btn.dataset.id; return refreshSheet(); }

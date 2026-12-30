@@ -1,13 +1,13 @@
 // Your nest as its own little place: a 3D clearing with the nest in the middle and each building
 // around it. Buildings change look as they level up (levels 1, 4, 7 and 10), and your birds sit on the roost.
 import * as THREE from '../vendor/three.module.min.js';
-import { DAY, GEOM as g, mat, part, birdModel, leafy, kingFigure } from './models.js?v=324';
-import { crown, trunk as trunkShape, joinUp } from './scenery.js?v=324';
-import { groundTile } from './ground.js?v=324';
-import { nestTreeModel } from './nesttree.js?v=324';
-import { royalModel, ROYAL_FEET } from './royalshapes.js?v=324';
-import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=324';
-import { ART_DECOR, ART_SPOTS } from './artdecor.js?v=324';
+import { DAY, GEOM as g, mat, part, birdModel, leafy, kingFigure } from './models.js?v=326';
+import { crown, trunk as trunkShape, joinUp } from './scenery.js?v=326';
+import { groundTile } from './ground.js?v=326';
+import { nestTreeModel } from './nesttree.js?v=326';
+import { royalModel, ROYAL_FEET } from './royalshapes.js?v=326';
+import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=326';
+import { ART_DECOR, ART_SPOTS } from './artdecor.js?v=326';
 
 // Which look a level gets: 0 for levels 1 to 3, 1 for 4 to 6, 2 for 7 to 9, 3 for level 10.
 export const stageOf = (lvl) => (lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0);
@@ -537,10 +537,18 @@ export class NestScene {
   }
   setShadows(on) { this.renderer.shadowMap.enabled = !!on; this.sun.castShadow = !!on; this.scene.traverse((m) => { if (m.material) m.material.needsUpdate = true; }); }
   select(k) { this.sel = k; }
+  // Decorating: taps go to the decorations, and a gold ring shows which is picked.
+  setDeco(on, pick) {
+    this.deco = on; const d = on && pick && this.decor?.[pick];
+    if (!this.ring) { this.ring = new THREE.Mesh(new THREE.RingGeometry(15, 18, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd43b', transparent: true, opacity: 0.9, depthWrite: false })); this.scene.add(this.ring); }
+    this.ring.visible = !!d; if (d) { this.ring.position.copy(d.o.position); this.ring.position.y = 1.4; }
+  }
+  // Turns the view round to a decoration, the short way.
+  lookAt(k) { if (DECOR_SPOTS[k] == null) return; const a = (DECOR_SPOTS[k] * Math.PI) / 180, tau = Math.PI * 2; this.turn = this.view.az + ((((a - this.view.az) % tau) + tau * 1.5) % tau) - Math.PI; }
   bindInput() {
     const c = this.canvas, pts = new Map();
     let moved = 0, pinch = 0;
-    c.addEventListener('pointerdown', (e) => { c.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+    c.addEventListener('pointerdown', (e) => { this.turn = null; c.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
     c.addEventListener('pointermove', (e) => {
       if (!pts.has(e.pointerId)) return;
       const [px, py] = pts.get(e.pointerId), dx = e.clientX - px, dy = e.clientY - py;
@@ -556,6 +564,7 @@ export class NestScene {
     const r = this.canvas.getBoundingClientRect(), ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), this.camera);
     let best = null, bestD = Infinity;
+    if (this.deco) { for (const [k, d] of Object.entries(this.decor || {})) { const hit = ray.intersectObject(d.o, true)[0]; if (hit && hit.distance < bestD) { best = k; bestD = hit.distance; } } return this.onPick(best); }
     for (const [k, p] of Object.entries(this.parts)) {
       const hit = ray.intersectObject(p.o, true)[0];
       if (hit && hit.distance < bestD) { best = k; bestD = hit.distance; }
@@ -594,7 +603,8 @@ export class NestScene {
     }
     // Slide the picture so the clearing sits between the bars at the top and bottom, or a little higher when a card is open.
     const top = parseFloat(document.body.style.getPropertyValue('--hud-h')) || 0;
-    const want = this.sel ? (h < 720 ? 0 : h * 0.06) : Math.max(-h * 0.12, Math.min(h * 0.06, (90 - top) / 2));
+    if (this.turn != null) { this.view.az += (this.turn - this.view.az) * Math.min(1, dt * 6); if (Math.abs(this.turn - this.view.az) < 0.002) this.turn = null; }
+    const want = this.deco ? h * 0.22 : this.sel ? (h < 720 ? 0 : h * 0.06) : Math.max(-h * 0.12, Math.min(h * 0.06, (90 - top) / 2));
     this.lift = this.lift == null ? want : this.lift + (want - this.lift) * Math.min(1, dt * 7);
     this.camera.setViewOffset(w, h, 0, this.lift, w, h);
     const { az, el, r } = this.view, tgt = new THREE.Vector3(0, 22, 0);

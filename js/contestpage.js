@@ -1,8 +1,8 @@
 // The weekly contest's page, its button in the Journal, and keeping everyone's scores up to date. The rules are in contest.js.
-import { TEAMS } from './rules.js?v=324';
-import { weekOf, weekEnds } from './events.js?v=324';
-import { rewardAt } from './daily.js?v=324';
-import { SCORES, HOLD, BEST, WIN_MIN, TIERS, WIN, conNow, areaAt, areasIn, setAreas, areaShape, pointsAt, standing, bestOf, earned, endOf, score, holding, recordOf, sentKey } from './contest.js?v=324';
+import { TEAMS } from './rules.js?v=326';
+import { weekOf, weekEnds } from './events.js?v=326';
+import { rewardAt } from './daily.js?v=326';
+import { SCORES, HOLD, BEST, WIN_MIN, TIERS, WIN, conNow, areaAt, areasIn, setAreas, areaShape, pointsAt, standing, bestOf, earned, endOf, score, holding, recordOf, sentKey } from './contest.js?v=326';
 const nth = (n) => ['', '1st', '2nd', '3rd', '4th'][n], FRESH = 60e3, s_ = (n) => (n === 1 ? '' : 's');
 
 // g: what it needs from the game: me(), now(), level(p), store(), here() where you are, held(p) outposts with your birds in, ready() all of them known,

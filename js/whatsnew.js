@@ -1,6 +1,16 @@
 // What's new, shown once on a card after an update. Newest first. Add an entry with each version players would notice:
 // a few short lines in plain words. fix: true for something that was broken, new things have nothing.
 export const NEWS = [
+  { v: 326, items: [
+    { text: 'A new wardrobe: see every hat, bag and hairstyle on your own character, under Customise.' },
+    { text: 'Try on things you don\'t have yet, and save up to 6 outfits.' },
+    { text: 'Tap the paintbrush at your nest to put decorations out or away.' },
+  ] },
+  { v: 325, items: [
+    { text: 'The first season, The Long Frost, runs from 4 January to 1 March.' },
+    { text: 'Contest points and daily challenges earn 8 season rewards, up to a bobble hat.' },
+    { text: 'Look out for 3 winter artifacts. See the Journal.' },
+  ] },
   { v: 324, items: [
     { text: 'Weekly team contests! Every town has its own, from Monday to Monday.' },
     { text: 'Score by holding outposts, fighting, helping, tending trees and walking to places.' },

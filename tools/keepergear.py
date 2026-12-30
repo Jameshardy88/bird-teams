@@ -324,6 +324,15 @@ star6 = both(union(*[cap((0, 0, 0), (2.5 * np.sin(a), 2.5 * np.cos(a), 0), 1.15,
 part('gold', turn(star6, (0, 52.2, 10.0), 0, .03), (-4, 48, 8), (4, 57, 12), 320, .17, wave)
 part('card', turn(box((0, 2.6, 0), (1.9, 2.9, .22), .2), (8.6, 52.2, 5.6), 1.0, -.1, -.22), (4, 49, 1), (14, 61, 11), 180, .2)
 
+# ---------- seasons (js/seasons.js) ----------
+item('hat-bobble', dict(knit=['#2f6fa8', '#6fb4e0'], cuff=['#e9f1f7', '#ffffff'], band=['#dcebf5', '#ffffff'], fluff=['#dbe7f0', '#ffffff']))
+beanie = smin(1.4, off(both(off(skull, 1.3), lambda p: 49.4 - p[:, 1] + .05 * p[:, 2], .3), .1), tub((0, 55.4, -1.0), 4.4, 10.0, 6.4, 1.0, 3.6))
+ribs = lambda p, n=30: np.sin(np.arctan2(p[:, 2] + .8, p[:, 0]) * n)
+part('knit', lambda p: beanie(p) - .16 * ribs(p), (-15, 45, -15), (15, 66, 14), 2800, .3, lambda p: .5 + .5 * ribs(p))
+part('band', both(off(beanie, .28), lambda p: np.abs(p[:, 1] - 55.2 - .7 * np.abs(((np.arctan2(p[:, 0], p[:, 2]) / (2 * np.pi) * 12) % 1) - .5) * 4 + .7) - .6, .15), (-15, 50, -15), (15, 60, 14), 900, .26, wave)
+part('cuff', lambda p: both(off(beanie, 1.25), lambda q: np.abs(q[:, 1] - 50.6 + .04 * q[:, 2]) - 1.7, .8)(p) - .2 * ribs(p, 26), (-16, 45, -16), (16, 56, 15), 2200, .3, lambda p: .5 + .5 * ribs(p, 26))
+part('fluff', lambda p: ball_((0, 63.2, -1.2), 3.5)(p) - .32 * np.sin(p[:, 0] * 3.1) * np.sin(p[:, 1] * 3.3) * np.sin(p[:, 2] * 3.2), (-6, 57, -7), (6, 70, 5), 1300, .27, lambda p: S(60, 66, p[:, 1]))
+
 # ---------- write them out ----------
 os.makedirs(os.path.join(HERE, '..', 'assets', 'chars', 'gear'), exist_ok=True)
 for name, it in ITEMS.items():
