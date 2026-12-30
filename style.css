@@ -202,6 +202,7 @@ figure.photo { margin-top: -22px; }
 .toggle.pick select { margin-left: auto; font: 800 14px Nunito, sans-serif; padding: 8px; border-radius: 10px; border: 2px solid var(--amber); background: #fff; color: var(--ink); max-width: 45%; }
 
 /* Feathers on the map */
+.mk[data-off] { display: none !important; }
 .mk.feather { z-index: 3; cursor: pointer; animation: bob 2.4s ease-in-out infinite; }
 .mk.feather svg { display: block; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
 .mk.feather.golden svg { filter: drop-shadow(0 0 6px #fde68a) drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
