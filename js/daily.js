@@ -134,8 +134,9 @@ export const WEEK_PRIZES = [
   { id: 'token', icon: '🎲', name: 'A re-roll token', token: 1 }, // rolls one of a Royal Bird's stats again (royal.js)
 ];
 export const EGG_DAYS = 28; // every 4th week in a row brings an ordinary Royal Egg too
-// What a day of a streak brings besides its reward.
-export const streakExtras = (count) => ({ prize: count > 0 && count % 7 === 0, egg: count > 0 && count % EGG_DAYS === 0 });
+// What a day of a streak brings besides its reward. had: they've had the egg for their first full week, which everyone gets once.
+export const streakExtras = (count, had) => ({ prize: count > 0 && count % 7 === 0, egg: count > 0 && count % (had ? EGG_DAYS : 7) === 0 });
+export const eggIn = (count, had) => { const every = had ? EGG_DAYS : 7; return every - (count % every); }; // days until the next egg
 
 // Challenge and streak rewards grow with your level: three times as much by level 10, and four at the most. Feathers grow
 // half as fast, as each 10 make a bird, and diamonds stay the same.

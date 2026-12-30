@@ -37,7 +37,7 @@ import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook,
 import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=317';
 import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=317';
 import { PET, petPath, petSpot } from './petflight.js?v=317';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, rewardAt, WEEK_PRIZES, EGG_DAYS, streakExtras, streakLapse, streakDay, streakKept, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=317';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, rewardAt, WEEK_PRIZES, EGG_DAYS, streakExtras, eggIn, streakLapse, streakDay, streakKept, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=317';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterBy, musterCount, lentAt, lentPool, tidyLend, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, joinedSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, netRec, netStruct, netSame, wayNetwork, needRec, needOld, needSame, askOn, ASK_HOURS, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
@@ -2430,13 +2430,13 @@ function stat(k, n = 1) { const p = me(); if (!p) return; p.stats = p.stats || {
 function bump(stat_, n = 1) { stat(stat_, n); bumpDaily(stat_, n); if (me()) countStep(me(), stat_, n); }
 // Today's streak reward: more for a higher level, a prize to pick after each full week, and an ordinary Royal Egg after every 4th.
 function payStreak(p, sub) {
-  const n = p.streak.count, x = streakExtras(n), reward = rewardAt(STREAK_REWARDS[(n - 1) % 7], levelOf(p.xp));
+  const n = p.streak.count, x = streakExtras(n, p.weekEgg), reward = rewardAt(STREAK_REWARDS[(n - 1) % 7], levelOf(p.xp));
   giveReward(reward, `Day ${n} streak!`, sub, '🔥'); log(`Day ${n} streak! +${rewardText(reward)}.`, true);
   if (x.prize) { p.treats = (p.treats || 0) + 1; pop({ title: 'A whole week! Pick a prize', sub: 'Tap to choose. It waits in your Journal until you do.', icon: '🎁', tap: pickPrize }); }
   if (x.egg) {
-    const id = uid(), sp = royalOf(id); addEggs(p, [{ id, sp, m: 0 }]);
-    pop({ title: `${EGG_DAYS / 7} weeks in a row: a Royal Egg!`, sub: `Put it in a nest and walk ${ROYAL.walk / 1000} km to hatch it.`, icon: eggPic({}, 36), tap: () => openSheet('aviary') });
-    log(`${EGG_DAYS / 7} weeks in a row! You got a Royal Egg.`, true);
+    const id = uid(), sp = royalOf(id), first = !p.weekEgg, why = first ? 'Your first full week' : `${EGG_DAYS / 7} weeks in a row`; p.weekEgg = 1; addEggs(p, [{ id, sp, m: 0 }]);
+    pop({ title: `${why}: a Royal Egg!`, sub: `There's a rare bird inside. Put it in a nest and walk ${ROYAL.walk / 1000} km to hatch it.`, icon: eggPic({}, 36), tap: () => openSheet('aviary') });
+    log(`${why}! You got a Royal Egg.`, true);
   }
 }
 async function pickPrize() {
@@ -6900,7 +6900,7 @@ function journalSheet() {
   ${lapse ? `<button class="go alt" data-act="streak-keep">🔥 Keep your ${lapse.count} day streak<small>${costText({ diamonds: lapse.cost })}, today only</small></button>` : ''}
   ${p.treats > 0 ? `<button class="go" data-act="prize">🎁 Pick your weekly prize${p.treats > 1 ? ` (${p.treats} waiting)` : ''}</button>` : ''}
   <ol class="streak">${dots}</ol>
-  <p class="note">🎁 <b>Each full week:</b> pick ${WEEK_PRIZES.map((x) => x.name.toLowerCase()).join(' or ')}.<br>🥚 <b>Every ${EGG_DAYS / 7} weeks in a row:</b> a Royal Egg. ${EGG_DAYS - (live % EGG_DAYS)} day${EGG_DAYS - (live % EGG_DAYS) === 1 ? '' : 's'} to go.</p>
+  <p class="note">🎁 <b>Each full week:</b> pick ${WEEK_PRIZES.map((x) => x.name.toLowerCase()).join(' or ')}.<br>🥚 <b>${p.weekEgg ? `Every ${EGG_DAYS / 7} weeks in a row` : 'Your first full week'}:</b> a Royal Egg${p.weekEgg ? '' : ', with a rare bird inside'}. ${eggIn(live, p.weekEgg)} day${eggIn(live, p.weekEgg) === 1 ? '' : 's'} to go.</p>
   <h3>Lately</h3><ul class="journal">${items}</ul>`;
 }
 // A team's bird in a little frame, for where there's room to see it (emblemSvg is for the tiny badges).
