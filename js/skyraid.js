@@ -5,10 +5,10 @@
 //   flock: { id, kind, name, lat, lng, dir, born, at: when it gets here, until, stage, left, size, lure: who called it, by: { [player]: beaten },
 //     who: { [player]: { n, t, b: birds left, until } }, last: the latest round, beaten, drop: when its loot goes, got: { [player]: 1 } }
 // (beaten and start in the record itself are there so older versions of the game take it for an event that's over.)
-import { hash, distance } from './rules.js?v=313';
-import { MOB, STAGES, stageOf, stageAt } from './king.js?v=313';
-import { inDaytime } from './kingtown.js?v=313';
-import { SKY } from './skyfight.js?v=313';
+import { hash, distance } from './rules.js?v=314';
+import { MOB, STAGES, stageOf, stageAt } from './king.js?v=314';
+import { inDaytime } from './kingtown.js?v=314';
+import { SKY } from './skyfight.js?v=314';
 
 export const RAID_TAIL = '~sky';
 const MIN = 60e3;

@@ -9,11 +9,11 @@
 //   names street and town names   clear  no fog, as only the pins matter   away  don't squeeze yourself into the picture, as it's all a long way off
 //   btn   { label, sheet, data } the page to go to for doing something about it
 // makeViews(g) is given the game's own sums (g), so a view always agrees with the outpost pages.
-import { distance, waveOf, guardWorth, outpostDefence, fight, PIGEON } from './rules.js?v=313';
-import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=313';
-import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=313';
-import { birdsAt, wayOut, secretCost } from './structures.js?v=313';
-import { inWindow } from './planner.js?v=313';
+import { distance, fight } from './rules.js?v=314';
+import { Ground, groundSources, outpostSpread, tierOf } from './territory.js?v=314';
+import { BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=314';
+import { birdsAt, wayOut, secretCost } from './structures.js?v=314';
+import { inWindow } from './planner.js?v=314';
 
 // The first five have their own button; the rest are under More. hide: not in the menus, as it opens from the Defence page.
 export const MAIN_VIEWS = 5;
@@ -98,14 +98,10 @@ export function makeViews(g) {
       const wait = badge && !air && g.afarWhy(p, o0); // just taken, so it has to wait
       if (afar && wait) { n.wait++; pins.push(pin(o0, { color: GREY, tag: '⏳', fill: true })); continue; }
       const o = iv.snap ? { ...o0, birds: iv.snap.birds || {}, upgrades: iv.snap.upgrades || {} } : o0;
-      const sum = (x) => Object.values(x).reduce((a, b) => a + b, 0);
-      const wave = o.owner ? waveOf(o.birds) : null, reserves = o.owner ? sum(o.birds) - sum(wave) : 0;
-      // The same sums as when an attack lands.
-      const k = o.owner ? outpostDefence(o) * g.groundFight(o.team, o) : 1;
-      const defence = o.owner ? Object.entries(wave).reduce((a, [id, c]) => a + c * g.birdStrength(S.players[id]) * guardWorth(o, id, g.now()) * k, 0) + g.helpStrength(g.towerHelpers(o.team, o, null)) : (o.pigeons || 0) * PIGEON.strength;
+      const { defence, reserves } = g.outpostGuard(o); // the same sums as when an attack lands
       const nests = p.nests.filter((x) => x.birds > 0 && g.canFlyFrom(p, x, o)), power = (x) => (afar ? g.afarPower(p, o, x) : 1);
       const best = nests.sort((a, b) => b.birds * power(b) - a.birds * power(a))[0], have = best?.birds || 0, each = str * (best ? power(best) : afar ? g.afarShare(p, o) : 1);
-      const need = Math.max(1, Math.floor(defence / each + 1e-9) + 1), r = fight(have * each, defence), home = badge && !wait && !air && have > 0;
+      const { need } = g.attackNeeds({ defence }, each), r = fight(have * each, defence), home = badge && !wait && !air && have > 0;
       if (home) n.afar++;
       const level = !have || !r.attackerWins ? 'no' : reserves > 0 || r.ratio < 1.25 ? 'tight' : 'yes';
       n[level]++;
