@@ -257,6 +257,9 @@ class FirebaseStore {
     for (const ago of [1, 2]) at(week - ago).get().then((s) => { if (this.trekRef === ref) fn(ago, s.val() || {}); }).catch(() => { if (this.trekRef === ref) this.trekMissed = true; });
   }
   postTrek(team, week, rec) { if (this.uid && !this.taken) this.db.ref(`cells/trek-${team}-${week}/s/${this.uid}`).set(rec).catch(() => {}); }
+  // The weekly contest (contest.js): one record per player for each area and week, in cells/con-<area>-<week>.
+  async contestRecs(area, week) { return (await this.db.ref(`cells/con-${area}-${week}/s`).get()).val() || {}; }
+  async postContest(area, week, rec) { if (!this.uid || this.taken) throw new Error('not now'); await this.db.ref(`cells/con-${area}-${week}/s/${this.uid}`).set(rec); }
   dropTrek(team, week) { if (this.uid && !this.taken) this.db.ref(`cells/trek-${team}-${week}/s/${this.uid}`).remove().catch(() => {}); }
   // Pigeon King events (king.js), in cells/king-<county-sized square>/s. fn(square, { [id]: event }) gets a square's events each time one changes.
   onKings(squares, fn) {
