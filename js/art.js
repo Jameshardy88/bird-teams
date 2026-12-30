@@ -2,7 +2,7 @@
 
 // A team's logo for small places: the head of its 3D bird (birdPic in app.js is the bigger picture).
 const HEADS = ['owl', 'eagle', 'flamingo', 'robin', 'pigeon'];
-export const teamLogo = (key, size = 40) => `<img class="team-logo" src="assets/birds/${HEADS.includes(key) ? key : 'pigeon'}-head.webp?v=330" width="${size}" height="${size}" alt="" draggable="false">`;
+export const teamLogo = (key, size = 40) => `<img class="team-logo" src="assets/birds/${HEADS.includes(key) ? key : 'pigeon'}-head.webp?v=331" width="${size}" height="${size}" alt="" draggable="false">`;
 
 // Resource symbols (24 x 24).
 // Bold shapes, one dark outline and light from the top left, so they still read at 13 px.

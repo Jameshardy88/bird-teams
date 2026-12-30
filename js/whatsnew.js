@@ -1,6 +1,9 @@
 // What's new, shown once on a card after an update. Newest first. Add an entry with each version players would notice:
 // a few short lines in plain words. fix: true for something that was broken, new things have nothing.
 export const NEWS = [
+  { v: 331, items: [
+    { text: 'New team logos: the small badges now match the 3D birds.' },
+  ] },
   { v: 330, items: [
     { text: 'Coming back after a break is calmer: attacks, full stashes and help from teammates are each one message.', fix: true },
     { text: 'Your team comes first in the contest table when it\'s level with another.', fix: true },
