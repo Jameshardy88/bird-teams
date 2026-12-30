@@ -539,3 +539,10 @@ body.has-steps:not(.sheet-open, .in-nest) .rpop.low { top: calc(max(env(safe-are
 /* Sideways phones: the menu goes into columns instead of off the top */
 @media (max-height: 480px) { .tabs.fan { height: calc(100vh - 110px); flex-wrap: wrap-reverse; column-gap: 128px; } }
 @media (prefers-reduced-motion: reduce) { .onboard .miss { animation: none; } }
+
+/* ---------- getting started (setup.js) ---------- */
+.set p { margin: 0 0 12px; } .how { list-style: none; counter-reset: how; margin: 0 0 14px; padding: 0; display: grid; gap: 9px; }
+.how li { counter-increment: how; display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 11px; align-items: center; font-weight: 700; line-height: 1.35; color: var(--ink); }
+.how-p { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border: 2px solid var(--edge); border-radius: 11px; background: #fff; color: #1f5fae; } .how-p img { border-radius: 8px; }
+.how-p::before { content: counter(how); position: absolute; left: -7px; top: -7px; width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; font: 13px var(--fun); color: #fff; background: #6b4423; }
+.ask .ask-card .set-code { padding: 9px 12px; border: 2px solid var(--edge); border-radius: 11px; background: #fff0b8; } .set-code b { letter-spacing: 1px; }

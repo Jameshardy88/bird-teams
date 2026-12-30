@@ -6,6 +6,7 @@
 // play: { day: minutes }, sent: [your feedback], mail: address signed up, ask: { card: when it last asked }, polls: { d1: when } }.
 // p.founder: when you earned the reward.
 import { newsSince, NEWS } from './whatsnew.js?v=318';
+import { askCard } from './ask.js?v=318';
 
 export const KIND = { bug: ['🐞', 'Something broke'], idea: ['💡', 'I have an idea'], confusing: ['🤔', 'This confused me'] };
 export const POLL_DAYS = [1, 3, 7];
@@ -73,20 +74,8 @@ export function makeTester({ S, $, esc, pop, toast, me, now, save, on, version, 
   }
 
   // ---- cards ----
-  // One of the game's own cards. ready(box): sets it up. Resolves with what a button's act gave back; null if it was put away.
-  function card(cls, title, html, ready = () => {}) {
-    busy = true;
-    return new Promise((ok) => {
-      const box = document.createElement('div'); box.className = 'ask tst ' + cls;
-      box.innerHTML = `<form class="ask-card" role="dialog" aria-modal="true" aria-labelledby="tsT"><h2 id="tsT">${esc(title)}</h2>${html}</form>`;
-      const done = (v = null) => { box.remove(); busy = false; asked = now(); ok(v); };
-      box.addEventListener('click', (e) => { if (e.target.closest('[data-no]')) done(); });
-      box.addEventListener('keydown', (e) => { if (e.key === 'Escape') done(); });
-      box.querySelector('form').addEventListener('submit', (e) => e.preventDefault());
-      document.body.appendChild(box); ready(box, done);
-      (box.querySelector('[data-first]') || box.querySelector('button'))?.focus();
-    });
-  }
+  // One of the game's own cards (ask.js), noting when, so the next isn't too soon.
+  async function card(...a) { busy = true; const v = await askCard(...a); busy = false; asked = now(); return v; }
   const pick = (box, sel, fn) => box.querySelectorAll(sel).forEach((b) => { b.onclick = () => { box.querySelectorAll(sel).forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); fn(b.dataset.v); }; });
 
   function welcome() {
@@ -171,10 +160,11 @@ export function makeTester({ S, $, esc, pop, toast, me, now, save, on, version, 
     if (s !== lastSent) { lastSent = s; send('tally/' + store().uid, rec); }
   }
 
+  const hello = () => (active() && !read(HI) && !busy ? welcome() : null); // the welcome card, the first time
   // Once we know who you are.
   function start() {
     if (!active()) return;
-    if (!read(HI)) welcome();
+    hello();
     flush(); setInterval(flush, 60e3);
     store().testWatch('board/msgs', (v) => { board = Object.entries(v || {}).map(([id, m]) => ({ id, ...m })).filter((m) => m.text).sort((a, b) => b.at - a.at).slice(0, 10); heard = true; if (S.sheet?.kind === 'test') redraw(); });
     store().testWatch('board/links', (v) => { links = v || {}; if (S.sheet?.kind === 'test') redraw(); });
@@ -236,5 +226,5 @@ export function makeTester({ S, $, esc, pop, toast, me, now, save, on, version, 
   function setCounts(yes) { S.settings.noCounts = !yes; lastSent = ''; if (yes) count(); else send('tally/' + store().uid, null); }
   // Everything of yours the test holds, to be deleted with your account.
   const mine = (p) => { const u = store().uid; return [`testers/${u}`, `tally/${u}`, `founders/${u}`, ...POLL_DAYS.map((d) => `polls/d${d}/${u}`), ...(p?.test?.sent || []).map((x) => `feedback/${x.id}`)]; };
-  return { start, tick, sheet, act, saw, oops, setCounts, mine, active };
+  return { start, hello, tick, sheet, act, saw, oops, setCounts, mine, active };
 }

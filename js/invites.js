@@ -45,9 +45,7 @@ export function makeInvites({ S, $, esc, toast, pop, me, now, save, resIcon, tea
     const uid = await store().findFriendCode(code); if (!uid || uid === store().uid) return null;
     const card = await store().readCard(uid); return card?.name ? { uid, name: String(card.name).slice(0, 20), team: card.team } : null;
   }
-  function signIn() { const el = $('#siInv'), c = kept(); el.hidden = !c; if (c) el.innerHTML = `<b>🎁 A friend invited you</b><small>Sign in or just play, and you'll get a welcome gift.</small>${appTip(c)}`; }
-  // On an iPhone the home screen app starts afresh, so it can't know about the link.
-  const appTip = (c) => (isIOS() && !installed() ? `<small>Want it as an app? Do that first: in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>. Open it from there and type in the friend code <b class="inv-c">${esc(c)}</b>.</small>` : '');
+  function signIn() { const el = $('#siInv'), c = kept(); el.hidden = !c; if (c) el.innerHTML = `<b>🎁 A friend invited you</b><small>Sign in or just play, and you'll get a welcome gift.</small>`; }
   async function onboard(fresh = true) {
     const el = $('#obInv'); if (!store().shared) return;
     if (fresh && kept()) { try { by = await lookUp(kept()); } catch { by = null; } }
@@ -165,5 +163,5 @@ export function makeInvites({ S, $, esc, toast, pop, me, now, save, resIcon, tea
     if (a === 'use') { const x = await find(clean($('#invCode')?.value)), p = me(); if (x && p) { if (p.friends?.[x.uid]) return toast('You invited them, so it can\'t go both ways.'); joined(p, x); redraw(); } return; }
     if (a.startsWith('get-')) collect(a.slice(4));
   }
-  return { signIn, onboard, joined, read, check, page, act, picture };
+  return { signIn, onboard, joined, read, check, page, act, picture, code: kept };
 }

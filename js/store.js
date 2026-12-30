@@ -483,12 +483,12 @@ class FirebaseStore {
     await this.auth.sendSignInLinkToEmail(email, { url, handleCodeInApp: true });
     localStorage.setItem('bt-email', email);
   }
-  async finishEmailLink() {
-    const href = location.href;
-    if (!this.auth.isSignInWithEmailLink(href)) return;
+  // href: the page's own address, or a link pasted in. True once signed in.
+  async finishEmailLink(href = location.href) {
+    if (!this.auth.isSignInWithEmailLink(href)) return false;
     let email = localStorage.getItem('bt-email');
     if (!email) email = await askText({ title: 'Nearly signed in', text: 'Type the email address you asked for the link with.', label: 'Your email address', placeholder: 'you@example.com', type: 'email', ok: 'Finish signing in' });
-    if (!email) return;
+    if (!email) return false;
     const cur = await new Promise((ok) => { const off = this.auth.onAuthStateChanged((u) => { off(); ok(u); }); });
     if (cur?.isAnonymous) {
       const cred = window.firebase.auth.EmailAuthProvider.credentialWithLink(email, href);
@@ -499,6 +499,7 @@ class FirebaseStore {
     } else await this.auth.signInWithEmailLink(email, href);
     localStorage.removeItem('bt-email');
     history.replaceState(null, '', location.pathname + (EMULATOR ? '?emu' : ''));
+    return true;
   }
   reload() { this.me = null; this.cards = {}; for (const r of this.cardRefs.values()) r.off(); this.cardRefs.clear(); }
   async signOut() { await this.auth.signOut(); location.reload(); }

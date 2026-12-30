@@ -54,6 +54,7 @@ import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from
 import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=318';
 import { makeLink } from './link.js?v=318';
 import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=318';
+import { makeSetup } from './setup.js?v=318';
 import { makeTester } from './tester.js?v=318';
 import { fillOf, sharePlan, KEEP_STEP } from './topup.js?v=318';
 import { HAZE_TO } from './haze.js?v=318';
@@ -1774,10 +1775,11 @@ const locateSays = (text) => { $('#locate').textContent = text; }; // the Find m
 function gpsOff(text) {
   locateSays('Try again');
   $('#gps').hidden = false; $('#gps').textContent = 'Location is off';
-  $('#findT').textContent = "We can't find you"; $('#findS').textContent = text; $('#findAgain').hidden = false;
+  $('#findT').textContent = "We can't find you"; $('#findS').textContent = text; $('#findAgain').hidden = false; $('#findHow').hidden = !/Show me how/.test(text);
 }
 $('#finding').hidden = !!lastSpot;
 $('#findAgain').onclick = () => location.reload();
+$('#findHow').onclick = () => setup.blocked();
 $('#takeBack').onclick = () => location.reload(); // opening the game takes over again
 function setPos(pos) {
   const prev = S.pos;
@@ -2025,6 +2027,9 @@ async function loadPlaces(pos, quiet = false, silent = false) { // silent: no me
 let watchId = null;
 const invites = makeInvites({ S, $, esc, toast, pop, me, now, save: () => { savePlayer(true); renderHud(); }, resIcon, teams: TEAMS, installed: isInstalled, isIOS, open: () => openProfile('friends'),
   redraw: () => { if (S.prof?.tab === 'friends' && document.activeElement?.id !== 'invCode') renderProfile(); } });
+// Help for someone who has just been sent a link (setup.js).
+const setup = makeSetup({ S, $, esc, toast, isIOS, installed: isInstalled, now, invite: () => invites.code(), found: () => !!lastSpot, signIn: { google: () => withGoogle(), email: () => withEmail() },
+  prompter: { get: () => installPrompt, used: () => { installPrompt = null; } } });
 // For testers: feedback, error reports, messages, sign-up and so on. step: how far through First steps (8 if skipped, 9 if done).
 const APP_VERSION = 318;
 const tester = makeTester({ S, $, esc, pop, toast, me, now, save: () => savePlayer(true), on: TESTING, version: APP_VERSION, calm: () => calmNow(), level: () => levelOf(me()?.xp), stepsClear,
@@ -2032,6 +2037,7 @@ const tester = makeTester({ S, $, esc, pop, toast, me, now, save: () => savePlay
   redraw: () => { if (S.sheet?.kind === 'test') refreshSheet(); }, openPage: (k) => { if (k === 'look') { closeSheet(); openProfile('look'); } else openSheet(k); } });
 const link = makeLink({ S, $, esc, toast, setPos, restartGps: startGps, myName: () => me()?.name || '', testWalk: () => dbg('testWalk') });
 function startGps() {
+  const wait = !dbg('testWalk') && link.role() !== 'tablet' && setup.before(); if (wait) { wait.then(() => { if (!S.pos) startGps(); }); return; } // say why before the phone asks
   if (dbg('testWalk')) {
     if (watchId != null) navigator.geolocation.clearWatch(watchId), (watchId = null);
     if (!S.pos) {
@@ -2056,8 +2062,9 @@ function startGps() {
     (p) => setPos({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }),
     (e) => {
       if (e.code === 1 && !S.pos) {
-        gpsOff('Location is blocked. Allow it for Bird Teams in your phone or browser settings, then try again.');
+        gpsOff('Location is blocked. Tap Show me how, and we\'ll help you turn it on.'); setup.blocked();
         navigator.geolocation.clearWatch(watchId); watchId = null; // so trying again asks again
+        return;
       }
       toast(e.code === 1 ? `Location is blocked. Allow it in your browser settings${testTools() ? ', or use test walk' : ', then try again'}.` : 'Still looking for your location…');
     },
@@ -4055,7 +4062,7 @@ async function tick() {
   // Mines keep paying while the game is closed: pay for all the time since we last paid.
   const t = now(), dt = settleIn(p) ? Math.max(0, t - (p.paidAt || t)) : 0; if (settledIn) p.paidAt = t;
   for (const k of RESOURCES) if (p.res[k] == null) p.res[k] = k === 'stone' ? START.stone : 0; // players from before stone and diamonds
-  sweepDrops(); renderDrops(); stepsTick(p, t); unlockTick(p, t); tester.tick(p, t);
+  sweepDrops(); renderDrops(); stepsTick(p, t); unlockTick(p, t); tester.tick(p, t); setup.tick(p, calmNow(), !stepsOf(p).done);
   launchMusters(p); revealRookeries(p);
   for (const f of p.flights || []) if (f.fire && !f.announced && f.depart <= now()) { const tr = f.target?.type === 'outpost' ? S.outposts[f.target.id] : S.structs[f.target?.id]; announceAttack(p, f, tr); }
   // Your lookout posts: pay the week's upkeep when it runs out, if you have a diamond.
@@ -7459,18 +7466,7 @@ async function onAct(e) {
     logAt({ ...target, lat: a.lat, lng: a.lng }, `${n} bird${n > 1 ? 's' : ''} flying to help at ${a.name}. They land in ${timeLeft(opt.arrive - now())}, before the attack.`, true); quick(`${n} bird${n > 1 ? 's' : ''} flying to help`, '🐦'); return refreshSheet();
   }
   if (act.startsWith('goto-')) { const o = outpostView(act.slice(5)); if (o) { if (S.sheet?.kind !== 'nest') closeNestView(); if (!map.locked) { followMe = false; map.setView([o.lat, o.lng]); } openOutpost(o.id); } return; }
-  if (act === 'install-app') {
-    if (installPrompt) {
-      const pr = installPrompt; installPrompt = null;
-      pr.prompt(); try { await pr.userChoice; } catch { /* */ }
-      return;
-    }
-    const html = isIOS()
-      ? '1. Tap the <b>Share</b> button in Safari (the square with an arrow pointing up).<br>2. Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.<br><br>If the game is open in another app or browser, open it in Safari first.'
-      : '1. Tap the <b>⋮</b> menu at the top right of Chrome.<br>2. Tap <b>Install app</b> or <b>Add to Home screen</b>.';
-    await askChoice({ title: isIOS() ? 'Two quick taps to install' : 'How to install', html, buttons: [{ label: 'OK', value: 'ok', cls: 'go' }] });
-    return;
-  }
+  if (act === 'install-app') return setup.install();
   if (act === 'copy-id') { try { await navigator.clipboard.writeText(S.store.uid); toast('Player ID copied.'); } catch { toast('Could not copy. Press and hold the ID to copy it.'); } return; }
   if (act === 'reset') {
     // Three separate checks, each in a different place with the buttons in a different order, so it can't happen by accident.
@@ -7517,9 +7513,15 @@ async function withGoogle() {
   try { if (await S.store.signInGoogle() === 'redirect') return; toast('Signed in with Google. Your progress is safe on any phone.'); } catch (e) { toast('Google sign-in failed: ' + (e.message || e.code)); }
   if (S.sheet) refreshSheet();
 }
+// The link's on its way. On an iPhone, tapping it opens Safari and not the home screen app, so there it's pasted in instead.
+async function linkSent() {
+  if (!isIOS() || !isInstalled()) return toast('Check your email and tap the link to finish signing in.');
+  const href = await askText({ title: 'Check your email', text: "Don't tap the link in it, as that opens Safari. Press and hold the link, tap Copy, then come back and paste it here.", label: 'The link from your email', placeholder: 'Paste the link', ok: 'Finish signing in' }); if (!href) return;
+  try { if (await S.store.finishEmailLink(href.trim())) location.reload(); else toast("That isn't the sign-in link. Copy the whole link from the email."); } catch (e) { toast('That link did not work: ' + (e.message || e.code)); }
+}
 async function withEmail() {
   const email = await askText({ title: 'Sign in with email', text: "We'll send you a link. Tap it to finish signing in.", label: 'Your email address', placeholder: 'you@example.com', type: 'email', ok: 'Send the link' }); if (!email) return;
-  try { await S.store.sendEmailLink(email.trim()); toast('Check your email and tap the link to finish signing in.'); } catch (e) { toast('Could not send the link: ' + (e.message || e.code)); }
+  try { await S.store.sendEmailLink(email.trim()); await linkSent(); } catch (e) { toast('Could not send the link: ' + (e.message || e.code)); }
 }
 // Delete this player's whole game, here and in the shared world.
 async function wipeGame(p) {
@@ -8164,7 +8166,7 @@ function showSignIn() {
       const email = $('#siEmail').value.trim();
       if (!/^\S+@\S+\.\S+$/.test(email)) return toast('Type your email address first.');
       busy(true);
-      try { await S.store.sendEmailLink(email); toast('Check your email and tap the link to finish signing in.'); $('#siEmailSend').textContent = 'Link sent. Check your email'; } catch (e) { toast('Could not send the link: ' + (e.message || e.code)); }
+      try { await S.store.sendEmailLink(email); $('#siEmailSend').textContent = 'Link sent. Check your email'; await linkSent(); } catch (e) { toast('Could not send the link: ' + (e.message || e.code)); }
       busy(false);
     };
   });
@@ -8227,8 +8229,9 @@ async function main() {
     );
     if (S.store.shared) {
       if (S.store.linkError) toast('That sign-in link did not work: ' + (S.store.linkError.message || S.store.linkError.code));
-      if (!S.store.uid) { invites.signIn(); await showSignIn(); }
+      if (!S.store.uid) { await setup.arrive(); invites.signIn(); await showSignIn(); }
       S.meId = S.store.uid;
+      if (!me()) await tester.hello(); // before the phone asks for anything
       link.start(); $('#linkFirst').hidden = false;
       map.setLocked(!dbg('freeCam'), true); openOnNest(); startGps();
       if (!me()) {
