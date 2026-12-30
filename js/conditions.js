@@ -1,8 +1,8 @@
 // What a fight is up against besides birds: the real weather and sun where it happens, and luck.
 // The weather is looked up for the hour the birds land, so what's shown when they set off is only a forecast.
 // Pigeon raids on outposts, ambushes and the Pigeon King's battles don't use any of this.
-import { fight, hash } from './rules.js?v=329';
-import { sunAt, kindOf } from './sky.js?v=329';
+import { fight, hash } from './rules.js?v=330';
+import { sunAt, kindOf } from './sky.js?v=330';
 
 export const EDGE = {
   wet: 0.05, storm: 0.1, fog: 0.1, wind: 0.05, max: 0.1, // weather: the parts add up or cancel out, but never past max

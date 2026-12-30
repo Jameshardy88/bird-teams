@@ -1,9 +1,10 @@
 // What expeditions are for: finishing a region's keepsakes gives a title and a lasting bonus, and its goods buy a backpack, a hat,
 // a decoration for your nests and supplies for a trip. None of it helps in a fight.
 // Prices are set so supplies cost about one Gather trip to that region, a backpack five, a hat seven or eight and a decoration ten.
-import { statueTier } from './king.js?v=329';
-import { coinIds } from './coins.js?v=329';
-import { artIds } from './artifacts.js?v=329';
+import { realNests } from './camp.js?v=330';
+import { statueTier } from './king.js?v=330';
+import { coinIds } from './coins.js?v=330';
+import { artIds } from './artifacts.js?v=330';
 export const GOODS = {
   europe: {
     set: { title: 'Grand Tourist', says: 'room for 500 more of each resource', store: 500 },
@@ -42,7 +43,24 @@ export const GOODS = {
   },
 };
 export const WORN = { pack: 'brown', hat: 'none' }; // the kinds you wear, and what you go back to when you take one off
-// What you've bought is kept in p.got: { 'pack-reef': when, 'decor-palm': when }. p.decorOff: decorations you've put away.
+// What you've bought is kept in p.got: { 'pack-reef': when, 'decor-palm': when }.
 export const owns = (p, kind, id) => !!p?.got?.[`${kind}-${id}`];
 // The statue for beating the Pigeon King isn't bought, so it's there once it's won: 'statue1' for stone up to 'statue5'.
-export const decorOut = (p) => [...(statueTier(p) && !p.decorOff?.statue ? ['statue' + statueTier(p)] : []), ...[...Object.values(GOODS).map((g) => g.decor.id), ...coinIds('decor'), ...artIds('decor')].filter((id) => owns(p, 'decor', id) && !p.decorOff?.[id])];
+// Each nest has its own layout once you change it: nest.decor = { own: 1, off: { id: true }, at: { id: [x, z] } }, with what's put away and the spots
+// you've chosen. Until then it follows the shared one in p.decorOff and p.decorAt. Something new comes out at every nest. (own is there because
+// Firebase drops anything empty.)
+export const layoutOf = (p, n) => (n?.decor?.own ? { off: n.decor.off || {}, at: n.decor.at || {} } : { off: p.decorOff || {}, at: p.decorAt || {} });
+export function setLayout(p, n, { off, at }, own) { // own: from now on this nest goes its own way
+  if (n.decor?.own || own) { n.decor = { own: 1, off: { ...off }, at: { ...at } }; return; }
+  p.decorOff = { ...off }; p.decorAt = { ...at }; if (!Object.keys(at).length) delete p.decorAt;
+}
+// Do all your nests look the same?
+const plain = ({ off, at }) => JSON.stringify([Object.keys(off).filter((k) => off[k]).sort(), Object.keys(at).filter((k) => at[k]).sort().map((k) => [k, at[k]])]);
+export const allAlike = (p) => new Set(realNests(p).map((n) => plain(layoutOf(p, n)))).size < 2;
+// The same layout at all your nests again.
+export function shareLayout(p, n) { const l = layoutOf(p, n); for (const x of realNests(p)) delete x.decor; setLayout(p, {}, l); }
+// From the shops, which put something out or away at all your nests at once. Is it out at any of them?
+export const decorOn = (p, id) => { const all = realNests(p); return all.length ? all.some((n) => !layoutOf(p, n).off[id]) : !p.decorOff?.[id]; };
+export function flipDecor(p, id) { const off = decorOn(p, id); p.decorOff = { ...p.decorOff, [id]: off }; for (const n of realNests(p)) if (n.decor?.own) n.decor = { ...n.decor, off: { ...n.decor.off, [id]: off } }; }
+// What's out at a nest.
+export const decorOut = (p, n) => { const { off } = layoutOf(p, n); return [...(statueTier(p) && !off.statue ? ['statue' + statueTier(p)] : []), ...[...Object.values(GOODS).map((g) => g.decor.id), ...coinIds('decor'), ...artIds('decor')].filter((id) => owns(p, 'decor', id) && !off[id])]; };

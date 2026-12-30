@@ -3,8 +3,8 @@
 // Other teams get far less: see packRival.
 // Left out: ambushes (a surprise), signal fire strikes before they set off, and where secret waystations are. A path never
 // goes to a nest: it starts and ends at a pretend spot nearby (see veil), and the times are worked out to match.
-import { distance, hash } from './rules.js?v=329';
-import { ROYALS } from './royal.js?v=329';
+import { distance, hash } from './rules.js?v=330';
+import { ROYALS } from './royal.js?v=330';
 
 const r5 = (x) => Math.round(x * 1e5) / 1e5, HOME = new Set(['return', 'migrate', 'scout']); // flights that end at a nest
 const between = (a, b, k) => ({ lat: a.lat + (b.lat - a.lat) * k, lng: a.lng + (b.lng - a.lng) * k });
