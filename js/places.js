@@ -1,7 +1,7 @@
 // Outposts on the map: real places from OpenStreetMap, plus generated spots where real ones are thin.
-import { distance, hash, seeded } from './rules.js?v=327';
-import { KINDS } from './landmarks.js?v=327';
-import { inWater, waterFor } from './water.js?v=327';
+import { distance, hash, seeded } from './rules.js?v=329';
+import { KINDS } from './landmarks.js?v=329';
+import { inWater, waterFor } from './water.js?v=329';
 
 // The free map-data service has several public copies. If one is busy we try the next.
 const OVERPASS = [
@@ -108,7 +108,7 @@ async function fetchReal(lat, lng) {
 let own = null;
 const ownFile = async (name, v) => { const r = await fetch(`places/${name}.json?${v}`); if (!r.ok) throw new Error(`places ${r.status}`); return r.json(); };
 function ownIndex() {
-  own ||= ownFile('index', 'v=327').then((x) => ({ ...x, full: new Set(x.squares), all: new Set([...x.squares, ...x.none]), got: new Map() })).catch(() => { own = null; return null; });
+  own ||= ownFile('index', 'v=329').then((x) => ({ ...x, full: new Set(x.squares), all: new Set([...x.squares, ...x.none]), got: new Map() })).catch(() => { own = null; return null; });
   return own;
 }
 // Everything in a box, just as the map-data service would list it, or null if we don't have all of it.

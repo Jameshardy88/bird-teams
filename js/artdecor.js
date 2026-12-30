@@ -1,6 +1,6 @@
 // Decorations for your nests, earned by finishing collections and themed sets of artifacts (artifacts.js). Used by nestscene.js.
 import * as THREE from '../vendor/three.module.min.js';
-import { GEOM as g, mat, part } from './models.js?v=327';
+import { GEOM as g, mat, part } from './models.js?v=329';
 
 const WOOD = '#9a6a3c', DARK = '#6b4423', STONE = '#d8ccb0', STONE2 = '#bfb093', GOLD = '#e0a43a', IRON = '#3a3f47', RED = '#c8322b';
 const glows = {}, glow = (c, k = 0.7) => (glows[c + k] ||= new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: k }));
