@@ -2,7 +2,7 @@
 // which of its six you get. They're only for show: finishing collections and themed sets earns titles, clothes and decorations.
 // Kept in your private save: p.arts = { id: how many you've found }, p.artAt = { placeId: the day you last looked there },
 // p.artDry = new places in a row without one, p.artDone = { collection or theme: when }. Prizes go in p.got, as in goods.js.
-import { SEASONS, TRACK_PRIZES, FIND, pickSeasonal } from './seasons.js?v=324';
+import { SEASONS, TRACK_PRIZES, FIND, pickSeasonal } from './seasons.js?v=325';
 export const ARTIFACTS = {
   fresh: 1 / 3,   // chance at a place you've never looked in
   blanks: 4,      // the most new places in a row that can have nothing
