@@ -1,10 +1,10 @@
 // What expeditions are for: finishing a region's keepsakes gives a title and a lasting bonus, and its goods buy a backpack, a hat,
 // a decoration for your nests and supplies for a trip. None of it helps in a fight.
 // Prices are set so supplies cost about one Gather trip to that region, a backpack five, a hat seven or eight and a decoration ten.
-import { realNests } from './camp.js?v=329';
-import { statueTier } from './king.js?v=329';
-import { coinIds } from './coins.js?v=329';
-import { artIds } from './artifacts.js?v=329';
+import { realNests } from './camp.js?v=330';
+import { statueTier } from './king.js?v=330';
+import { coinIds } from './coins.js?v=330';
+import { artIds } from './artifacts.js?v=330';
 export const GOODS = {
   europe: {
     set: { title: 'Grand Tourist', says: 'room for 500 more of each resource', store: 500 },

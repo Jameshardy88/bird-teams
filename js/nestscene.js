@@ -1,14 +1,14 @@
 // Your nest as its own little place: a 3D clearing with the nest in the middle and each building
 // around it. Buildings change look as they level up (levels 1, 4, 7 and 10), and your birds sit on the roost.
 import * as THREE from '../vendor/three.module.min.js';
-import { DAY, GEOM as g, mat, part, birdModel, leafy, kingFigure } from './models.js?v=329';
-import { crown, trunk as trunkShape, joinUp } from './scenery.js?v=329';
-import { groundTile } from './ground.js?v=329';
-import { nestTreeModel } from './nesttree.js?v=329';
-import { royalModel, ROYAL_FEET } from './royalshapes.js?v=329';
-import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=329';
-import { ART_DECOR, ART_SPOTS } from './artdecor.js?v=329';
-import { RING, SPOTS, ROYAL_SPOTS, TREES, LAND, rad, outline, shapeAt, nearest, closest, free, arrange, scaffoldOf } from './nestlayout.js?v=329';
+import { DAY, GEOM as g, mat, part, birdModel, leafy, kingFigure } from './models.js?v=330';
+import { crown, trunk as trunkShape, joinUp } from './scenery.js?v=330';
+import { groundTile } from './ground.js?v=330';
+import { nestTreeModel } from './nesttree.js?v=330';
+import { royalModel, ROYAL_FEET } from './royalshapes.js?v=330';
+import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=330';
+import { ART_DECOR, ART_SPOTS } from './artdecor.js?v=330';
+import { RING, SPOTS, ROYAL_SPOTS, TREES, LAND, rad, outline, shapeAt, nearest, closest, free, arrange, scaffoldOf } from './nestlayout.js?v=330';
 
 // Which look a level gets: 0 for levels 1 to 3, 1 for 4 to 6, 2 for 7 to 9, 3 for level 10.
 export const stageOf = (lvl) => (lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0);
