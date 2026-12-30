@@ -1,6 +1,6 @@
 // The Artifacts page: your collections, the themed sets that mix them, and what finishing them earns. Only draws; app.js does the rest.
-import { COLLECTIONS, THEMES, GRAND, RARITY, ARTIFACTS, TOTAL, ART_PRIZES, artifactOf, collectionAt, countOf, foundIn, foundAll, isDone, needsOf, lookFor, dayOf } from './artifacts.js?v=322';
-import { artPic } from './artpics.js?v=322';
+import { COLLECTIONS, THEMES, GRAND, RARITY, ARTIFACTS, TOTAL, ART_PRIZES, artifactOf, collectionAt, countOf, foundIn, foundAll, isDone, needsOf, lookFor, dayOf } from './artifacts.js?v=323';
+import { artPic } from './artpics.js?v=323';
 
 export const rarityTag = (tier) => `<em class="art-tier" style="--c:${RARITY[tier].color}">${RARITY[tier].name}</em>`;
 export const artLink = (p) => {
