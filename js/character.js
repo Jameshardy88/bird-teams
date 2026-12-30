@@ -1,6 +1,6 @@
 // The players' characters. Both are Birdkeepers (birdkeeper.js); this is the one door the rest of the game uses.
-import { buildKeeper, animateKeeper, preloadKeeper } from './birdkeeper.js?v=319';
-export { nightLight } from './birdkeeper.js?v=319';
+import { buildKeeper, animateKeeper, preloadKeeper } from './birdkeeper.js?v=320';
+export { nightLight } from './birdkeeper.js?v=320';
 
 export const preloadCharacter = (body = 'm') => preloadKeeper(body).catch(() => null);
 // Make one person. Resolves to { group, walk, glow, … } or throws if the files can't load.
