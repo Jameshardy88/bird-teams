@@ -1790,7 +1790,7 @@ function setPos(pos) {
   if (meMarker && meMarker._color !== lookSig) { meMarker.remove(); meMarker = null; }
   if (!meMarker) {
     meMarker = map.world.add('person', { color, look: me()?.look, size: 1.1 }, [at.lat, at.lng]);
-    meMarker._color = lookSig;
+    meMarker._color = lookSig; map.world.you = meMarker; // buildings in front of you turn see-through
     if (!prev) map.setView([at.lat, at.lng], 17);
   } else {
     walkTo(shownPos(prev), at);

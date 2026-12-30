@@ -16,14 +16,19 @@ const U = {
   uHazeCol: { value: new THREE.Color() },    // already in screen colours, to match the sky exactly
   uHazeGround: { value: 0.9 },
 };
+// The hole that lets you see yourself through buildings: its middle and size on the screen (real pixels), and how
+// near you are (1 over the distance) at the bottom of the screen and for each pixel up, as your head is nearer the camera than your feet.
+const PEEP = { uPeep: { value: new THREE.Vector4() }, uPeepW: { value: new THREE.Vector2() } };
+export function setPeep(x, y, rx, ry, near, up) { PEEP.uPeep.value.set(x, y, rx, ry); PEEP.uPeepW.value.set(near, up); }
 const FADE = `
   uniform vec2 uHazeAt; uniform float uHazeEnd, uHazeOn;
   float hazeFor(float d) { return smoothstep(uHazeEnd * ${(HAZE_FROM / HAZE_TO).toFixed(4)}, uHazeEnd - ${SHRINK}.0, d) * uHazeOn; }`;
 
 // Make a material fade with distance. Merged houses carry each house's middle in a "mid" attribute, so a house shrinks as one.
-export function hazy(material, { merged = false, shrink = true } = {}) {
+// see: also open a soft-edged hole in whatever stands between the camera and you (see setPeep).
+export function hazy(material, { merged = false, shrink = true, see = false } = {}) {
   material.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, U);
+    Object.assign(sh.uniforms, U, see ? PEEP : null);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\n${FADE}\nvarying float vHaze;${merged ? '\nattribute vec2 mid;' : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
@@ -45,8 +50,16 @@ export function hazy(material, { merged = false, shrink = true } = {}) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uHazeCol; varying float vHaze;')
       .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uHazeCol, vHaze);');
+    if (see) sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec4 uPeep; uniform vec2 uPeepW;')
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        // nearer than you, and close to you on the screen: gone in the middle, speckling back in towards the edge
+        if (uPeep.z > 0.0 && gl_FragCoord.w > (uPeepW.x + uPeepW.y * gl_FragCoord.y) * 1.002) {
+          float pk = length((gl_FragCoord.xy - uPeep.xy) / uPeep.zw);
+          if (smoothstep(0.72, 1.0, pk) <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+        }`);
   };
-  material.customProgramCacheKey = () => (merged ? 'hazy-merged' : shrink ? 'hazy' : 'hazy-stay');
+  material.customProgramCacheKey = () => (merged ? 'hazy-merged' : shrink ? 'hazy' : 'hazy-stay') + (see ? '-see' : '');
   return material;
 }
 

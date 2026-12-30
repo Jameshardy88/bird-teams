@@ -13,6 +13,8 @@ const C = {
 
 // Closer in than this, buildings are drawn by the game itself, with sloping roofs.
 const HOUSE_ZOOM = 15;
+// How long placing scenery may hold up each frame (see scatter).
+const SLICE_MS = 5;
 // Further out than this the map's own water is used: rounding off whole oceans would be far too much work.
 const SOFT_ZOOM = 13;
 const WALL_H = ['max', 4, ['*', 0.55, ['min', ['coalesce', ['get', 'render_height'], 6], 24]]];
@@ -215,6 +217,7 @@ export class GameMap {
         const k = [t.center.lng, t.center.lat, t.zoom, t.bearing, t.pitch, t.width, t.height, t.padding?.top].join();
         if (k === camKey) return;
         camKey = k;
+        this.edges = null;
         for (const u of this.mks) u();
       });
     }
@@ -281,7 +284,7 @@ export class GameMap {
       const o = this.world.origin?.toLngLat(), c = this.map.getCenter();
       if (this.map.getZoom() < SOFT_ZOOM) this.fromFar = true;
       if (this.adrift || !o || this.map.getZoom() < SOFT_ZOOM || o.distanceTo(c) < 50000) return;
-      this.world.rebase(c.lat, c.lng);
+      cancelAnimationFrame(this.placing); this.world.rebase(c.lat, c.lng);
       this.houseCache = new Map(); this.fakeAt = new Map(); this.houseKey = '';
     });
   }
@@ -364,18 +367,31 @@ export class GameMap {
     m.getSource('water-soft-edge').setData({ type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: lines } });
     if (!this.waterSoft && polys.length) { this.waterSoft = true; m.setPaintProperty('water', 'fill-opacity', ['step', ['zoom'], 1, SOFT_ZOOM, 0]); }
   }
+  // Place houses, trees and the rest for where you are now. It's a lot of work, so it's done a few milliseconds at a time
+  // between frames, and the map never freezes. Starting again drops whatever was unfinished.
   scatter() {
+    cancelAnimationFrame(this.placing); const steps = this.scatterSteps();
+    const go = () => { const end = performance.now() + SLICE_MS; do { if (steps.next().done) { this.placing = 0; return; } } while (performance.now() < end); this.placing = requestAnimationFrame(go); };
+    this.placing = requestAnimationFrame(go);
+  }
+  * scatterSteps() {
     // Still at the made-up starting point out at sea: place nothing yet. The 3D world measures from the first thing put
     // in it, and from thousands of miles away its positions are too rough (specks on roofs) and its sizes are wrong.
     if (this.adrift) return;
     const z = this.map.getZoom();
     // Just come in from far out: the pieces still showing are country-sized, so wait for the close-up ones (the idle handler).
     if (this.fromFar && z >= SOFT_ZOOM) return;
-    if (z < 14.5) { this.world.setFoliage([]); this.world.setBuildings([]); this.world.setCritters([], []); this.houseCache = new Map(); this.fakeAt = new Map(); this.houseKey = ''; return; }
-    const cl = this.clearings || [];
-    const inClearing = (x, y, pad = 4) => cl.some((c) => metresBetween(c.lng, c.lat, x, y) < c.r + pad);
+    if (z < 14.5) { this.world.setFoliage([]); this.world.clearBuildings(); this.world.setCritters([], []); this.houseCache = new Map(); this.fakeAt = new Map(); this.houseKey = ''; return; }
+    let n = 0; // now and then: stop here for a moment if this slice has used up its time
     const bounds = this.map.getBounds();
     const [bw, bs, be, bn] = [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()];
+    // Metres per degree, fixed for each 1-degree band of latitude (not taken from the view),
+    // so scenery stays in the same place when you zoom or pan.
+    const lat0 = Math.floor((bs + bn) / 2) + 0.5, KX = 111320 * Math.cos((lat0 * Math.PI) / 180), KY = 110540;
+    // Clearings and buildings by square of land, so each check only looks at the few close by (a city has over a thousand).
+    const clear = new Squares(60), built = new Squares(25);
+    for (const c of this.clearings || []) { const R = c.r + 15; clear.put(c.lng * KX - R, c.lat * KY - R, c.lng * KX + R, c.lat * KY + R, c); }
+    const inClearing = (x, y, pad = 4) => clear.at(x * KX, y * KY).some((c) => metresBetween(c.lng, c.lat, x, y) < c.r + pad);
     const inView = (x0, y0, x1, y1) => x1 >= bw && x0 <= be && y1 >= bs && y0 <= bn;
     const polysOf = (f) => (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []);
     const box = (ring) => { let [x0, y0, x1, y1] = [180, 90, -180, -90]; for (const [x, y] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return [x0, y0, x1, y1]; };
@@ -384,30 +400,31 @@ export class GameMap {
     // Once a building has been seen it stays: zooming or the map reloading its pieces never makes
     // buildings vanish and come back. Only ones well out of range (over 900 m away) are let go.
     const blds = [], cache = (this.houseCache ||= new Map()), mid = this.map.getCenter();
-    let added = 0, dropped = 0; const far = this.wide ? PET_HOUSES : 600;
+    const build = (b) => { blds.push(b); built.put(b[0] * KX, b[1] * KY, b[2] * KX, b[3] * KY, b); };
+    const far = this.wide ? PET_HOUSES : 600;
     for (const f of this.map.querySourceFeatures('omt', { sourceLayer: 'building' })) {
+      if (++n % 40 === 0) yield;
       const rh = f.properties.render_height ?? 6;
       for (const poly of polysOf(f)) {
         const [x0, y0, x1, y1] = box(poly[0]);
-        const pad = 0.00006; blds.push([x0 - pad, y0 - pad, x1 + pad, y1 + pad, poly]);
+        const pad = 0.00006; build([x0 - pad, y0 - pad, x1 + pad, y1 + pad, poly]);
         if (z < HOUSE_ZOOM) continue;
         const k = poly[0][0].map((v) => v.toFixed(6)).join(',') + ':' + poly[0].length;
         if (cache.has(k) || metresBetween(mid.lng, mid.lat, x0, y0) > far) continue;
         cache.set(k, { ring: poly[0], x: x0, y: y0, h: Math.max(4, 0.55 * Math.min(rh, 24)), seed: Math.floor(hash2(Math.round(x0 * 1e5), Math.round(y0 * 1e5)) * 4096) });
-        added++;
+        this.housesNew = true;
       }
     }
-    const onBuilding = (x, y) => blds.some(([x0, y0, x1, y1, poly]) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && inPoly(x, y, poly));
+    yield;
+    const onBuilding = (x, y) => built.at(x * KX, y * KY).some(([x0, y0, x1, y1, poly]) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && inPoly(x, y, poly));
 
     // Roads, paths, railways and water, so nothing grows on them. Kept in a 25 m grid for quick lookups.
-    // Metres per degree, fixed for each 1-degree band of latitude (not taken from the view),
-    // so scenery stays in the same place when you zoom or pan.
-    const lat0 = Math.floor((bs + bn) / 2) + 0.5, KX = 111320 * Math.cos((lat0 * Math.PI) / 180), KY = 110540;
     const HALF = { motorway: 9, trunk: 8, primary: 7, secondary: 6, tertiary: 5, minor: 4, service: 3, track: 2.5, path: 1.8, rail: 3, transit: 3 };
     const CELL = 25, grid = new Map(), lines = [];
     const cellKey = (cx, cy) => cx + ',' + cy;
     for (const f of this.map.querySourceFeatures('omt', { sourceLayer: 'transportation' })) {
       const w = HALF[f.properties.class]; if (!w) continue;
+      if (++n % 40 === 0) yield;
       const parts = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : [];
       for (const ln of parts) for (let i = 1; i < ln.length; i++) {
         const ax = ln[i - 1][0] * KX, ay = ln[i - 1][1] * KY, bx = ln[i][0] * KX, by = ln[i][1] * KY;
@@ -448,13 +465,16 @@ export class GameMap {
         return false;
       };
       // a real building has appeared near a made-up one: the made-up one goes
-      for (const [k, b] of cache) if (b.fake && nearReal(b.cx, b.cy, 8)) { cache.delete(k); fakeAt.delete(b.cell); dropped++; }
+      yield;
+      for (const [k, b] of cache) if (b.fake && nearReal(b.cx, b.cy, 8)) { cache.delete(k); fakeAt.delete(b.cell); this.housesNew = true; }
+      yield;
       const housing = [];
       for (const f of this.map.querySourceFeatures('omt', { sourceLayer: 'landuse' })) if (f.properties.class === 'residential') for (const poly of polysOf(f)) housing.push([...box(poly[0]), poly]);
       const inHousing = (x, y) => housing.some(([x0, y0, x1, y1, poly]) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && inPoly(x, y, poly));
       const SPACE = 10, WID = 8, DEP = 8.5;
       if (housing.length) for (const sg of lines) {
         if (sg.cls !== 'minor') continue;
+        if (++n % 10 === 0) yield;
         const L = Math.hypot(sg.bx - sg.ax, sg.by - sg.ay); if (L < SPACE) continue;
         const ux = (sg.bx - sg.ax) / L, uy = (sg.by - sg.ay) / L, nx = -uy, ny = ux;
         for (let d = SPACE / 2; d < L - SPACE / 2; d += SPACE) for (const side of [1, -1]) {
@@ -473,25 +493,30 @@ export class GameMap {
           const ring = corners.map(([x, y]) => [x / KX, y / KY]); ring.push(ring[0]);
           const seed = Math.floor(hash2(Math.round(px), Math.round(py)) * 4096);
           const rec = { ring, x: ring[0][0], y: ring[0][1], cx: lng, cy: lat, h: 4 + (seed % 3) * 0.6, seed, fake: true, cell };
-          cache.set('f' + cell, rec); fakeAt.set(cell, [px, py]); added++;
+          cache.set('f' + cell, rec); fakeAt.set(cell, [px, py]); this.housesNew = true;
           const xs = ring.map((q) => q[0]), ys = ring.map((q) => q[1]);
-          blds.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), [ring]]);
+          build([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), [ring]]);
         }
       }
     }
-    for (const [k, b] of cache) if (metresBetween(mid.lng, mid.lat, b.x, b.y) > far + 300) { cache.delete(k); if (b.fake) this.fakeAt?.delete(b.cell); dropped++; }
+    for (const [k, b] of cache) if (metresBetween(mid.lng, mid.lat, b.x, b.y) > far + 300) { cache.delete(k); if (b.fake) this.fakeAt?.delete(b.cell); this.housesNew = true; }
     // rebuild only when something actually changed (new buildings, old ones let go, or our models moved)
     const key = cache.size + ':' + (this.clearKey || '');
-    if (z >= HOUSE_ZOOM && (added || dropped || key !== this.houseKey)) {
-      this.houseKey = key;
-      let houses = [...cache.values()].filter((b) => !cl.some((c) => nearPoly(c, [b.ring])));
+    if (z >= HOUSE_ZOOM && (this.housesNew || key !== this.houseKey)) {
+      let houses = [];
+      for (const b of cache.values()) {
+        if (++n % 60 === 0) yield;
+        const [x0, y0, x1, y1] = (b.box ||= box(b.ring));
+        if (!clear.within(x0 * KX, y0 * KY, x1 * KX, y1 * KY).some((c) => nearPoly(c, [b.ring]))) houses.push(b);
+      }
       let edge = far;
       if (houses.length > 3000) {
         const near = houses.map((b) => [metresBetween(mid.lng, mid.lat, b.x, b.y), b]).sort((a, b) => a[0] - b[0]).slice(0, 3000);
         edge = near[near.length - 1][0]; houses = near.map((x) => x[1]);
       }
       this.houseEdge = edge; this.world.setHazeEdge(edge, this.wide ? PET_HAZE : undefined);
-      this.world.setBuildings(houses);
+      yield* this.world.buildingSteps(houses);
+      this.houseKey = key; this.housesNew = false; // only now, so if this is cut short the next go finishes it
     }
 
     // Trees, bushes, flowers and rocks in parks, woods and gardens.
@@ -509,6 +534,7 @@ export class GameMap {
         if (x0 > x1 || y0 > y1) continue;
         const dLat = STEP / 111320, dLng = STEP / KX;
         for (let gy = Math.floor(y0 / dLat); gy <= y1 / dLat; gy++) for (let gx = Math.floor(x0 / dLng); gx <= x1 / dLng; gx++) {
+          if (++n % 60 === 0) yield;
           const k = gx + ',' + gy;
           if (seen.has(k)) continue;
           const h = hash2(gx, gy);
@@ -548,6 +574,7 @@ export class GameMap {
     const seenL = new Set();
     for (const s of lines) {
       if (!LAMPED[s.cls] || lampN > 500) continue;
+      if (++n % 20 === 0) yield;
       const L = Math.hypot(s.bx - s.ax, s.by - s.ay); if (L < 8) continue;
       const ux = (s.bx - s.ax) / L, uy = (s.by - s.ay) / L;
       for (let d = 16 - ((s.ax + s.ay) % 16 + 16) % 16; d < L; d += 32) {
@@ -566,6 +593,7 @@ export class GameMap {
     let pudN = 0;
     for (const s of lines) {
       if (s.cls === 'rail' || s.cls === 'transit' || pudN > 600) continue;
+      if (++n % 20 === 0) yield;
       const L = Math.hypot(s.bx - s.ax, s.by - s.ay); if (L < 6) continue;
       const ux = (s.bx - s.ax) / L, uy = (s.by - s.ay) / L;
       for (let d = 7; d < L; d += 14) {
@@ -577,7 +605,9 @@ export class GameMap {
         out.push({ lat, lng, kind: 'puddle', r: hash2(Math.round(px), Math.round(py) * 3) }); pudN++;
       }
     }
+    yield;
     this.world.setFoliage(out);
+    yield;
 
     // Ducks paddling on ponds, lakes and rivers (only where there's room for their little circle).
     const ducks = [];
@@ -782,19 +812,30 @@ export class GameMap {
     this.gliding = requestAnimationFrame(step);
   }
   stopGlide() { cancelAnimationFrame(this.gliding); this.gliding = null; const then = this.glideThen; this.glideThen = null; then?.(); }
+  // Is this label on the screen, or just off it? If not it's taken off the page, which saves placing it every frame.
+  nearView(el, [lat, lng]) {
+    if (!this.edges) {
+      const b = this.map.getBounds(), c = this.map.getCenter(), mpp = (40075016 * Math.cos((c.lat * Math.PI) / 180)) / (512 * 2 ** this.map.getZoom());
+      const y = Math.max(150, 220 * mpp) / 110540, x = y / Math.cos((c.lat * Math.PI) / 180); // room for tall labels whose foot is off the screen
+      this.edges = [b.getWest() - x, b.getSouth() - y, b.getEast() + x, b.getNorth() + y];
+    }
+    const [w, s, e, n] = this.edges, on = lng > w && lng < e && lat > s && lat < n;
+    if (on === el.hasAttribute('data-off')) el.toggleAttribute('data-off', !on);
+    return on;
+  }
   marker([lat, lng], { html, className = '', anchor = 'bottom', onClick } = {}) {
     const el = document.createElement('div');
     el.className = 'mk ' + className;
     el.innerHTML = html || '';
-    const mks = this.mks;
+    const mks = this.mks, stays = !/feather|forage|loot/.test(className), near = (q) => this.nearView(el, q); let at = [lat, lng], update = null;
     if (onClick) el.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
     const m = new maplibregl.Marker({ element: el, anchor, pitchAlignment: 'viewport', rotationAlignment: 'viewport' }).setLngLat([lng, lat]).addTo(this.map);
-    if (m._update) { this.map.off('move', m._update); this.map.off('moveend', m._update); this.mks.add(m._update); } // see 'Labels move when the map is drawn'
+    if (m._update) { this.map.off('move', m._update); this.map.off('moveend', m._update); mks.add(update = () => { if (!stays || this.nearView(el, at)) m._update(); }); update(); } // see 'Labels move when the map is drawn'
     return {
       el,
-      setLatLng([la, ln]) { m.setLngLat([ln, la]); },
+      setLatLng([la, ln]) { at = [la, ln]; m.setLngLat([ln, la]); if (stays) near(at); },
       setHtml(h) { el.innerHTML = h; },
-      remove() { mks.delete(m._update); m.remove(); },
+      remove() { mks.delete(update); m.remove(); },
     };
   }
   async setFlights(lines) {
@@ -881,6 +922,20 @@ function nearPoly(c, rings) {
     if (Math.hypot(ax + t * dx, ay + t * dy) < c.r) return true;
   }
   return false;
+}
+// Things sorted by the squares of land they touch, for finding what's close by quickly. All in metres.
+class Squares {
+  constructor(size) { this.size = size; this.all = new Map(); }
+  put(x0, y0, x1, y1, thing) {
+    const S = this.size;
+    for (let i = Math.floor(x0 / S); i <= Math.floor(x1 / S); i++) for (let j = Math.floor(y0 / S); j <= Math.floor(y1 / S); j++) { const k = i + ',' + j, l = this.all.get(k); if (l) l.push(thing); else this.all.set(k, [thing]); }
+  }
+  at(x, y) { return this.all.get(Math.floor(x / this.size) + ',' + Math.floor(y / this.size)) || []; }
+  within(x0, y0, x1, y1) {
+    const S = this.size, found = new Set();
+    for (let i = Math.floor(x0 / S); i <= Math.floor(x1 / S); i++) for (let j = Math.floor(y0 / S); j <= Math.floor(y1 / S); j++) for (const t of this.all.get(i + ',' + j) || []) found.add(t);
+    return [...found];
+  }
 }
 function inPoly(x, y, rings) {
   let inside = false;
