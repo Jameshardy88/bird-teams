@@ -37,7 +37,7 @@ import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook,
 import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=313';
 import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=313';
 import { PET, petPath, petSpot } from './petflight.js?v=313';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=313';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, streakLapse, streakDay, streakKept, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=313';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterBy, musterCount, lentAt, lentPool, tidyLend, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, joinedSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, netRec, netStruct, netSame, wayNetwork, needRec, needOld, needSame, askOn, ASK_HOURS, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
@@ -54,6 +54,7 @@ import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from
 import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=313';
 import { makeLink } from './link.js?v=313';
 import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=313';
+import { fillOf, sharePlan, KEEP_STEP } from './topup.js?v=313';
 import { HAZE_TO } from './haze.js?v=313';
 import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=313';
 // Before daily challenges open, the day's record is an empty one (off), so nothing counts towards them or shows.
@@ -2354,12 +2355,18 @@ function swipeUp(el, away) {
   el.addEventListener('click', (e) => { if (swiped) { swiped = false; e.stopImmediatePropagation(); } }, true);
 }
 function rewardPop(title, sub, r, icon = '⭐', tap = null) { pop({ title, sub, r, icon, tap }); }
+// Just back after a while away: messages wait for the "While you were away" card instead of popping up one by one.
+// fight: news of a battle, which the card counts up. raid: when an attack lands, for a warning of one on its way.
 function pop(x) {
-  x.own = justTapped(); popQueue.push(x); nextPop();
+  x.own = justTapped();
+  if (awayFrom && !x.own && !x.feature && !(x.raid && pageOpen())) { if (!x.fight && !x.raid) awayFrom.news.push(x); return; }
+  popQueue.push(x); nextPop();
 }
 const popGone = () => { popQueue.shift(); setTimeout(() => { popBusy = false; nextPop(); }, POP_GAP); };
 function nextPop() {
-  if (popBusy || !popQueue.length) return;
+  if (popBusy) return;
+  for (let i = popQueue.length - 1; i >= 0; i--) if (popQueue[i].raid <= now()) popQueue.splice(i, 1); // that attack has landed, so the warning is old news
+  if (!popQueue.length) return;
   const t = performance.now(), open = pageOpen(); if (open) popFreeAt = t + 1000; // and a moment after it closes
   if (open || t < popFreeAt) {
     const i = popQueue.findIndex((q) => q.warn || q.own);
@@ -2421,11 +2428,10 @@ function bumpDaily(stat, n = 1) {
     log(`Daily challenge done: ${c.text}! +${rewardText(c.reward)}.`, true);
     // the first challenge finished today keeps your streak going
     if (d.done.length === 1) {
-      const st = p.streak || { count: 0, last: null };
-      if (st.last !== d.day) {
-        st.count = st.last === dayBefore(d.day) ? st.count + 1 : 1; st.last = d.day; p.streak = st;
+      if (p.streak?.last !== d.day) {
+        const st = p.streak = streakDay(p.streak, d.day), old = streakLapse(st, d.day);
         const reward = STREAK_REWARDS[(st.count - 1) % 7];
-        giveReward(reward, `Day ${st.count} streak!`, st.count % 7 === 0 ? 'A whole week! The streak starts a new week tomorrow.' : 'Finish a challenge tomorrow to keep it going.', '🔥');
+        giveReward(reward, `Day ${st.count} streak!`, old ? `You can still keep your ${old.count} day streak today: see the Journal.` : st.count % 7 === 0 ? 'A whole week! The streak starts a new week tomorrow.' : 'Finish a challenge tomorrow to keep it going.', '🔥');
         log(`Day ${st.count} streak! +${rewardText(reward)}.`, true);
       }
     }
@@ -2871,7 +2877,7 @@ function readMail(m) {
     const ref = m.oid || m.sid ? refTo({ type: m.sid ? 'struct' : 'outpost', id: m.oid || m.sid, name: m.oid ? m.def?.name || outpostView(m.oid)?.name : undefined, lat: m.lat, lng: m.lng }) : null;
     const fight = m.fight || (m.def?.kill != null ? { they: m.def.kill, you: m.def.lost || 0 } : null);
     p.log = [{ at: m.at || now(), text: m.text, ...(ref ? { ref } : {}), ...(fight ? { fight } : {}) }, ...(p.log || [])].slice(0, 40);
-    if (m.pop) pop({ warn: m.pop === 'warn', title: m.title || m.text, sub: m.title ? m.text : '', r: m.res || m.gold > 0 ? { ...(m.res || {}), ...(m.gold > 0 ? { gold: Math.min(200, m.gold) } : {}) } : null, icon: m.icon, tap: m.oid ? tapOutpost(m.oid) : m.sid ? (ref?.lat != null && !structOf(m.sid) ? () => { closeProfile?.(); openPlace(ref); } : tapStruct(m.sid)) : null });
+    if (m.pop) pop({ warn: m.pop === 'warn', fight: !!m.def, title: m.title || m.text, sub: m.title ? m.text : '', r: m.res || m.gold > 0 ? { ...(m.res || {}), ...(m.gold > 0 ? { gold: Math.min(200, m.gold) } : {}) } : null, icon: m.icon, tap: m.oid ? tapOutpost(m.oid) : m.sid ? (ref?.lat != null && !structOf(m.sid) ? () => { closeProfile?.(); openPlace(ref); } : tapStruct(m.sid)) : null });
     else toast(m.text);
   }
   savePlayer(); renderHud();
@@ -4128,21 +4134,21 @@ const npcs = makeNpcs({
       if (what === 'won') stat('outpostsLost');
       const title = what === 'won' ? `You lost ${o.name}` : `A wave was beaten at ${o.name}`;
       logAt(o, what === 'won' ? `${who} took ${o.name}. ${flew}` : `${who} beat a wave of defenders at ${o.name}. ${flew} ${reserves} reserve bird${reserves === 1 ? ' still holds' : 's still hold'} it.`, true, fight);
-      pop({ warn: true, title, sub: what === 'won' ? `${who} took it. ${flew}` : `${reserves} reserve bird${reserves === 1 ? ' still holds' : 's still hold'} it.`, icon: '🚩', tap: tapOutpost(o.id) });
+      pop({ warn: true, fight: true, title, sub: what === 'won' ? `${who} took it. ${flew}` : `${reserves} reserve bird${reserves === 1 ? ' still holds' : 's still hold'} it.`, icon: '🚩', tap: tapOutpost(o.id) });
     } else if (what === 'held') {
       bump('defend'); badgePoints(o, BADGE_POINTS.defend);
       logAt(o, `Your birds at ${o.name} fought off ${count} of ${who}'s birds.`, true, fight);
-      pop({ title: 'Attack fought off!', sub: `Your birds held ${o.name} against ${who}.`, icon: '🛡️', tap: tapOutpost(o.id) });
+      pop({ fight: true, title: 'Attack fought off!', sub: `Your birds held ${o.name} against ${who}.`, icon: '🛡️', tap: tapOutpost(o.id) });
     } else if (what === 'down') {
       if (back > 0) returnHome(back, { id: o.id, lat: o.lat, lng: o.lng }); if (lost > 0) stat('birdsLost', lost);
       const mine = STRUCTS[o.kind].name.toLowerCase(), home = back > 0 ? ` ${flew}` : '';
       log(`${who} knocked down your ${mine}.${home}`, true, null, fight);
-      pop({ warn: true, title: `Your ${mine} was knocked down`, sub: `${who} did it.${home}`, icon: '💥' });
+      pop({ warn: true, fight: true, title: `Your ${mine} was knocked down`, sub: `${who} did it.${home}`, icon: '💥' });
       renderMarkers();
     } else if (what === 'stood') {
       const mine = STRUCTS[o.kind].name.toLowerCase(); bump('defend');
       logAt({ ...o, name: mine }, `Your ${mine} stood firm against ${count} of ${who}'s birds.`, true, fight);
-      pop({ title: 'Attack fought off!', sub: `Your ${mine} stood firm against ${who}.`, icon: '🛡️', tap: tapStruct(o.id) });
+      pop({ fight: true, title: 'Attack fought off!', sub: `Your ${mine} stood firm against ${who}.`, icon: '🛡️', tap: tapStruct(o.id) });
     } else if (what === 'grudge') {
       logAt(o, `${who} hasn't forgotten you took ${o.name}, and is coming to take it back.`, true);
     } else if (what === 'help') {
@@ -4181,8 +4187,10 @@ async function pigeonCheck(o, t) {
         const rnd = seeded(hash(o.id + start));
         const towerBirds = structList().filter((x) => x.kind === 'tower' && x.team === cur.team && distance(x, cur) <= TOWER.range(x.level || 1)).reduce((a, x) => a + birdsAt(x), 0);
         const pigeons = Math.max(1, PIGEON.attackMin + Math.floor(rnd() * (PIGEON.attackMax - PIGEON.attackMin + 1)) - Math.floor(towerBirds / 3));
-        cur.pigeonRaid = { count: pigeons, at: start + warn, start };
-        outcome = { type: 'warn', pigeons, at: start + warn, team: cur.team };
+        // It came due while you were away: it lands a little after you're back instead, so there's always time to do something about it.
+        const soonest = t + (PIGEON.peaceMinutes * 60e3) / speed(), at = start + warn >= soonest ? start + warn : soonest + Math.round((rnd() * PIGEON.peaceSpread * 60e3) / speed());
+        cur.pigeonRaid = { count: pigeons, at, start };
+        outcome = { type: 'warn', pigeons, at, team: cur.team };
         return cur;
       }
       if (calmAt(cur, r0.at)) { outcome = { type: 'calm' }; return { ...cur, pigeonRaid: null, lastPigeonCheck: Math.min(t, r0.at) }; }
@@ -4200,7 +4208,7 @@ async function pigeonCheck(o, t) {
         return { ...cur, owner: null, team: null, kind: null, birds: {}, pigeons: Math.max(1, pigeons - lose(pigeons, r.winnerLossShare)), upgrades: null };
       }
       const had = cur.birds?.[p.id] || 0;
-      for (const pid of Object.keys(cur.birds || {})) cur.birds[pid] = Math.max(1, cur.birds[pid] - lose(cur.birds[pid], r.winnerLossShare));
+      for (const pid of Object.keys(cur.birds || {})) if (r.ratio < PIGEON.easyWin) cur.birds[pid] = Math.max(1, cur.birds[pid] - lose(cur.birds[pid], r.winnerLossShare)); // an easy win costs nothing
       outcome = { type: 'held', pigeons, lost: had - (cur.birds?.[p.id] || 0), kill: lose(pigeons, r.loserLossShare) };
       return cur;
     });
@@ -4217,10 +4225,11 @@ async function pigeonCheck(o, t) {
     renderFlights(); renderMarkers();
   }
   if (outcome?.type === 'lost' || outcome?.type === 'held') noteRaid({ res: outcome.type, name: o.name, who: 'Pigeons', count: outcome.pigeons, lost: outcome.lost, back: outcome.back, kill: outcome.kill, ref: refTo(o) });
+  if (outcome?.lost > 0) stat('birdsLost', outcome.lost);
   if (outcome?.type === 'lost') { stat('outpostsLost'); noteBeen(o.id, BEEN.taken | BEEN.lost); }
-  if (outcome?.type === 'lost') { returnHome(outcome.back, { id: o.id, lat: o.lat, lng: o.lng }); logAt(o, `Pigeons took back ${o.name}! ${homeSay(outcome.back)}`, true, { they: outcome.kill, you: outcome.lost }); pop({ warn: true, title: `Pigeons took back ${o.name}`, sub: `${tallySay(outcome.kill, outcome.lost)} ${homeSay(outcome.back)}`, icon: '🐦', tap: tapOutpost(o.id) }); savePlayer(true); }
+  if (outcome?.type === 'lost') { returnHome(outcome.back, { id: o.id, lat: o.lat, lng: o.lng }); logAt(o, `Pigeons took back ${o.name}! ${homeSay(outcome.back)}`, true, { they: outcome.kill, you: outcome.lost }); pop({ warn: true, fight: true, title: `Pigeons took back ${o.name}`, sub: `${tallySay(outcome.kill, outcome.lost)} ${homeSay(outcome.back)}`, icon: '🐦', tap: tapOutpost(o.id) }); savePlayer(true); }
   if (outcome?.type === 'held') { bump('defend'); badgePoints(o, BADGE_POINTS.defend); }
-  if (outcome?.type === 'held') { logAt(o, `Your birds at ${o.name} fought off ${outcome.pigeons} pigeons. Top it up to keep it safe.`, true, { they: outcome.kill, you: outcome.lost }); pop({ title: 'Pigeons fought off!', sub: `Your birds held ${o.name} against ${outcome.pigeons} pigeons.`, icon: '🛡️', tap: tapOutpost(o.id) }); }
+  if (outcome?.type === 'held') { logAt(o, `Your birds at ${o.name} fought off ${outcome.pigeons} pigeons. Top it up to keep it safe.`, true, { they: outcome.kill, you: outcome.lost }); pop({ fight: true, title: 'Pigeons fought off!', sub: `Your birds held ${o.name} against ${outcome.pigeons} pigeons.`, icon: '🛡️', tap: tapOutpost(o.id) }); }
 }
 
 // ---------- HUD ----------
@@ -4250,7 +4259,7 @@ function unlockTick(p, t) {
   for (const f of NEEDED) if (f.now && !u.open[f.id] && NEED[f.id](p)) {
     openFeature(p, f, L, t, today()); log(`New: ${f.name}. ${f.say} ${f.where}`, true); savePlayer(true); renderHud();
   }
-  if (document.hidden || S.sheet || S.nv || S.look || S.exp || popQueue.length || inTown() || document.querySelector('.ask, .lvlup, #profile:not([hidden])')) return;
+  if (document.hidden || awayFrom || S.sheet || S.nv || S.look || S.exp || popQueue.length || inTown() || document.querySelector('.ask, .lvlup, #profile:not([hidden])')) return;
   while (u.cards?.length) { // something that couldn't wait: skip its card if you've already found your way
     const id = u.cards.shift(); savePlayer();
     if (!u.tried[id]) return pop({ feature: ALL.find((f) => f.id === id) });
@@ -4418,7 +4427,7 @@ function renderHud() {
   for (const a of inc) {
     const k = `${a.id}:${a.at}`; if (S.seenInc.has(k)) continue; S.seenInc.add(k);
     const who = a.who === 'Pigeons' ? `${a.count} pigeons` : `${a.count} of ${a.who}'s birds`;
-    pop({ warn: true, title: `Attack on ${a.name}!`, sub: `${who} land in ${timeLeft(a.at - now())}. Send birds to help defend it.`, icon: '⚠️', tap: tapDefence });
+    pop({ warn: true, raid: a.at, title: `Attack on ${a.name}!`, sub: `${who} land in ${timeLeft(a.at - now())}. Send birds to help defend it.`, icon: '⚠️', tap: tapDefence });
   }
   // new daily challenges: once a day, the first time the game is open after midnight
   { const d = dailyFor(p); if (!d.off && p.popDay !== d.day) { const first = !p.popDay; p.popDay = d.day; if (!first) pop({ title: 'New daily challenges!', sub: 'Three new challenges are ready. Tap to see them.', icon: '📖', tap: () => openSheet('journal') }); } }
@@ -5748,7 +5757,8 @@ function ratedAttacks(p, list = incoming()) {
   const wear = {};
   return list.map((a) => {
     const w = wear[a.id] ?? 1, odds = defenceOdds(p, a, 0, w);
-    wear[a.id] = w * (odds.ratio > 1 ? 1 - Math.min(0.6, 0.5 / odds.ratio) : 0.4);
+    if (a.who === 'Pigeons' && odds.ratio >= PIGEON.easyWin) wear[a.id] = w; // it won't cost any birds
+    else wear[a.id] = w * (odds.ratio > 1 ? 1 - Math.min(0.6, 0.5 / odds.ratio) : 0.4);
     return { a, odds, wear: w };
   });
 }
@@ -5922,6 +5932,56 @@ function outpostAdjust(p, o) {
   const stuck = stuckAt(p, o, mine), min = stuck - mine, n = Math.max(min, Math.min(max, S.sheet?.adj?.[o.id] || 0));
   return { mine, src, max, min, stuck, n, why: max ? '' : !home ? 'none at home to send' : !room ? `most allowed is ${SHARE.perPlayer}` : 'no route from your nests' };
 }
+// Top up all: what each outpost could do with, by your own choices (topup.js), and who can send it.
+function fillPlan(p) {
+  const f = fillOf(p), rows = [], tired = []; let far = 0;
+  for (const { o, st } of myOutposts(p)) {
+    if (f.tag && !p.tagged?.[o.id]?.includes(f.tag)) continue;
+    const mine = o.birds[p.id] || 0, flying = (p.flights || []).filter((x) => x.target?.id === o.id && x.purpose === 'station').reduce((a, x) => a + ownIn(p, x), 0), room = Math.max(0, shareRoom(o, p.id) - flying);
+    // Full, so there's no topping it up. It gets the same quiet day from pigeons as anywhere else you've seen to.
+    if (o.owner === p.id && mine >= SHARE.perPlayer && now() - (o.lastTopUp || 0) > HOUR / speed()) tired.push(o.id);
+    const urgent = st.level === 'bad' && st.send > 0, want = Math.min(room, Math.max(st.send || 0, o.owner === p.id ? st.need - st.total - st.onWay : 0, f.to === 'full' ? room : f.to === 'num' ? f.num - mine - flying : 0)); if (want < 1) continue;
+    const from = p.nests.filter((n) => n.birds > 0 && canFlyFrom(p, n, o)).sort((x, y) => distance(x, o) - distance(y, o)).map((n) => n.id);
+    if (!from.length && homeBirds(p)) { far++; continue; }
+    rows.push({ id: o.id, want, have: f.to === 'safe' ? st.total + st.onWay : mine + flying, urgent, from });
+  }
+  const plan = sharePlan(rows, Object.fromEntries(p.nests.map((n) => [n.id, n.birds || 0])), f.keep);
+  return { ...plan, tired, far, risky: plan.go.filter((x) => ambushWarn(p, p.nests.find((n) => n.id === x.nest), S.outposts[x.id])).length };
+}
+function openFill() {
+  const box = document.createElement('div'); box.className = 'ask away fill'; let plan;
+  const some = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const draw = () => {
+    const p = me(), f = fillOf(p); plan = fillPlan(p);
+    const chip = (k, v, label, on) => `<button class="${on ? 'on' : ''}" aria-pressed="${on}" data-k="${k}" data-v="${esc(v)}">${label}</button>`;
+    const step = (k, v, by, say) => `<div class="picker"><button data-k="${k}" data-v="${v - by}" aria-label="Fewer">−</button><b>${v}</b><button data-k="${k}" data-v="${v + by}" aria-label="More">+</button><small>${say}</small></div>`;
+    const notes = [plan.short && `${some(plan.short, 'outpost')} could do with more, but there aren't enough birds to spare.`, plan.far && `${some(plan.far, 'outpost')} can't be reached from your nests.`, plan.risky && `⚠ ${some(plan.risky, 'flight')} would pass a place where you've been ambushed.`, plan.tired.length && `${some(plan.tired.length, 'full outpost')} will get a day without pigeons too.`].filter(Boolean);
+    box.innerHTML = `<div class="ask-card" role="dialog" aria-modal="true" aria-labelledby="fiT"><h2 id="fiT">Top up all</h2>
+      <h3>Fill each outpost to</h3><div class="dir-fs">${chip('to', 'safe', 'Safe from pigeons', f.to === 'safe')}${chip('to', 'full', `Full (${SHARE.perPlayer})`, f.to === 'full')}${chip('to', 'num', 'My own number', f.to === 'num')}</div>${f.to === 'num' ? step('num', f.num, 1, 'of your birds at each') : ''}
+      <h3>Always keep at home</h3>${step('keep', f.keep, KEEP_STEP, `of the ${homeBirds(p)} at home now`)}
+      ${(p.tags || []).length ? `<h3>Which outposts</h3><div class="dir-fs">${chip('tag', '', 'All', !f.tag)}${p.tags.map((t) => chip('tag', t.id, esc(t.name), f.tag === t.id)).join('')}</div>` : ''}
+      <p class="fill-sum"><b>${plan.birds ? `Send ${some(plan.birds, 'bird')} to ${some(plan.go.length, 'outpost')}, leaving ${plan.left} at home` : plan.short ? 'No birds to spare' : 'Nobody needs more birds'}</b>${notes.map((x) => `<small>${x}</small>`).join('')}</p>
+      <div class="ask-btns"><button class="go" data-send ${plan.birds || plan.tired.length ? '' : 'disabled'}>${plan.birds ? `Send ${some(plan.birds, 'bird')}` : plan.tired.length ? 'Keep pigeons away' : 'Nothing to send'}</button><button class="ghost" data-close>Close</button></div></div>`;
+  };
+  box.addEventListener('click', (e) => {
+    const p = me(), b = e.target.closest('button'); if (!p || e.target === box || b?.dataset.close != null) return box.remove(); if (!b) return;
+    if (b.dataset.send != null) { box.remove(); return sendFill(p); }
+    const { k, v } = b.dataset, most = { num: SHARE.perPlayer, keep: 200 }[k];
+    p.fill = { ...fillOf(p), [k]: most ? Math.max(k === 'num' ? 1 : 0, Math.min(most, +v)) : v || null }; savePlayer(); const top = box.firstElementChild.scrollTop; draw(); box.firstElementChild.scrollTop = top;
+  });
+  draw(); document.body.appendChild(box); box.querySelector('.go').focus();
+}
+function sendFill(p) {
+  const plan = fillPlan(p), t = now(); let birds = 0, places = 0; // worked out afresh, as things may have changed
+  for (const x of plan.go) {
+    const o = S.outposts[x.id], from = p.nests.find((n) => n.id === x.nest); if (!o || !from) continue;
+    const fl = sendFlight('station', { type: 'outpost', id: o.id, name: o.name, res: o.res }, { lat: o.lat, lng: o.lng }, x.n, from); if (fl) { birds += fl.count; places++; }
+  }
+  for (const id of plan.tired) S.store.txOutpost(id, (cur) => (cur?.owner === p.id && cur.birds?.[p.id] >= SHARE.perPlayer ? { ...cur, lastTopUp: t } : undefined)).catch(() => {});
+  if (places) { const say = `${birds} bird${birds === 1 ? '' : 's'} flying to ${places} outpost${places === 1 ? '' : 's'}`; bump('topup', places); log(`Topped up: ${say}.`, true); quick(say, '🐦'); }
+  else if (plan.tired.length) quick('No pigeons there for a day', '🛡️');
+  savePlayer(true); if (S.sheet) refreshSheet();
+}
 function birdsSheet() {
   const p = me();
   const cap = birdCap(p), total = birdsTotal(p);
@@ -5982,7 +6042,7 @@ function birdsSheet() {
   const nestsT = birdTally(p, realNests(p)[0]), campN = campOf(p), campT = campN && birdTally(p, campN);
   const roomText = (t) => (t.cap > t.have ? `Room for ${t.cap - t.have} more bird${t.cap - t.have === 1 ? '' : 's'}` : 'No room for more birds');
   const room = campT ? `Room for ${Math.max(0, nestsT.cap - nestsT.have)} more at your nests, ${Math.max(0, campT.cap - campT.have)} at camp` : roomText(nestsT);
-  const body = tab === 'outposts' ? `${dirLink(p)}<h3>Your outposts</h3><ul class="olist">${rows}</ul>`
+  const body = tab === 'outposts' ? `${dirLink(p)}<h3>Your outposts</h3>${mineOps.length > 1 ? '<button class="go alt" data-act="fill-all">🐦 Top up all</button>' : ''}<ul class="olist">${rows}</ul>`
     : tab === 'posts' ? (atRoost ? `<h3>At the Rebel Roost</h3>${kingCards(p)}` : '') + (atRoost && !posts.length ? '' : postsBody)
     : tab === 'convoys' ? `<h3>In the air</h3>${flights ? `<ul class="olist">${flights}</ul>` : '<p class="note">None of your birds are flying.</p>'}${lockedAt('convoy') ? '' : convoysTab(p)}`
     : tab === 'nests' ? `<h3>At home</h3><p class="note">Hold a button down to add several birds.</p>${nestRows}
@@ -6711,12 +6771,24 @@ async function dirAct(act, btn) {
   }
 }
 $('#sheetBody').addEventListener('input', (e) => { if (e.target.id === 'dirQ') { S.dir.q = e.target.value; S.dir.more = 60; dirPaint(); } });
+// Get a streak back after missing a day or more, for a few diamonds.
+async function keepStreak() {
+  const day = today(), x = streakLapse(me()?.streak, day); if (!x) return;
+  const cost = { diamonds: x.cost }, can = afford(me().res, cost), days = `${x.missed} day${x.missed === 1 ? '' : 's'}`;
+  const ok = await askChoice({ title: `Keep your ${x.count} day streak?`, text: `You missed ${days}. Keeping it costs ${costText(cost)}, and you have ${fmt(Math.floor(me().res.diamonds || 0))}.${can ? '' : ' That isn\'t enough just now.'}`, buttons: can ? [{ label: `Keep it for ${costText(cost)}`, value: true, cls: 'go' }, { label: 'Let it go', value: false }] : [{ label: 'OK', value: false }] });
+  const p = me(); if (!ok || !p || today() !== day || !streakLapse(p.streak, day) || !afford(p.res, cost)) return;
+  const done = p.streak.last === day; spend(p.res, cost); p.streak = streakKept(p.streak, day);
+  if (done) giveReward(STREAK_REWARDS[(p.streak.count - 1) % 7], `Day ${p.streak.count} streak!`, 'Your streak is back. Finish a challenge tomorrow to keep it going.', '🔥');
+  else quick(`${p.streak.count} day streak kept`, '🔥');
+  log(`You kept your ${x.count} day streak for ${costText(cost)}.${done ? '' : ' Finish a challenge today to carry it on.'}`, true);
+  savePlayer(true); renderHud(); if (S.sheet) refreshSheet();
+}
 function journalSheet() {
   const p = me();
   const named = placesByName(p);
   const items = (p.log || []).map((l) => `<li><span>${logText(l, named)}</span>${lossesHtml(l.fight)}<small>${ago(l.at)}</small></li>`).join('') || '<li><span>Nothing yet. Go and claim an outpost!</span></li>';
   const d = dailyFor(p), st = p.streak || { count: 0, last: null };
-  const live = st.last === d.day || st.last === dayBefore(d.day) ? st.count : 0;
+  const live = st.last === d.day || st.last === dayBefore(d.day) ? st.count : 0, lapse = streakLapse(st, d.day);
   const ch = d.picks.map((id) => {
     const c = CHALLENGES.find((x) => x.id === id), done = d.done.includes(id);
     const have = Math.min(c.goal, Math.floor(d.prog[c.stat] || 0));
@@ -6737,6 +6809,7 @@ function journalSheet() {
   <p class="note">${d.all ? 'All 3 done! Come back tomorrow for new ones.' : `Finish all 3 for a bonus: ${rewardText(ALL_THREE)}. New challenges at midnight.`}</p>
   <h3>Daily streak · ${live} day${live === 1 ? '' : 's'}</h3>
   <p class="note">Finish at least one challenge a day to keep it going. ${st.last === d.day ? "Today's day is done." : live ? 'Finish one today to keep your streak.' : 'Finish one today to start a streak.'}</p>
+  ${lapse ? `<button class="go alt" data-act="streak-keep">🔥 Keep your ${lapse.count} day streak<small>${costText({ diamonds: lapse.cost })}, today only</small></button>` : ''}
   <ol class="streak">${dots}</ol>
   <h3>Lately</h3><ul class="journal">${items}</ul>`;
 }
@@ -7242,6 +7315,8 @@ async function onAct(e) {
     if (sent) quick(`${sent} convoy${sent === 1 ? '' : 's'} on the way`, '📦');
     s.tick = null; return refreshSheet();
   }
+  if (act === 'fill-all') return openFill();
+  if (act === 'streak-keep') return keepStreak();
   if (act === 'def-send') {
     const { id, kind, n, nest, at } = btn.dataset, rec = kind === 'struct' ? S.structs[id] : S.outposts[id], from = p.nests.find((x) => x.id === nest);
     if (!rec || !from || planFlight(p, from, rec).arrive >= +at) { toast("Your birds can't get there in time any more."); return refreshSheet(); }
@@ -8104,18 +8179,20 @@ const AWAY = { least: 3600e3, wait: 8000 };
 let awayFrom = null;
 function noteAway(since, had = null) { // had: what you had then, if the game was open behind other apps and may have been earning since
   const p = me(); if (!p || !since || Date.now() - since < AWAY.least || awayFrom) return;
-  awayFrom = { since, res: had?.res || { ...p.res }, lost: had?.lost ?? (p.stats?.birdsLost || 0) };
+  awayFrom = { since, news: [], res: had?.res || { ...p.res }, lost: had?.lost ?? (p.stats?.birdsLost || 0) };
   setTimeout(showAway, AWAY.wait);
 }
 function showAway() {
-  const a = awayFrom, p = me(); if (!a || !p || document.hidden) { awayFrom = null; return; }
+  const a = awayFrom, p = me(); if (!a || !p) { awayFrom = null; return; }
+  if (document.hidden) return setTimeout(showAway, 3000); // keep it for when you're looking
   if (!settledIn) return setTimeout(showAway, 3000); // your mines haven't been paid for it yet
   if (popQueue.length || document.querySelector('.ask, .lvlup') || S.sheet || S.nv || S.prof || S.exp || inTown()) return setTimeout(showAway, 3000); // wait until you're back at the map
   awayFrom = null;
   const got = RESOURCES.map((k) => [k, Math.floor((p.res[k] || 0) - (a.res[k] || 0))]).filter(([, v]) => v > 0);
   const fights = (p.raids || []).filter((x) => x.at >= a.since), won = fights.filter(battleWon).length, gone = fights.filter((x) => !x.out && x.res === 'lost' && !x.amb);
   const lost = Math.max(0, (p.stats?.birdsLost || 0) - a.lost), full = fullStashes(p);
-  if (!got.length && !fights.length && !lost) return;
+  const inc = incoming(), lapse = p.daily?.off ? null : streakLapse(p.streak, today()), news = a.news.slice(-3), more = a.news.length - news.length;
+  if (!got.length && !fights.length && !lost && !inc.length && !lapse && !news.length) return;
   const row = (icon, text, act = '') => `<${act ? `button data-go="${act}"` : 'div'} class="aw-row"><span class="ui-ic">${icon}</span><span>${text}</span>${act ? '<i>›</i>' : ''}</${act ? 'button' : 'div'}>`;
   const box = document.createElement('div'); box.className = 'ask away';
   box.innerHTML = `<div class="ask-card" role="dialog" aria-modal="true" aria-labelledby="awT"><h2 id="awT">While you were away</h2><p>You were gone for ${timeLeft(Date.now() - a.since)}.</p>
@@ -8123,11 +8200,17 @@ function showAway() {
     ${fights.length ? row('⚔️', `<b>${fights.length} battle${fights.length === 1 ? '' : 's'}</b><small>${won} won, ${fights.length - won} lost${lost ? `. You lost ${lost} bird${lost === 1 ? '' : 's'}` : ''}</small>`, 'battles') : lost ? row('🕊️', `<b>You lost ${lost} bird${lost === 1 ? '' : 's'}</b>`, 'journal') : ''}
     ${gone.length ? row('🚩', `<b>${gone.length} place${gone.length === 1 ? '' : 's'} taken from you</b><small>${gone.slice(0, 3).map((x) => esc(x.name)).join(', ')}${gone.length > 3 ? ` and ${gone.length - 3} more` : ''}</small>`, 'battles') : ''}
     ${full ? row('📦', `<b>${typeof full === 'number' ? `${full} full stash${full === 1 ? '' : 'es'}` : 'A stash is full'}</b><small>Send a convoy to bring it home</small>`, 'convoys') : ''}
+    ${inc.length ? row('🛡️', `<b>${inc.length} attack${inc.length === 1 ? '' : 's'} on the way</b><small>${inc.length === 1 ? 'It lands' : 'The first lands'} in ${timeLeft(inc[0].at - now())}. Tap to defend</small>`, 'defence') : ''}
+    ${lapse ? row('🔥', `<b>Your ${lapse.count} day streak has ended</b><small>Keep it for ${costText({ diamonds: lapse.cost })}, today only</small>`, 'streak') : ''}
+    ${news.map((x, i) => row(x.icon || '⭐', `<b>${esc(x.title)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}`, x.tap ? `news${i}` : '')).join('')}
+    ${more > 0 ? row('📖', `<b>${more} more thing${more === 1 ? '' : 's'}</b><small>See the Journal</small>`, 'journal') : ''}
     <button class="go" data-go="">Carry on</button></div>`;
   box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-go]'); if (!b && e.target !== box) return;
     box.remove(); const go = b?.dataset.go;
-    if (go === 'battles') openBattles(); else if (go === 'journal') openSheet('journal'); else if (go === 'convoys') openSheet('birds', { tab: 'convoys' });
+    if (go?.startsWith('news')) { try { news[go.slice(4)].tap(); } catch { /* it may have gone */ } }
+    else if (go === 'defence') openSheet('defence'); else if (go === 'streak') keepStreak();
+    else if (go === 'battles') openBattles(); else if (go === 'journal') openSheet('journal'); else if (go === 'convoys') openSheet('birds', { tab: 'convoys' });
   });
   document.body.appendChild(box); box.querySelector('.go').focus();
 }

@@ -129,6 +129,23 @@ export const STREAK_REWARDS = [
   { gold: 25, diamonds: 2, feathers: 10 },
 ];
 
+// Missed a day or more? A streak worth keeping can be kept for a few diamonds, on the day you come back.
+export const KEEP = { each: 3, days: 3, from: 3 }; // each: diamonds for each day missed. days: the most you can have missed. from: the shortest streak worth keeping
+const dayNo = (day) => { const [y, m, d] = day.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+// The streak you could still get back today: { count, missed, cost }, or null. st: { count, last, was: the one that ended, if you've begun a new one today }.
+export function streakLapse(st, day) {
+  if (!st?.last) return null;
+  const x = st.last === day ? (st.was?.day === day ? st.was : null) : { count: st.count, missed: dayNo(day) - dayNo(st.last) - 1 };
+  return x && x.count >= KEEP.from && x.missed >= 1 && x.missed <= KEEP.days ? { count: x.count, missed: x.missed, cost: x.missed * KEEP.each } : null;
+}
+// Today counts: carry on the streak, or start a new one.
+export function streakDay(st, day) {
+  const was = streakLapse(st, day);
+  return { count: st?.last === dayBefore(day) ? st.count + 1 : 1, last: day, ...(was ? { was: { count: was.count, missed: was.missed, day } } : {}) };
+}
+// Get it back. Today counts too if you've already finished a challenge.
+export const streakKept = (st, day) => { const was = streakLapse(st, day); return st.last === day ? { count: was.count + 1, last: day } : { count: was.count, last: dayBefore(day) }; };
+
 // Your local date, like 2026-12-20.
 export function today(t = Date.now()) {
   const d = new Date(t);

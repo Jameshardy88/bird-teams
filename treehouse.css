@@ -62,13 +62,13 @@ body.in-town #sheet .panel { min-height: 0; max-height: 52vh; }
 /* room for the thick edge between one button and the next */
 #sheet .go + .go, #sheet .go + .ghost, #sheet .ghost + .ghost, #sheet .ghost + .go { margin-top: 12px; } #sheet .guide-row { margin: 12px 0; }
 /* round knobs */
-#sheet :is(.picker button, .ol-ctl .ol-b, .op-step button) { color: #fff3d2; border: 2px solid #45260f; background: linear-gradient(#ffe0a840, #0000 50%), #985f36 url("assets/ui/wood-mid.webp") 0 0 / 340px 230px !important; box-shadow: inset 0 2px 0 #ffffff50, 0 3px 0 #45260f; text-shadow: 0 1px 0 #45260f; }
-#sheet :is(.picker button, .ol-ctl .ol-b, .op-step button):active { transform: translateY(2px); box-shadow: inset 0 2px 0 #ffffff50, 0 1px 0 #45260f; }
-#sheet .picker b { font: 30px var(--fun); color: var(--carve); }
+:is(#sheet, .fill) :is(.picker button, .ol-ctl .ol-b, .op-step button) { color: #fff3d2; border: 2px solid #45260f; background: linear-gradient(#ffe0a840, #0000 50%), #985f36 url("assets/ui/wood-mid.webp") 0 0 / 340px 230px !important; box-shadow: inset 0 2px 0 #ffffff50, 0 3px 0 #45260f; text-shadow: 0 1px 0 #45260f; }
+:is(#sheet, .fill) :is(.picker button, .ol-ctl .ol-b, .op-step button):active { transform: translateY(2px); box-shadow: inset 0 2px 0 #ffffff50, 0 1px 0 #45260f; }
+:is(#sheet, .fill) .picker b { font: 30px var(--fun); color: var(--carve); }
 
 /* Tabs and choices: wooden tags, gold when picked */
-#sheet :is(.prof-tabs button, .dir-fs button, .nest-tabs button, .chips button, .fchip, .op-back, .teams button) { border-radius: 11px; color: #5b3416; border: 2px solid var(--edge); background: linear-gradient(#fff6, #0000 50%), #e2be8a url("assets/ui/wood-light.webp") 0 0 / 300px 200px; box-shadow: inset 0 2px 0 #fff9, 0 3px 0 var(--edge); font: 14px/1.15 var(--fun); }
-#sheet :is(.prof-tabs, .dir-fs, .nest-tabs, .chips, .fchips) button.on { color: var(--carve); border-color: #8a5607; background: linear-gradient(#ffe88a, #f3b52e 55%, #d98f13); box-shadow: inset 0 2px 0 #fff9, 0 3px 0 #8a5607; }
+:is(#sheet, .fill) :is(.prof-tabs button, .dir-fs button, .nest-tabs button, .chips button, .fchip, .op-back, .teams button) { border-radius: 11px; color: #5b3416; border: 2px solid var(--edge); background: linear-gradient(#fff6, #0000 50%), #e2be8a url("assets/ui/wood-light.webp") 0 0 / 300px 200px; box-shadow: inset 0 2px 0 #fff9, 0 3px 0 var(--edge); font: 14px/1.15 var(--fun); }
+:is(#sheet, .fill) :is(.prof-tabs, .dir-fs, .nest-tabs, .chips, .fchips) button.on { color: var(--carve); border-color: #8a5607; background: linear-gradient(#ffe88a, #f3b52e 55%, #d98f13); box-shadow: inset 0 2px 0 #fff9, 0 3px 0 #8a5607; }
 #sheet .nest-tabs { padding-bottom: 6px; }
 
 /* Planks: things you can tap */

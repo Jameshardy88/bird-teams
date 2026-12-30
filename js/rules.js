@@ -300,6 +300,8 @@ export const PIGEON = {
   attackMin: 2, attackMax: 6,
   strength: 0.5,        // a pigeon fights at half the strength of a team bird
   warnMinutes: 30,      // you see an attack coming this long before it lands
+  peaceMinutes: 20, peaceSpread: 10, // attacks that came due while you were away land this long after you're back, spread over the next few minutes
+  easyWin: 2,           // defend with this many times their strength and you lose no birds
   hold: 4, holdDefence: 2, // birds that always beat the biggest pigeon attack
   scarecrowSlow: 2,     // a scarecrow makes pigeons attack this many times less often
 };
