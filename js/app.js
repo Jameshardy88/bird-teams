@@ -43,7 +43,8 @@ import {
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, joinedSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, netRec, netStruct, netSame, wayNetwork, needRec, needOld, needSame, askOn, ASK_HOURS, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
 } from './structures.js?v=325';
 import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=325';
-import { GOODS, WORN, PACK_IDS, owns, decorOut } from './goods.js?v=325';
+import { GOODS, WORN, owns, decorOut } from './goods.js?v=325';
+import { SLOTS, lookOf as fullLook, itemsOf, has as hasItem, wearable, tryBar, wardrobePage, decorPage, brushPic } from './wardrobe.js?v=325';
 import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=325';
 import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=325';
 import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=325';
@@ -4784,7 +4785,7 @@ function openNest(id) {
   $('#nestView').hidden = false; document.body.classList.add('in-nest'); $('#nestView canvas').after(sky.canvas); map.world.paused = true;
   if (!nestScene) {
     nestScene = new NestScene($('#nestView'));
-    nestScene.onPick = (k) => { if (k === 'aviary' || k === 'kshop') return openSheet(k); // a Royal Perch, or the Pigeon King's statue
+    nestScene.onPick = (k) => { if (S.nv.deco) { S.nv.deco.pick = k?.startsWith('statue') ? 'statue' : k; return renderNestView(); } if (k === 'aviary' || k === 'kshop') return openSheet(k); // a Royal Perch, or the Pigeon King's statue
       S.nv.sel = k; S.nv.list = false; if (k) nvTapped(); renderNestView(); };
     nestScene.setShadows(S.settings.shadows !== false);
     if (lastLight) nestScene.setLighting(lastLight);
@@ -4823,10 +4824,10 @@ function openProfile(tab = 'stats') {
   tester.saw('profile');
   const p = me(); if (!p) return;
   overview.close(); closeSheet(); closeNestView();
-  S.prof = { tab };
+  S.prof = { tab, cat: 'you' };
   $('#profile').hidden = false;
   if (!personView) personView = new PersonView($('#profile canvas'));
-  personView.show(TEAMS[p.team].color, p.look);
+  wrShow(p, tab === 'look' ? S.prof : {});
   renderProfile();
 }
 function closeProfile() {
@@ -4835,11 +4836,6 @@ function closeProfile() {
   personView?.destroy(); personView = null;
   const c = $('#profile canvas'); c.replaceWith(c.cloneNode(false)); // a fresh canvas next time
 }
-const LOOK_NAMES = { body: 'Character', skin: 'Skin', hair: 'Hair colour', hairStyle: 'Hairstyle', beard: 'Beard', legs: 'Trousers', hood: 'Goggles', hat: 'Hat', pack: 'Backpack' };
-const WORDS = { body: { m: 'Man', f: 'Woman' }, hairStyle: { short: 'Windswept', buzzed: 'Buzzed', long: 'Long', buns: 'Bun' }, hood: { up: 'On', down: 'Off' }, beard: { false: 'None', true: 'Beard' } };
-const HER_HAIR = { short: 'Bob', buzzed: 'Buzzed', long: 'Braid', buns: 'Buns' };
-const HAT_NAMES = { none: 'None', ...Object.fromEntries(Object.values(GOODS).map((g) => [g.hat.id, g.hat.name.replace(/ (hat|helmet|headdress)$/, '')])), crown: 'Royal crown', jester: 'Jester', ...Object.fromEntries(ART_PRIZES.filter((x) => x.kind === 'hat').map((x) => [x.id, x.name])) };
-const PACK_NAMES = { brown: 'Brown', none: 'None', green: 'Green', red: 'Red', gold: 'Gold', diamond: 'Diamond', ...Object.fromEntries(Object.values(GOODS).map((g) => [g.pack.id, g.pack.name.replace(' backpack', '')])), founder: 'Founding Flock', royal: 'Royal purple', midnight: 'Midnight', ...Object.fromEntries(ART_PRIZES.filter((x) => x.kind === 'pack').map((x) => [x.id, x.name.replace(' backpack', '')])) };
 function profileStats(p) {
   const st = p.stats || {}, km = (st.walk || 0) / 1000;
   const won = wins(p), lost = (st.lost || 0) + (st.outpostsLost || 0), open = S.prof?.feat;
@@ -4905,29 +4901,85 @@ function profileProgress(p) {
       <div class="ks-rows">${ROUTES.map((r) => `<div class="ks-row" style="--c:${r.color}"><b>${esc(r.name)}</b><span>${r.keepsakes.map(([id, name, icon]) => (own[id] ? `<i title="${esc(name)}">${icon}</i>` : '<i class="gap">?</i>')).join('')}</span></div>`).join('')}</div></div>`}
   </div>`;
 }
-function profileLook(p) {
-  const look = p.look || {};
-  const row = (k, opts, label = (v) => '') => `<div class="lrow"><b>${LOOK_NAMES[k]}</b><div class="lopts">${opts.map((v, i) => {
-    i = LOOKS[k].indexOf(v); const dflt = k === 'skin' ? '#f1c19a' : k === 'hair' ? '#5a3418' : k === 'legs' ? '#3d5a80' : k === 'hairStyle' ? (look.body === 'f' ? 'long' : 'short') : opts[0];
-    const on = (look[k] ?? dflt) === v;
-    const txt = label(v);
-    return `<button class="${on ? 'on' : ''} ${txt ? 'word' : ''}" data-act="look-${k}-${i}" ${txt ? '' : `style="background:${v}"`} aria-label="${LOOK_NAMES[k]} ${txt || i + 1}">${txt}</button>`;
-  }).join('')}</div></div>`;
-  const w = (k) => (v) => k === 'hairStyle' && look.body === 'f' ? HER_HAIR[v] : WORDS[k][v];
-  const titles = titlesOf(p), worn = titleOf(p); // earned with badges on the Stats page, or by inviting friends
-  return `${titles.length ? `<div class="lrow"><b>Title</b><div class="lopts">${['', ...titles].map((t, i) => `<button class="word ${t === worn ? 'on' : ''}" data-act="title-${i}">${t || 'None'}</button>`).join('')}</div></div>` : ''}
-    <p class="note">Your cape, scarf and bird always match your team.</p>
-    ${row('body', LOOKS.body, w('body'))}${row('skin', LOOKS.skin)}${row('hairStyle', LOOKS.hairStyle, w('hairStyle'))}${row('hair', LOOKS.hair)}
-    ${look.body === 'f' ? '' : row('beard', LOOKS.beard, w('beard'))}${row('legs', LOOKS.legs)}
-    ${row('hood', LOOKS.hood, w('hood'))}${LOOKS.hat.some((v) => owns(p, 'hat', v)) ? row('hat', LOOKS.hat.filter((v) => v === 'none' || owns(p, 'hat', v)), (v) => HAT_NAMES[v]) : ''}${row('pack', LOOKS.pack.filter((v) => (PACK_IDS.includes(v) ? owns(p, 'pack', v) : !['gold', 'diamond'].includes(v) || packsOf(p).includes(v))), (v) => PACK_NAMES[v])}`;
+// ---- the wardrobe and decorating your nests (wardrobe.js) ----
+// Which parts of the game are open, so nothing's shown from a place you can't get to yet.
+const itemsOpen = (p) => ({ t: now(), trips: !lockedAt('signal'), king: !!(coinsOf(p) || pretendOf(p) || statueTier(p) || COIN_ITEMS.some((x) => owns(p, x.kind, x.id))), season: season.on()?.id });
+// Pictures still to be drawn, a few at a time so the page never freezes, and shown as they come.
+let wrBusy = false;
+function wrDraw(p, looks, things) {
+  if (wrBusy) return;
+  const color = TEAMS[p.team].color, l = looks.filter((x) => personThumb(color, x) == null).slice(0, 4), d = things.filter((x) => !structThumbsReady([x], p.team, color)).slice(0, 4);
+  if (!l.length && !d.length) return;
+  wrBusy = true;
+  Promise.all([l.length && personThumbs(color, l), d.length && structThumbs(d, p.team, color)]).then(() => true, () => false).then((ok) => { wrBusy = false; if (!ok) return; if (S.prof?.tab === 'look') renderProfile(); if (S.nv?.deco) renderNestView(); });
 }
+const lookPic = (p, k, v) => (k === 'fit' ? { ...cleanLook(v), view: 'fit' } : WORN[k] ? kshopLook(p, { kind: k, id: v }) : { ...cleanLook(p.look), hat: 'none', pack: 'none', hood: 'down', [k]: v, view: k === 'body' ? 'fit' : 'hat' });
+function profileLook(p, x) {
+  const color = TEAMS[p.team].color, want = [], on = itemsOpen(p);
+  const pic = (k, v) => { const l = lookPic(p, k, v), got = personThumb(color, l); if (got == null) want.push(l); return got || ''; };
+  const html = wardrobePage(p, x, { pic, on, titles: titlesOf(p), worn: titleOf(p), nest: decorOpen(p) });
+  wrDraw(p, want, []);
+  return html;
+}
+const wrShow = (p, x) => { personView?.show(TEAMS[p.team].color, x.try ? { ...p.look, [x.try[0]]: x.try[1] } : p.look); personView?.focus({ hat: 'head', hair: 'head', pack: 'back' }[x.cat]); };
+function wrAct(p, act) {
+  const x = S.prof, [, does, a, b] = act.split('-'), wore = () => { x.try = null; wrShow(p, x); savePlayer(true); renderHud(); if (S.pos) setPos(S.pos); renderProfile(); };
+  if (does === 'go') return itemGo(p, a);
+  if (does === 'cat') { if (a === 'nest') return openDecor(); x.cat = a; x.try = null; x.bin = false; wrShow(p, x); renderProfile(); $('#profile .prof-panel').scrollTop = 0; return; }
+  if (does === 'off') { x.try = null; wrShow(p, x); return renderProfile(); }
+  if (does === 'bin') { x.bin = !x.bin; return renderProfile(); }
+  if (does === 'set') {
+    const v = LOOKS[a]?.[+b]; if (v === undefined) return;
+    if (WORN[a] && !hasItem(p, a, v)) { x.try = [a, v]; wrShow(p, x); return renderProfile(); }
+    p.look = { ...(p.look || {}), [a]: v }; return wore();
+  }
+  if (does === 'save') { const k = SLOTS.find((q) => !p.outfits?.[q]); if (!k) return; p.outfits = { ...p.outfits, [k]: cleanLook(fullLook(p.look)) }; savePlayer(true); return renderProfile(); }
+  if (does === 'fit' && p.outfits?.[a]) {
+    if (x.bin) { p.outfits = { ...p.outfits }; delete p.outfits[a]; if (!Object.keys(p.outfits).length) x.bin = false; savePlayer(true); return renderProfile(); }
+    p.look = wearable(p, cleanLook(p.outfits[a])); return wore();
+  }
+}
+// To wherever something is earned or sold.
+function itemGo(p, to) {
+  if (to === 'friends') { if (S.prof) { S.prof.tab = 'friends'; S.prof.try = null; wrShow(p, { ...S.prof, cat: null }); return renderProfile(); } return openProfile('friends'); }
+  closeProfile(); if (S.nv) S.nv.deco = null;
+  if (to === 'arts') return openArts('prizes');
+  if (to === 'season') return openSheet('season', {});
+  if (to === 'kshop') return openSheet('kshop');
+  if (to === 'shop') { openExp(selNest(p).id); S.exp.tab = 'shop'; renderExp(); }
+}
+const tentThing = (id) => ({ kind: 'coin-' + id, make: () => tentPic(me().team, TEAMS[me().team].color, id === 'plain' ? undefined : id) }), decorThing = (id) => ({ kind: 'coin-' + id, make: () => decorModel(id) });
+// The button to decorate waits until there's something to put out, or you've settled in.
+const decorOpen = (p, camp) => itemsOf(p, camp ? 'tent' : 'decor', itemsOpen(p)).mine.length > (camp ? 1 : 0) || (!camp && levelOf(p.xp) >= 5);
+function openDecor() { const p = me(); closeProfile(); openNest((realNests(p).find((n) => n.id === S.nv?.nest) || realNests(p)[0])?.id); if (S.nv) { S.nv.sel = null; S.nv.deco = {}; renderNestView(); } }
+function decorCard(p, n, head) {
+  const color = TEAMS[p.team].color, want = [];
+  const pic = (kind, id) => { const t = kind === 'tent' ? tentThing(id) : decorThing(id === 'statue' ? 'statue' + (statueTier(p) || 1) : id), got = structThumbsReady([t], p.team, color)?.[t.kind]; if (got == null) want.push(t); return got || ''; };
+  const html = decorPage(p, S.nv.deco, { camp: !!n.camp, pic, on: itemsOpen(p), head }); wrDraw(p, [], want); return html;
+}
+function decoAct(p, act) {
+  const d = S.nv?.deco, [, does, id] = act.split('-'), camp = !!p.nests.find((n) => n.id === S.nv?.nest)?.camp;
+  if (does === 'open') { S.nv.sel = null; S.nv.list = false; S.nv.deco = {}; return renderNestView(); }
+  if (!d) return;
+  const mine = itemsOf(p, camp ? 'tent' : 'decor', itemsOpen(p)).mine;
+  if (does === 'all' || does === 'clear') { p.decorOff = { ...p.decorOff, ...Object.fromEntries(mine.map((k) => [k, does === 'clear'])) }; d.pick = null; }
+  else {
+    d.pick = id;
+    if (mine.includes(id)) { if (camp) { if (id === 'plain') delete p.tent; else p.tent = id; renderMarkers(); } else p.decorOff = { ...p.decorOff, [id]: !p.decorOff?.[id] }; }
+    if (!camp) nestScene?.lookAt(decorKey(p, id));
+  }
+  savePlayer(true); renderNestView();
+}
+const decorKey = (p, id) => (id === 'statue' ? 'statue' + (statueTier(p) || 1) : id);
 function renderProfile() {
   const p = me(), x = S.prof; if (!p || !x) return;
   const team = TEAMS[p.team], L = levelOf(p.xp);
   $('#profile .prof-sub').textContent = `${team.name} team`;
-  $('#profile .prof-id').innerHTML = `<b>${esc(p.name)}</b>${titleOf(p) ? `<em>${titleOf(p)}</em>` : ''}<span style="background:${team.color}">${emblemSvg(p.team, 16)} ${team.name} · Level ${L}</span>`;
+  const looking = x.tab === 'look', pan = $('#profile .prof-panel'), at = pan.scrollTop, along = $('#profile .wr-cats')?.scrollLeft || 0; $('#profile').classList.toggle('looking', looking); // the wardrobe keeps your character in view while you scroll
+  $('#profile .prof-id').innerHTML = looking && x.cat !== 'title' ? tryBar(p, x, itemsOpen(p)) : `<b>${esc(p.name)}</b>${titleOf(p) ? `<em>${titleOf(p)}</em>` : ''}<span style="background:${team.color}">${emblemSvg(p.team, 16)} ${team.name} · Level ${L}</span>`;
   $('#profile .prof-tabs').innerHTML = ['stats', 'progress', 'look', 'friends'].map((t) => `<button class="${x.tab === t ? 'on' : ''}" data-act="prof-${t}">${{ stats: 'Stats', progress: 'Progress', look: 'Customise', friends: 'Friends' }[t]}${t === 'friends' && giftsWaiting(p) ? ` <i class="inv-dot">${giftsWaiting(p)}</i>` : ''}</button>`).join('');
-  $('#profile .prof-panel').innerHTML = x.tab === 'friends' ? invites.page(p) : x.tab === 'look' ? profileLook(p) : x.tab === 'progress' ? profileProgress(p) : profileStats(p);
+  pan.innerHTML = x.tab === 'friends' ? invites.page(p) : x.tab === 'look' ? profileLook(p, x) : x.tab === 'progress' ? profileProgress(p) : profileStats(p);
+  if (looking) { pan.scrollTop = at; const c = pan.querySelector('.wr-cats'), b = c?.querySelector('.on'); if (c) { c.scrollLeft = along; if (b.offsetLeft < c.scrollLeft || b.offsetLeft + b.offsetWidth > c.scrollLeft + c.clientWidth) c.scrollLeft = b.offsetLeft - 60; } }
 }
 $('#profile').addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
@@ -4938,15 +4990,10 @@ $('#profile').addEventListener('click', (e) => {
   if (act === 'howto') { closeProfile(); return openSheet('howto'); }
   if (act === 'royal-open' || act === 'kshop-open') { closeProfile(); return openSheet(act === 'royal-open' ? 'aviary' : 'kshop'); }
   if (act === 'prof-badges') { S.prof.allBadges = true; return renderProfile(); }
-  if (act.startsWith('prof-')) { S.prof.tab = act.slice(5); return renderProfile(); }
+  if (act.startsWith('prof-')) { const was = S.prof.tab === 'look'; S.prof.tab = act.slice(5); S.prof.try = null; if (was || S.prof.tab === 'look') wrShow(p, S.prof.tab === 'look' ? S.prof : {}); $('#profile .prof-panel').scrollTop = 0; return renderProfile(); }
+  if (act.startsWith('wr-')) return wrAct(p, act);
   if (act.startsWith('feat-')) { const k = act.slice(5); S.prof.feat = S.prof.feat === k ? null : k; return renderProfile(); }
   if (act.startsWith('title-')) { p.title = titlesOf(p)[act.slice(6) - 1] || 'none'; savePlayer(true); return renderProfile(); }
-  if (act.startsWith('look-')) {
-    const [, k, i] = act.split('-'); p.look = { ...(p.look || {}), [k]: LOOKS[k][+i] };
-    personView?.show(TEAMS[p.team].color, p.look);
-    savePlayer(true); renderHud(); if (S.pos) setPos(S.pos);
-    return renderProfile();
-  }
 });
 $('#profClose').onclick = closeProfile;
 $('#who').onclick = () => openProfile();
@@ -5397,7 +5444,9 @@ function renderNestView() {
   const p = me(), n = p.nests.find((x) => x.camp && x.id === S.nv.nest) || selNest(p), i = p.nests.indexOf(n), team = TEAMS[p.team], sel = S.nv.sel, NAMES = n.camp ? CAMP_NAMES : NV_NAMES;
   const own = p.keepsakes || {}, keepTotal = ROUTES.reduce((a, r) => a + r.keepsakes.length, 0), keepHave = ROUTES.reduce((a, r) => a + r.keepsakes.filter(([id]) => own[id]).length, 0);
   const shelf = ROUTES.map((r) => ({ color: r.color, items: r.keepsakes.map(([id, , icon]) => (own[id] ? icon : '')) }));
-  nestScene.show(n, { team: p.team, color: team.color, decor: decorOut(p), royals: royalsAt(p, n), tent: p.tent }); nestScene.select(sel);
+  const deco = S.nv.deco, pick = deco?.pick, trying = pick && !hasItem(p, n.camp ? 'tent' : 'decor', pick); // decorating: something that isn't yours yet can still be seen in place
+  nestScene.show(n, { team: p.team, color: team.color, decor: [...decorOut(p), ...(trying && !n.camp ? [decorKey(p, pick)] : [])], royals: royalsAt(p, n), tent: trying && n.camp ? pick : p.tent }); nestScene.select(sel); nestScene.setDeco(!!deco, pick && decorKey(p, pick));
+  $('#nestView').classList.toggle('decorating', !!deco); const db = $('#decoBtn'); db.hidden = !!(deco || sel || S.nv.list) || !decorOpen(p, n.camp); db.setAttribute('aria-label', n.camp ? 'Change the look of your tent' : 'Decorate your nests'); db.innerHTML ||= brushPic;
   const lv = (k) => (k === 'nest' ? n.level : n.camp ? kitLevel(n, k) || '+' : k === 'shelf' ? `${keepHave}/${keepTotal}` : n.buildings[k] || 1);
   const labels = Object.keys(NAMES).map((k) => `<button class="nv-label" data-k="${k}" data-act="nv-${k}"><b>${NAMES[k]}${workOn(n, k)?.k === k ? ' 🔨' : ''}</b><i>${(n.camp ? kitLocked(n, k) : lockedAt(k)) ? "🔒" : lv(k)}</i></button>`).join('');
   const lab = $('#nestView .nv-labels'); if (lab._html !== labels) { lab.innerHTML = labels; lab._html = labels; }
@@ -5415,7 +5464,9 @@ function renderNestView() {
   let card = '';
   const nextLook = (l) => (l < MAX_LEVEL ? `Level ${l + 1} adds ${NEST_LOOKS[l + 1]}.` : 'Your tree is fully grown.');
   const head = (title, small) => `<div class="nv-head"><h3>${title} <small>${small}</small></h3><button class="nv-x" data-act="nv-none" aria-label="Close">✕</button></div>`;
-  if (!sel) {
+  if (deco) {
+    card = decorCard(p, n, head);
+  } else if (!sel) {
     card = '';
   } else if (n.camp) {
     card = campCard(p, n, sel, head);
@@ -5441,10 +5492,10 @@ function renderNestView() {
       ${sel === 'lookout' && !lk ? scoutPanel(p, n) + ambushPanel(p, n) : ''}
       ${sel === 'lookout' && myPosts(p).length ? `<h4 class="nv-sub">Your lookout posts</h4><div class="nv-posts">${myPosts(p).map((x) => `<button class="ghost" data-act="postlook-${esc(x.id)}">${esc(postName(x))}<small>${metres(POST.view(x.level))} around</small></button>`).join('')}</div>` : ''}`;
   }
-  const noHint = !sel && (nvTaps() >= 3 || levelOf(p.xp) >= 5);
-  if (!sel) card = noHint ? '' : `<p class="nv-hint">${S.nvHinted ? 'Tap a building to see it' : 'Tap a building to see it. Drag to look around, pinch to zoom'}</p>`;
-  const cd = $('#nvCard'); cd.hidden = noHint; cd.classList.toggle('empty', !sel); const all = !!sel && S.nv.more === sel; cd.classList.toggle('all', all);
-  if (cd._html !== card) { cd.innerHTML = card; cd._html = card; }
+  const noHint = !sel && !deco && (nvTaps() >= 3 || levelOf(p.xp) >= 5);
+  if (!sel && !deco) card = noHint ? '' : `<p class="nv-hint">${S.nvHinted ? 'Tap a building to see it' : 'Tap a building to see it. Drag to look around, pinch to zoom'}</p>`;
+  const cd = $('#nvCard'); cd.hidden = noHint; cd.classList.toggle('empty', !sel && !deco); const all = !!sel && S.nv.more === sel; cd.classList.toggle('all', all);
+  if (cd._html !== card) { const at = deco ? cd.scrollTop : 0; cd.innerHTML = card; cd._html = card; cd.scrollTop = at; }
   if (all) cd.querySelectorAll('.nv-read').forEach((b) => b.remove());
   else for (const x of cd.querySelectorAll('.note')) if (x.scrollHeight > x.clientHeight + 2 && !x.nextElementSibling?.classList.contains('nv-read')) x.insertAdjacentHTML('afterend', '<button class="link nv-read" data-act="readmore">Read more</button>');
 }
@@ -7087,16 +7138,18 @@ async function onAct(e) {
     const k = act.slice(5), i = p.nests.findIndex((x) => x.id === S.nv.nest);
     if (k === 'list') { S.nv.list = !S.nv.list; return renderNestView(); }
     const to = k === 'prev' ? p.nests[(i - 1 + p.nests.length) % p.nests.length] : k === 'next' ? p.nests[(i + 1) % p.nests.length] : p.nests.find((x) => x.id === k);
-    if (to) { S.nv.sel = nvSel(p, to, S.nv); S.nv.nest = to.id; S.nv.list = false; }
+    if (to) { if (S.nv.deco) S.nv.deco = decorOpen(p, to.camp) ? {} : null; S.nv.sel = nvSel(p, to, S.nv); S.nv.nest = to.id; S.nv.list = false; }
     return renderNestView();
   }
   if (act.startsWith('nv-')) {
     const k = act.slice(3);
     if (k === 'close') { closeNestView(); setTab('map'); return; }
     if (k === 'look') { const id = S.nv.nest; startLookout(id); setTab('map'); return; }
-    if (k === 'none') { S.nv.sel = null; return renderNestView(); }
+    if (k === 'none') { S.nv.sel = null; S.nv.deco = null; return renderNestView(); }
     S.nv.sel = k; S.nv.list = false; if (k) nvTapped(); return renderNestView();
   }
+  if (act.startsWith('deco-')) return decoAct(p, act);
+  if (act.startsWith('wr-go-')) return itemGo(p, act.slice(6));
   if (act === 'readmore') { S.nv.more = S.nv.sel; return renderNestView(); }
   if (act === 'manage') return p.nests.find((x) => x.id === S.nv?.nest)?.camp ? openSheet('camp') : openSheet('nest', { nest: S.nv?.nest });
   if (act.startsWith('exp')) return expAct(act, btn);

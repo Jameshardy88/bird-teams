@@ -1724,7 +1724,7 @@ export class PersonView {
     const ground = new THREE.Mesh(new THREE.CircleGeometry(30, 40).rotateX(-Math.PI / 2), mat('#b7c98a')); this.scene.add(ground);
     this.spin = 0.5; this.vel = 0.25; this.t0 = performance.now();
     let last = null;
-    canvas.addEventListener('pointerdown', (e) => { last = e.clientX; canvas.setPointerCapture(e.pointerId); this.vel = 0; });
+    canvas.addEventListener('pointerdown', (e) => { last = e.clientX; canvas.setPointerCapture(e.pointerId); this.vel = 0; this.face = null; });
     canvas.addEventListener('pointermove', (e) => { if (last == null) return; const dx = e.clientX - last; last = e.clientX; this.spin += dx * 0.012; this.vel = dx * 0.6; });
     const up = () => { last = null; };
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
@@ -1732,6 +1732,8 @@ export class PersonView {
     const loop = () => { if (!this.running) return; this.frame(); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
+  // Closer to the 'head', round to the 'back', or nothing for all of you.
+  focus(k) { if (k === this.on) return; this.on = k; const tau = Math.PI * 2, a = k === 'back' ? Math.PI + 0.5 : 0.3; this.vel = 0; this.face = this.spin + ((((a - this.spin) % tau) + tau * 1.5) % tau) - Math.PI; }
   show(color, look) {
     if (this.model) this.scene.remove(this.model.group);
     this.model = personModel(color, look); this.model.body.visible = false;
@@ -1749,7 +1751,9 @@ export class PersonView {
     }
     const t = (performance.now() - this.t0) / 1000;
     const dt = Math.min(0.1, t - (this.prevT ?? t)); this.prevT = t;
-    this.vel *= 0.94; this.spin += (0.004 + this.vel * 0.002);
+    this.vel *= 0.94;
+    if (this.face != null) this.spin += (this.face - this.spin) * Math.min(1, dt * 7); else this.spin += (this.on ? 0 : 0.004) + this.vel * 0.002;
+    this.near = (this.near || 0) + ((this.on === 'head' ? 1 : 0) - (this.near || 0)) * Math.min(1, dt * 7);
     if (this.model?.char) {
       this.model.group.rotation.y = this.spin;
       animateCharacter(this.model.char, dt, 0);
@@ -1759,7 +1763,7 @@ export class PersonView {
       for (const [i, a] of this.model.arms.entries()) a.rotation.x = Math.sin(t * 1.5 + i * Math.PI) * 0.08;
       this.model.head.rotation.y = Math.sin(t * 0.7) * 0.25;
     }
-    if (this.model?.char) { this.cam.position.set(0, 34, 150); this.cam.lookAt(0, 25, 0); } else { this.cam.position.set(0, 34, 165); this.cam.lookAt(0, 20, 0); }
+    if (this.model?.char) { const q = this.near; this.cam.position.set(0, 34 + q * 13, 158 - q * 70); this.cam.lookAt(0, 27 + q * 16, 0); } else { this.cam.position.set(0, 34, 165); this.cam.lookAt(0, 20, 0); }
     this.r.render(this.scene, this.cam);
   }
   destroy() { this.running = false; this.r.dispose(); this.r.forceContextLoss?.(); }
@@ -1780,7 +1784,7 @@ export async function personThumbs(color, looks) {
     try {
       const ch = await buildCharacter(color, look); group = ch.group; animateCharacter(ch, 0.1, 0);
       group.rotation.y = look.view === 'pack' ? Math.PI + 0.5 : 0.3; if (look.view) ch.pet.visible = false;
-      cam.fov = look.view === 'hat' ? 15 : look.view ? 19 : 22; cam.position.set(0, look.view === 'hat' ? 53 : 36, 160); cam.lookAt(0, look.view === 'hat' ? 49 : 30, 0); cam.updateProjectionMatrix();
+      cam.fov = look.view === 'hat' ? 15 : look.view === 'pack' ? 19 : 22; cam.position.set(0, look.view === 'hat' ? 53 : 36, 160); cam.lookAt(0, look.view === 'hat' ? 49 : 30, 0); cam.updateProjectionMatrix();
       if (ch.walker) { group.position.x = -9; group.scale.setScalar(0.88); } scene.add(group); r.render(scene, cam); // room for a bird at their side
       personCache.set(key, r.domElement.toDataURL('image/png'));
     } catch { personCache.set(key, ''); setTimeout(() => personCache.delete(key), 60e3); } // the files didn't load: try again later

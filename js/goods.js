@@ -41,7 +41,6 @@ export const GOODS = {
     decor: { id: 'palm', name: 'Palm tree', price: 300 },
   },
 };
-export const PACK_IDS = [...Object.values(GOODS).map((g) => g.pack.id), ...coinIds('pack'), ...artIds('pack'), 'founder']; // and the ones King's Coins buy, the ones collections of artifacts earn, and the one for testers (tester.js)
 export const WORN = { pack: 'brown', hat: 'none' }; // the kinds you wear, and what you go back to when you take one off
 // What you've bought is kept in p.got: { 'pack-reef': when, 'decor-palm': when }. p.decorOff: decorations you've put away.
 export const owns = (p, kind, id) => !!p?.got?.[`${kind}-${id}`];
