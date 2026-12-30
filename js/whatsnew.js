@@ -1,6 +1,10 @@
 // What's new, shown once on a card after an update. Newest first. Add an entry with each version players would notice:
 // a few short lines in plain words. fix: true for something that was broken, new things have nothing.
 export const NEWS = [
+  { v: 329, items: [
+    { text: 'Got more than one nest? Decorate each one its own way.' },
+    { text: 'Like how one looks? Copy its layout to all your nests in one tap.' },
+  ] },
   { v: 328, items: [
     { text: 'Choose where each decoration stands at your nest: tap the paintbrush, pick one, then Move.' },
     { text: 'Drag it, or tap the ground. Anywhere it fits lights up green.' },
