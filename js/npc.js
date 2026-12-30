@@ -388,7 +388,7 @@ export function makeNpcs(g) {
     // Send a flock: noted on the target like anyone's attack. Made-up turns land at once.
     async function send(n, o, count, mins, instant) {
       if (o.owner && g.truced?.(o, t + (mins * 60e3) / g.speed())) return null; // the Pigeon King is about: NPCs keep the truce too
-      const fid = 'nf' + Math.floor(rnd() * 1e12).toString(36) + t.toString(36), at = instant ? t : t + (mins * 60e3) / g.speed();
+      const fid = 'nf' + Math.floor(rnd() * 1e12).toString(36) + Math.floor(t).toString(36), at = instant ? t : t + (mins * 60e3) / g.speed();
       const x = { npc: true, who: label(n), team: n.team, by: n.id, count, str: cardOfLevel(n), at, start: t, vs: o.owner || null, from: startOf(n, o, mins) };
       if (!instant && !await pastAmbushes(n, x, o)) return { stopped: true };
       const r1 = await S.store.txOutpost(o.id, (cur) => {
@@ -406,7 +406,7 @@ export function makeNpcs(g) {
     // The same at a banner or watchtower.
     async function sendRaid(n, b, count, mins, instant) {
       if (g.truced?.(b, t + (mins * 60e3) / g.speed())) return null;
-      const fid = 'nf' + Math.floor(rnd() * 1e12).toString(36) + t.toString(36), at = instant ? t : t + (mins * 60e3) / g.speed();
+      const fid = 'nf' + Math.floor(rnd() * 1e12).toString(36) + Math.floor(t).toString(36), at = instant ? t : t + (mins * 60e3) / g.speed();
       const x = { npc: true, who: label(n), team: n.team, by: n.id, count, str: cardOfLevel(n), at, start: t, vs: b.owner, from: startOf(n, b, mins) };
       if (!instant && !await pastAmbushes(n, x, b)) return { stopped: true };
       if (!await saveStruct(b.id, (cur) => (cur && cur.owner === x.vs && cur.team !== n.team ? { ...cur, inbound: { ...(cur.inbound || {}), [fid]: x } } : undefined))) return null;
@@ -434,7 +434,7 @@ export function makeNpcs(g) {
       const add = (weight, job) => { for (let i = 0; i < weight; i++) jobs.push(job); };
       const put = async (kind, birds) => {
         const pos = buildSpot(n, kind, near); if (!pos) return false;
-        const id = 'nb' + Math.floor(rnd() * 1e12).toString(36) + t.toString(36), what = STRUCTS[kind].name.toLowerCase();
+        const id = 'nb' + Math.floor(rnd() * 1e12).toString(36) + Math.floor(t).toString(36), what = STRUCTS[kind].name.toLowerCase();
         const ok = await saveStruct(id, (cur) => (cur ? undefined : { id, kind, owner: n.id, ownerName: label(n), team: n.team, ...pos, built: t, refreshed: t, level: 1, birds: birds ? { [n.id]: birds } : {} }));
         if (ok) news.push({ at: t, team: n.team, text: `${teamed(n)} built a ${what} near ${near.name}.` });
         return ok;
@@ -465,7 +465,7 @@ export function makeNpcs(g) {
       if (level >= NPC.treeLevel && !inCell.some((x) => x.team === n.team)) add(3, async () => {
         const spots = g.treeSpots?.(trees) || [], away = (x) => cellOf(x.lat, x.lng) === cell && standing(structs).every((q) => q.kind === 'ambush' || distance(q, x) >= STRUCT_GAP) && list().every((o) => distance(o, x) >= STRUCT_GAP) && (p.nests || []).every((q) => distance(q, x) >= AWAY_FROM_NEST);
         const at = spots.length > 1 && pick(spots.filter(away)); if (!at) return false;
-        const id = 'nb' + Math.floor(rnd() * 1e12).toString(36) + t.toString(36), pos = { lat: at.lat, lng: at.lng };
+        const id = 'nb' + Math.floor(rnd() * 1e12).toString(36) + Math.floor(t).toString(36), pos = { lat: at.lat, lng: at.lng };
         const ok = await saveStruct(id, (cur) => (cur ? undefined : { id, kind: 'tree', owner: n.id, ownerName: label(n), team: n.team, ...pos, built: t, stage: 1, visits: 0, tended: {}, birds: {}, npc: n.id }));
         if (ok) news.push({ at: t, team: n.team, text: `${teamed(n)} planted a great tree ${at.park ? `in ${at.park}` : `in a park${nearestTo(pos)}`}.` });
         return ok;

@@ -96,6 +96,7 @@ h3 { margin: 16px 0 8px; font-size: 15px; font-weight: 900; }
 ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
 .log li { color: var(--soft); }
 .link { background: none; border: none; padding: 0; color: var(--blue); font-weight: 800; text-decoration: underline; min-height: 32px; }
+.toggle[hidden] { display: none !important; }
 .toggle { display: flex; gap: 12px; align-items: center; background: #fff; border-radius: 14px; padding: 10px 12px; margin-top: 10px; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
 .toggle input { width: 24px; height: 24px; flex: none; }
 .toggle b { display: block; }
