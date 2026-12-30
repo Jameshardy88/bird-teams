@@ -2,6 +2,7 @@
 // what's yours first and then what's left to get and where it comes from. Only the lists and the pages; app.js draws the pictures and does the rest.
 //
 // To add something new, put it where it's earned (goods.js, coins.js, artifacts.js or seasons.js) and it turns up here by itself.
+// Decorations you've put away are in p.decorOff, and the spots you've chosen in p.decorAt: { id: [x, z] }, the same at all your nests.
 // Saved outfits are in p.outfits: { a: look, b: look, ... }.
 import { LOOKS } from './models.js?v=326';
 import { GOODS, owns } from './goods.js?v=326';
@@ -102,11 +103,12 @@ export function decorPage(p, x, { camp, pic, on, head }) {
   const kind = camp ? 'tent' : 'decor', { mine, more } = itemsOf(p, kind, on), isOn = (id) => (camp ? (p.tent || 'plain') === id : !p.decorOff?.[id]), out = mine.filter(isOn), pick = x.pick;
   const mineToo = pick && has(p, kind, pick), title = (id) => (id === 'statue' && statueTier(p) ? `${STATUES[statueTier(p) - 1].name} Pigeon King` : nameOf(kind, id)), how = pick && !mineToo ? howTo(p, kind, pick, on) : null;
   const one = (id, locked) => tile({ act: `deco-tap-${id}`, pic: pic(kind, id), name: title(id), state: locked ? 'locked' : isOn(id) ? 'on' : '', picked: pick === id });
-  const line = !pick ? `<p class="wr-hint">${camp ? 'Tap a look to put it up.' : mine.length ? 'Tap to put something out or away. They show at all your nests.' : 'Nothing to put out yet. Tap one to see how it looks and where it comes from.'}</p>`
+  const line = !pick ? `<p class="wr-hint">${camp ? 'Tap a look to put it up.' : mine.length ? 'Tap something to put it out, move it or put it away. They show at all your nests.' : 'Nothing to put out yet. Tap one to see how it looks and where it comes from.'}</p>`
     : how ? `<div class="wr-try"><span><b>${title(pick)}</b><small>Just a preview. ${how[0]}</small></span>${how[1] ? `<button class="mini" data-act="wr-go-${how[1]}">${how[2]}</button>` : ''}</div>`
-      : `<div class="wr-try"><span><b>${title(pick)}</b><small>${camp ? (isOn(pick) ? 'Up at your travel camp' : '') : isOn(pick) ? 'Out at all your nests' : 'Put away'}</small></span>${camp ? '' : `<button class="mini plain" data-act="deco-flip-${pick}">${isOn(pick) ? 'Put away' : 'Put out'}</button>`}</div>`;
+      : `<div class="wr-try"><span><b>${title(pick)}</b><small>${camp ? (isOn(pick) ? 'Up at your travel camp' : '') : isOn(pick) ? 'Out at all your nests' : 'Put away'}</small></span>${camp ? '' : `${isOn(pick) ? '<button class="mini" data-act="deco-move">Move</button>' : ''}<button class="mini plain" data-act="deco-flip-${pick}">${isOn(pick) ? 'Put away' : 'Put out'}</button>`}</div>`;
+  if (x.move && !camp && !how && isOn(pick)) return `${head('Move', title(pick))}<p class="wr-hint">Drag it, or tap the ground. It fits anywhere that's green. Drag the grass to look around.</p><div class="wr-moves"><button class="ghost" data-act="deco-home-${pick}" ${p.decorAt?.[pick] ? '' : 'disabled'}>Usual spot</button><button class="go" data-act="deco-done">Done</button></div>`;
   return `${head(camp ? 'Tent' : 'Decorate', camp ? '' : mine.length ? `${out.length} of ${mine.length} out` : '')}<div class="wr-line">${line}</div>
     ${mine.length ? grid(mine.map((id) => one(id)), ' four') : ''}
-    ${!camp && mine.length > 2 ? `<div class="wr-all"><button class="link" data-act="deco-all" ${out.length === mine.length ? 'disabled' : ''}>Put everything out</button><button class="link" data-act="deco-clear" ${out.length ? '' : 'disabled'}>Put everything away</button></div>` : ''}
+    ${!camp && mine.length > 2 ? `<div class="wr-all"><button class="link" data-act="deco-all" ${out.length === mine.length ? 'disabled' : ''}>Put everything out</button><button class="link" data-act="deco-clear" ${out.length ? '' : 'disabled'}>Put everything away</button>${Object.keys(p.decorAt || {}).length ? '<button class="link" data-act="deco-reset">Everything in its usual spot</button>' : ''}</div>` : ''}
     ${more.length ? `<h4 class="nv-sub">More to get</h4>${grid(more.map((id) => one(id, true)), ' four')}` : ''}`;
 }

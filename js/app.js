@@ -23,7 +23,7 @@ import { RAID, RAID_TAIL, newRaid, raidDue, kingLvl, landsWith, addFlock, flockA
 import { FREED, FREED_STR, STAGES, SORTS, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, countKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, KING_FROM, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=326';
 import { packFlight, unpackFlight, sharable, packRival, rivalCells, roughly } from './allies.js?v=326';
 import { newTrail, growTrail, trailKnown, trailEnd, trailGap, trailPast, trailLength, pathR, spotR, trailLine } from './trails.js?v=326';
-import { NestScene, stageOf, decorModel } from './nestscene.js?v=326';
+import { NestScene, stageOf, decorModel, layOut, atHome } from './nestscene.js?v=326';
 import { COINS, COIN_ITEMS, coinsFor, stockNow, stockEnds, coinsOf, pretendOf, payCoins, buyItem, dropPretend, coinPic } from './coins.js?v=326';
 import { ROYAL, ROYALS, ROYAL_STATS, royalOf, royalsOf, eggsOf, addEggs, tokensOf, addTokens, dropsToken, perches, perchFree, warm, hatch, worth, perfect, royalState, canLead, spares, CHAMP, champOf, isChamp, earnChamp, raiseStat, reroll, spared, royalPic, eggPic } from './royal.js?v=326';
 import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=326';
@@ -4785,8 +4785,9 @@ function openNest(id) {
   $('#nestView').hidden = false; document.body.classList.add('in-nest'); $('#nestView canvas').after(sky.canvas); map.world.paused = true;
   if (!nestScene) {
     nestScene = new NestScene($('#nestView'));
-    nestScene.onPick = (k) => { if (S.nv.deco) { S.nv.deco.pick = k?.startsWith('statue') ? 'statue' : k; return renderNestView(); } if (k === 'aviary' || k === 'kshop') return openSheet(k); // a Royal Perch, or the Pigeon King's statue
+    nestScene.onPick = (k) => { if (S.nv.deco) { S.nv.deco.pick = k?.startsWith('statue') ? 'statue' : k; S.nv.deco.move = false; return renderNestView(); } if (k === 'aviary' || k === 'kshop') return openSheet(k); // a Royal Perch, or the Pigeon King's statue
       S.nv.sel = k; S.nv.list = false; if (k) nvTapped(); renderNestView(); };
+    nestScene.onMoved = (x, z, near) => { const p = me(), id = S.nv?.deco?.pick; if (!id) return; p.decorAt = { ...p.decorAt, [id]: [x, z] }; settleDecor(p); if (near) toast('It doesn\'t fit there, so it\'s in the nearest spot that\'s free.'); savePlayer(true); renderNestView(); };
     nestScene.setShadows(S.settings.shadows !== false);
     if (lastLight) nestScene.setLighting(lastLight);
   }
@@ -4951,24 +4952,42 @@ function itemGo(p, to) {
 const tentThing = (id) => ({ kind: 'coin-' + id, make: () => tentPic(me().team, TEAMS[me().team].color, id === 'plain' ? undefined : id) }), decorThing = (id) => ({ kind: 'coin-' + id, make: () => decorModel(id) });
 // The button to decorate waits until there's something to put out, or you've settled in.
 const decorOpen = (p, camp) => itemsOf(p, camp ? 'tent' : 'decor', itemsOpen(p)).mine.length > (camp ? 1 : 0) || (!camp && levelOf(p.xp) >= 5);
-function openDecor() { const p = me(); closeProfile(); openNest((realNests(p).find((n) => n.id === S.nv?.nest) || realNests(p)[0])?.id); if (S.nv) { S.nv.sel = null; S.nv.deco = {}; renderNestView(); } }
+function openDecor() { const p = me(); closeProfile(); openNest((realNests(p).find((n) => n.id === S.nv?.nest) || realNests(p)[0])?.id); if (S.nv) { S.nv.sel = null; S.nv.deco = {}; settleDecor(p); renderNestView(); } }
 function decorCard(p, n, head) {
   const color = TEAMS[p.team].color, want = [];
   const pic = (kind, id) => { const t = kind === 'tent' ? tentThing(id) : decorThing(id === 'statue' ? 'statue' + (statueTier(p) || 1) : id), got = structThumbsReady([t], p.team, color)?.[t.kind]; if (got == null) want.push(t); return got || ''; };
   const html = decorPage(p, S.nv.deco, { camp: !!n.camp, pic, on: itemsOpen(p), head }); wrDraw(p, [], want); return html;
 }
+const seeDecor = (p, id) => nestScene?.lookAt(decorKey(p, id), $('#nestView .nv-card').getBoundingClientRect().top);
 function decoAct(p, act) {
   const d = S.nv?.deco, [, does, id] = act.split('-'), camp = !!p.nests.find((n) => n.id === S.nv?.nest)?.camp;
-  if (does === 'open') { S.nv.sel = null; S.nv.list = false; S.nv.deco = {}; return renderNestView(); }
+  if (does === 'open') { S.nv.sel = null; S.nv.list = false; S.nv.deco = {}; if (!camp) settleDecor(p); return renderNestView(); }
   if (!d) return;
   const mine = itemsOf(p, camp ? 'tent' : 'decor', itemsOpen(p)).mine;
-  if (does === 'all' || does === 'clear') { p.decorOff = { ...p.decorOff, ...Object.fromEntries(mine.map((k) => [k, does === 'clear'])) }; d.pick = null; }
+  if (does === 'move') { d.move = true; renderNestView(); return seeDecor(p, d.pick); }
+  if (does === 'done') { d.move = false; renderNestView(); return seeDecor(p, d.pick); }
+  if (does === 'home') { p.decorAt = { ...p.decorAt }; delete p.decorAt[id]; settleDecor(p, id); if (p.decorAt?.[id]) toast('Something else is in its usual spot, so it\'s as close as it fits.'); }
+  else if (does === 'reset') { delete p.decorAt; settleDecor(p); }
+  else if (does === 'all' || does === 'clear') { p.decorOff = { ...p.decorOff, ...Object.fromEntries(mine.map((k) => [k, does === 'clear'])) }; d.pick = null; settleDecor(p); }
   else {
     d.pick = id;
-    if (mine.includes(id)) { if (camp) { if (id === 'plain') delete p.tent; else p.tent = id; renderMarkers(); } else p.decorOff = { ...p.decorOff, [id]: !p.decorOff?.[id] }; }
-    if (!camp) nestScene?.lookAt(decorKey(p, id));
+    if (mine.includes(id)) { if (camp) { if (id === 'plain') delete p.tent; else p.tent = id; renderMarkers(); } else if (does === 'flip' || p.decorOff?.[id]) { p.decorOff = { ...p.decorOff, [id]: !p.decorOff?.[id] }; settleDecor(p, id); } } // a tap on one that's out just picks it, to move or put away
+    else if (!camp && !layOut([...decorOut(p), decorKey(p, id)], p.decorAt, decorKey(p, id))[decorKey(p, id)]) toast('There\'s no room to show it. Put something away first.');
   }
-  savePlayer(true); renderNestView();
+  savePlayer(true); renderNestView(); if (!camp && d.pick) seeDecor(p, d.pick);
+}
+// Gives everything that's out a spot, and remembers any that had to make way, so nothing shifts by itself later. last: what was just put out, which makes
+// way for the rest. Anything there's truly no room for is put away.
+function settleDecor(p, last) {
+  const ids = decorOut(p), spots = layOut(ids, p.decorAt, last && decorKey(p, last)), full = [];
+  for (const k of ids) {
+    const id = k.startsWith('statue') ? 'statue' : k, q = spots[k];
+    if (!q) { p.decorOff = { ...p.decorOff, [id]: true }; full.push(id); }
+    else if (!atHome(k, q)) p.decorAt = { ...p.decorAt, [id]: q };
+    else if (p.decorAt?.[id]) { p.decorAt = { ...p.decorAt }; delete p.decorAt[id]; }
+  }
+  if (p.decorAt && !Object.keys(p.decorAt).length) delete p.decorAt;
+  if (full.length) toast(full.length > 1 ? `There's no room for ${full.length} of them, so they're put away.` : 'There\'s no room for it. Move something or put something away first.');
 }
 const decorKey = (p, id) => (id === 'statue' ? 'statue' + (statueTier(p) || 1) : id);
 function renderProfile() {
@@ -5445,7 +5464,7 @@ function renderNestView() {
   const own = p.keepsakes || {}, keepTotal = ROUTES.reduce((a, r) => a + r.keepsakes.length, 0), keepHave = ROUTES.reduce((a, r) => a + r.keepsakes.filter(([id]) => own[id]).length, 0);
   const shelf = ROUTES.map((r) => ({ color: r.color, items: r.keepsakes.map(([id, , icon]) => (own[id] ? icon : '')) }));
   const deco = S.nv.deco, pick = deco?.pick, trying = pick && !hasItem(p, n.camp ? 'tent' : 'decor', pick); // decorating: something that isn't yours yet can still be seen in place
-  nestScene.show(n, { team: p.team, color: team.color, decor: [...decorOut(p), ...(trying && !n.camp ? [decorKey(p, pick)] : [])], royals: royalsAt(p, n), tent: trying && n.camp ? pick : p.tent }); nestScene.select(sel); nestScene.setDeco(!!deco, pick && decorKey(p, pick));
+  nestScene.show(n, { team: p.team, color: team.color, decor: [...decorOut(p), ...(trying && !n.camp ? [decorKey(p, pick)] : [])], decorAt: p.decorAt, decorLast: trying ? decorKey(p, pick) : undefined, royals: royalsAt(p, n), tent: trying && n.camp ? pick : p.tent }); nestScene.select(sel); nestScene.setDeco(!!deco, pick && decorKey(p, pick)); nestScene.setMove(deco?.move && !n.camp ? decorKey(p, pick) : null);
   $('#nestView').classList.toggle('decorating', !!deco); const db = $('#decoBtn'); db.hidden = !!(deco || sel || S.nv.list) || !decorOpen(p, n.camp); db.setAttribute('aria-label', n.camp ? 'Change the look of your tent' : 'Decorate your nests'); db.innerHTML ||= brushPic;
   const lv = (k) => (k === 'nest' ? n.level : n.camp ? kitLevel(n, k) || '+' : k === 'shelf' ? `${keepHave}/${keepTotal}` : n.buildings[k] || 1);
   const labels = Object.keys(NAMES).map((k) => `<button class="nv-label" data-k="${k}" data-act="nv-${k}"><b>${NAMES[k]}${workOn(n, k)?.k === k ? ' 🔨' : ''}</b><i>${(n.camp ? kitLocked(n, k) : lockedAt(k)) ? "🔒" : lv(k)}</i></button>`).join('');

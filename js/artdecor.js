@@ -135,10 +135,10 @@ export const ART_DECOR = {
   },
 };
 const HORN = new THREE.LatheGeometry([[0.7, 0], [0.9, 3], [1.4, 6], [2.5, 9], [4.4, 11.6], [6.4, 13]].map(([x, y]) => new THREE.Vector2(x, y)), 24);
-// Where each stands: [angle from the front, distance from the middle]. The big ones are inside the fence, and the themed ones line the
-// front of it on the outside, facing you.
+// Where each stands until you move it: [angle from the front, distance from the middle]. The big ones are inside the fence, and the themed
+// ones line the front of it on the outside, facing you. They're all chosen so everything can be out at once with nothing touching (nestlayout.js).
 export const ART_SPOTS = {
-  snowowl: [104, 108], icelantern: [75, 147], // from the first season
-  cabinet: [40, 112], glasslamp: [-41, 114], redbox: [68, 110], innsign: [-69, 110], wreath: [-104, 108],
-  tinbox: [27, 147], letterstack: [-27, 147], bunting: [39, 148], gramophone: [-39, 148], bigfossil: [51, 148], globe: [-51, 148], crowncushion: [63, 148], standingstones: [-63, 148],
+  snowowl: [107.8, 117.5], icelantern: [75.1, 147.2], // from the first season
+  cabinet: [52, 120.5], glasslamp: [-41, 114.1], redbox: [68.2, 109.9], innsign: [-69.1, 110.1], wreath: [-104, 108],
+  tinbox: [27, 147], letterstack: [-27, 146.9], bunting: [38.9, 147.7], gramophone: [-39, 148.3], bigfossil: [51, 148], globe: [-51, 148], crowncushion: [63, 148.1], standingstones: [-63.1, 148],
 };

@@ -8,6 +8,7 @@ import { nestTreeModel } from './nesttree.js?v=326';
 import { royalModel, ROYAL_FEET } from './royalshapes.js?v=326';
 import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=326';
 import { ART_DECOR, ART_SPOTS } from './artdecor.js?v=326';
+import { RING, SPOTS, ROYAL_SPOTS, TREES, LAND, rad, outline, shapeAt, nearest, closest, free, arrange, scaffoldOf } from './nestlayout.js?v=326';
 
 // Which look a level gets: 0 for levels 1 to 3, 1 for 4 to 6, 2 for 7 to 9, 3 for level 10.
 export const stageOf = (lvl) => (lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0);
@@ -17,6 +18,16 @@ const glow = (c, k = 1.2) => new THREE.MeshLambertMaterial({ color: c, emissive:
 const LANTERN = glow('#ffd36b', 0.9);
 
 // Poles, planks and a ladder round something that's being upgraded. r: how far out from its middle, h: how tall.
+// Round a building, only as wide as the ground kept clear for it (nestlayout.js), so it never pokes into a decoration.
+function scaffoldBox([cx, cz, hx, hz], h) {
+  const o = new THREE.Group(), pole = mat('#c9a063'), plank = mat('#e0bd84'), px = hx - 6;
+  for (const x of [cx - px, cx + px]) for (const z of [cz - hz, cz + hz]) part(g.cyl, pole, [0.9, h, 0.9], [x, h / 2, z], o);
+  for (let y = 11; y < h; y += 13) for (const z of [cz - hz, cz + hz]) part(g.box, plank, [px * 2 + 5, 0.9, 3.6], [cx, y, z], o);
+  for (const x of [-2.4, 2.4]) part(g.box, mat(DARKWOOD), [0.8, h, 0.8], [cx + px / 2 + x, h / 2, cz + hz + 1.4], o);
+  for (let y = 4; y < h; y += 5) part(g.box, mat(DARKWOOD), [5, 0.7, 0.7], [cx + px / 2, y, cz + hz + 1.4], o);
+  o.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+  return o;
+}
 function scaffold(r, h) {
   const o = new THREE.Group(), pole = mat('#c9a063'), plank = mat('#e0bd84'), c = [-r, r];
   for (const x of c) for (const z of c) part(g.cyl, pole, [0.9, h, 0.9], [x, h / 2, z], o);
@@ -229,9 +240,9 @@ const DECOR = {
   },
 };
 export const decorModel = (id) => { const o = new THREE.Group(); DECOR[id](o); return o; }; // on its own, for its picture
-const DECOR_SPOTS = { chest: -153, throne: 25, topiary: -25, cage: 101,  fountain: 26, palm: -26, pyramid: 85, cactus: -87, lanterns: 150 }, DECOR_R = 106;
-const ROYAL_SPOTS = [[-15, 140], [15, 140], [0, 146]]; // where each perch stands (angle, distance)
-const DECOR_NEAR = { throne: 77, topiary: 77 }; // these stand closer in, on the front lawn, and face out towards you
+// Where each stands until you move it, as [angle from the front, distance from the middle]. After adding one, check they can still all be out at once (nestlayout.js).
+const HOME = { chest: [-152.6, 106.6], throne: [22.3, 77], topiary: [-25.3, 79.6], cage: [97.9, 108.4], fountain: [22.3, 105.9], palm: [-25.7, 108.4], pyramid: [84.3, 106], cactus: [-87, 106], lanterns: [150, 106.2], ...ART_SPOTS };
+const FACE_IN = ['chest', 'cage', 'fountain', 'palm', 'pyramid', 'cactus', 'lanterns']; // these face the tree, and the rest face out towards you
 // The Pigeon King's statue (king.js), in stone, bronze, silver, gold and diamond. Its plinth gets grander too.
 const shine = (color, emissive, specular, shininess, more) => new THREE.MeshPhongMaterial({ color, emissive, emissiveIntensity: 0.35, specular, shininess, side: THREE.DoubleSide, ...more });
 const METALS = [new THREE.MeshLambertMaterial({ color: '#b9b3a6', side: THREE.DoubleSide, name: 'statue' }), shine('#a8652c', '#4a2208', '#ffcf9a', 45), shine('#c3ccd6', '#4a5564', '#ffffff', 80), shine('#ffc21a', '#a86a00', '#fff2b0', 75), shine('#8fe6ff', '#1a7fb8', '#ffffff', 120, { flatShading: true })];
@@ -245,12 +256,32 @@ METALS.forEach((metal, i) => {
     if (i > 2) for (const x of [-1, 1]) { part(g.cyl, mat(DARKWOOD), [0.6, 17, 0.6], [x * (w + 3), 9, w + 2.5], o); part(g.box, mat(i > 3 ? '#1f6fb0' : '#a3172a'), [5, 9, 0.5], [x * (w + 3), 12, w + 2.9], o); part(g.ball, trim, [1.2, 1.2, 1.2], [x * (w + 3), 18, w + 2.5], o); }
     const him = kingFigure(metal); him.scale.setScalar(0.52); him.position.set(0, 13.1, 0); o.add(him);
   };
-  DECOR_SPOTS['statue' + (i + 1)] = 0; DECOR_NEAR['statue' + (i + 1)] = 96; // in the middle of the path, just inside the gate
+  HOME['statue' + (i + 1)] = [0, 96]; // in the middle of the path, just inside the gate
 });
 
 // And the ones for finishing collections of artifacts.
 Object.assign(DECOR, ART_DECOR);
-for (const [k, [deg, r]] of Object.entries(ART_SPOTS)) { DECOR_SPOTS[k] = deg; DECOR_NEAR[k] = r; }
+// How much ground each covers, measured from its model the first time. The statue counts as its grandest from the start, so it never outgrows its spot.
+const sizes = {}, isStatue = (k) => k.startsWith('statue');
+function sizeOf(k) {
+  if (isStatue(k)) k = 'statue5'; if (sizes[k]) return sizes[k];
+  const o = decorModel(k), v = new THREE.Vector3(), pts = []; o.updateMatrixWorld(true);
+  o.traverse((m) => { const p = m.geometry?.attributes.position; if (p) for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); pts.push([v.x, v.z]); } });
+  return (sizes[k] = outline(pts));
+}
+const facing = (k, x, z) => Math.atan2(x, z) + (FACE_IN.includes(k) ? Math.PI : 0), decorShape = (k, x, z) => shapeAt(sizeOf(k), x, z, facing(k, x, z));
+const homeOf = (k) => [Math.sin(rad(HOME[k][0])) * HOME[k][1], Math.cos(rad(HOME[k][0])) * HOME[k][1]];
+const tenth = (v) => Math.round(v * 10) / 10;
+// Where everything that's out stands: { id: [x, z] }. at: the spots you've chosen, by id ('statue' for whichever statue you have). Chosen spots come
+// first and last (an id) makes way for all the others. Anything that isn't in the answer has no room.
+let laid = { sig: '' };
+export function layOut(ids, at = {}, last) {
+  const sig = JSON.stringify([ids, at, last]); if (laid.sig === sig) return laid.out;
+  const mine = (k) => { const q = at?.[isStatue(k) ? 'statue' : k]; return Array.isArray(q) && q.length === 2 && q.every(Number.isFinite) ? q : null; }, rank = (k) => (k === last ? 2 : mine(k) ? 0 : 1);
+  const list = ids.filter((k) => DECOR[k]).sort((a, b) => rank(a) - rank(b));
+  laid = { sig, out: arrange(list, (k) => mine(k) || homeOf(k), decorShape, isStatue) }; return laid.out;
+}
+export const atHome = (k, [x, z]) => { const h = homeOf(k); return Math.hypot(h[0] - x, h[1] - z) < 0.2; };
 
 // Where each building stands around the nest (angle from the front, in degrees).
 // The keepsake shelf: a wooden dresser with a shelf for each region of the world.
@@ -287,10 +318,8 @@ function keepsakeShelf(rows) {
   return { o, top: H - 4 };
 }
 const SHELF_AT = 150, SHELF_R = 100; // at the back, between the Storehouse and the Migration Tree, facing the front
-const SPOTS = { roost: -52, perch: 52, storehouse: 118, lookout: -122, signal: 180 };
 // Your travel camp's buildings stand in the same places round its tent.
 const CAMP_SPOTS = { bunks: SPOTS.roost, fire: SPOTS.perch, pack: SPOTS.storehouse, glass: SPOTS.lookout, whistle: SPOTS.signal };
-const RING = 88;
 
 export class NestScene {
   constructor(el) {
@@ -333,13 +362,8 @@ export class NestScene {
       p.rotation.y = r; p.receiveShadow = true;
     }
     // trees round the edge of the clearing
-    const spots = { round: [], wide: [], pine: [] }, all = [];
-    for (let i = 0; i < 46; i++) {
-      const a = (i / 46) * Math.PI * 2 + Math.sin(i * 7.3) * 0.05, r = 165 + ((i * 37) % 50);
-      if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.32 && r < 200) continue; // leave the view open at the front
-      const p = { x: Math.sin(a) * r, z: Math.cos(a) * r, k: 0.8 + ((i * 13) % 7) / 10, i };
-      all.push(p); spots[i % 3 === 0 ? 'pine' : i % 3 === 1 ? 'round' : 'wide'].push(p);
-    }
+    const spots = { round: [], wide: [], pine: [] }, all = TREES;
+    for (const p of all) spots[p.i % 3 === 0 ? 'pine' : p.i % 3 === 1 ? 'round' : 'wide'].push(p);
     // each shape is drawn once for all its trees
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sc = new THREE.Vector3();
     const many = (geom, m, list, size, tints) => {
@@ -350,12 +374,12 @@ export class NestScene {
     for (const kind of ['round', 'wide']) many(crown(kind), leafy('#ffffff', true), spots[kind], (k) => [13 * k, 12 * k, 22 * k], ['#a9cf70', '#97bf66', '#bbd882', '#88b162']);
     many(crown('pine'), leafy('#ffffff', true), spots.pine, (k) => [10.5 * k, 14 * k, 23 * k], ['#86b577', '#78a76c', '#93be7c']);
     // a few flowers and rocks
+    this.blooms = []; // hidden while a decoration's on top of them
     const bloom = ['#f9a8d4', '#fde047', '#ffffff', '#fb923c'].map((c) => mat(c));
     for (let i = 0; i < 60; i++) {
       const a = i * 2.39, r = 62 + ((i * 53) % 80), x = Math.sin(a) * r, z = Math.cos(a) * r;
       if (Object.values(SPOTS).some((d) => Math.hypot(x - Math.sin((d * Math.PI) / 180) * RING, z - Math.cos((d * Math.PI) / 180) * RING) < 30)) continue;
-      if (i % 9 === 0) part(g.rock, mat('#b9b2a4'), [2.5, 1.8, 2.2], [x, 1, z], s);
-      else part(g.ball, bloom[i % 4], [1, 1, 1], [x, 1.4, z], s);
+      this.blooms.push(i % 9 === 0 ? part(g.rock, mat('#b9b2a4'), [2.5, 1.8, 2.2], [x, 1, z], s) : part(g.ball, bloom[i % 4], [1, 1, 1], [x, 1.4, z], s));
     }
   }
   // Fences round the clearing that get grander with the nest's level.
@@ -391,9 +415,9 @@ export class NestScene {
     o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   }
   // Show a nest, or your travel camp: n has level, birds, buildings (kit for a camp). Only parts whose look changed are rebuilt.
-  show(n, { team, color, shelf, decor = [], royals = [], tent }) {
+  show(n, { team, color, shelf, decor = [], decorAt, decorLast, royals = [], tent }) {
     this.royalPerches(royals);
-    this.decorate(n.camp ? [] : decor);
+    this.decorate(n.camp ? {} : layOut(decor, decorAt, decorLast));
     const camp = !!n.camp;
     if (this.camp !== camp) { // swapping between a nest and the camp: clear the old buildings away
       for (const p of Object.values(this.parts)) { this.scene.remove(p.o); p.unjoin?.(); }
@@ -445,7 +469,7 @@ export class NestScene {
       this.scaf = new THREE.Group(); this.scene.add(this.scaf);
       for (const k of busy) {
         const p = this.parts[k]; if (!p) continue;
-        const s = k === 'nest' ? scaffold(30, 64) : scaffold(25, Math.min(50, (p.top || 40) * 0.85));
+        const s = k === 'nest' ? scaffold(30, 64) : camp ? scaffold(25, Math.min(50, (p.top || 40) * 0.85)) : scaffoldBox(scaffoldOf(k), Math.min(50, (p.top || 40) * 0.85));
         s.position.copy(p.o.position); s.rotation.y = p.o.rotation.y; this.scaf.add(s);
       }
     }
@@ -463,18 +487,56 @@ export class NestScene {
     this.perchBirds(n.birds, team, color);
     this.team = team;
   }
-  // Put out the decorations you own. They're only for show, apart from the Pigeon King's statue, which you can tap (tap).
-  decorate(list) {
-    this.decor ||= {};
-    for (const [k, d] of Object.entries(this.decor)) if (!list.includes(k)) { this.scene.remove(d.o); d.unjoin?.(); delete this.decor[k]; }
-    for (const k of list) {
-      if (this.decor[k] || !DECOR[k]) continue;
-      const o = new THREE.Group(), a = (DECOR_SPOTS[k] * Math.PI) / 180; DECOR[k](o);
-      const unjoin = joinUp(o, 'decor' + k, (m) => m.material.map && !m.material.userData.join || m.material.transparent);
-      const r = DECOR_NEAR[k] || DECOR_R; o.position.set(Math.sin(a) * r, 0.7, Math.cos(a) * r); o.rotation.y = DECOR_NEAR[k] ? a : a + Math.PI;
-      o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
-      this.scene.add(o); this.decor[k] = { o, unjoin };
+  // Put out the decorations you own, each at its spot: { id: [x, z] }. They're only for show, apart from the Pigeon King's statue, which you can tap (tap).
+  decorate(spots) {
+    this.decor ||= {}; this.spots = spots;
+    for (const [k, d] of Object.entries(this.decor)) if (!spots[k]) { this.scene.remove(d.o); d.unjoin?.(); delete this.decor[k]; }
+    for (const [k, [x, z]] of Object.entries(spots)) {
+      if (!this.decor[k]) {
+        const o = new THREE.Group(); DECOR[k](o);
+        const unjoin = joinUp(o, 'decor' + k, (m) => m.material.map && !m.material.userData.join || m.material.transparent);
+        o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+        this.scene.add(o); this.decor[k] = { o, unjoin };
+      }
+      if (this.held !== k) this.stand(k, x, z);
     }
+    const sig = JSON.stringify(spots); if (this.bloomSig === sig) return; this.bloomSig = sig;
+    const on = Object.entries(spots).map(([k, [x, z]]) => decorShape(k, x, z));
+    for (const m of this.blooms) m.visible = !on.some((q) => nearest(q, m.position.x, m.position.z) < 2);
+  }
+  stand(k, x, z) { const { o } = this.decor[k]; o.position.set(x, 0.7, z); o.rotation.y = facing(k, x, z); }
+  // ---- moving one. Drag it, or tap the ground. onMoved(x, z, near): where it ended up, and near if it had to go beside where you put it ----
+  setMove(k) {
+    k = k && this.decor?.[k] ? k : null;
+    const sig = k && k + JSON.stringify(Object.entries(this.spots).filter(([q]) => q !== k)); if ((this.moveSig || null) === sig) return;
+    this.moveSig = sig; if (k !== this.move) this.held = null;
+    if (k && !this.move) { this.was = this.view.el; this.view.el = Math.max(this.view.el, 1.1); } else if (!k && this.move) this.view.el = this.was;
+    this.move = k; if (this.glow) { this.scene.remove(this.glow); this.glow.material.map.dispose(); this.glow.material.dispose(); this.glow.geometry.dispose(); this.glow = null; }
+    if (!k) return;
+    this.others = Object.entries(this.spots).filter(([q]) => q !== k).map(([q, p]) => decorShape(q, ...p));
+    // the ground it fits on, in green
+    const N = 84, cell = (LAND * 2) / N, cv = document.createElement('canvas'), c = cv.getContext('2d'); cv.width = cv.height = N; c.fillStyle = '#5be03c';
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = (i + 0.5) * cell - LAND, z = (j + 0.5) * cell - LAND; if (this.fits(x, z)) c.fillRect(i, j, 1, 1); }
+    const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace;
+    this.glow = new THREE.Mesh(new THREE.PlaneGeometry(LAND * 2, LAND * 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0.5, depthWrite: false, fog: false })); this.glow.position.y = 1.2; this.scene.add(this.glow);
+  }
+  fits(x, z) { const h = Math.hypot(x, z); return h > 55 && h < LAND && free(decorShape(this.move, x, z), this.others, isStatue(this.move)); }
+  ground(x, y) { // the spot on the lawn under a point on the screen
+    const r = this.canvas.getBoundingClientRect(), ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), this.camera);
+    return { ray, at: ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.7), new THREE.Vector3()) };
+  }
+  grab(x, y) { // is this finger on the one that's moving?
+    if (!this.move) return false; const { ray, at } = this.ground(x, y), o = this.decor[this.move].o;
+    if (!ray.intersectObject(o, true).length && !(at && Math.hypot(at.x - o.position.x, at.z - o.position.z) < 18)) return false;
+    this.held = this.move; this.off = at ? [o.position.x - at.x, o.position.z - at.z] : [0, 0]; return true;
+  }
+  drag(x, y) {
+    const { at } = this.ground(x, y); if (!at) return; let px = at.x + this.off[0], pz = at.z + this.off[1]; const h = Math.hypot(px, pz); if (h > LAND) { px *= LAND / h; pz *= LAND / h; }
+    this.stand(this.held, px, pz); this.ringAt(this.held, this.fits(px, pz) ? '#5be03c' : '#ff5a3c');
+  }
+  drop(x, z) {
+    const k = this.move; this.held = null; x = tenth(x); z = tenth(z);
+    const to = closest(x, z, (a, b) => decorShape(k, a, b), this.others, isStatue(k)) || this.spots[k]; this.stand(k, ...to); this.ringAt(k); this.onMoved?.(to[0], to[1], Math.hypot(to[0] - x, to[1] - z) > 6);
   }
   // Royal Birds (royal.js) out on the front lawn, each on its own perch. list: one for each perch here, { sp, gold }, or null while it's empty.
   royalPerches(list) {
@@ -539,28 +601,38 @@ export class NestScene {
   select(k) { this.sel = k; }
   // Decorating: taps go to the decorations, and a gold ring shows which is picked.
   setDeco(on, pick) {
+    if (!on || !pick) this.aim = null;
     this.deco = on; const d = on && pick && this.decor?.[pick];
     if (!this.ring) { this.ring = new THREE.Mesh(new THREE.RingGeometry(15, 18, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd43b', transparent: true, opacity: 0.9, depthWrite: false })); this.scene.add(this.ring); }
-    this.ring.visible = !!d; if (d) { this.ring.position.copy(d.o.position); this.ring.position.y = 1.4; }
+    this.ring.visible = !!d; if (d && !this.held) this.ringAt(pick);
   }
-  // Turns the view round to a decoration, the short way.
-  lookAt(k) { if (DECOR_SPOTS[k] == null) return; const a = (DECOR_SPOTS[k] * Math.PI) / 180, tau = Math.PI * 2; this.turn = this.view.az + ((((a - this.view.az) % tau) + tau * 1.5) % tau) - Math.PI; }
+  ringAt(k, color = '#ffd43b') { const p = this.decor[k].o.position, size = Math.max(...sizeOf(k)) / 15; this.ring.position.set(p.x, 1.4, p.z); this.ring.scale.set(size, 1, size); this.ring.material.color.set(color); }
+  // Turns the view round to a decoration, the short way, and slides the picture so it's in the middle of the gap between the top bars and the card (cardTop).
+  lookAt(k, cardTop) {
+    const p = this.decor?.[k]?.o.position; if (!p) return; const a = Math.atan2(p.x, p.z), tau = Math.PI * 2; this.turn = this.view.az + ((((a - this.view.az) % tau) + tau * 1.5) % tau) - Math.PI;
+    const h = this.canvas.clientHeight, top = parseFloat(document.body.style.getPropertyValue('--hud-h')) || 0; if (!cardTop || !h || !this.view.r) return;
+    this.camera.clearViewOffset(); this.standBack(a); this.camera.updateMatrixWorld();
+    const y = (1 - new THREE.Vector3(p.x, 12, p.z).project(this.camera).y) * h / 2; this.aim = Math.max(-h * 0.1, Math.min(h * 0.6, y - (top + (cardTop - top) * 0.6)));
+  }
+  standBack(az) { const { el, r } = this.view; this.camera.position.set(Math.sin(az) * Math.cos(el) * r, Math.sin(el) * r + 10, Math.cos(az) * Math.cos(el) * r); this.camera.lookAt(0, 22, 0); }
   bindInput() {
     const c = this.canvas, pts = new Map();
     let moved = 0, pinch = 0;
-    c.addEventListener('pointerdown', (e) => { this.turn = null; c.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+    c.addEventListener('pointerdown', (e) => { this.turn = null; c.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (pts.size === 1) this.grab(e.clientX, e.clientY); else if (this.held) { this.stand(this.held, ...this.spots[this.held]); this.ringAt(this.held); this.held = null; } if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
     c.addEventListener('pointermove', (e) => {
       if (!pts.has(e.pointerId)) return;
       const [px, py] = pts.get(e.pointerId), dx = e.clientX - px, dy = e.clientY - py;
       pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (this.held) { moved += Math.abs(dx) + Math.abs(dy); if (moved >= 8) this.drag(e.clientX, e.clientY); return; }
       if (pts.size === 1) { moved += Math.abs(dx) + Math.abs(dy); this.view.az -= dx * 0.008; this.view.el = Math.min(1.3, Math.max(0.28, this.view.el + dy * 0.005)); }
       else if (pts.size === 2) { moved = 99; const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) this.view.r = Math.min(this.maxR(), Math.max(150, this.view.r * (pinch / d))); pinch = d; }
     });
-    const up = (e) => { if (pts.size === 1 && moved < 8) this.tap(e.clientX, e.clientY); pts.delete(e.pointerId); pinch = 0; };
-    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', (e) => pts.delete(e.pointerId));
+    const up = (e) => { if (this.held) { const q = this.decor[this.held].o.position; if (moved >= 8) this.drop(q.x, q.z); else this.held = null; pts.delete(e.pointerId); return; } if (pts.size === 1 && moved < 8) this.tap(e.clientX, e.clientY); pts.delete(e.pointerId); pinch = 0; };
+    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', (e) => { pts.delete(e.pointerId); if (this.held) { this.stand(this.held, ...this.spots[this.held]); this.ringAt(this.held); this.held = null; } });
     c.addEventListener('wheel', (e) => { e.preventDefault(); this.view.r = Math.min(this.maxR(), Math.max(150, this.view.r * (1 + e.deltaY * 0.001))); }, { passive: false });
   }
   tap(x, y) {
+    if (this.move) { const { at } = this.ground(x, y); if (at && Math.hypot(at.x, at.z) < LAND + 12) this.drop(at.x, at.z); return; }
     const r = this.canvas.getBoundingClientRect(), ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), this.camera);
     let best = null, bestD = Infinity;
@@ -604,12 +676,10 @@ export class NestScene {
     // Slide the picture so the clearing sits between the bars at the top and bottom, or a little higher when a card is open.
     const top = parseFloat(document.body.style.getPropertyValue('--hud-h')) || 0;
     if (this.turn != null) { this.view.az += (this.turn - this.view.az) * Math.min(1, dt * 6); if (Math.abs(this.turn - this.view.az) < 0.002) this.turn = null; }
-    const want = this.deco ? h * 0.22 : this.sel ? (h < 720 ? 0 : h * 0.06) : Math.max(-h * 0.12, Math.min(h * 0.06, (90 - top) / 2));
+    const want = this.deco ? this.aim ?? h * 0.22 : this.sel ? (h < 720 ? 0 : h * 0.06) : Math.max(-h * 0.12, Math.min(h * 0.06, (90 - top) / 2));
     this.lift = this.lift == null ? want : this.lift + (want - this.lift) * Math.min(1, dt * 7);
     this.camera.setViewOffset(w, h, 0, this.lift, w, h);
-    const { az, el, r } = this.view, tgt = new THREE.Vector3(0, 22, 0);
-    this.camera.position.set(Math.sin(az) * Math.cos(el) * r, Math.sin(el) * r + 10, Math.cos(az) * Math.cos(el) * r);
-    this.camera.lookAt(tgt);
+    const { r } = this.view; this.standBack(this.view.az);
     this.scene.fog.near = r + 140; this.scene.fog.far = r + 650; // haze only on the trees far behind
     // level-up bounce and dust
     for (const p of Object.values(this.parts)) {
