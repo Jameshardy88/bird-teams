@@ -5,7 +5,7 @@
 // nest they came from, so they fight with everything that nest gives them, and nobody else sees them:
 //   p.roosts = { [event id]: { lat, lng, name, end, birds: { [nest id]: how many } } }
 // It can't be attacked, and nothing on the way shoots at birds going there.
-import { fight, lose, hash, distance } from './rules.js?v=327';
+import { fight, lose, hash, distance } from './rules.js?v=328';
 const H = 3600e3;
 export const ROOST_GAP = 10000; // birds can fly the last 10 km to it without a waystation
 
@@ -177,6 +177,8 @@ export function strike(k, id, f, t) {
 // stock. There's no server to do it, so the first phone in a square that opens the game after that sets the event up for everyone.
 export const KING_AREAS = ['116_-1']; // squares (kingSq) where events are switched on for all players, or 'all' for everywhere. Empty: testers' events only. 116_-1: the trial, around Huntingdonshire
 export const KING_FROM = Date.UTC(2027, 0, 6, 9); // the first event that may start by itself, so switching a square on doesn't bring one in halfway through
+// Events that have to be at a certain town, whoever is playing where: { [event id]: { town, lat, lng } }. The trial is in St Ives.
+export const KING_TOWNS = { 'king-116_-1-r26': { town: 'St Ives', lat: 52.32391, lng: -0.0742 } };
 export const kingOn = (sq) => KING_AREAS === 'all' || KING_AREAS.includes(sq);
 const EVERY = 14 * 24 * H, FIRST = Date.UTC(2026, 0, 7, 9);
 const britishHour = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: 'numeric', hourCycle: 'h23' });

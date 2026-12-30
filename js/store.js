@@ -17,9 +17,9 @@
 //   reports/{id}         players reported to whoever runs the game. Only they can read these, on inbox.html.
 //   feedback, errors, testers, tally, polls, founders, board: the test (tester.js). Testers can only write their own, and read the board.
 //                        Each phone only listens to the squares around it, plus squares where it has birds or builds.
-import { askText } from './ask.js?v=327';
-import { FIREBASE_CONFIG } from '../config.js?v=327';
-import { netRec, needRec, needSame } from './structures.js?v=327';
+import { askText } from './ask.js?v=328';
+import { FIREBASE_CONFIG } from '../config.js?v=328';
+import { netRec, needRec, needSame } from './structures.js?v=328';
 
 const TEAM_KEYS = ['eagle', 'owl', 'robin', 'flamingo'];
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
@@ -171,7 +171,7 @@ class FirebaseStore {
   }
   async start(onPlayers, onOutposts, onStructs) {
     this.onPlayers = onPlayers; this.onOutposts = onOutposts; this.onStructs = onStructs || (() => {});
-    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=327`);
+    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=328`);
     const fb = window.firebase;
     this.app = fb.initializeApp(EMULATOR ? EMU_CONFIG : FIREBASE_CONFIG);
     this.auth = this.app.auth();
