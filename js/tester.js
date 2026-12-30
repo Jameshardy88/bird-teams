@@ -5,8 +5,8 @@
 // Kept in your save as p.test: { hi: saw the welcome, at: when you joined the test, v: news seen up to, board: last message seen,
 // play: { day: minutes }, sent: [your feedback], mail: address signed up, ask: { card: when it last asked }, polls: { d1: when } }.
 // p.founder: when you earned the reward.
-import { newsSince, NEWS } from './whatsnew.js?v=318';
-import { askCard } from './ask.js?v=318';
+import { newsSince, NEWS } from './whatsnew.js?v=320';
+import { askCard } from './ask.js?v=320';
 
 export const KIND = { bug: ['🐞', 'Something broke'], idea: ['💡', 'I have an idea'], confusing: ['🤔', 'This confused me'] };
 export const POLL_DAYS = [1, 3, 7];

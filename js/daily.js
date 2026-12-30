@@ -1,6 +1,6 @@
 // Feathers and forage spots you find while walking, daily challenges, daily streaks and outpost badges.
-import { hash, seeded } from './rules.js?v=318';
-import { inWater } from './water.js?v=318';
+import { hash, seeded } from './rules.js?v=320';
+import { inWater } from './water.js?v=320';
 
 // ---------- feathers ----------
 // Feathers appear in "spawns" around you, like wild creatures in other walking games.
@@ -93,7 +93,7 @@ export function forageNear(pos, t, { rich = false, mult = 1, within } = {}) { //
 
 // ---------- daily challenges ----------
 // Three a day, picked at random from this pool. Add more here as the game grows.
-// stat: what counts towards it. goal: how many. reward: what you get.
+// stat: what counts towards it. goal: how many. reward: what you get at level 1 (rewardAt gives it for any level).
 // Only picked for players who could do it: needs (a feature in unlocks.js they must have), level (the least they must be) and
 // days (how long they must have been playing; pigeons leave a newly taken outpost alone for 3).
 export const CHALLENGES = [
@@ -126,8 +126,25 @@ export const STREAK_REWARDS = [
   { stone: 50 },
   { gold: 10 },
   { feathers: 8 },
-  { gold: 25, diamonds: 2, feathers: 10 },
+  { gold: 25, feathers: 10 }, // and a prize of your choice
 ];
+// The prize for each full week in a row: one of these, your choice. It waits in the Journal until you've picked.
+export const WEEK_PRIZES = [
+  { id: 'gems', name: '5 diamonds', reward: { diamonds: 5 } },
+  { id: 'token', icon: '🎲', name: 'A re-roll token', token: 1 }, // rolls one of a Royal Bird's stats again (royal.js)
+];
+export const EGG_DAYS = 28; // every 4th week in a row brings an ordinary Royal Egg too
+// What a day of a streak brings besides its reward. had: they've had the egg for their first full week, which everyone gets once.
+export const streakExtras = (count, had) => ({ prize: count > 0 && count % 7 === 0, egg: count > 0 && count % (had ? EGG_DAYS : 7) === 0 });
+export const eggIn = (count, had) => { const every = had ? EGG_DAYS : 7; return every - (count % every); }; // days until the next egg
+
+// Challenge and streak rewards grow with your level: three times as much by level 10, and four at the most. Feathers grow
+// half as fast, as each 10 make a bird, and diamonds stay the same.
+export const GROW = { by: 2 / 9, most: 4 };
+export function rewardAt(r, level = 1) {
+  const x = Math.min(GROW.most, 1 + Math.max(0, level - 1) * GROW.by), half = (1 + x) / 2;
+  return Object.fromEntries(Object.entries(r).map(([k, n]) => [k, k === 'diamonds' ? n : k === 'feathers' ? Math.round(n * half) : k === 'gold' ? Math.round(n * x) : Math.round((n * x) / 5) * 5]));
+}
 
 // Missed a day or more? A streak worth keeping can be kept for a few diamonds, on the day you come back.
 export const KEEP = { each: 3, days: 3, from: 3 }; // each: diamonds for each day missed. days: the most you can have missed. from: the shortest streak worth keeping

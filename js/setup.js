@@ -1,6 +1,6 @@
 // Getting someone going who has just opened a link to the game: out of another app's cut-down browser, on to their home screen,
 // why we ask for their location, what to do if it's blocked, and what to know before they walk. Each card shows itself once.
-import { askCard } from './ask.js?v=318';
+import { askCard } from './ask.js?v=320';
 
 const LOC = 'bt-loc', INST = 'bt-inst', OUT = 'bt-walk';
 const had = (k) => { try { return !!localStorage.getItem(k); } catch { return false; } }, mark = (k) => { try { localStorage.setItem(k, '1'); } catch { /* */ } };
@@ -51,7 +51,7 @@ export function makeSetup({ S, $, esc, toast, isIOS, installed, prompter, invite
   function install() {
     if (installed()) return null;
     const pr = prompter.get(), kind = S.store.shared && S.store.uid ? S.store.account?.()?.kind : '', guest = isIOS() && kind === 'guest', code = isIOS() && !kind ? invite() : '';
-    const why = '<p>It gets its own icon, fills the whole screen and is easier to find again. It\'s free, and takes almost no space.</p>';
+    const why = '<p>It gets its own icon, fills the whole screen and is easier to find again. It\'s free.</p>';
     if (pr) return card('set-inst', 'Add Bird Teams to your phone', `${why}${btns(['Add it now', 'go', 'go'], ['Not now'])}`, { go: () => { prompter.used(); pr.prompt(); } });
     if (guest) return card('set-inst', 'Sign in before you add it', `<p>On an iPhone, the app on your home screen starts out empty. You're playing as a guest, so <b>your birds wouldn't be in it</b>.</p><p>Sign in first. Then add the app, and sign in the same way when it opens.</p>${btns(['Sign in with Google', 'google', 'go'], ['Sign in with email', 'email'], ['Not now'])}`, { google: () => { signIn.google().then(() => { if (S.store.account?.()?.kind !== 'guest') install(); }); }, email: () => { signIn.email(); } });
     return card('set-inst', 'Add Bird Teams to your phone', `${why}${installSteps()}${isIOS() && kind ? '<p class="tst-small">When it opens, sign in the same way as you did here, and your birds will be there.</p>' : ''}${code ? `<p class="set-code">Your friend's code is <b>${esc(code)}</b>. Type it in when you join from the new icon, to get your gift.</p>` : ''}${btns([isIOS() && !kind ? 'Not now, play here' : 'OK'])}`);

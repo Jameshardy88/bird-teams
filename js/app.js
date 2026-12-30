@@ -1,64 +1,64 @@
-import { ADMIN_IDS, TESTING } from '../config.js?v=318';
+import { ADMIN_IDS, TESTING } from '../config.js?v=320';
 import {
   SHARE, remoteAt, remoteAfter, waveOf, TEAMS, PIGEON_COLOR, MILE, dist, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, guardWorth, tidyGuards, outpostRate, COVER_BONUS,
   mineRatePerHour, rateText, levelForNest, levelReward, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, shareOut, defaultPigeons, distance, nearestNest, canAfford, pay,
   CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeWait, workCost, nestNumber, nestDearer, workOn, startWork, finishWork, nestRoom, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap as nestStores, lookoutMinutes,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=318';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=318';
-import { makeStore, cellOf, bigOf, bigsAround } from './store.js?v=318';
-import { rude } from './names.js?v=318';
-import { placesAround, wildIn, realIn, wetSpot, replacedSpot, checkWet, townNear, placesIn } from './places.js?v=318';
-import { KINDS as LANDMARKS } from './landmarks.js?v=318';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=318';
-import { photoFor } from './photos.js?v=318';
-import { GameMap } from './gamemap.js?v=318';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=318';
-import { Overview, OV_RADIUS } from './overview.js?v=318';
-import { Explored, EXPLORE_R } from './explore.js?v=318';
-import { makeViews, BEEN } from './mapviews.js?v=318';
-import { LOOT, lootNear, takeLoot, carried, handIn, CAGE, cagesLeft, cageOf, strikeCage, DAYTIME, inDaytime, WORKS, SUPPLY, workPrice, workDone, workOpen, giveWork, restHoursAt, nextWave } from './kingtown.js?v=318';
-import { SKY, SKY_KINDS, INTENTS, MOVES, newSky, pickMove, pullBack, stepSky, foesLeft } from './skyfight.js?v=318';
-import { RAID, RAID_TAIL, newRaid, raidDue, kingLvl, landsWith, addFlock, flockAt, flocksUp, circling, fighters, dropsOf, playedNow, joinFlock, hitFlock, lureWait } from './skyraid.js?v=318';
-import { FREED, FREED_STR, STAGES, SORTS, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, countKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, KING_FROM, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=318';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=318';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, trailPast, trailLength, pathR, spotR, trailLine } from './trails.js?v=318';
-import { NestScene, stageOf, decorModel } from './nestscene.js?v=318';
-import { COINS, COIN_ITEMS, coinsFor, stockNow, stockEnds, coinsOf, pretendOf, payCoins, buyItem, dropPretend, coinPic } from './coins.js?v=318';
-import { ROYAL, ROYALS, ROYAL_STATS, royalOf, royalsOf, eggsOf, addEggs, tokensOf, addTokens, dropsToken, perches, perchFree, warm, hatch, worth, perfect, royalState, canLead, spares, CHAMP, champOf, isChamp, earnChamp, raiseStat, reroll, spared, royalPic, eggPic } from './royal.js?v=318';
-import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=318';
-import { makeInvites, packsOf, waiting as giftsWaiting } from './invites.js?v=318';
-import { NEST_LOOKS } from './nesttree.js?v=318';
-import { CAMP_LOOKS, tentPic } from './campscene.js?v=318';
-import { drawEmoji } from './icons.js?v=318';
-import { sound, startSounds } from './sound.js?v=318';
-import { showHatch } from './hatch.js?v=318';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=318';
-import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=318';
-import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=318';
-import { PET, petPath, petSpot } from './petflight.js?v=318';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, streakLapse, streakDay, streakKept, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=318';
+} from './rules.js?v=320';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=320';
+import { makeStore, cellOf, bigOf, bigsAround } from './store.js?v=320';
+import { rude } from './names.js?v=320';
+import { placesAround, wildIn, realIn, wetSpot, replacedSpot, checkWet, townNear, placesIn } from './places.js?v=320';
+import { KINDS as LANDMARKS } from './landmarks.js?v=320';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=320';
+import { photoFor } from './photos.js?v=320';
+import { GameMap } from './gamemap.js?v=320';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=320';
+import { Overview, OV_RADIUS } from './overview.js?v=320';
+import { Explored, EXPLORE_R } from './explore.js?v=320';
+import { makeViews, BEEN } from './mapviews.js?v=320';
+import { LOOT, lootNear, takeLoot, carried, handIn, CAGE, cagesLeft, cageOf, strikeCage, DAYTIME, inDaytime, WORKS, SUPPLY, workPrice, workDone, workOpen, giveWork, restHoursAt, nextWave } from './kingtown.js?v=320';
+import { SKY, SKY_KINDS, INTENTS, MOVES, newSky, pickMove, pullBack, stepSky, foesLeft } from './skyfight.js?v=320';
+import { RAID, RAID_TAIL, newRaid, raidDue, kingLvl, landsWith, addFlock, flockAt, flocksUp, circling, fighters, dropsOf, playedNow, joinFlock, hitFlock, lureWait } from './skyraid.js?v=320';
+import { FREED, FREED_STR, STAGES, SORTS, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, countKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, KING_FROM, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=320';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=320';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, trailPast, trailLength, pathR, spotR, trailLine } from './trails.js?v=320';
+import { NestScene, stageOf, decorModel } from './nestscene.js?v=320';
+import { COINS, COIN_ITEMS, coinsFor, stockNow, stockEnds, coinsOf, pretendOf, payCoins, buyItem, dropPretend, coinPic } from './coins.js?v=320';
+import { ROYAL, ROYALS, ROYAL_STATS, royalOf, royalsOf, eggsOf, addEggs, tokensOf, addTokens, dropsToken, perches, perchFree, warm, hatch, worth, perfect, royalState, canLead, spares, CHAMP, champOf, isChamp, earnChamp, raiseStat, reroll, spared, royalPic, eggPic } from './royal.js?v=320';
+import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=320';
+import { makeInvites, packsOf, waiting as giftsWaiting } from './invites.js?v=320';
+import { NEST_LOOKS } from './nesttree.js?v=320';
+import { CAMP_LOOKS, tentPic } from './campscene.js?v=320';
+import { drawEmoji } from './icons.js?v=320';
+import { sound, startSounds } from './sound.js?v=320';
+import { showHatch } from './hatch.js?v=320';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=320';
+import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=320';
+import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=320';
+import { PET, petPath, petSpot } from './petflight.js?v=320';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, rewardAt, WEEK_PRIZES, EGG_DAYS, streakExtras, eggIn, streakLapse, streakDay, streakKept, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=320';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterBy, musterCount, lentAt, lentPool, tidyLend, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, joinedSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, netRec, netStruct, netSame, wayNetwork, needRec, needOld, needSame, askOn, ASK_HOURS, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=318';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=318';
-import { GOODS, WORN, PACK_IDS, owns, decorOut } from './goods.js?v=318';
-import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=318';
-import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=318';
-import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=318';
-import { MILES, STEPS as TREK_STEPS, journeyOf, trekNow, addTrip, recOf, recSame, standing } from './journey.js?v=318';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=318';
-import { askText } from './ask.js?v=318';
-import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=318';
-import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=318';
-import { makeLink } from './link.js?v=318';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=318';
-import { makeSetup } from './setup.js?v=318';
-import { makeTester } from './tester.js?v=318';
-import { fillOf, sharePlan, KEEP_STEP } from './topup.js?v=318';
-import { HAZE_TO } from './haze.js?v=318';
-import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=318';
+} from './structures.js?v=320';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=320';
+import { GOODS, WORN, PACK_IDS, owns, decorOut } from './goods.js?v=320';
+import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=320';
+import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=320';
+import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=320';
+import { MILES, STEPS as TREK_STEPS, journeyOf, trekNow, addTrip, recOf, recSame, standing } from './journey.js?v=320';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=320';
+import { askText } from './ask.js?v=320';
+import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=320';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=320';
+import { makeLink } from './link.js?v=320';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=320';
+import { makeSetup } from './setup.js?v=320';
+import { makeTester } from './tester.js?v=320';
+import { fillOf, sharePlan, KEEP_STEP } from './topup.js?v=320';
+import { HAZE_TO } from './haze.js?v=320';
+import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=320';
 // Before daily challenges open, the day's record is an empty one (off), so nothing counts towards them or shows.
 function dailyFor(p) {
   if (!lockedAt('daily', p)) { if (p.daily?.off) p.daily = null; return dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c)); }
@@ -2031,7 +2031,7 @@ const invites = makeInvites({ S, $, esc, toast, pop, me, now, save: () => { save
 const setup = makeSetup({ S, $, esc, toast, isIOS, installed: isInstalled, now, invite: () => invites.code(), found: () => !!lastSpot, signIn: { google: () => withGoogle(), email: () => withEmail() },
   prompter: { get: () => installPrompt, used: () => { installPrompt = null; } } });
 // For testers: feedback, error reports, messages, sign-up and so on. step: how far through First steps (8 if skipped, 9 if done).
-const APP_VERSION = 318;
+const APP_VERSION = 320;
 const tester = makeTester({ S, $, esc, pop, toast, me, now, save: () => savePlayer(true), on: TESTING, version: APP_VERSION, calm: () => calmNow(), level: () => levelOf(me()?.xp), stepsClear,
   step: (p) => { const s = stepsOf(p); return s.skipped ? 8 : s.done ? 9 : s.i || 0; }, signIn: { google: () => withGoogle(), email: () => withEmail() }, installed: isInstalled,
   redraw: () => { if (S.sheet?.kind === 'test') refreshSheet(); }, openPage: (k) => { if (k === 'look') { closeSheet(); openProfile('look'); } else openSheet(k); } });
@@ -2435,6 +2435,25 @@ const badgeBoost = (p, o) => 1 + (badgeTier(p.badges?.[o.id]?.pts).tier?.bonus |
 // Lifetime totals for the profile page (counted from when this was added).
 function stat(k, n = 1) { const p = me(); if (!p) return; p.stats = p.stats || {}; p.stats[k] = (p.stats[k] || 0) + n; }
 function bump(stat_, n = 1) { stat(stat_, n); bumpDaily(stat_, n); if (me()) countStep(me(), stat_, n); }
+// Today's streak reward: more for a higher level, a prize to pick after each full week, and an ordinary Royal Egg after every 4th.
+function payStreak(p, sub) {
+  const n = p.streak.count, x = streakExtras(n, p.weekEgg), reward = rewardAt(STREAK_REWARDS[(n - 1) % 7], levelOf(p.xp));
+  giveReward(reward, `Day ${n} streak!`, sub, '🔥'); log(`Day ${n} streak! +${rewardText(reward)}.`, true);
+  if (x.prize) { p.treats = (p.treats || 0) + 1; pop({ title: 'A whole week! Pick a prize', sub: 'Tap to choose. It waits in your Journal until you do.', icon: '🎁', tap: pickPrize }); }
+  if (x.egg) {
+    const id = uid(), sp = royalOf(id), first = !p.weekEgg, why = first ? 'Your first full week' : `${EGG_DAYS / 7} weeks in a row`; p.weekEgg = 1; addEggs(p, [{ id, sp, m: 0 }]);
+    pop({ title: `${why}: a Royal Egg!`, sub: `There's a rare bird inside. Put it in a nest and walk ${ROYAL.walk / 1000} km to hatch it.`, icon: eggPic({}, 36), tap: () => openSheet('aviary') });
+    log(`${why}! You got a Royal Egg.`, true);
+  }
+}
+async function pickPrize() {
+  if (!(me()?.treats > 0) || document.querySelector('.ask')) return;
+  const bird = royalsOf(me()).length > 0, id = await askChoice({ title: 'Pick your weekly prize', html: `A re-roll token rolls one of a Royal Bird's stats again, and keeps the new number only if it's better.${bird ? '' : ' You don\'t have a Royal Bird yet, so it would be saved for when you do.'}`, buttons: [...WEEK_PRIZES.map((x) => ({ label: x.icon ? `${x.icon} ${x.name}` : x.name, value: x.id, cls: 'go' })), { label: 'Decide later', value: null }] });
+  const p = me(), x = WEEK_PRIZES.find((y) => y.id === id); if (!x || !(p?.treats > 0)) return;
+  p.treats--; if (x.token) addTokens(p, x.token); if (x.reward) giveReward(x.reward);
+  quick(x.name, '🎁'); log(`You picked your weekly prize: ${x.name.toLowerCase()}.`, true);
+  savePlayer(true); renderHud(); if (S.sheet) refreshSheet();
+}
 function bumpDaily(stat, n = 1) {
   const p = me(); if (!p) return;
   const d = dailyFor(p); if (d.off) return;
@@ -2443,21 +2462,19 @@ function bumpDaily(stat, n = 1) {
     const c = CHALLENGES.find((x) => x.id === id);
     if (!c || d.done.includes(id) || (d.prog[c.stat] || 0) < c.goal) continue;
     d.done.push(id);
-    giveReward(c.reward, 'Challenge complete!', c.text, '✅'); gainXp(25);
-    log(`Daily challenge done: ${c.text}! +${rewardText(c.reward)}.`, true);
+    const won = rewardAt(c.reward, levelOf(p.xp)); giveReward(won, 'Challenge complete!', c.text, '✅'); gainXp(25);
+    log(`Daily challenge done: ${c.text}! +${rewardText(won)}.`, true);
     // the first challenge finished today keeps your streak going
     if (d.done.length === 1) {
       if (p.streak?.last !== d.day) {
         const st = p.streak = streakDay(p.streak, d.day), old = streakLapse(st, d.day);
-        const reward = STREAK_REWARDS[(st.count - 1) % 7];
-        giveReward(reward, `Day ${st.count} streak!`, old ? `You can still keep your ${old.count} day streak today: see the Journal.` : st.count % 7 === 0 ? 'A whole week! The streak starts a new week tomorrow.' : 'Finish a challenge tomorrow to keep it going.', '🔥');
-        log(`Day ${st.count} streak! +${rewardText(reward)}.`, true);
+        payStreak(p, old ? `You can still keep your ${old.count} day streak today: see the Journal.` : 'Finish a challenge tomorrow to keep it going.');
       }
     }
   }
   if (!d.all && d.picks.every((id) => d.done.includes(id))) {
-    d.all = true; giveReward(ALL_THREE, 'All 3 challenges done!', 'Bonus reward for finishing the day.', '🏆');
-    log(`All 3 daily challenges done! Bonus: +${rewardText(ALL_THREE)}.`, true);
+    const bonus = rewardAt(ALL_THREE, levelOf(p.xp)); d.all = true; giveReward(bonus, 'All 3 challenges done!', 'Bonus reward for finishing the day.', '🏆');
+    log(`All 3 daily challenges done! Bonus: +${rewardText(bonus)}.`, true);
   }
   savePlayer(); renderHud();
 }
@@ -4443,7 +4460,7 @@ function renderHud() {
   const capR = storageCap(p);
   $('#res').innerHTML = RESOURCES.map((k) => `<span class="pill p-${k}${!dbg('unlimited') && ['wood', 'grain', 'stone'].includes(k) && (p.res[k] || 0) >= capR ? ' full' : ''}" aria-label="${RES_NAME[k]} ${fmt(p.res[k] || 0)}${!dbg('unlimited') && ['wood', 'grain', 'stone'].includes(k) && (p.res[k] || 0) >= capR ? ', full' : ''}">${resIcon(k, 20)}<b>${dbg('unlimited') ? '∞' : fmt(p.res[k] || 0)}</b></span>`).join('');
   $('#birdsBadge').textContent = homeBirds(p); $('#stashMark').hidden = !!lockedAt('convoy') || !fullStashes(p);
-  const dd = dailyFor(p), left = dd.picks.length - dd.done.length;
+  const dd = dailyFor(p), left = dd.picks.length - dd.done.length + (p.treats || 0); // challenges to do, and prizes to pick
   $('#journalBadge').textContent = left > 0 ? left : '';
   const inc = incoming(), al = $('#alertChip');
   if (inc.length && !p.sawAttack) p.sawAttack = 1;
@@ -6857,7 +6874,7 @@ async function keepStreak() {
   const ok = await askChoice({ title: `Keep your ${x.count} day streak?`, text: `You missed ${days}. Keeping it costs ${costText(cost)}, and you have ${fmt(Math.floor(me().res.diamonds || 0))}.${can ? '' : ' That isn\'t enough just now.'}`, buttons: can ? [{ label: `Keep it for ${costText(cost)}`, value: true, cls: 'go' }, { label: 'Let it go', value: false }] : [{ label: 'OK', value: false }] });
   const p = me(); if (!ok || !p || today() !== day || !streakLapse(p.streak, day) || !afford(p.res, cost)) return;
   const done = p.streak.last === day; spend(p.res, cost); p.streak = streakKept(p.streak, day);
-  if (done) giveReward(STREAK_REWARDS[(p.streak.count - 1) % 7], `Day ${p.streak.count} streak!`, 'Your streak is back. Finish a challenge tomorrow to keep it going.', '🔥');
+  if (done) payStreak(p, 'Your streak is back. Finish a challenge tomorrow to keep it going.');
   else quick(`${p.streak.count} day streak kept`, '🔥');
   log(`You kept your ${x.count} day streak for ${costText(cost)}.${done ? '' : ' Finish a challenge today to carry it on.'}`, true);
   savePlayer(true); renderHud(); if (S.sheet) refreshSheet();
@@ -6867,29 +6884,31 @@ function journalSheet() {
   const named = placesByName(p);
   const items = (p.log || []).map((l) => `<li><span>${logText(l, named)}</span>${lossesHtml(l.fight)}<small>${ago(l.at)}</small></li>`).join('') || '<li><span>Nothing yet. Go and claim an outpost!</span></li>';
   const d = dailyFor(p), st = p.streak || { count: 0, last: null };
-  const live = st.last === d.day || st.last === dayBefore(d.day) ? st.count : 0, lapse = streakLapse(st, d.day);
+  const L = levelOf(p.xp), live = st.last === d.day || st.last === dayBefore(d.day) ? st.count : 0, lapse = streakLapse(st, d.day);
   const ch = d.picks.map((id) => {
     const c = CHALLENGES.find((x) => x.id === id), done = d.done.includes(id);
     const have = Math.min(c.goal, Math.floor(d.prog[c.stat] || 0));
     const shown = c.stat === 'walk' ? `${(have / 1000).toFixed(1)} of ${c.goal / 1000} km` : `${have} of ${c.goal}`;
-    return `<li class="${done ? 'done' : ''}"><span class="tick">${done ? '✓' : ''}</span><span><b>${c.text}</b><small>${done ? 'Done!' : shown} · ${rewardText(c.reward)}</small>
+    return `<li class="${done ? 'done' : ''}"><span class="tick">${done ? '✓' : ''}</span><span><b>${c.text}</b><small>${done ? 'Done!' : shown} · ${rewardText(rewardAt(c.reward, L))}</small>
       <span class="bar"><i style="width:${Math.round((have / c.goal) * 100)}%"></i></span></span></li>`;
   }).join('');
   const dots = STREAK_REWARDS.map((r, i) => {
     const pos = live ? (live - 1) % 7 : -1, todayDone = st.last === d.day;
     const cls = i < pos || (i === pos && todayDone) ? 'got' : i === (todayDone ? pos + 1 : pos + 1) % 7 ? 'next' : '';
-    return `<li class="${cls}"><b>${i + 1}</b><small>${rewardText(r)}</small></li>`;
+    return `<li class="${cls}"><b>${i + 1}</b><small>${rewardText(rewardAt(r, L))}${i === 6 ? '<br>🎁' : ''}</small></li>`;
   }).join('');
   if (d.off) return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Journal</h2><p>What's happened lately</p></div>
   <p class="next-up">🔒 ${nextLine(featureOf('daily'), p)}</p>
   <h3>Lately</h3><ul class="journal">${items}</ul>`;
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Journal</h2><p>Today's challenges and what's happened lately</p></div>
   <h3>Today's challenges</h3><ul class="daily">${ch}</ul>
-  <p class="note">${d.all ? 'All 3 done! Come back tomorrow for new ones.' : `Finish all 3 for a bonus: ${rewardText(ALL_THREE)}. New challenges at midnight.`}</p>
+  <p class="note">${d.all ? 'All 3 done! Come back tomorrow for new ones.' : `Finish all 3 for a bonus: ${rewardText(rewardAt(ALL_THREE, L))}. Rewards grow with your level. New challenges at midnight.`}</p>
   <h3>Daily streak · ${live} day${live === 1 ? '' : 's'}</h3>
   <p class="note">Finish at least one challenge a day to keep it going. ${st.last === d.day ? "Today's day is done." : live ? 'Finish one today to keep your streak.' : 'Finish one today to start a streak.'}</p>
   ${lapse ? `<button class="go alt" data-act="streak-keep">🔥 Keep your ${lapse.count} day streak<small>${costText({ diamonds: lapse.cost })}, today only</small></button>` : ''}
+  ${p.treats > 0 ? `<button class="go" data-act="prize">🎁 Pick your weekly prize${p.treats > 1 ? ` (${p.treats} waiting)` : ''}</button>` : ''}
   <ol class="streak">${dots}</ol>
+  <p class="note">🎁 <b>Each full week:</b> pick ${WEEK_PRIZES.map((x) => x.name.toLowerCase()).join(' or ')}.<br>🥚 <b>${p.weekEgg ? `Every ${EGG_DAYS / 7} weeks in a row` : 'Your first full week'}:</b> a Royal Egg${p.weekEgg ? '' : ', with a rare bird inside'}. ${eggIn(live, p.weekEgg)} day${eggIn(live, p.weekEgg) === 1 ? '' : 's'} to go.</p>
   <h3>Lately</h3><ul class="journal">${items}</ul>`;
 }
 // A team's bird in a little frame, for where there's room to see it (emblemSvg is for the tiny badges).
@@ -7399,6 +7418,7 @@ async function onAct(e) {
   }
   if (act === 'fill-all') return openFill();
   if (act === 'streak-keep') return keepStreak();
+  if (act === 'prize') return pickPrize();
   if (act === 'def-send') {
     const { id, kind, n, nest, at } = btn.dataset, rec = kind === 'struct' ? S.structs[id] : S.outposts[id], from = p.nests.find((x) => x.id === nest);
     if (!rec || !from || planFlight(p, from, rec).arrive >= +at) { toast("Your birds can't get there in time any more."); return refreshSheet(); }
