@@ -1,64 +1,68 @@
-import { ADMIN_IDS, TESTING } from '../config.js?v=322';
+import { ADMIN_IDS, TESTING } from '../config.js?v=323';
 import {
   SHARE, remoteAt, remoteAfter, waveOf, TEAMS, PIGEON_COLOR, MILE, dist, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, guardWorth, tidyGuards, outpostRate, COVER_BONUS,
   mineRatePerHour, rateText, levelForNest, levelReward, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, shareOut, defaultPigeons, distance, nearestNest, canAfford, pay,
   CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeWait, workCost, nestNumber, nestDearer, workOn, startWork, finishWork, nestRoom, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap as nestStores, lookoutMinutes,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=322';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=322';
-import { makeStore, cellOf, bigOf, bigsAround, tidy } from './store.js?v=322';
-import { rude } from './names.js?v=322';
-import { placesAround, wildIn, realIn, wetSpot, replacedSpot, checkWet, townNear, placesIn } from './places.js?v=322';
-import { KINDS as LANDMARKS } from './landmarks.js?v=322';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=322';
-import { photoFor } from './photos.js?v=322';
-import { GameMap } from './gamemap.js?v=322';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=322';
-import { Overview, OV_RADIUS } from './overview.js?v=322';
-import { Explored, EXPLORE_R } from './explore.js?v=322';
-import { makeViews, BEEN } from './mapviews.js?v=322';
-import { LOOT, lootNear, takeLoot, carried, handIn, CAGE, cagesLeft, cageOf, strikeCage, DAYTIME, inDaytime, WORKS, SUPPLY, workPrice, workDone, workOpen, giveWork, restHoursAt, nextWave } from './kingtown.js?v=322';
-import { SKY, SKY_KINDS, INTENTS, MOVES, newSky, pickMove, pullBack, stepSky, foesLeft } from './skyfight.js?v=322';
-import { RAID, RAID_TAIL, newRaid, raidDue, kingLvl, landsWith, addFlock, flockAt, flocksUp, circling, fighters, dropsOf, playedNow, joinFlock, hitFlock, lureWait } from './skyraid.js?v=322';
-import { FREED, FREED_STR, STAGES, SORTS, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, countKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, KING_FROM, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=322';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells, roughly } from './allies.js?v=322';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, trailPast, trailLength, pathR, spotR, trailLine } from './trails.js?v=322';
-import { NestScene, stageOf, decorModel } from './nestscene.js?v=322';
-import { COINS, COIN_ITEMS, coinsFor, stockNow, stockEnds, coinsOf, pretendOf, payCoins, buyItem, dropPretend, coinPic } from './coins.js?v=322';
-import { ROYAL, ROYALS, ROYAL_STATS, royalOf, royalsOf, eggsOf, addEggs, tokensOf, addTokens, dropsToken, perches, perchFree, warm, hatch, worth, perfect, royalState, canLead, spares, CHAMP, champOf, isChamp, earnChamp, raiseStat, reroll, spared, royalPic, eggPic } from './royal.js?v=322';
-import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=322';
-import { makeInvites, packsOf, waiting as giftsWaiting } from './invites.js?v=322';
-import { NEST_LOOKS } from './nesttree.js?v=322';
-import { CAMP_LOOKS, tentPic } from './campscene.js?v=322';
-import { drawEmoji } from './icons.js?v=322';
-import { sound, startSounds } from './sound.js?v=322';
-import { showHatch } from './hatch.js?v=322';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=322';
-import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=322';
-import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=322';
-import { PET, petPath, petSpot } from './petflight.js?v=322';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, rewardAt, WEEK_PRIZES, EGG_DAYS, streakExtras, eggIn, streakLapse, streakDay, streakKept, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=322';
+} from './rules.js?v=323';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=323';
+import { makeStore, cellOf, bigOf, bigsAround, tidy } from './store.js?v=323';
+import { rude } from './names.js?v=323';
+import { placesAround, wildIn, realIn, wetSpot, replacedSpot, checkWet, townNear, placesIn } from './places.js?v=323';
+import { KINDS as LANDMARKS } from './landmarks.js?v=323';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=323';
+import { photoFor } from './photos.js?v=323';
+import { GameMap } from './gamemap.js?v=323';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=323';
+import { Overview, OV_RADIUS } from './overview.js?v=323';
+import { Explored, EXPLORE_R } from './explore.js?v=323';
+import { makeViews, BEEN } from './mapviews.js?v=323';
+import { LOOT, lootNear, takeLoot, carried, handIn, CAGE, cagesLeft, cageOf, strikeCage, DAYTIME, inDaytime, WORKS, SUPPLY, workPrice, workDone, workOpen, giveWork, restHoursAt, nextWave } from './kingtown.js?v=323';
+import { SKY, SKY_KINDS, INTENTS, MOVES, newSky, pickMove, pullBack, stepSky, foesLeft } from './skyfight.js?v=323';
+import { RAID, RAID_TAIL, newRaid, raidDue, kingLvl, landsWith, addFlock, flockAt, flocksUp, circling, fighters, dropsOf, playedNow, joinFlock, hitFlock, lureWait } from './skyraid.js?v=323';
+import { FREED, FREED_STR, STAGES, SORTS, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, countKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, KING_FROM, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=323';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells, roughly } from './allies.js?v=323';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, trailPast, trailLength, pathR, spotR, trailLine } from './trails.js?v=323';
+import { NestScene, stageOf, decorModel } from './nestscene.js?v=323';
+import { COINS, COIN_ITEMS, coinsFor, stockNow, stockEnds, coinsOf, pretendOf, payCoins, buyItem, dropPretend, coinPic } from './coins.js?v=323';
+import { ROYAL, ROYALS, ROYAL_STATS, royalOf, royalsOf, eggsOf, addEggs, tokensOf, addTokens, dropsToken, perches, perchFree, warm, hatch, worth, perfect, royalState, canLead, spares, CHAMP, champOf, isChamp, earnChamp, raiseStat, reroll, spared, royalPic, eggPic } from './royal.js?v=323';
+import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=323';
+import { makeInvites, packsOf, waiting as giftsWaiting } from './invites.js?v=323';
+import { NEST_LOOKS } from './nesttree.js?v=323';
+import { CAMP_LOOKS, tentPic } from './campscene.js?v=323';
+import { drawEmoji } from './icons.js?v=323';
+import { sound, startSounds } from './sound.js?v=323';
+import { showHatch } from './hatch.js?v=323';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=323';
+import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=323';
+import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=323';
+import { PET, petPath, petSpot } from './petflight.js?v=323';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, rewardAt, WEEK_PRIZES, EGG_DAYS, streakExtras, eggIn, streakLapse, streakDay, streakKept, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=323';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterBy, musterCount, lentAt, lentPool, tidyLend, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, joinedSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, netRec, netStruct, netSame, wayNetwork, needRec, needOld, needSame, askOn, ASK_HOURS, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=322';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=322';
-import { GOODS, WORN, PACK_IDS, owns, decorOut } from './goods.js?v=322';
-import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=322';
-import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=322';
-import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=322';
-import { MILES, STEPS as TREK_STEPS, journeyOf, trekNow, addTrip, recOf, recSame, standing } from './journey.js?v=322';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=322';
-import { askText } from './ask.js?v=322';
-import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=322';
-import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=322';
-import { makeLink } from './link.js?v=322';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=322';
-import { makeSetup } from './setup.js?v=322';
-import { makeTester } from './tester.js?v=322';
-import { fillOf, sharePlan, KEEP_STEP } from './topup.js?v=322';
-import { HAZE_TO } from './haze.js?v=322';
-import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=322';
+} from './structures.js?v=323';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=323';
+import { GOODS, WORN, PACK_IDS, owns, decorOut } from './goods.js?v=323';
+import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=323';
+import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=323';
+import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=323';
+import { MILES, STEPS as TREK_STEPS, journeyOf, trekNow, addTrip, recOf, recSame, standing } from './journey.js?v=323';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=323';
+import { askText } from './ask.js?v=323';
+import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=323';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=323';
+import { makeLink } from './link.js?v=323';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=323';
+import { makeSetup } from './setup.js?v=323';
+import { makeTester } from './tester.js?v=323';
+import { fillOf, sharePlan, KEEP_STEP } from './topup.js?v=323';
+import { HAZE_TO } from './haze.js?v=323';
+import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=323';
+import { COLLECTIONS, ART_PRIZES, RARITY, artifactOf, lookAround, addArtifact, foundIn, foundAll, countOf, pickTier } from './artifacts.js?v=323';
+import { artPic } from './artpics.js?v=323';
+import { showArtifact } from './artshow.js?v=323';
+import { artPage, artCard, artRow, artLink } from './artpage.js?v=323';
 // Before daily challenges open, the day's record is an empty one (off), so nothing counts towards them or shows.
 function dailyFor(p) {
   if (!lockedAt('daily', p)) { if (p.daily?.off) p.daily = null; return dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c)); }
@@ -2031,7 +2035,7 @@ const invites = makeInvites({ S, $, esc, toast, pop, me, now, save: () => { save
 const setup = makeSetup({ S, $, esc, toast, isIOS, installed: isInstalled, now, invite: () => invites.code(), found: () => !!lastSpot, signIn: { google: () => withGoogle(), email: () => withEmail() },
   prompter: { get: () => installPrompt, used: () => { installPrompt = null; } } });
 // For testers: feedback, error reports, messages, sign-up and so on. step: how far through First steps (8 if skipped, 9 if done).
-const APP_VERSION = 322;
+const APP_VERSION = 323;
 const tester = makeTester({ S, $, esc, pop, toast, me, now, save: () => savePlayer(true), on: TESTING, version: APP_VERSION, calm: () => calmNow(), level: () => levelOf(me()?.xp), stepsClear,
   step: (p) => { const s = stepsOf(p); return s.skipped ? 8 : s.done ? 9 : s.i || 0; }, signIn: { google: () => withGoogle(), email: () => withEmail() }, installed: isInstalled,
   redraw: () => { if (S.sheet?.kind === 'test') refreshSheet(); }, openPage: (k) => { if (k === 'look') { closeSheet(); openProfile('look'); } else openSheet(k); } });
@@ -2350,7 +2354,7 @@ let popBusy = false; // one is showing, or it's the break after it
 // While a page is open the rest wait until you've closed it. Two kinds still come through: attack warnings, and answers to
 // something you've just tapped on that page (own), like a reward you collected.
 let popRetry = 0, popFreeAt = 0, lastTap = -1e9;
-const pageOpen = () => !!(S.sheet || S.nv || S.look || S.exp || S.prof || inTown() || document.querySelector('.ask'));
+const pageOpen = () => !!(S.sheet || S.nv || S.look || S.exp || S.prof || inTown() || document.querySelector('.ask, .artshow'));
 const justTapped = () => performance.now() - lastTap < 2000;
 document.addEventListener('click', (e) => { if (!e.target.closest?.('.rpop, .lvlup')) lastTap = performance.now(); }, true);
 // Swipe a message up to send it away. It follows your finger, and drops back if you didn't mean it.
@@ -2393,6 +2397,7 @@ function nextPop() {
   }
   const x = popQueue[0]; popBusy = true;
   if (x.feature) return showFeature(x.feature, popGone);
+  if (x.found) { return showArtifact({ ...artCard(me(), x.found.id, x.found), more: { label: 'See my collections', go: x.tap }, done: popGone }); }
   if (x.levelUp) { const { L, got, fresh } = x.levelUp; x.shown = true; return showLevelUp(L, got, fresh, popGone); }
   const el = document.createElement('div');
   el.className = 'rpop' + (x.warn ? ' warn' : '') + (x.tap ? ' taps' : ''); el.setAttribute('role', x.warn ? 'alert' : 'status');
@@ -2448,9 +2453,11 @@ function payStreak(p, sub) {
 }
 async function pickPrize() {
   if (!(me()?.treats > 0) || document.querySelector('.ask')) return;
-  const bird = royalsOf(me()).length > 0, id = await askChoice({ title: 'Pick your weekly prize', html: `A re-roll token rolls one of a Royal Bird's stats again, and keeps the new number only if it's better.${bird ? '' : ' You don\'t have a Royal Bird yet, so it would be saved for when you do.'}`, buttons: [...WEEK_PRIZES.map((x) => ({ label: x.icon ? `${x.icon} ${x.name}` : x.name, value: x.id, cls: 'go' })), { label: 'Decide later', value: null }] });
-  const p = me(), x = WEEK_PRIZES.find((y) => y.id === id); if (!x || !(p?.treats > 0)) return;
-  p.treats--; if (x.token) addTokens(p, x.token); if (x.reward) giveReward(x.reward);
+  const bird = royalsOf(me()).length > 0, id = await askChoice({ title: 'Pick your weekly prize', html: `An artifact comes from the collection you choose, and is likelier to be a rare one.<br><br>A re-roll token rolls one of a Royal Bird's stats again, and keeps the new number only if it's better.${bird ? '' : ' You don\'t have a Royal Bird yet, so it would be saved for when you do.'}`, buttons: [...WEEK_PRIZES.map((x) => ({ label: x.icon ? `${x.icon} ${x.name}` : x.name, value: x.id, cls: 'go' })), { label: 'Decide later', value: null }] });
+  const x = WEEK_PRIZES.find((y) => y.id === id); let set = null; if (!x) return;
+  if (x.art) { set = await askChoice({ title: 'From which collection?', text: 'You\'ll get one of its six, picked by luck.', buttons: [...COLLECTIONS.map((c) => ({ label: `${c.name} · ${foundIn(me(), c)} of ${c.items.length}`, value: c.id, cls: 'go alt' })), { label: 'Back', value: null }] }); if (!set) return pickPrize(); }
+  const p = me(); if (!(p?.treats > 0)) return;
+  p.treats--; if (x.token) addTokens(p, x.token); if (x.reward) giveReward(x.reward); if (set) gotArtifact(p, COLLECTIONS.find((c) => c.id === set).items[pickTier(Math.random(), 'prize')][0]);
   quick(x.name, '🎁'); log(`You picked your weekly prize: ${x.name.toLowerCase()}.`, true);
   savePlayer(true); renderHud(); if (S.sheet) refreshSheet();
 }
@@ -2478,12 +2485,51 @@ function bumpDaily(stat, n = 1) {
   }
   savePlayer(); renderHud();
 }
-// Called on every new position: walking distance, outposts visited and feathers walked over.
 // Remember what you've done at an outpost, for the History view. It's in your private save: nobody else can see it.
 function noteBeen(id, what) {
   const p = me(); if (!p || !id || ((p.been?.[id] || 0) & what) === what) return;
   p.been = { ...(p.been || {}), [id]: (p.been?.[id] || 0) | what }; savePlayer();
 }
+// Artifacts (artifacts.js): a chance of one at each place you walk up to, once First steps are behind you.
+function lookForArtifact(p, o) {
+  const look = S.places[o.id]?.look || S.outposts[o.id]?.look; if (!look || stepNow(p)) return; // no look: we don't know yet what kind of place it is
+  const got = lookAround(p, { id: o.id, look }, now()); if (!got) return;
+  if (got.id) gotArtifact(p, got.id, o.name); savePlayer();
+}
+function gotArtifact(p, id, place) {
+  const a = artifactOf(id), { first, done } = addArtifact(p, id, now()), rare = RARITY[a.tier].name, from = place ? `At ${place}` : 'Your weekly prize', open = (tab) => () => openArts(tab, a.set.id);
+  // a new one gets the whole screen (nextPop), another of the same just a message
+  pop({ title: first ? `New artifact: ${a.name}!` : `${a.name}, now ×${countOf(p, id)}`, sub: `${from}. ${rare}, ${a.set.name} ${foundIn(p, a.set)} of ${a.set.items.length}.`, icon: artPic(id, 44), tap: open('sets'), found: first ? { id, place: place ? esc(place) : '' } : null });
+  log(`${first ? 'New artifact' : 'Another artifact'}: ${a.name} (${rare.toLowerCase()})${place ? `, found at ${place}` : ', your weekly prize'}.`, first || a.tier > 2);
+  for (const x of done) {
+    const earned = `${x.title ? `The title ${x.title}, and the` : 'You earned the'} ${x.prize.name[0].toLowerCase() + x.prize.name.slice(1)}`;
+    pop({ title: x.id === 'grand' ? 'Every collection complete!' : `${x.name} complete!`, sub: `${earned}. Tap to see it.`, icon: '🏆', tap: open('prizes') }); log(`${x.name} complete! ${earned}.`, true);
+  }
+}
+function openArts(tab = 'sets', set = null) {
+  closeProfile(); openSheet('arts', { tab });
+  if (set && tab === 'sets') setTimeout(() => document.getElementById('art-' + set)?.scrollIntoView({ block: 'start' }), 60);
+}
+const artDecorPics = ART_PRIZES.filter((x) => x.kind === 'decor').map(({ id }) => ({ kind: 'coin-' + id, make: () => decorModel(id) }));
+let artsBusy = false;
+function artsSheet() {
+  const p = me(), tab = S.sheet.tab || 'sets', color = TEAMS[p.team].color; let pics = null;
+  if (tab === 'prizes') { // their pictures are drawn the first time you look
+    const looks = ART_PRIZES.filter((x) => WORN[x.kind]).map((x) => kshopLook(p, x)), missing = looks.filter((l) => personThumb(color, l) == null); pics = structThumbsReady(artDecorPics, p.team, color);
+    if ((missing.length || !pics) && !artsBusy) { artsBusy = true; Promise.all([pics || structThumbs(artDecorPics, p.team, color), missing.length ? personThumbs(color, missing) : null]).catch(() => {}).finally(() => { artsBusy = false; if (S.sheet?.kind === 'arts') refreshSheet(); }); }
+  }
+  return artPage(p, tab, { color, pic: (x) => (WORN[x.kind] ? personThumb(color, kshopLook(p, x)) : pics?.['coin-' + x.id]) || '', on: (x) => (WORN[x.kind] ? p.look?.[x.kind] === x.id : !p.decorOff?.[x.id]) });
+}
+function artsAct(act, btn) {
+  const p = me(), id = btn.dataset.id;
+  if (act === 'open') return openArts('sets', id);
+  if (act === 'tab') { S.sheet.tab = id; refreshSheet(); $('#sheet .panel').scrollTop = 0; return; }
+  if (act === 'item') { return showArtifact(artCard(p, id)); }
+  const it = act === 'use' && ART_PRIZES.find((x) => x.id === id); if (!it || !owns(p, it.kind, id)) return;
+  if (WORN[it.kind]) { p.look = { ...(p.look || {}), [it.kind]: p.look?.[it.kind] === id ? WORN[it.kind] : id }; if (S.pos) setPos(S.pos); } else p.decorOff = { ...p.decorOff, [id]: !p.decorOff?.[id] };
+  savePlayer(true); renderHud(); refreshSheet();
+}
+// Called on every new position: walking distance, outposts visited and feathers walked over.
 function walked(prev, pos) {
   const p = me(), d = dailyFor(p);
   if (prev) {
@@ -2492,7 +2538,7 @@ function walked(prev, pos) {
   }
   for (const id of allOutpostIds()) {
     const o = outpostView(id);
-    if (o && distance(o, pos) <= RANGE.outpostAttack) visitedInPerson(p, o);
+    if (o && distance(o, pos) <= RANGE.outpostAttack) { visitedInPerson(p, o); lookForArtifact(p, o); }
     if (o && !(p.been?.[id] & BEEN.visited) && distance(o, pos) <= RANGE.outpostAttack) noteBeen(id, BEEN.visited);
     if (o && !d.visited.includes(id) && distance(o, pos) <= RANGE.outpostAttack) { d.visited.push(id); bump('visit'); }
   }
@@ -4382,6 +4428,7 @@ function howtoSheet() {
   const row = (icon, name, say, extra = '') => `<div class="bld howto"><span class="ico" aria-hidden="true">${icon}</span><span class="txt"><b>${upFirst(name)}</b><small>${say}</small>${extra}</span></div>`;
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>How to play</h2><p>Everything you've unlocked so far, in a sentence each</p></div>
   <h3>The basics</h3>${STEPS.filter((x) => x.say).map((x) => row(x.icon, x.name, x.say)).join('')}${row(`<img src="assets/birds/${p.team}.webp" alt="" width="36">`, `Your own ${p.team}`, `Tap your character and it flies off to show you further round, scouts enemy outposts within ${PET.spy} m, and picks up the feathers and supplies close by. It can go every ${PET.everyMins} minutes.`)}
+  ${foundAll(p) ? row(artPic('acorn', 34), 'Artifacts', 'Real places hide little treasures. Each kind of place has its own collection of six, and finishing one earns a title and something to show off.', '<button data-act="arts-open">Show me</button>') : ''}
   ${got.length ? `<h3>What you can use now</h3>${got.map((f) => row(featPic(f, 36), f.name, f.say, `<small class="feat-where">${f.where}</small><button data-act="show-${f.id}">Show me</button>`)).join('')}` : ''}
   ${next ? `<p class="next-up">🔒 ${nextLine(next, p)}</p>` : ''}`;
 }
@@ -4554,7 +4601,7 @@ function refreshSheet(fromTick = false) {
   const s = S.sheet; if (!s) return;
   if (fromTick && s.kind === 'dir') return dirPaint();
   if (fromTick && !['birds', 'defence', 'outpost', 'journal', 'struct', 'camp', 'roost', 'mob', 'flock'].includes(s.kind)) return; // avoid redrawing forms every second
-  const html = { sky: skySheet, roost: roostSheet, mob: mobSheet, flock: flockSheet, aviary: aviarySheet, kshop: kshopSheet, camp: campSheet, ambush: ambushSheet, scout: scoutSheet, outpost: outpostSheet, old: oldSheet, explore: () => exploreSheet() + guideRow({ lat: S.sheet.lat, lng: S.sheet.lng }), flag: flagSheet, stop: stopSheet, finds: findsSheet, nest: nestSheet, birds: birdsSheet, dir: dirSheet, defence: defenceSheet, settings: settingsSheet, journal: journalSheet, howto: howtoSheet, test: () => tester.sheet(), teams: teamsSheet, build: buildSheet, struct: () => (S.sheet.back ? `<div class="op-nav">${backBtn()}</div>` : "") + structSheet(), seed: seedSheet }[s.kind]();
+  const html = { sky: skySheet, roost: roostSheet, mob: mobSheet, flock: flockSheet, aviary: aviarySheet, kshop: kshopSheet, arts: artsSheet, camp: campSheet, ambush: ambushSheet, scout: scoutSheet, outpost: outpostSheet, old: oldSheet, explore: () => exploreSheet() + guideRow({ lat: S.sheet.lat, lng: S.sheet.lng }), flag: flagSheet, stop: stopSheet, finds: findsSheet, nest: nestSheet, birds: birdsSheet, dir: dirSheet, defence: defenceSheet, settings: settingsSheet, journal: journalSheet, howto: howtoSheet, test: () => tester.sheet(), teams: teamsSheet, build: buildSheet, struct: () => (S.sheet.back ? `<div class="op-nav">${backBtn()}</div>` : "") + structSheet(), seed: seedSheet }[s.kind]();
   const body = $('#sheetBody'), spot = s.kind === 'outpost' ? outpostView(s.id) : s.kind === 'old' ? explored?.get(s.id) : null;
   body.parentElement.dataset.res = spot ? resOf(spot) : '';
   if (body._html === html) { landTimes(); return signTitle(); }
@@ -4775,8 +4822,8 @@ function closeProfile() {
 const LOOK_NAMES = { body: 'Character', skin: 'Skin', hair: 'Hair colour', hairStyle: 'Hairstyle', beard: 'Beard', legs: 'Trousers', hood: 'Goggles', hat: 'Hat', pack: 'Backpack' };
 const WORDS = { body: { m: 'Man', f: 'Woman' }, hairStyle: { short: 'Windswept', buzzed: 'Buzzed', long: 'Long', buns: 'Bun' }, hood: { up: 'On', down: 'Off' }, beard: { false: 'None', true: 'Beard' } };
 const HER_HAIR = { short: 'Bob', buzzed: 'Buzzed', long: 'Braid', buns: 'Buns' };
-const HAT_NAMES = { none: 'None', ...Object.fromEntries(Object.values(GOODS).map((g) => [g.hat.id, g.hat.name.replace(/ (hat|helmet|headdress)$/, '')])), crown: 'Royal crown', jester: 'Jester' };
-const PACK_NAMES = { brown: 'Brown', none: 'None', green: 'Green', red: 'Red', gold: 'Gold', diamond: 'Diamond', ...Object.fromEntries(Object.values(GOODS).map((g) => [g.pack.id, g.pack.name.replace(' backpack', '')])), founder: 'Founding Flock', royal: 'Royal purple', midnight: 'Midnight' };
+const HAT_NAMES = { none: 'None', ...Object.fromEntries(Object.values(GOODS).map((g) => [g.hat.id, g.hat.name.replace(/ (hat|helmet|headdress)$/, '')])), crown: 'Royal crown', jester: 'Jester', ...Object.fromEntries(ART_PRIZES.filter((x) => x.kind === 'hat').map((x) => [x.id, x.name])) };
+const PACK_NAMES = { brown: 'Brown', none: 'None', green: 'Green', red: 'Red', gold: 'Gold', diamond: 'Diamond', ...Object.fromEntries(Object.values(GOODS).map((g) => [g.pack.id, g.pack.name.replace(' backpack', '')])), founder: 'Founding Flock', royal: 'Royal purple', midnight: 'Midnight', ...Object.fromEntries(ART_PRIZES.filter((x) => x.kind === 'pack').map((x) => [x.id, x.name.replace(' backpack', '')])) };
 function profileStats(p) {
   const st = p.stats || {}, km = (st.walk || 0) / 1000;
   const won = wins(p), lost = (st.lost || 0) + (st.outpostsLost || 0), open = S.prof?.feat;
@@ -4786,7 +4833,7 @@ function profileStats(p) {
     return `<button class="pt${open === k ? ' on' : ''}" data-act="feat-${k}" aria-expanded="${open === k}">${featRing(k, i)}<b>${n}</b><small>${label}</small>
       <span class="pt-to">${featBar(have, next)}<small>${next ? `${big(have)} of ${big(next)}${unit}` : 'Top tier'}</small></span></button>${open === k ? featCard(p, k) : ''}`;
   };
-  return `${aviaryCard(p)}${kshopCard(p)}<div class="pgrid">
+  return `${artLink(p)}${aviaryCard(p)}${kshopCard(p)}<div class="pgrid">
     ${tile('walk', km < 10 ? km.toFixed(1) + ' km' : big(km) + ' km', 'walked')}
     ${tile('visit', big(st.visit || 0), 'outposts visited')}
     ${tile('take', big(st.take || 0), 'outposts taken')}
@@ -4870,6 +4917,7 @@ $('#profile').addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act, p = me();
   if (act.startsWith('inv-')) return invites.act(act.slice(4));
+  if (act === 'arts-open') return openArts();
   if (act === 'place') { const ref = JSON.parse(b.dataset.ref); closeProfile(); return openPlace(ref, null); }
   if (act === 'howto') { closeProfile(); return openSheet('howto'); }
   if (act === 'royal-open' || act === 'kshop-open') { closeProfile(); return openSheet(act === 'royal-open' ? 'aviary' : 'kshop'); }
@@ -5554,7 +5602,7 @@ function outpostSheet() {
   const stats = `<div class="stats four"><div><b>${o.owner ? stationedTotal(o) : o.pigeons}</b><small>${o.owner ? (stationedTotal(o) === 1 ? 'bird here' : 'birds here') : 'pigeons (half strength)'}</small></div><div><b>${metres(here)}</b><small>from you</small></div><div><b>${mins(flight)}</b><small>flight from nest</small></div>${rateStat(p, o, fly.from)}</div>`;
   const about = `<p class="note">${kindText}. ${o.owner ? (towersHere.length ? `Plus ${helpCount(towersHere)} from ${TEAMS[o.team].name} watchtower${towersHere.length > 1 ? 's' : ''} if attacked.` : '') : 'Birds here: ' + stationed + '.'}${outpostCover(o) ? ` Protected by ${outpostCover(o) / COVER_BONUS} defence post${outpostCover(o) / COVER_BONUS === 1 ? '' : 's'} nearby.` : ''}</p>`;
   const built = Object.keys(OUTPOST_UPGRADES).filter((k) => o.upgrades?.[k]).length;
-  const rest = `${badgeBlock(p, o)}${tagRow(p, o)}${o.owner ? holdersTable(o, p) + (iv.snap ? '' : guardsNote(o)) : ''}`;
+  const rest = `${stepNow(p) || o.look === 'wild' ? '' : artRow(p, o, now(), RANGE.outpostAttack)}${badgeBlock(p, o)}${tagRow(p, o)}${o.owner ? holdersTable(o, p) + (iv.snap ? '' : guardsNote(o)) : ''}`;
   const end = `${extra}${battlesHere(p, o)}${groundHtml(p, o)}${ups ? fold('Upgrades', built ? `${built} built` : 'None built', ups) : ''}`;
   // What you came to do goes first: attacking once you're close enough, or your own birds here. The picture and the rest follow.
   const top = `${nav}${mobHere(p, o.id)}`, head = `${resHead(o, color, esc(o.name), held)}${seenNote}${stats}${onWayHtml(p, o.id)}`, guide = guideRow({ type: 'outpost', id: o.id, name: o.name, lat: o.lat, lng: o.lng });
@@ -6908,7 +6956,8 @@ function journalSheet() {
   ${lapse ? `<button class="go alt" data-act="streak-keep">🔥 Keep your ${lapse.count} day streak<small>${costText({ diamonds: lapse.cost })}, today only</small></button>` : ''}
   ${p.treats > 0 ? `<button class="go" data-act="prize">🎁 Pick your weekly prize${p.treats > 1 ? ` (${p.treats} waiting)` : ''}</button>` : ''}
   <ol class="streak">${dots}</ol>
-  <p class="note">🎁 <b>Each full week:</b> pick ${WEEK_PRIZES.map((x) => x.name.toLowerCase()).join(' or ')}.<br>🥚 <b>${p.weekEgg ? `Every ${EGG_DAYS / 7} weeks in a row` : 'Your first full week'}:</b> a Royal Egg${p.weekEgg ? '' : ', with a rare bird inside'}. ${eggIn(live, p.weekEgg)} day${eggIn(live, p.weekEgg) === 1 ? '' : 's'} to go.</p>
+  <p class="note">🎁 <b>Each full week:</b> pick ${WEEK_PRIZES.map((x) => x.name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}.<br>🥚 <b>${p.weekEgg ? `Every ${EGG_DAYS / 7} weeks in a row` : 'Your first full week'}:</b> a Royal Egg${p.weekEgg ? '' : ', with a rare bird inside'}. ${eggIn(live, p.weekEgg)} day${eggIn(live, p.weekEgg) === 1 ? '' : 's'} to go.</p>
+  ${stepNow(p) ? '' : `<h3>Collections</h3>${artLink(p)}`}
   <h3>Lately</h3><ul class="journal">${items}</ul>`;
 }
 // A team's bird in a little frame, for where there's room to see it (emblemSvg is for the tiny badges).
@@ -7186,6 +7235,7 @@ async function onAct(e) {
   if (act === 'needs-all') { s.allNeeds = true; return refreshSheet(); }
   if (act.startsWith('royal-')) return royalAct(act.slice(6), btn);
   if (act.startsWith('kshop-')) return kshopAct(act.slice(6), btn);
+  if (act.startsWith('arts-')) return artsAct(act.slice(5), btn);
   if (act.startsWith('roost-')) return roostAct(act.slice(6), btn);
   if (act.startsWith('sky-')) return skyAct(act.slice(4));
   if (act.startsWith('need-')) { // its own page, to choose how many birds and from which nest

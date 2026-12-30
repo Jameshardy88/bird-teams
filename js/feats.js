@@ -1,7 +1,8 @@
 // Lifetime badges on your profile's Stats page: five tiers for each running total, each paying once, and titles to wear.
 // Change the numbers here. at: what each tier needs. titles: earned at Gold and at Diamond (at most 24 letters).
-import { titlesOf as inviteTitles } from './invites.js?v=322';
-import { setTitles } from './expeditions.js?v=322';
+import { titlesOf as inviteTitles } from './invites.js?v=323';
+import { setTitles } from './expeditions.js?v=323';
+import { artTitles } from './artifacts.js?v=323';
 
 export const FEAT_TIERS = [
   { name: 'Bronze', r: { gold: 10 } },
@@ -50,10 +51,10 @@ export function claimFeats(p) {
 }
 export const titleAt = (k, i) => (FEATS[k].ranks ? (i < 0 ? '' : `${i ? `${FEAT_TIERS[i].name} ` : ''}${FEATS[k].ranks}`) : i === GOLD ? FEATS[k].titles[0] : i === DIAMOND ? FEATS[k].titles[1] : '');
 
-// Every title a player can wear, best first: badges from the highest tier down, then finished keepsake sets, then the ones for inviting friends, then the one for testers.
+// Every title a player can wear, best first: badges from the highest tier down, then finished collections of artifacts and keepsake sets, then the ones for inviting friends, then the one for testers.
 export function titlesOf(p) {
   const got = Object.keys(FEATS).map((k) => [k, featOf(p, k).i]), at = (t) => got.filter(([k, i]) => i >= t && !FEATS[k].ranks).map(([k]) => titleAt(k, t)), ranks = got.filter(([k, i]) => i >= 0 && FEATS[k].ranks).map(([k, i]) => titleAt(k, i)); // ranks: one title that gets better, from Bronze up
-  return [...ranks, ...at(DIAMOND), ...at(GOLD), ...setTitles(p).reverse(), ...inviteTitles(p).reverse(), ...(p.founder ? ['Founding Flock'] : [])];
+  return [...ranks, ...at(DIAMOND), ...at(GOLD), ...artTitles(p).reverse(), ...setTitles(p).reverse(), ...inviteTitles(p).reverse(), ...(p.founder ? ['Founding Flock'] : [])];
 }
 // The one they wear: their pick (p.title, 'none' for no title), or the best they have until they choose.
 export function titleOf(p) {

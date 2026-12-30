@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'fs'; import { dirname, normalize, j
 const root = join(dirname(new URL(import.meta.url).pathname), '..'), read = (f) => readFileSync(join(root, f), 'utf8'), seen = new Map();
 const visit = (url) => {
   const f = url.split('?')[0]; if (seen.has(f)) return; seen.set(f, url);
-  for (const m of read(f).matchAll(/^(?:import|export)\b[^;'"]*?(?:from\s*)?['"](\.[^'"]+)['"]|^\}\s*from\s*['"](\.[^'"]+)['"]/gm)) { const [p, q] = (m[1] || m[2]).split('?'); visit(normalize(join(dirname(f), p)) + (q ? '?' + q : '')); }
+  for (const m of read(f).matchAll(/^(?:import|export)\b[^;'"]*?(?:from\s*)?['"](\.{1,2}\/[^'"]+)['"]|^\}\s*from\s*['"](\.{1,2}\/[^'"]+)['"]/gm)) { const [p, q] = (m[1] || m[2]).split('?'); visit(normalize(join(dirname(f), p)) + (q ? '?' + q : '')); }
 };
 const page = read('index.html'); visit(/src="(js\/app\.js[^"]*)"/.exec(page)[1]);
 const list = '<!-- preload: made by tools/preload.mjs -->\n' + [...seen.values()].map((u) => `<link rel="modulepreload" href="${u}">`).join('\n') + '\n<!-- /preload -->\n';
