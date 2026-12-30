@@ -1165,6 +1165,11 @@ span:has(> .emo:only-child) { line-height: 1; }
 .aw-got span { flex: 1 0 28%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 4px; border-radius: 14px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
 .aw-row { width: 100%; display: flex; align-items: center; gap: 10px; margin-bottom: 8px; padding: 8px 10px; border: 0; border-radius: 14px; background: #fff; color: var(--ink); font: 700 14px Nunito, sans-serif; text-align: left; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
 .aw-row > span:nth-child(2) { flex: 1; } .aw-row small { display: block; color: var(--soft); } .aw-row i { font: 900 18px Nunito, sans-serif; font-style: normal; }
+/* Top up all, and the card for coming back, on short screens */
+.away .ask-card { max-height: calc(100dvh - 40px); overflow-y: auto; box-sizing: border-box; }
+.fill h3 { margin: 12px 0 6px; font-size: 16px; }
+.fill .dir-fs { margin: 0 0 8px; }
+.ask .fill-sum { margin: 14px 0 12px; color: var(--ink); } .fill-sum small { display: block; margin-top: 5px; color: var(--soft); }
 [data-act="raise"], [data-act="feather-bird"] { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 
 
