@@ -1,6 +1,6 @@
 // Which ground in a nest is free for a decoration, and where each one goes. Only sums, no 3D, so it can be checked on its own.
 // The ground kept clear is what buildings, the tree, the fence and the Royal Perches take up at their very biggest, so nothing
-// you've placed is ever in the way after an upgrade, and the same layout works at all your nests.
+// you've placed is ever in the way after an upgrade, and a layout works at any of your nests.
 // A shape is { x, z, r, pts, n }: its middle, how far it reaches, its corners in order, and the way each side faces. Angles are from the front.
 export const rad = (deg) => (deg * Math.PI) / 180;
 export const RING = 88, SPOTS = { roost: -52, perch: 52, storehouse: 118, lookout: -122, signal: 180 };
