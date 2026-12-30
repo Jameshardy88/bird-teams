@@ -5,15 +5,20 @@
 const WEATHER_URL = 'https://api.open-meteo.com/v1/forecast';
 
 // How high the sun is, in degrees (negative is below the horizon).
-export function sunElevation(date, lat, lng) {
+export const sunElevation = (date, lat, lng) => sunAt(date, lat, lng).elev;
+// The same, with which way it is: degrees clockwise from north.
+export function sunAt(date, lat, lng) {
   const rad = Math.PI / 180, d = date.getTime() / 864e5 - 10957.5;
   const g = (357.529 + 0.98560028 * d) * rad, q = 280.459 + 0.98564736 * d;
   const L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad, e = (23.439 - 0.00000036 * d) * rad;
   const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L));
   const gmst = (18.697374558 + 24.06570982441908 * d) % 24;
   const ha = ((gmst * 15 + lng) * rad) - ra;
-  return Math.asin(Math.sin(lat * rad) * Math.sin(dec) + Math.cos(lat * rad) * Math.cos(dec) * Math.cos(ha)) / rad;
+  const az = Math.atan2(-Math.sin(ha), Math.tan(dec) * Math.cos(lat * rad) - Math.sin(lat * rad) * Math.cos(ha)) / rad;
+  return { elev: Math.asin(Math.sin(lat * rad) * Math.sin(dec) + Math.cos(lat * rad) * Math.cos(dec) * Math.cos(ha)) / rad, az: (az + 360) % 360 };
 }
+// The moon's age, from 0 (new) through 0.5 (full) and back to 1.
+export const moonPhase = (date) => ((((date.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.530588853) % 1) + 1) % 1;
 
 // Turn a weather code into what we draw.
 function kindOf(code) {
@@ -114,13 +119,17 @@ export class Sky {
     map.setPaintProperty('tint', 'background-opacity', a);
     // the sky above the horizon
     const dayTop = wx.kind === 'clear' ? hex('#a8dcf2') : hex('#aab3b6');
-    const top = mix(mix(dayTop, hex('#f29a5e'), golden * 0.6), hex('#0e1638'), night);
-    const horizon = mix(mix(wx.kind === 'fog' ? hex('#eef2f4') : hex('#fff4dc'), hex('#ffc58a'), golden * 0.7), hex('#2a2f5e'), night);
+    const dusk = Math.max(0, night - 0.3) / 0.7; // the sky holds its colour until the sun is well down
+    const top = mix(mix(dayTop, hex('#f29a5e'), golden * 0.6), hex('#0e1638'), dusk);
+    const horizon = mix(mix(wx.kind === 'fog' ? hex('#eef2f4') : hex('#fff4dc'), hex('#ffc58a'), golden * 0.7), hex('#2a2f5e'), dusk);
     // The ground stops a little short of the horizon, so whatever is behind the map shows in the gap: keep it sky-coloured.
     map.getContainer().style.background = css(horizon);
     try { map.setSky({ 'sky-color': css(top), 'horizon-color': css(horizon), 'fog-color': css(horizon), 'sky-horizon-blend': 0.6, 'horizon-fog-blend': wx.kind === 'fog' ? 0.95 : 0.6, 'fog-ground-blend': wx.kind === 'fog' ? 0.2 : 0.5 }); } catch { /* older map version */ }
     // Mist in the distance, the same colour as the bottom of the sky: light on clear days, thicker in bad weather, but thin enough that landmarks still stand on visible land.
-    this.gm.world.setHaze?.(horizon, { clear: 0.62, cloudy: 0.7, fog: 0.95 }[wx.kind] || 0.75);
+    // Things in it fade to the colour of the misty land: grass and paths, whitened by snow, under the same tint as the map.
+    const land = mix(mix([202, 214, 148], [243, 246, 249], snow * 0.93), col, a);
+    this.gm.world.setHaze?.(horizon, { clear: 0.62, cloudy: 0.7, fog: 0.95 }[wx.kind] || 0.75, land);
+    this.gm.world.setHeavens?.({ elev, az: this.time === 'real' && this.pos ? sunAt(new Date(), this.pos.lat, this.pos.lng).az : this.time === 'sunset' ? 285 : 160, phase: moonPhase(new Date()), night, golden, kind: wx.kind, cloud: wx.cloud, top: mix(top, hex('#7cc4ec'), wx.kind === 'clear' ? 0.6 * (1 - night) * (1 - golden) : 0) });
     // 3D models: dimmer at night, warmer at sunset, lamps glowing in the dark
     // Floodlights on nests, outposts and buildings: on in the dark, and in bad weather whatever the time.
     const flood = Math.max(night, { rain: 0.6, snow: 0.6, storm: 0.75, fog: 1 }[wx.kind] || 0);

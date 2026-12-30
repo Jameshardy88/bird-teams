@@ -1,8 +1,8 @@
 // What expeditions are for: finishing a region's keepsakes gives a title and a lasting bonus, and its goods buy a backpack, a hat,
 // a decoration for your nests and supplies for a trip. None of it helps in a fight.
 // Prices are set so supplies cost about one Gather trip to that region, a backpack five, a hat seven or eight and a decoration ten.
-import { statueTier } from './king.js?v=314';
-import { coinIds } from './coins.js?v=314';
+import { statueTier } from './king.js?v=317';
+import { coinIds } from './coins.js?v=317';
 export const GOODS = {
   europe: {
     set: { title: 'Grand Tourist', says: 'room for 500 more of each resource', store: 500 },
@@ -40,7 +40,7 @@ export const GOODS = {
     decor: { id: 'palm', name: 'Palm tree', price: 300 },
   },
 };
-export const PACK_IDS = [...Object.values(GOODS).map((g) => g.pack.id), ...coinIds('pack')]; // and the ones King's Coins buy
+export const PACK_IDS = [...Object.values(GOODS).map((g) => g.pack.id), ...coinIds('pack'), 'founder']; // and the ones King's Coins buy, and the one for testers (tester.js)
 export const WORN = { pack: 'brown', hat: 'none' }; // the kinds you wear, and what you go back to when you take one off
 // What you've bought is kept in p.got: { 'pack-reef': when, 'decor-palm': when }. p.decorOff: decorations you've put away.
 export const owns = (p, kind, id) => !!p?.got?.[`${kind}-${id}`];
