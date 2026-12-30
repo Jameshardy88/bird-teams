@@ -232,7 +232,7 @@ export class GameMap {
         if (slow > 24 && step < 3) {
           step++; coolUntil = now + 3000;
           if (step === 1) this.onSlow?.('shadows');
-          if (step === 2) plainGround(this.map);
+          if (step === 2) { plainGround(this.map); this.world.plain = true; } // plain: no grass by your feet either
           if (step === 2) this.map.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
           if (step === 3) this.map.setPixelRatio(1);
         }
@@ -381,7 +381,7 @@ export class GameMap {
     const z = this.map.getZoom();
     // Just come in from far out: the pieces still showing are country-sized, so wait for the close-up ones (the idle handler).
     if (this.fromFar && z >= SOFT_ZOOM) return;
-    if (z < 14.5) { this.world.setFoliage([]); this.world.clearBuildings(); this.world.setCritters([], []); this.houseCache = new Map(); this.fakeAt = new Map(); this.houseKey = ''; return; }
+    if (z < 14.5) { this.world.setFoliage([]); this.world.clearBuildings(); this.world.setCritters([], []); this.world.setLand(null); this.houseCache = new Map(); this.fakeAt = new Map(); this.houseKey = ''; return; }
     let n = 0; // now and then: stop here for a moment if this slice has used up its time
     const bounds = this.map.getBounds();
     const [bw, bs, be, bn] = [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()];
@@ -443,6 +443,9 @@ export class GameMap {
     for (const f of this.map.querySourceFeatures('omt', { sourceLayer: 'water' })) for (const poly of polysOf(f)) water.push([...box(poly[0]), poly]);
     const onWater = (x, y) => water.some(([x0, y0, x1, y1, poly]) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && inPoly(x, y, poly));
     const blocked = (lng, lat, pad) => onRoad(lng, lat) || onBuilding(lng, lat) || onWater(lng, lat) || inClearing(lng, lat, pad);
+
+    // Grass and pebbles by your feet (tufts.js) keep off the same things.
+    this.world.setLand((lng, lat) => (blocked(lng, lat, 0) ? 0 : onRoad(lng, lat, 5) ? 2 : 1));
 
     // Made-up houses: where the map marks an area as housing but nobody has drawn its buildings yet,
     // line houses along the streets ourselves. They're kept like real ones, and give way as soon as

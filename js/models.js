@@ -13,6 +13,8 @@ import { buildHouses, setHouseNight } from './houses.js?v=313';
 import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge, setPeep } from './haze.js?v=313';
 import { TEAMS, PIGEON_COLOR } from './rules.js?v=313';
 import { ReachRipples } from './reach.js?v=313';
+import { Heavens } from './heavens.js?v=313';
+import { Tufts } from './tufts.js?v=313';
 import { nestTreeModel } from './nesttree.js?v=313';
 import { skyModel, skyIdle } from './skyscene.js?v=313';
 import { KINDS, landmark } from './landmarks.js?v=313';
@@ -773,6 +775,9 @@ const PROP = {
   rock: new THREE.DodecahedronGeometry(1, 0),
 };
 const LAMP_MAT = hazy(new THREE.MeshLambertMaterial({ color: '#fff3c4', emissive: '#ffd36b', emissiveIntensity: 0.55 }));
+const STREET_GLOW = hazeLight(new THREE.MeshBasicMaterial({ color: '#ffcf7a', transparent: true, opacity: 0, depthWrite: false }), 1);
+let streetMat = null;
+const streetPool = () => (streetMat ||= hazeLight(new THREE.MeshBasicMaterial({ map: floodPool().map, color: '#ffc873', transparent: true, opacity: 0, depthWrite: false }), 1));
 const PUDDLE_MAT = hazy(new THREE.MeshLambertMaterial({ color: '#7d97ad', emissive: '#9fb4c8', emissiveIntensity: 0.2, transparent: true, opacity: 0, depthWrite: false }));
 const RIPPLE_MAT = hazy(new THREE.MeshBasicMaterial({ color: '#dfeaf4', transparent: true, opacity: 0, depthWrite: false }));
 const PUDDLE = { disc: new THREE.CircleGeometry(1, 18).rotateX(-Math.PI / 2), ring: new THREE.RingGeometry(0.82, 1, 20).rotateX(-Math.PI / 2) };
@@ -1226,6 +1231,7 @@ export class World3D {
     this.ground.receiveShadow = true; this.ground.renderOrder = -2; this.ground.frustumCulled = false; this.scene.add(this.ground);
     this.haze = new HazeSheet(this.scene); this.hazeOn = false;
     this.reach = new ReachRipples(this.scene);
+    this.heavens = new Heavens(this.scene); this.tufts = new Tufts(this.scene, WIND);
     this.wind = 1; this.windT = 0; this.lastT = 0;
     this.camera = new THREE.Camera(); this.view = new THREE.Frustum();
     this.clock = new THREE.Clock();
@@ -1267,7 +1273,8 @@ export class World3D {
         // Sizes are designed in screen pixels at zoom 17, the normal walking view.
         const px = 0.8 / (512 * 2 ** REF_ZOOM * s);
         const t = self.clock.getElapsedTime();
-        { const c = self.map.getCenter(), [hx, hz] = self.local(c.lat, c.lng); self.haze.frame(hx, hz, self.hazeOn ? 1 : 0, t - self.lastT); }
+        { const c = self.map.getCenter(), [hx, hz] = self.local(c.lat, c.lng); self.haze.frame(hx, hz, self.hazeOn ? 1 : 0, t - self.lastT); self.tufts.frame(hx, hz, self.map.getZoom(), self.hazeOn && !self.plain, self.snow || 0); }
+        self.heavens.frame(self.camera.projectionMatrixInverse, (wc * 12) / (s * 512 * 2 ** self.map.getZoom()), t);
         self.reach.frame(t, t - self.lastT, self.light);
         self.windT += (t - self.lastT) * self.wind; self.lastT = t;
         WIND.value = self.windT; twinkle(t);
@@ -1323,7 +1330,13 @@ export class World3D {
     mats((m) => { const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const s = g.boundingSphere; return Math.hypot(s.center.x - x, s.center.z - z) < s.radius + PEEP_NEAR; });
   }
   // Distance haze: its colour comes from the sky, and it closes in where a dense city runs out of houses sooner.
-  setHaze(col, ground) { setHaze(col, ground); }
+  setHaze(col, ground, land) { setHaze(col, ground, land); }
+  setHeavens(x) { this.heavens.set(x); }
+  // What may grow by your feet: land(lng, lat), see tufts.js.
+  setLand(land) {
+    const o = this.origin; if (!o || !land) { this.tufts.setLand(null); return; }
+    const s = o.meterInMercatorCoordinateUnits(); this.tufts.setLand((x, z) => { const p = new maplibregl.MercatorCoordinate(o.x + x * s, o.y + z * s, 0).toLngLat(); return land(p.lng, p.lat); });
+  }
   setHazeEdge(metres, most) { setHazeEdge(metres, most); }
   // Rain: puddles show, with little ripples while it's still raining. Snow: white roofs and trees.
   setWeather({ wet, snow, raining }) {
@@ -1420,6 +1433,7 @@ export class World3D {
     this.hemi.color.set(DAY.sky).lerp(new THREE.Color('#ffc890'), warm * 0.6).lerp(new THREE.Color('#9fb0ff'), night * 0.6);
     this.sun.color.set(DAY.sun).lerp(new THREE.Color('#ffb36b'), warm * 0.7);
     LAMP_MAT.emissiveIntensity = 0.55 + night * 2.2;
+    streetPool().opacity = night * 0.42; STREET_GLOW.opacity = night * 0.3; for (const m of this.lampLight || []) m.visible = night > 0.05;
     setHouseNight(night);
     this.light = light * (1 - night * 0.8); this.groundMat.opacity = 0.46 * Math.min(1, this.light);
     this.wind = wind; WIND_AMP.value = Math.min(2.2, 0.6 + wind * 0.4);
@@ -1498,6 +1512,13 @@ export class World3D {
       M.compose(v.set(x, 0, z), q.identity(), sc.set(1, 1, 1)); poles.setMatrixAt(i, M);
       M.compose(v.set(x, 5.6, z), q.identity(), sc.set(1, 1, 1)); heads.setMatrixAt(i, M);
     });
+    // after dark each lamp throws a warm pool on the ground and has a soft glow round it
+    this.lampLight = [[g.disc, streetPool(), 0.12, 10], [CRIT.ball, STREET_GLOW, 5.7, 1.5]].map(([geom, mat, y, r], k) => {
+      const m = new THREE.InstancedMesh(geom, mat, Math.max(1, lamps.length)); m.count = lamps.length; m.frustumCulled = false; m.renderOrder = 1 + k; m.visible = this.night > 0.05;
+      if (!k) q.setFromAxisAngle(v.set(1, 0, 0), -Math.PI / 2); else q.identity();
+      lamps.forEach((p, i) => { const [x, z] = this.local(p.lat, p.lng); M.compose(v.set(x, y, z), q, sc.setScalar(r)); m.setMatrixAt(i, M); });
+      this.scene.add(m); this.foliage.push(m); return m;
+    });
     const petals = mk(PROP.bloom, hazy(new THREE.MeshLambertMaterial({ color: '#ffffff' })), flowers.length * 5);
     let n = 0;
     flowers.forEach((p) => {
@@ -1535,7 +1556,7 @@ export class World3D {
   // Measure from a new spot, moving everything already placed to match. Trees and houses are cleared, to be placed again.
   rebase(lat, lng) {
     const a = this.origin; if (!a) return;
-    this.setFoliage([]); this.clearBuildings(); this.setCritters([], []);
+    this.setFoliage([]); this.clearBuildings(); this.setCritters([], []); this.setLand(null);
     const b = this.origin = maplibregl.MercatorCoordinate.fromLngLat([lng, lat], 0);
     const sa = a.meterInMercatorCoordinateUnits(), sb = b.meterInMercatorCoordinateUnits();
     const X = (x) => (x * sa + a.x - b.x) / sb, Z = (z) => (z * sa + a.y - b.y) / sb;
