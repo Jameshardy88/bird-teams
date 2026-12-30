@@ -1,71 +1,71 @@
-import { ADMIN_IDS, TESTING } from '../config.js?v=328';
+import { ADMIN_IDS, TESTING } from '../config.js?v=329';
 import {
   SHARE, remoteAt, remoteAfter, waveOf, TEAMS, PIGEON_COLOR, MILE, dist, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, guardWorth, tidyGuards, outpostRate, COVER_BONUS,
   mineRatePerHour, rateText, levelForNest, levelReward, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, shareOut, defaultPigeons, distance, nearestNest, canAfford, pay,
   CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeWait, workCost, nestNumber, nestDearer, workOn, startWork, finishWork, nestRoom, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap as nestStores, lookoutMinutes,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=328';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=328';
-import { makeStore, cellOf, bigOf, bigsAround, tidy } from './store.js?v=328';
-import { rude } from './names.js?v=328';
-import { placesAround, wildIn, realIn, wetSpot, replacedSpot, checkWet, townNear, placesIn } from './places.js?v=328';
-import { KINDS as LANDMARKS } from './landmarks.js?v=328';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=328';
-import { photoFor } from './photos.js?v=328';
-import { GameMap } from './gamemap.js?v=328';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=328';
-import { Overview, OV_RADIUS } from './overview.js?v=328';
-import { Explored, EXPLORE_R } from './explore.js?v=328';
-import { makeViews, BEEN } from './mapviews.js?v=328';
-import { LOOT, lootNear, takeLoot, carried, handIn, CAGE, cagesLeft, cageOf, strikeCage, DAYTIME, inDaytime, WORKS, SUPPLY, workPrice, workDone, workOpen, giveWork, restHoursAt, nextWave } from './kingtown.js?v=328';
-import { SKY, SKY_KINDS, INTENTS, MOVES, newSky, pickMove, pullBack, stepSky, foesLeft } from './skyfight.js?v=328';
-import { RAID, RAID_TAIL, newRaid, raidDue, kingLvl, landsWith, addFlock, flockAt, flocksUp, circling, fighters, dropsOf, playedNow, joinFlock, hitFlock, lureWait } from './skyraid.js?v=328';
-import { FREED, FREED_STR, STAGES, SORTS, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, countKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, KING_TOWNS, KING_FROM, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=328';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells, roughly } from './allies.js?v=328';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, trailPast, trailLength, pathR, spotR, trailLine } from './trails.js?v=328';
-import { NestScene, stageOf, decorModel, layOut, atHome } from './nestscene.js?v=328';
-import { COINS, COIN_ITEMS, coinsFor, stockNow, stockEnds, coinsOf, pretendOf, payCoins, buyItem, dropPretend, coinPic } from './coins.js?v=328';
-import { ROYAL, ROYALS, ROYAL_STATS, royalOf, royalsOf, eggsOf, addEggs, tokensOf, addTokens, dropsToken, perches, perchFree, warm, hatch, worth, perfect, royalState, canLead, spares, CHAMP, champOf, isChamp, earnChamp, raiseStat, reroll, spared, royalPic, eggPic } from './royal.js?v=328';
-import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=328';
-import { makeInvites, packsOf, waiting as giftsWaiting } from './invites.js?v=328';
-import { NEST_LOOKS } from './nesttree.js?v=328';
-import { CAMP_LOOKS, tentPic } from './campscene.js?v=328';
-import { drawEmoji } from './icons.js?v=328';
-import { sound, startSounds } from './sound.js?v=328';
-import { showHatch } from './hatch.js?v=328';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=328';
-import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=328';
-import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=328';
-import { PET, petPath, petSpot } from './petflight.js?v=328';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, rewardAt, WEEK_PRIZES, EGG_DAYS, streakExtras, eggIn, streakLapse, streakDay, streakKept, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=328';
+} from './rules.js?v=329';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=329';
+import { makeStore, cellOf, bigOf, bigsAround, tidy } from './store.js?v=329';
+import { rude } from './names.js?v=329';
+import { placesAround, wildIn, realIn, wetSpot, replacedSpot, checkWet, townNear, placesIn } from './places.js?v=329';
+import { KINDS as LANDMARKS } from './landmarks.js?v=329';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=329';
+import { photoFor } from './photos.js?v=329';
+import { GameMap } from './gamemap.js?v=329';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=329';
+import { Overview, OV_RADIUS } from './overview.js?v=329';
+import { Explored, EXPLORE_R } from './explore.js?v=329';
+import { makeViews, BEEN } from './mapviews.js?v=329';
+import { LOOT, lootNear, takeLoot, carried, handIn, CAGE, cagesLeft, cageOf, strikeCage, DAYTIME, inDaytime, WORKS, SUPPLY, workPrice, workDone, workOpen, giveWork, restHoursAt, nextWave } from './kingtown.js?v=329';
+import { SKY, SKY_KINDS, INTENTS, MOVES, newSky, pickMove, pullBack, stepSky, foesLeft } from './skyfight.js?v=329';
+import { RAID, RAID_TAIL, newRaid, raidDue, kingLvl, landsWith, addFlock, flockAt, flocksUp, circling, fighters, dropsOf, playedNow, joinFlock, hitFlock, lureWait } from './skyraid.js?v=329';
+import { FREED, FREED_STR, STAGES, SORTS, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, countKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, KING_TOWNS, KING_FROM, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=329';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells, roughly } from './allies.js?v=329';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, trailPast, trailLength, pathR, spotR, trailLine } from './trails.js?v=329';
+import { NestScene, stageOf, decorModel, layOut, atHome } from './nestscene.js?v=329';
+import { COINS, COIN_ITEMS, coinsFor, stockNow, stockEnds, coinsOf, pretendOf, payCoins, buyItem, dropPretend, coinPic } from './coins.js?v=329';
+import { ROYAL, ROYALS, ROYAL_STATS, royalOf, royalsOf, eggsOf, addEggs, tokensOf, addTokens, dropsToken, perches, perchFree, warm, hatch, worth, perfect, royalState, canLead, spares, CHAMP, champOf, isChamp, earnChamp, raiseStat, reroll, spared, royalPic, eggPic } from './royal.js?v=329';
+import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=329';
+import { makeInvites, packsOf, waiting as giftsWaiting } from './invites.js?v=329';
+import { NEST_LOOKS } from './nesttree.js?v=329';
+import { CAMP_LOOKS, tentPic } from './campscene.js?v=329';
+import { drawEmoji } from './icons.js?v=329';
+import { sound, startSounds } from './sound.js?v=329';
+import { showHatch } from './hatch.js?v=329';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=329';
+import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=329';
+import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=329';
+import { PET, petPath, petSpot } from './petflight.js?v=329';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, rewardAt, WEEK_PRIZES, EGG_DAYS, streakExtras, eggIn, streakLapse, streakDay, streakKept, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=329';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterBy, musterCount, lentAt, lentPool, tidyLend, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, joinedSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, netRec, netStruct, netSame, wayNetwork, needRec, needOld, needSame, askOn, ASK_HOURS, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=328';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=328';
-import { GOODS, WORN, owns, decorOut } from './goods.js?v=328';
-import { SLOTS, lookOf as fullLook, itemsOf, has as hasItem, wearable, tryBar, wardrobePage, decorPage, brushPic } from './wardrobe.js?v=328';
-import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=328';
-import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=328';
-import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=328';
-import { MILES, STEPS as TREK_STEPS, journeyOf, trekNow, addTrip, recOf, recSame, standing } from './journey.js?v=328';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=328';
-import { askText } from './ask.js?v=328';
-import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=328';
-import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=328';
-import { makeLink } from './link.js?v=328';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=328';
-import { makeSetup } from './setup.js?v=328';
-import { makeTester } from './tester.js?v=328';
-import { fillOf, sharePlan, KEEP_STEP } from './topup.js?v=328';
-import { HAZE_TO } from './haze.js?v=328';
-import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=328';
-import { COLLECTIONS, ART_PRIZES, RARITY, artifactOf, lookAround, addArtifact, foundIn, foundAll, countOf, pickTier } from './artifacts.js?v=328';
-import { artPic } from './artpics.js?v=328';
-import { showArtifact } from './artshow.js?v=328';
-import { makeContest } from './contestpage.js?v=328';
-import { makeSeason } from './seasonpage.js?v=328';
-import { artPage, artCard, artRow, artLink } from './artpage.js?v=328';
+} from './structures.js?v=329';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=329';
+import { GOODS, WORN, owns, decorOut, decorOn, flipDecor, layoutOf, setLayout, shareLayout, allAlike } from './goods.js?v=329';
+import { SLOTS, lookOf as fullLook, itemsOf, has as hasItem, wearable, tryBar, wardrobePage, decorPage, brushPic } from './wardrobe.js?v=329';
+import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=329';
+import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=329';
+import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=329';
+import { MILES, STEPS as TREK_STEPS, journeyOf, trekNow, addTrip, recOf, recSame, standing } from './journey.js?v=329';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=329';
+import { askText } from './ask.js?v=329';
+import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=329';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=329';
+import { makeLink } from './link.js?v=329';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=329';
+import { makeSetup } from './setup.js?v=329';
+import { makeTester } from './tester.js?v=329';
+import { fillOf, sharePlan, KEEP_STEP } from './topup.js?v=329';
+import { HAZE_TO } from './haze.js?v=329';
+import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=329';
+import { COLLECTIONS, ART_PRIZES, RARITY, artifactOf, lookAround, addArtifact, foundIn, foundAll, countOf, pickTier } from './artifacts.js?v=329';
+import { artPic } from './artpics.js?v=329';
+import { showArtifact } from './artshow.js?v=329';
+import { makeContest } from './contestpage.js?v=329';
+import { makeSeason } from './seasonpage.js?v=329';
+import { artPage, artCard, artRow, artLink } from './artpage.js?v=329';
 // Before daily challenges open, the day's record is an empty one (off), so nothing counts towards them or shows.
 function dailyFor(p) {
   if (!lockedAt('daily', p)) { if (p.daily?.off) p.daily = null; return dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c)); }
@@ -1102,7 +1102,7 @@ const decorPics = [...COIN_ITEMS.filter((x) => x.kind === 'decor').map((x) => x.
 const tentPics = COIN_ITEMS.filter((x) => x.kind === 'tent').map(({ id }) => ({ kind: 'coin-' + id, make: () => tentPic(me().team, TEAMS[me().team].color, id) }));
 const shopPics = [...decorPics, ...tentPics];
 function statueRow(p, pics) {
-  const i = statueTier(p), n = kingsBeaten(p), next = STATUES[i], pic = pics?.['coin-statue' + (i || 1)], off = p.decorOff?.statue;
+  const i = statueTier(p), n = kingsBeaten(p), next = STATUES[i], pic = pics?.['coin-statue' + (i || 1)], off = !decorOn(p, 'statue');
   return `<h3>Your statue</h3><ul class="olist kshop-list"><li class="kshop-row"><span class="kshop-pic${i ? '' : ' locked'}">${pic ? `<img src="${pic}" alt="">` : ''}</span><span class="ot"><b>${i ? `${STATUES[i - 1].name} Pigeon King` : 'The Pigeon King'}</b><small>${i ? 'Stands by the gate at all your nests' : 'Help beat him once to win this statue for your nests'}</small>${next ? `${i ? `<small>${n} of ${next.at} Kings beaten for ${next.name.toLowerCase()}</small>` : ''}<span class="cv-bar"><i style="width:${Math.min(100, Math.round((n / next.at) * 100))}%"></i></span>` : `<small>${n} Kings beaten. As grand as it gets!</small>`}</span>${i ? `<button class="mini plain" data-act="kshop-statue">${off ? 'Put out' : 'Put away'}</button>` : ''}</li></ul>`;
 }
 let kshopBusy = false;
@@ -1114,9 +1114,9 @@ function kshopSheet() {
     Promise.all([pics || structThumbs(shopPics, p.team, color), missing.length ? personThumbs(color, missing) : null]).catch(() => {}).finally(() => { kshopBusy = false; if (S.sheet?.kind === 'kshop') refreshSheet(); });
   }
   const row = (it) => {
-    const has = owns(p, it.kind, it.id), tent = it.kind === 'tent', on = tent ? p.tent === it.id : WORN[it.kind] ? p.look?.[it.kind] === it.id : !p.decorOff?.[it.id], short = it.price - Math.max(coinsOf(p), pretendOf(p));
+    const has = owns(p, it.kind, it.id), tent = it.kind === 'tent', on = tent ? p.tent === it.id : WORN[it.kind] ? p.look?.[it.kind] === it.id : decorOn(p, it.id), short = it.price - Math.max(coinsOf(p), pretendOf(p));
     const pic = !WORN[it.kind] ? pics?.['coin-' + it.id] : personThumb(color, kshopLook(p, it));
-    return `<li class="kshop-row"><span class="kshop-pic ${it.kind}">${pic ? `<img src="${pic}" alt="">` : ''}</span><span class="ot"><b>${it.name}</b><small>${tent ? 'A new look for your travel camp' : it.kind === 'decor' ? 'Stands beside all your nests' : 'For your character to wear'}</small>${!has && short > 0 ? `<small>${fmt(short)} more to go</small>` : ''}</span>${has
+    return `<li class="kshop-row"><span class="kshop-pic ${it.kind}">${pic ? `<img src="${pic}" alt="">` : ''}</span><span class="ot"><b>${it.name}</b><small>${tent ? 'A new look for your travel camp' : it.kind === 'decor' ? 'Stands at your nests' : 'For your character to wear'}</small>${!has && short > 0 ? `<small>${fmt(short)} more to go</small>` : ''}</span>${has
       ? `<button class="mini plain" data-act="kshop-use" data-id="${it.id}">${tent ? (on ? 'Take down' : 'Put up') : WORN[it.kind] ? (on ? 'Take off' : 'Wear') : on ? 'Put away' : 'Put out'}</button>`
       : stock.includes(it) ? `<button class="mini" data-act="kshop-buy" data-id="${it.id}" ${short > 0 ? 'disabled' : ''}>${coinPic(16)} ${it.price}</button>` : ''}</li>`;
   };
@@ -1132,7 +1132,7 @@ function kshopSheet() {
 function kshopAct(act, btn) {
   const p = me(), it = COIN_ITEMS.find((x) => x.id === btn.dataset.id);
   if (act === 'open') return openSheet('kshop');
-  if (act === 'statue') { p.decorOff = { ...p.decorOff, statue: !p.decorOff?.statue }; savePlayer(true); return refreshSheet(); }
+  if (act === 'statue') { flipDecor(p, 'statue'); savePlayer(true); return refreshSheet(); }
   if (!it) return;
   if (act === 'buy') {
     if (!stockNow(now(), p.stockSkip).includes(it) || !buyItem(p, it, now())) return refreshSheet();
@@ -1140,7 +1140,7 @@ function kshopAct(act, btn) {
   } else if (act === 'use' && owns(p, it.kind, it.id)) {
     if (it.kind === 'tent') { if (p.tent === it.id) delete p.tent; else { p.tent = it.id; if (!campOf(p)) toast("You'll see it when you set up your travel camp."); } renderMarkers(); }
     else if (WORN[it.kind]) { p.look = { ...(p.look || {}), [it.kind]: p.look?.[it.kind] === it.id ? WORN[it.kind] : it.id }; if (S.pos) setPos(S.pos); }
-    else p.decorOff = { ...p.decorOff, [it.id]: !p.decorOff?.[it.id] };
+    else flipDecor(p, it.id);
   }
   savePlayer(true); renderHud(); refreshSheet();
 }
@@ -2043,7 +2043,7 @@ const invites = makeInvites({ S, $, esc, toast, pop, me, now, save: () => { save
 const setup = makeSetup({ S, $, esc, toast, isIOS, installed: isInstalled, now, invite: () => invites.code(), found: () => !!lastSpot, signIn: { google: () => withGoogle(), email: () => withEmail() },
   prompter: { get: () => installPrompt, used: () => { installPrompt = null; } } });
 // For testers: feedback, error reports, messages, sign-up and so on. step: how far through First steps (8 if skipped, 9 if done).
-const APP_VERSION = 328;
+const APP_VERSION = 329;
 const tester = makeTester({ S, $, esc, pop, toast, me, now, save: () => savePlayer(true), on: TESTING, version: APP_VERSION, calm: () => calmNow() && !(S.fought > now() - 5 * 60e3) && !(me()?.flights || []).some((f) => f.purpose === 'mob'), level: () => levelOf(me()?.xp), stepsClear,
   step: (p) => { const s = stepsOf(p); return s.skipped ? 8 : s.done ? 9 : s.i || 0; }, signIn: { google: () => withGoogle(), email: () => withEmail() }, installed: isInstalled,
   redraw: () => { if (S.sheet?.kind === 'test') refreshSheet(); }, openPage: (k) => { if (k === 'look') { closeSheet(); openProfile('look'); } else openSheet(k); } });
@@ -2555,7 +2555,7 @@ const artDecorPics = ART_PRIZES.filter((x) => x.kind === 'decor').map(({ id }) =
 let artsBusy = false;
 function artsSheet() {
   const p = me(), tab = S.sheet.tab || 'sets', color = TEAMS[p.team].color;
-  return artPage(p, tab, { color, season: season.on(), pic: tab === 'prizes' ? artPrizePics(p) : () => '', on: (x) => (WORN[x.kind] ? p.look?.[x.kind] === x.id : !p.decorOff?.[x.id]) });
+  return artPage(p, tab, { color, season: season.on(), pic: tab === 'prizes' ? artPrizePics(p) : () => '', on: (x) => (WORN[x.kind] ? p.look?.[x.kind] === x.id : decorOn(p, x.id)) });
 }
 // Pictures of what artifacts and seasons earn, drawn the first time you look. Gives (prize) => its picture, or ''.
 function artPrizePics(p) {
@@ -2569,7 +2569,7 @@ function artsAct(act, btn) {
   if (act === 'tab') { S.sheet.tab = id; refreshSheet(); $('#sheet .panel').scrollTop = 0; return; }
   if (act === 'item') { return showArtifact(artCard(p, id)); }
   const it = act === 'use' && ART_PRIZES.find((x) => x.id === id); if (!it || !owns(p, it.kind, id)) return;
-  if (WORN[it.kind]) { p.look = { ...(p.look || {}), [it.kind]: p.look?.[it.kind] === id ? WORN[it.kind] : id }; if (S.pos) setPos(S.pos); } else p.decorOff = { ...p.decorOff, [id]: !p.decorOff?.[id] };
+  if (WORN[it.kind]) { p.look = { ...(p.look || {}), [it.kind]: p.look?.[it.kind] === id ? WORN[it.kind] : id }; if (S.pos) setPos(S.pos); } else flipDecor(p, id);
   savePlayer(true); renderHud(); refreshSheet();
 }
 // Called on every new position: walking distance, outposts visited and feathers walked over.
@@ -4814,7 +4814,7 @@ function openNest(id) {
     nestScene = new NestScene($('#nestView'));
     nestScene.onPick = (k) => { if (S.nv.deco) { S.nv.deco.pick = k?.startsWith('statue') ? 'statue' : k; S.nv.deco.move = false; return renderNestView(); } if (k === 'aviary' || k === 'kshop') return openSheet(k); // a Royal Perch, or the Pigeon King's statue
       S.nv.sel = k; S.nv.list = false; if (k) nvTapped(); renderNestView(); };
-    nestScene.onMoved = (x, z, near) => { const p = me(), id = S.nv?.deco?.pick; if (!id) return; p.decorAt = { ...p.decorAt, [id]: [x, z] }; settleDecor(p); if (near) toast('It doesn\'t fit there, so it\'s in the nearest spot that\'s free.'); savePlayer(true); renderNestView(); };
+    nestScene.onMoved = (x, z, near) => { const p = me(), id = S.nv?.deco?.pick, n = decorNest(p); if (!id || !n) return; editDecor(p, n, ({ at }) => { at[id] = [x, z]; }); if (near) toast('It doesn\'t fit there, so it\'s in the nearest spot that\'s free.'); savePlayer(true); renderNestView(); };
     nestScene.setShadows(S.settings.shadows !== false);
     if (lastLight) nestScene.setLighting(lastLight);
   }
@@ -4979,41 +4979,48 @@ function itemGo(p, to) {
 const tentThing = (id) => ({ kind: 'coin-' + id, make: () => tentPic(me().team, TEAMS[me().team].color, id === 'plain' ? undefined : id) }), decorThing = (id) => ({ kind: 'coin-' + id, make: () => decorModel(id) });
 // The button to decorate waits until there's something to put out, or you've settled in.
 const decorOpen = (p, camp) => itemsOf(p, camp ? 'tent' : 'decor', itemsOpen(p)).mine.length > (camp ? 1 : 0) || (!camp && levelOf(p.xp) >= 5);
-function openDecor() { const p = me(); closeProfile(); openNest((realNests(p).find((n) => n.id === S.nv?.nest) || realNests(p)[0])?.id); if (S.nv) { S.nv.sel = null; S.nv.deco = {}; settleDecor(p); renderNestView(); } }
+function openDecor() { const p = me(); closeProfile(); openNest((realNests(p).find((n) => n.id === S.nv?.nest) || realNests(p)[0])?.id); if (S.nv) { S.nv.sel = null; S.nv.deco = {}; settleDecor(p, decorNest(p)); renderNestView(); } }
 function decorCard(p, n, head) {
   const color = TEAMS[p.team].color, want = [];
   const pic = (kind, id) => { const t = kind === 'tent' ? tentThing(id) : decorThing(id === 'statue' ? 'statue' + (statueTier(p) || 1) : id), got = structThumbsReady([t], p.team, color)?.[t.kind]; if (got == null) want.push(t); return got || ''; };
-  const html = decorPage(p, S.nv.deco, { camp: !!n.camp, pic, on: itemsOpen(p), head }); wrDraw(p, [], want); return html;
+  const html = decorPage(p, S.nv.deco, { camp: !!n.camp, ...layoutOf(p, n), many: realNests(p).length > 1, alike: allAlike(p), pic, on: itemsOpen(p), head }); wrDraw(p, [], want); return html;
 }
 const seeDecor = (p, id) => nestScene?.lookAt(decorKey(p, id), $('#nestView .nv-card').getBoundingClientRect().top);
-function decoAct(p, act) {
-  const d = S.nv?.deco, [, does, id] = act.split('-'), camp = !!p.nests.find((n) => n.id === S.nv?.nest)?.camp;
-  if (does === 'open') { S.nv.sel = null; S.nv.list = false; S.nv.deco = {}; if (!camp) settleDecor(p); return renderNestView(); }
+// The nest you're decorating, or nothing at your travel camp.
+const decorNest = (p) => { const n = p.nests.find((x) => x.id === S.nv?.nest) || selNest(p); return n && !n.camp ? n : null; };
+// Changes one nest's layout. From then on it's that nest's own, unless it's your only one. last: as for settleDecor.
+function editDecor(p, n, change, last) { const l = structuredClone(layoutOf(p, n)); change(l); setLayout(p, n, l, realNests(p).length > 1); settleDecor(p, n, last); }
+async function decoAct(p, act) {
+  const d = S.nv?.deco, [, does, id] = act.split('-'), n = decorNest(p), camp = !n;
+  if (does === 'open') { S.nv.sel = null; S.nv.list = false; S.nv.deco = {}; if (!camp) settleDecor(p, n); return renderNestView(); }
   if (!d) return;
   const mine = itemsOf(p, camp ? 'tent' : 'decor', itemsOpen(p)).mine;
   if (does === 'move') { d.move = true; renderNestView(); return seeDecor(p, d.pick); }
   if (does === 'done') { d.move = false; renderNestView(); return seeDecor(p, d.pick); }
-  if (does === 'home') { p.decorAt = { ...p.decorAt }; delete p.decorAt[id]; settleDecor(p, id); if (p.decorAt?.[id]) toast('Something else is in its usual spot, so it\'s as close as it fits.'); }
-  else if (does === 'reset') { delete p.decorAt; settleDecor(p); }
-  else if (does === 'all' || does === 'clear') { p.decorOff = { ...p.decorOff, ...Object.fromEntries(mine.map((k) => [k, does === 'clear'])) }; d.pick = null; settleDecor(p); }
+  if (does === 'home') { editDecor(p, n, ({ at }) => { delete at[id]; }, id); if (layoutOf(p, n).at[id]) toast('Something else is in its usual spot, so it\'s as close as it fits.'); }
+  else if (does === 'reset') { editDecor(p, n, (l) => { l.at = {}; }); }
+  else if (does === 'all' || does === 'clear') { editDecor(p, n, ({ off }) => { for (const k of mine) off[k] = does === 'clear'; }); d.pick = null; }
+  else if (does === 'copy') {
+    if (!(await askChoice({ title: 'Use this layout everywhere?', text: `All your other nests will look like ${nestName(n, p.nests.indexOf(n))}. It replaces how they're decorated now.`, buttons: [{ label: 'Use it everywhere', value: true, cls: 'go' }, { label: 'Cancel', value: false }] }))) return;
+    const q = me(), m = q?.nests.find((x) => x.id === n.id); if (!m || !S.nv) return; // your save may have been refreshed while you were deciding
+    shareLayout(q, m); savePlayer(true); toast('All your nests look like this now.'); return renderNestView();
+  }
   else {
     d.pick = id;
-    if (mine.includes(id)) { if (camp) { if (id === 'plain') delete p.tent; else p.tent = id; renderMarkers(); } else if (does === 'flip' || p.decorOff?.[id]) { p.decorOff = { ...p.decorOff, [id]: !p.decorOff?.[id] }; settleDecor(p, id); } } // a tap on one that's out just picks it, to move or put away
-    else if (!camp && !layOut([...decorOut(p), decorKey(p, id)], p.decorAt, decorKey(p, id))[decorKey(p, id)]) toast('There\'s no room to show it. Put something away first.');
+    if (mine.includes(id)) { if (camp) { if (id === 'plain') delete p.tent; else p.tent = id; renderMarkers(); } else if (does === 'flip' || layoutOf(p, n).off[id]) editDecor(p, n, ({ off }) => { off[id] = !off[id]; }, id); } // a tap on one that's out just picks it, to move or put away
+    else if (!camp && !layOut([...decorOut(p, n), decorKey(p, id)], layoutOf(p, n).at, decorKey(p, id))[decorKey(p, id)]) toast('There\'s no room to show it. Put something away first.');
   }
   savePlayer(true); renderNestView(); if (!camp && d.pick) seeDecor(p, d.pick);
 }
 // Gives everything that's out a spot, and remembers any that had to make way, so nothing shifts by itself later. last: what was just put out, which makes
 // way for the rest. Anything there's truly no room for is put away.
-function settleDecor(p, last) {
-  const ids = decorOut(p), spots = layOut(ids, p.decorAt, last && decorKey(p, last)), full = [];
+function settleDecor(p, n, last) {
+  const { off, at } = structuredClone(layoutOf(p, n)), was = JSON.stringify([off, at]), ids = decorOut(p, n), spots = layOut(ids, at, last && decorKey(p, last)), full = [];
   for (const k of ids) {
     const id = k.startsWith('statue') ? 'statue' : k, q = spots[k];
-    if (!q) { p.decorOff = { ...p.decorOff, [id]: true }; full.push(id); }
-    else if (!atHome(k, q)) p.decorAt = { ...p.decorAt, [id]: q };
-    else if (p.decorAt?.[id]) { p.decorAt = { ...p.decorAt }; delete p.decorAt[id]; }
+    if (!q) { off[id] = true; full.push(id); } else if (!atHome(k, q)) at[id] = q; else delete at[id];
   }
-  if (p.decorAt && !Object.keys(p.decorAt).length) delete p.decorAt;
+  if (JSON.stringify([off, at]) !== was) setLayout(p, n, { off, at });
   if (full.length) toast(full.length > 1 ? `There's no room for ${full.length} of them, so they're put away.` : 'There\'s no room for it. Move something or put something away first.');
 }
 const decorKey = (p, id) => (id === 'statue' ? 'statue' + (statueTier(p) || 1) : id);
@@ -5340,7 +5347,7 @@ function keepsakesHtml(p) {
 // Things to buy with trade goods. Backpacks, hats and decorations are yours for good.
 function shopHtml(p) {
   const row = (r, kind, it, note, has) => {
-    const have = p.goods?.[r.goods.id] || 0, on = WORN[kind] ? p.look?.[kind] === it.id : !p.decorOff?.[it.id];
+    const have = p.goods?.[r.goods.id] || 0, on = WORN[kind] ? p.look?.[kind] === it.id : decorOn(p, it.id);
     return `<div class="exp-buy"><div><b>${esc(it.name)}</b><small>${note}</small></div>${has
       ? `<button class="mini plain" data-act="exp-use-${kind}-${r.id}">${WORN[kind] ? (on ? 'Take off' : 'Wear') : on ? 'Put away' : 'Put out'}</button>`
       : `<button class="mini" data-act="exp-buy-${kind}-${r.id}" ${have >= it.price ? '' : 'disabled'}>${r.goods.icon} ${it.price}</button>`}</div>`;
@@ -5348,7 +5355,7 @@ function shopHtml(p) {
   return `<div class="exp-keep"><p class="note">Spend what your flocks bring back. Gather trips bring the most.</p>${ROUTES.map((r) => {
     const g = GOODS[r.id];
     return `<div class="exp-shelf" style="--c:${r.color}"><h4>${r.goods.icon} ${fmt(p.goods?.[r.goods.id] || 0)} ${esc(r.goods.name)} <small>${esc(r.name)}</small></h4>
-      ${row(r, 'pack', g.pack, 'For your character to wear', owns(p, 'pack', g.pack.id))}${row(r, 'hat', g.hat, 'For your character to wear', owns(p, 'hat', g.hat.id))}${row(r, 'decor', g.decor, 'Stands beside all your nests', owns(p, 'decor', g.decor.id))}
+      ${row(r, 'pack', g.pack, 'For your character to wear', owns(p, 'pack', g.pack.id))}${row(r, 'hat', g.hat, 'For your character to wear', owns(p, 'hat', g.hat.id))}${row(r, 'decor', g.decor, 'Stands at your nests', owns(p, 'decor', g.decor.id))}
       <div class="exp-buy"><div><b>${esc(g.kit.name)}</b><small>For one trip: ${esc(g.kit.says)}. Pick it when you send a flock.</small></div><span class="exp-cost">${r.goods.icon} ${g.kit.price}</span></div></div>`;
   }).join('')}</div>`;
 }
@@ -5419,7 +5426,7 @@ function expAct(act, btn) {
       toast(WORN[kind] ? `${it.name} bought. Tap Wear to put it on.` : `${it.name} bought. It's standing beside your nests.`);
     } else if (!owns(p, kind, it.id)) return;
     else if (WORN[kind]) { p.look = { ...(p.look || {}), [kind]: p.look?.[kind] === it.id ? WORN[kind] : it.id }; if (S.pos) setPos(S.pos); }
-    else p.decorOff = { ...p.decorOff, [it.id]: !p.decorOff?.[it.id] };
+    else flipDecor(p, it.id);
     savePlayer(true); renderHud(); return renderExp();
   }
   if (act.startsWith('exp-pick-')) { x.count = Math.max(1, Math.min(n.birds, Number(act.slice(9)))); return renderExp(); }
@@ -5491,7 +5498,7 @@ function renderNestView() {
   const own = p.keepsakes || {}, keepTotal = ROUTES.reduce((a, r) => a + r.keepsakes.length, 0), keepHave = ROUTES.reduce((a, r) => a + r.keepsakes.filter(([id]) => own[id]).length, 0);
   const shelf = ROUTES.map((r) => ({ color: r.color, items: r.keepsakes.map(([id, , icon]) => (own[id] ? icon : '')) }));
   const deco = S.nv.deco, pick = deco?.pick, trying = pick && !hasItem(p, n.camp ? 'tent' : 'decor', pick); // decorating: something that isn't yours yet can still be seen in place
-  nestScene.show(n, { team: p.team, color: team.color, decor: [...decorOut(p), ...(trying && !n.camp ? [decorKey(p, pick)] : [])], decorAt: p.decorAt, decorLast: trying ? decorKey(p, pick) : undefined, royals: royalsAt(p, n), tent: trying && n.camp ? pick : p.tent }); nestScene.select(sel); nestScene.setDeco(!!deco, pick && decorKey(p, pick)); nestScene.setMove(deco?.move && !n.camp ? decorKey(p, pick) : null);
+  nestScene.show(n, { team: p.team, color: team.color, decor: [...decorOut(p, n), ...(trying && !n.camp ? [decorKey(p, pick)] : [])], decorAt: layoutOf(p, n).at, decorLast: trying ? decorKey(p, pick) : undefined, royals: royalsAt(p, n), tent: trying && n.camp ? pick : p.tent }); nestScene.select(sel); nestScene.setDeco(!!deco, pick && decorKey(p, pick)); nestScene.setMove(deco?.move && !n.camp ? decorKey(p, pick) : null);
   $('#nestView').classList.toggle('decorating', !!deco); const db = $('#decoBtn'); db.hidden = !!(deco || sel || S.nv.list) || !decorOpen(p, n.camp); db.setAttribute('aria-label', n.camp ? 'Change the look of your tent' : 'Decorate your nests'); db.innerHTML ||= brushPic;
   const lv = (k) => (k === 'nest' ? n.level : n.camp ? kitLevel(n, k) || '+' : k === 'shelf' ? `${keepHave}/${keepTotal}` : n.buildings[k] || 1);
   const labels = Object.keys(NAMES).map((k) => `<button class="nv-label" data-k="${k}" data-act="nv-${k}"><b>${NAMES[k]}${workOn(n, k)?.k === k ? ' 🔨' : ''}</b><i>${(n.camp ? kitLocked(n, k) : lockedAt(k)) ? "🔒" : lv(k)}</i></button>`).join('');
@@ -7184,7 +7191,7 @@ async function onAct(e) {
     const k = act.slice(5), i = p.nests.findIndex((x) => x.id === S.nv.nest);
     if (k === 'list') { S.nv.list = !S.nv.list; return renderNestView(); }
     const to = k === 'prev' ? p.nests[(i - 1 + p.nests.length) % p.nests.length] : k === 'next' ? p.nests[(i + 1) % p.nests.length] : p.nests.find((x) => x.id === k);
-    if (to) { if (S.nv.deco) S.nv.deco = decorOpen(p, to.camp) ? {} : null; S.nv.sel = nvSel(p, to, S.nv); S.nv.nest = to.id; S.nv.list = false; }
+    if (to) { if (S.nv.deco) S.nv.deco = decorOpen(p, to.camp) ? {} : null; S.nv.sel = nvSel(p, to, S.nv); S.nv.nest = to.id; S.nv.list = false; if (S.nv.deco && !to.camp) settleDecor(p, to); }
     return renderNestView();
   }
   if (act.startsWith('nv-')) {
@@ -7568,7 +7575,7 @@ async function onAct(e) {
     if (!(await askChoice({ title: 'Build a nest here?', text: `It costs ${costText(cost)}. It starts empty: raise birds there, or move some over from your other nests. Its upgrades take time, unlike your first nest's. It can't be moved later.`, buttons: [{ label: 'Build it', value: true, cls: 'go' }, { label: 'Cancel', value: false }] }))) return;
     const q = me(); if (!q || newNestAtWhy(q, at) || nestTooClose(q, at) || !afford(q.res, cost) || JSON.stringify(nestCost(q, at)) !== JSON.stringify(cost)) return refreshSheet(); // your save may have been refreshed while you were deciding
     spend(q.res, cost);
-    const nn = { id: uid(), ...at, main: false, birds: 0, buildings: NEST_BUILDINGS(), level: 1 }; q.nests.push(nn);
+    const nn = { id: uid(), ...at, main: false, birds: 0, buildings: NEST_BUILDINGS(), level: 1 }, main = q.nests.find((x) => x.main); if (main?.decor) nn.decor = structuredClone(main.decor); q.nests.push(nn); // decorated like your main nest to start with
     tried('nest2'); gainXp(60); bump('build'); log('New nest built.'); savePlayer(true); renderHud(); renderMarkers();
     if (act === 'new-nest') { closeSheet(); return openNest(nn.id); }
     s.nest = nn.id; return refreshSheet();
