@@ -122,7 +122,8 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - Your save, including where your nests are, is private: only you can read it. Other players only see your name, team, level and bird strength.
 - Phones only download the area around them (squares about 2 km across), plus squares where they have birds or builds, or where their scouts are flying or have just been.
 - Messages to other players ("Bob took Christ's Pieces") go into a private inbox that only they can read.
-- Players can report someone, and delete their account, in Settings. To read reports, open the database in Firebase and look under `reports`.
+- Players can report someone, and delete their account, in Settings. Reports are read on the tester inbox.
+- **Testers:** the menu has a Feedback button (report a problem, share an idea, sign up for emails, messages from you, what's new). You read it all at `inbox.html`, on the end of the game's address, signed in with an account listed in `config.js`. From there you can reply, tell someone their bug is fixed, send everyone a message, and set the chat link and contact address. To end the test, set `TESTING` to `false` in `config.js`.
 - When `database.rules.json` changes, paste it into the Rules tab again. The game carries on without it, but notes about flights and scouts go to the whole team instead of just teammates nearby, team sizes are counted the slow way, and reports can't be sent.
 - Outposts and built things are shared, so a determined cheater could still change them. Fully stopping that needs Firebase's paid server functions. That can come later if needed.
 - Solo progress on a phone moves into the shared world the first time that phone signs in. Birds left at solo outposts come home.
@@ -177,6 +178,7 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - `js/ask.js`: a card that asks you to type something, such as your email address.
 - `js/names.js`: keeps rude words out of player names.
 - `privacy.html`: the privacy page. Keep it true when the game starts keeping or sending something new.
+- `js/tester.js`: everything for testers. `js/whatsnew.js`: the "What's new" card, to add to with each version. `inbox.html` and `js/inbox.js`: where you read what testers send. All three carry the version number (`?v=`) like the other files.
 - `js/store.js`: saving, solo or shared.
 - `config.js`: the Firebase settings for a shared world.
 - `database.rules.json`: who may read and write what in the shared world. Paste it into the Realtime Database Rules tab.

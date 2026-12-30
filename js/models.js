@@ -677,13 +677,13 @@ export const LOOKS = {
   hair: ['#2b1d14', '#5a3418', '#8a5a2b', '#c98a3c', '#e8c27a', '#b04a2a', '#9aa0a6', '#f2f2f2'],
   legs: ['#3d5a80', '#2f3640', '#6b4f3a', '#5a6e3a', '#8a8f98', '#b4573a'],
   hat: ['none', 'viking', 'pharaoh', 'bamboo', 'ranger', 'penguin', 'crown', 'jester'], // bought with trade goods (goods.js), the last two with King's Coins (coins.js)
-  pack: ['brown', 'none', 'green', 'red', 'gold', 'diamond', 'vineyard', 'desert', 'blossom', 'toucan', 'reef', 'royal', 'midnight'], // gold and diamond are for inviting friends, the rest after them are bought with trade goods (goods.js) or King's Coins (coins.js)
+  pack: ['brown', 'none', 'green', 'red', 'gold', 'diamond', 'vineyard', 'desert', 'blossom', 'toucan', 'reef', 'royal', 'midnight', 'founder'], // gold and diamond are for inviting friends, the rest after them are bought with trade goods (goods.js) or King's Coins (coins.js)
   body: ['m', 'f'],
   hairStyle: ['short', 'buzzed', 'long', 'buns'],
   hood: ['up', 'down'],
   beard: [false, true],
 };
-const PACK_COL = { brown: '#8a5a2b', green: '#4f7a3a', red: '#b4473a', gold: '#f2b705', diamond: '#5fd0f0', vineyard: '#7b4fa3', desert: '#e2a24a', blossom: '#f4a6c0', toucan: '#2f2f3b', reef: '#2fb8c6', royal: '#6d28d9', midnight: '#22315e' };
+const PACK_COL = { brown: '#8a5a2b', green: '#4f7a3a', red: '#b4473a', gold: '#f2b705', diamond: '#5fd0f0', vineyard: '#7b4fa3', desert: '#e2a24a', blossom: '#f4a6c0', toucan: '#2f2f3b', reef: '#2fb8c6', royal: '#6d28d9', midnight: '#22315e', founder: '#1f8a5b' };
 export function personModel(color, look = {}) {
   const o = new THREE.Group();
   shadow(o, 12);

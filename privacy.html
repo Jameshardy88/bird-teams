@@ -32,6 +32,17 @@
   <li><b>Reports:</b> if you report a player, what you typed and who sent it. Only whoever runs the game can read reports.</li>
 </ul>
 
+<h2>While the game is being tested</h2>
+<p>Whoever runs the game can also see these, to make it better. Other players can't.</p>
+<ul>
+  <li><b>Feedback you send:</b> what you typed, your player name, level and team, your type of phone, the game's version and the pages you had open. Your exact position only if you tick the box for it.</li>
+  <li><b>When something breaks:</b> what went wrong, your type of phone, your level and the pages you had open, under a random name that isn't linked to you.</li>
+  <li><b>Play counts:</b> which days you play and for how long, your level and how far through First steps you are. They're stored under your player ID, without your name. Turn them off on the Feedback page and they're deleted.</li>
+  <li><b>Quick questions:</b> your answers, if you give any, and your level.</li>
+  <li><b>Emails:</b> if you sign up for updates, the address you give and your player name. We only use it for news about the game and its tests. Stop at any time on the Feedback page, and your address is deleted.</li>
+</ul>
+<p>Deleting your account deletes all of these except the reports of things breaking, as we can't tell which came from you.</p>
+
 <h2>What other players see</h2>
 <ul>
   <li>The name and look you chose, your team, title, level, bird strength and the day you last played.</li>
@@ -53,8 +64,17 @@
 
 <h2>Deleting your account</h2>
 <p>In the game, open <b>Settings</b> and tap <b>Delete my account</b>. Your save, your player card and your sign-in are deleted straight away, and your outposts go back to the pigeons. Some notes to other players, such as a line in their battle history, may still show the name you chose.</p>
-<p>If your account is gone but you want something else removed, or you can't get into the game, ask whoever runs the game and give them your player ID, if you have it.</p>
+<p>If your account is gone but you want something else removed, or you can't get into the game, ask whoever runs the game<span id="contact"></span> and give them your player ID, if you have it.</p>
 
 <h2>Children</h2>
 <p>If you're under 13, ask a parent or guardian before you play, and go out with someone you trust.</p>
-</main></body></html>
+</main>
+<script type="module">
+  // The contact address is set on inbox.html
+  import { FIREBASE_CONFIG } from './config.js?v=312';
+  try {
+    const mail = await (await fetch(FIREBASE_CONFIG.databaseURL + '/board/links/contact.json')).json();
+    if (typeof mail === 'string' && /^[^\s@]+@[^\s@]+$/.test(mail)) { const a = document.createElement('a'); a.href = 'mailto:' + mail; a.textContent = mail; document.getElementById('contact').append(' (', a, ')'); }
+  } catch { /* none set */ }
+</script>
+</body></html>

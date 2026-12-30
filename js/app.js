@@ -1,4 +1,4 @@
-import { ADMIN_IDS } from '../config.js?v=312';
+import { ADMIN_IDS, TESTING } from '../config.js?v=312';
 import {
   SHARE, remoteAt, remoteAfter, waveOf, TEAMS, PIGEON_COLOR, MILE, dist, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, guardWorth, tidyGuards, outpostRate, COVER_BONUS,
   mineRatePerHour, rateText, levelForNest, levelReward, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, shareOut, defaultPigeons, distance, nearestNest, canAfford, pay,
@@ -54,6 +54,7 @@ import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from
 import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=312';
 import { makeLink } from './link.js?v=312';
 import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=312';
+import { makeTester } from './tester.js?v=312';
 import { HAZE_TO } from './haze.js?v=312';
 import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=312';
 // Before daily challenges open, the day's record is an empty one (off), so nothing counts towards them or shows.
@@ -2021,6 +2022,11 @@ async function loadPlaces(pos, quiet = false, silent = false) { // silent: no me
 let watchId = null;
 const invites = makeInvites({ S, $, esc, toast, pop, me, now, save: () => { savePlayer(true); renderHud(); }, resIcon, teams: TEAMS, installed: isInstalled, isIOS, open: () => openProfile('friends'),
   redraw: () => { if (S.prof?.tab === 'friends' && document.activeElement?.id !== 'invCode') renderProfile(); } });
+// For testers: feedback, error reports, messages, sign-up and so on. step: how far through First steps (8 if skipped, 9 if done).
+const APP_VERSION = 312;
+const tester = makeTester({ S, $, esc, pop, toast, me, now, save: () => savePlayer(true), on: TESTING, version: APP_VERSION, calm: () => calmNow(), level: () => levelOf(me()?.xp), stepsClear,
+  step: (p) => { const s = stepsOf(p); return s.skipped ? 8 : s.done ? 9 : s.i || 0; }, signIn: { google: () => withGoogle(), email: () => withEmail() }, installed: isInstalled,
+  redraw: () => { if (S.sheet?.kind === 'test') refreshSheet(); }, openPage: (k) => { if (k === 'look') { closeSheet(); openProfile('look'); } else openSheet(k); } });
 const link = makeLink({ S, $, esc, toast, setPos, restartGps: startGps, myName: () => me()?.name || '', testWalk: () => dbg('testWalk') });
 function startGps() {
   if (dbg('testWalk')) {
@@ -4032,7 +4038,7 @@ async function tick() {
   // Mines keep paying while the game is closed: pay for all the time since we last paid.
   const t = now(), dt = settleIn(p) ? Math.max(0, t - (p.paidAt || t)) : 0; if (settledIn) p.paidAt = t;
   for (const k of RESOURCES) if (p.res[k] == null) p.res[k] = k === 'stone' ? START.stone : 0; // players from before stone and diamonds
-  sweepDrops(); renderDrops(); stepsTick(p, t); unlockTick(p, t);
+  sweepDrops(); renderDrops(); stepsTick(p, t); unlockTick(p, t); tester.tick(p, t);
   launchMusters(p); revealRookeries(p);
   for (const f of p.flights || []) if (f.fire && !f.announced && f.depart <= now()) { const tr = f.target?.type === 'outpost' ? S.outposts[f.target.id] : S.structs[f.target?.id]; announceAttack(p, f, tr); }
   // Your lookout posts: pay the week's upkeep when it runs out, if you have a diamond.
@@ -4244,13 +4250,15 @@ const NEED = {
 };
 // The town map views you have so far. Players from before all this have the lot.
 function viewOpen(id) { const p = me(), f = viewFeature(id); return !f || !p || stepsOf(p).done === 1 || !lockedAt(f.keys[0], p); }
+// Back on the map with nothing else on the screen: a good time to show something.
+const calmNow = () => !(document.hidden || S.sheet || S.nv || S.look || S.exp || popQueue.length || inTown() || document.querySelector('.ask, .lvlup, #profile:not([hidden]), .onboard:not([hidden])'));
 // Opens the next feature when it's due, at a calm moment: back on the map with nothing else on the screen.
 function unlockTick(p, t) {
   const L = levelOf(p.xp), u = unlocksOf(p, L);
   for (const f of NEEDED) if (f.now && !u.open[f.id] && NEED[f.id](p)) {
     openFeature(p, f, L, t, today()); log(`New: ${f.name}. ${f.say} ${f.where}`, true); savePlayer(true); renderHud();
   }
-  if (document.hidden || S.sheet || S.nv || S.look || S.exp || popQueue.length || inTown() || document.querySelector('.ask, .lvlup, #profile:not([hidden])')) return;
+  if (!calmNow()) return;
   while (u.cards?.length) { // something that couldn't wait: skip its card if you've already found your way
     const id = u.cards.shift(); savePlayer();
     if (!u.tried[id]) return pop({ feature: ALL.find((f) => f.id === id) });
@@ -4460,6 +4468,7 @@ function openSheet(kind, data = {}) {
   if (kind !== 'flag') overview?.setFlag(null);
   if (kind === 'journal') tried('daily');
   if (kind === 'defence') { tried('defence'); tried('help'); }
+  tester.saw(kind);
   S.sheet = { kind, ...data, count: data.count ?? null }; refreshSheet(); $('#sheet').hidden = false; $('#sheet .panel').scrollTop = 0; // always start at the top, not where the last page was left
   document.body.classList.add('sheet-open'); setTab(TAB_FOR[kind] || 'map');
   if (inTown()) overview.select(`${kind}:${data.id}`);
@@ -4501,7 +4510,7 @@ function refreshSheet(fromTick = false) {
   const s = S.sheet; if (!s) return;
   if (fromTick && s.kind === 'dir') return dirPaint();
   if (fromTick && !['birds', 'defence', 'outpost', 'journal', 'struct', 'camp', 'roost', 'mob', 'flock'].includes(s.kind)) return; // avoid redrawing forms every second
-  const html = { sky: skySheet, roost: roostSheet, mob: mobSheet, flock: flockSheet, aviary: aviarySheet, kshop: kshopSheet, camp: campSheet, ambush: ambushSheet, scout: scoutSheet, outpost: outpostSheet, old: oldSheet, explore: () => exploreSheet() + guideRow({ lat: S.sheet.lat, lng: S.sheet.lng }), flag: flagSheet, stop: stopSheet, finds: findsSheet, nest: nestSheet, birds: birdsSheet, dir: dirSheet, defence: defenceSheet, settings: settingsSheet, journal: journalSheet, howto: howtoSheet, teams: teamsSheet, build: buildSheet, struct: () => (S.sheet.back ? `<div class="op-nav">${backBtn()}</div>` : "") + structSheet(), seed: seedSheet }[s.kind]();
+  const html = { sky: skySheet, roost: roostSheet, mob: mobSheet, flock: flockSheet, aviary: aviarySheet, kshop: kshopSheet, camp: campSheet, ambush: ambushSheet, scout: scoutSheet, outpost: outpostSheet, old: oldSheet, explore: () => exploreSheet() + guideRow({ lat: S.sheet.lat, lng: S.sheet.lng }), flag: flagSheet, stop: stopSheet, finds: findsSheet, nest: nestSheet, birds: birdsSheet, dir: dirSheet, defence: defenceSheet, settings: settingsSheet, journal: journalSheet, howto: howtoSheet, test: () => tester.sheet(), teams: teamsSheet, build: buildSheet, struct: () => (S.sheet.back ? `<div class="op-nav">${backBtn()}</div>` : "") + structSheet(), seed: seedSheet }[s.kind]();
   const body = $('#sheetBody'), spot = s.kind === 'outpost' ? outpostView(s.id) : s.kind === 'old' ? explored?.get(s.id) : null;
   body.parentElement.dataset.res = spot ? resOf(spot) : '';
   if (body._html === html) return signTitle();
@@ -4656,6 +4665,7 @@ function endLookout() {
 $('#lookBack').onclick = () => endLookout();
 
 function openNest(id) {
+  tester.saw('nest');
   const p = me(); if (!p) return;
   overview.close(); endLookout();
   closeSheet();
@@ -4700,6 +4710,7 @@ function expCard(p, n) {
 // ---------- your profile: your character up close, how they look, your stats and progress ----------
 let personView = null;
 function openProfile(tab = 'stats') {
+  tester.saw('profile');
   const p = me(); if (!p) return;
   overview.close(); closeSheet(); closeNestView();
   S.prof = { tab };
@@ -4718,7 +4729,7 @@ const LOOK_NAMES = { body: 'Character', skin: 'Skin', hair: 'Hair colour', hairS
 const WORDS = { body: { m: 'Man', f: 'Woman' }, hairStyle: { short: 'Windswept', buzzed: 'Buzzed', long: 'Long', buns: 'Bun' }, hood: { up: 'On', down: 'Off' }, beard: { false: 'None', true: 'Beard' } };
 const HER_HAIR = { short: 'Bob', buzzed: 'Buzzed', long: 'Braid', buns: 'Buns' };
 const HAT_NAMES = { none: 'None', ...Object.fromEntries(Object.values(GOODS).map((g) => [g.hat.id, g.hat.name.replace(/ (hat|helmet|headdress)$/, '')])), crown: 'Royal crown', jester: 'Jester' };
-const PACK_NAMES = { brown: 'Brown', none: 'None', green: 'Green', red: 'Red', gold: 'Gold', diamond: 'Diamond', ...Object.fromEntries(Object.values(GOODS).map((g) => [g.pack.id, g.pack.name.replace(' backpack', '')])), royal: 'Royal purple', midnight: 'Midnight' };
+const PACK_NAMES = { brown: 'Brown', none: 'None', green: 'Green', red: 'Red', gold: 'Gold', diamond: 'Diamond', ...Object.fromEntries(Object.values(GOODS).map((g) => [g.pack.id, g.pack.name.replace(' backpack', '')])), founder: 'Founding Flock', royal: 'Royal purple', midnight: 'Midnight' };
 function profileStats(p) {
   const st = p.stats || {}, km = (st.walk || 0) / 1000;
   const won = wins(p), lost = (st.lost || 0) + (st.outpostsLost || 0), open = S.prof?.feat;
@@ -4833,6 +4844,7 @@ function expButton(p, n) {
   return `<button class="go" data-act="exp-open">Expeditions${ready ? ` · ${ready} back!` : ''}<small>${out.some((e) => asking(e, now())) ? 'A flock has a question for you' : `${out.length} of ${slotsNow(p, lvl)} out`}</small></button>`;
 }
 function openExp(nestId) {
+  tester.saw('expeditions');
   S.exp = { nest: nestId, dest: null, trip: null, mission: 0, count: null, tab: 'go', result: null };
   $('#exp').hidden = false; renderExp();
 }
@@ -6782,6 +6794,7 @@ function settingsSheet() {
   const s = S.settings;
   return `<div class="head"${me() ? ` style="--c:${TEAMS[me().team].color}"` : ''}><h2>Settings</h2><p>${S.store.shared ? 'Shared world: everyone playing sees the same map.' : 'Solo: progress is kept on this phone only.'}</p></div>
   ${howLink()}
+  ${tester.active() ? `<button class="def-link" data-act="test-open"><span class="ui-ic">💬</span><span><b>Feedback</b><small>Report a problem, share an idea or sign up for updates</small></span><i>›</i></button>` : ''}
   ${homeScreenTip()}${S.store.shared ? accountBox() + link.box() + playerIdBox() : ''}
   ${testTools() ? `<label class="toggle"><input type="checkbox" id="setWalk" ${s.testWalk ? 'checked' : ''}><span><b>Test walk</b><small>Ignore GPS. Tap the map to walk there.</small></span></label>
   <label class="toggle"><input type="checkbox" id="setFast" ${s.fast ? 'checked' : ''}><span><b>Fast time</b><small>Everything runs 60 times faster, for testing.</small></span></label>
@@ -6824,6 +6837,7 @@ $('#sheetBody').addEventListener('change', (e) => {
     toast(name ? `Nest renamed to ${name}.` : 'Nest name reset.');
     return;
   }
+  if (e.target.id === 'setCounts') { tester.setCounts(e.target.checked); saveSettings(); return; }
   if (e.target.id === 'setWalk') { S.settings.testWalk = e.target.checked; saveSettings(); startGps(); renderHud(); }
   if (e.target.id === 'setFreeCam') { S.settings.freeCam = e.target.checked; saveSettings(); map.setLocked(!dbg('freeCam'), true); if (!dbg('freeCam') && S.pos) { followMe = true; const a = shownPos(S.pos); map.panTo([a.lat, a.lng]); } }
   if (e.target.id === 'setSeeAll') { S.settings.seeAll = e.target.checked; saveSettings(); peekMove(); renderMarkers(); renderTerritory(); renderFlights(); renderHud(); if (inTown()) overview.refresh(townData()); }
@@ -7332,6 +7346,7 @@ async function onAct(e) {
     await wipeGame(p);
     location.reload();
   }
+  if (act.startsWith('test-')) return tester.act(act.slice(5));
   if (act === 'privacy') { window.open('privacy.html', '_blank', 'noopener'); return; }
   if (act === 'report') {
     const who = await askText({ title: 'Report a player', text: "Type the player's name, just as it's shown in the game.", placeholder: 'Their name', ok: 'Next' }); if (!who) return;
@@ -7346,25 +7361,28 @@ async function onAct(e) {
     if (!word) { toast('Nothing was deleted.'); return; }
     if (!await S.store.fresh()) { await askChoice({ title: 'Sign in again first', text: "To be sure it's you, sign out, sign back in, then delete your account within 4 minutes. Nothing has been deleted yet.", buttons: [{ label: 'OK', value: true, cls: 'go' }] }); return; }
     const code = p.inviteCode, week = trekNow(p, now()).w, treks = Object.keys(TEAMS).flatMap((k) => [0, 1, 2, 3].map((ago) => [k, week - ago]));
+    const also = tester.mine(p);
     await wipeGame(p);
-    const gone = await S.store.deleteAccount({ code, treks });
+    const gone = await S.store.deleteAccount({ code, treks, also });
     try { for (const k of Object.keys(localStorage)) if (k.startsWith('bt-')) localStorage.removeItem(k); } catch { /* */ }
     await askChoice({ title: gone ? 'Your account is deleted' : 'Your game is deleted', text: gone ? 'Thank you for playing Bird Teams.' : 'Your game is gone, but your sign-in could not be removed. Sign in again and delete your account once more to finish.', buttons: [{ label: 'OK', value: true, cls: 'go' }] });
     location.reload();
   }
-  if (act === 'acct-google') {
-    try { if (await S.store.signInGoogle() === 'redirect') return; toast('Signed in with Google. Your progress is safe on any phone.'); } catch (e) { toast('Google sign-in failed: ' + (e.message || e.code)); }
-    return refreshSheet();
-  }
-  if (act === 'acct-email') {
-    const email = await askText({ title: 'Sign in with email', text: "We'll send you a link. Tap it to finish signing in.", label: 'Your email address', placeholder: 'you@example.com', type: 'email', ok: 'Send the link' }); if (!email) return;
-    try { await S.store.sendEmailLink(email.trim()); toast('Check your email and tap the link to finish signing in.'); } catch (e) { toast('Could not send the link: ' + (e.message || e.code)); }
-    return;
-  }
+  if (act === 'acct-google') return withGoogle();
+  if (act === 'acct-email') return withEmail();
   if (act === 'acct-out') {
     if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Tap again to sign out'; return; }
     savePlayer(true); forgetSpot(); await S.store.signOut(); return;
   }
+}
+// Signing in with an account, from Settings or a card.
+async function withGoogle() {
+  try { if (await S.store.signInGoogle() === 'redirect') return; toast('Signed in with Google. Your progress is safe on any phone.'); } catch (e) { toast('Google sign-in failed: ' + (e.message || e.code)); }
+  if (S.sheet) refreshSheet();
+}
+async function withEmail() {
+  const email = await askText({ title: 'Sign in with email', text: "We'll send you a link. Tap it to finish signing in.", label: 'Your email address', placeholder: 'you@example.com', type: 'email', ok: 'Send the link' }); if (!email) return;
+  try { await S.store.sendEmailLink(email.trim()); toast('Check your email and tap the link to finish signing in.'); } catch (e) { toast('Could not send the link: ' + (e.message || e.code)); }
 }
 // Delete this player's whole game, here and in the shared world.
 async function wipeGame(p) {
@@ -7419,6 +7437,7 @@ $('#exp').addEventListener('click', onAct);
 // ---------- First steps (the goals are in steps.js) ----------
 // The menu starts small: the town map, your nest and your birds. The rest appear when there's something to use them for.
 function showMenu(p) {
+  $('#testBtn').hidden = !tester.active();
   const old = stepsOf(p).done === 1, inCamp = !!campOf(p); // done is 1 for anyone from before First steps
   const show = { '[data-tab="journal"]': old || !lockedAt('daily', p), '[data-tab="teams"]': old || !lockedAt('daily', p), '[data-tab="defence"]': old || !lockedAt('defence', p) || !lockedAt('help', p),
     '#buildBtn': old || inCamp || !nestLocked(p) || [...BUILDABLE, 'tree'].some((k) => !lockedAt(k, p)) };
@@ -7515,6 +7534,7 @@ $('#campChip').onclick = openCamp;
 document.querySelectorAll('.tabs .ic').forEach((el) => { el.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON[el.dataset.ic]}</svg>`; });
 $('#centreBtn').onclick = () => { followMe = true; if (S.pos) { const a = shownPos(S.pos); map.panTo([a.lat, a.lng]); } };
 $('#buildBtn').onclick = () => openSheet('build');
+$('#testBtn').onclick = () => openSheet('test');
 // ---------- town map ----------
 // The waystation plan: S.settings.plan is { lat, lng, name, fast }, worked out again only when something it depends on changes.
 // Shared and secret waystations each have their own answer, for the same flag. Both are kept, as the Build page asks about both.
@@ -7871,16 +7891,17 @@ $('#closeSheet').onclick = closeSheet;
 // ---------- when things go wrong ----------
 // Show errors briefly, so they can be reported (once each).
 const seenErr = new Set();
-const showErr = (msg) => { msg = String(msg || '').slice(0, 140); if (!msg || seenErr.has(msg)) return; seenErr.add(msg); toast('Something went wrong: ' + msg); };
-window.addEventListener('error', (e) => showErr(e.message));
-window.addEventListener('unhandledrejection', (e) => showErr(e.reason?.message || e.reason));
-map.world.onError = showErr;
-map.onError = showErr;
+const showErr = (msg, stack) => { tester.oops(String(msg || ''), stack); msg = String(msg || '').slice(0, 140); if (!msg || seenErr.has(msg)) return; seenErr.add(msg); toast('Something went wrong: ' + msg); };
+window.addEventListener('error', (e) => showErr(e.message, e.error?.stack));
+window.addEventListener('unhandledrejection', (e) => showErr(e.reason?.message || e.reason, e.reason?.stack));
+map.world.onError = (m) => showErr(m, 'map scenery');
+map.onError = (m) => showErr(m, 'map');
 // Phones can drop the map's graphics when memory runs low: the scenery freezes while labels keep moving.
 // Save and reload if it doesn't come back by itself.
 {
   const cv = map.map.getCanvas(); let back = null;
   cv.addEventListener('webglcontextlost', () => {
+    tester.oops('The map stopped drawing (graphics memory lost)');
     toast('The map stopped drawing. Restarting it in a lighter mode…');
     savePlayer(true);
     // the phone ran out of graphics memory: come back without shadows and a little less sharp
@@ -7891,6 +7912,7 @@ map.onError = showErr;
   let stalled = false;
   map.onStall = (msg) => {
     if (stalled) return; stalled = true;
+    tester.oops('The map got stuck: ' + msg);
     savePlayer(true);
     // never restart over and over: if we already restarted in the last 3 minutes, just say what happened
     const last = Number(sessionStorage.getItem('bt-restarted') || 0);
@@ -7961,7 +7983,6 @@ function showOnboarding() {
 }
 
 // If a newer version has been published, load it (phones otherwise keep an old copy for a while).
-const APP_VERSION = 312;
 async function checkForUpdate() {
   if (S.taken) return; // opening the game again here would take over from the other device
   try {
@@ -8087,6 +8108,7 @@ async function main() {
   if (!me()) showOnboarding();
   else { renderHud(); openOnNest(); startGps(); }
   setInterval(tick, 1000);
+  tester.start();
 }
 
 // Another player may have raided us: their change to our record wins for resources and home birds.

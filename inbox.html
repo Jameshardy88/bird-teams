@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4a2f1b">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<title>Bird Teams: tester inbox</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root { --ink: #2b1a0e; --soft: #5b3f20; --edge: #7b5127; --carve: #4a2508; --paper: #fffaf0; --fun: 'Lilita One', Nunito, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 700 16px/1.4 Nunito, system-ui, sans-serif; color: var(--ink); background: #f7e9cb url("assets/ui/paper.webp") 0 0 / 360px; }
+header { padding: 14px 16px; color: #fff3d2; background: #62401f url("assets/ui/wood-dark.webp") 0 0 / 360px 240px; box-shadow: 0 3px 8px #0006; }
+header div { max-width: 900px; margin: auto; display: flex; align-items: center; gap: 12px; } h1 { flex: 1; margin: 0; font: 26px var(--fun); }
+main { max-width: 900px; margin: auto; padding: 14px 16px 60px; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+button { min-height: 44px; padding: 8px 14px; border: 2px solid var(--edge); border-radius: 11px; font: 800 15px Nunito, sans-serif; color: var(--carve); background: var(--paper); cursor: pointer; }
+button.go, nav button.on { color: #fff; background: #4d7f1c; border-color: #2f560d; } button.bad { color: #a12b1f; border-color: #a12b1f; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid #d18f1f; outline-offset: 2px; }
+h2 { font: 23px var(--fun); color: var(--carve); margin: 6px 0 4px; } h3 { font: 18px var(--fun); color: var(--carve); margin: 20px 0 8px; }
+.box { margin: 0 0 12px; padding: 12px 14px; border: 2px solid var(--edge); border-radius: 12px; background: var(--paper); box-shadow: 0 3px 0 var(--edge); }
+.box p { margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; } .box.done { opacity: .65; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+small, .say { color: var(--soft); overflow-wrap: anywhere; } .say { margin: 0 0 12px; }
+pre { margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; color: var(--soft); }
+input, textarea, select { width: 100%; padding: 10px 12px; border: 2px solid var(--edge); border-radius: 11px; font: 700 16px Nunito, sans-serif; color: var(--ink); background: #fff; } label { display: block; margin: 10px 0 4px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; } .tiles .box { margin: 0; } .tiles b { display: block; font: 30px var(--fun); color: var(--carve); }
+.bars { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 6px 10px; align-items: center; } .bars i { height: 16px; border-radius: 0 4px 4px 0; background: #4d7f1c; min-width: 2px; }
+#say { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: 90vw; padding: 10px 16px; border-radius: 12px; color: #fff; background: #3a2110; } [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><div><h1>Tester inbox</h1><button id="again" hidden>Refresh</button></div></header>
+<main id="main"><p>Opening…</p></main>
+<div id="say" role="status" hidden></div>
+<script type="module" src="js/inbox.js?v=312"></script>
+</body>
+</html>
