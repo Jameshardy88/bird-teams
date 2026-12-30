@@ -1,6 +1,11 @@
 // What's new, shown once on a card after an update. Newest first. Add an entry with each version players would notice:
 // a few short lines in plain words. fix: true for something that was broken, new things have nothing.
 export const NEWS = [
+  { v: 324, items: [
+    { text: 'Weekly team contests! Every town has its own, from Monday to Monday.' },
+    { text: 'Score by holding outposts, fighting, helping, tending trees and walking to places.' },
+    { text: 'Earn rewards for your own points, and more if your team wins. See the Journal.' },
+  ] },
   { v: 323, items: [
     { text: 'Your nest is better hidden: teammates see your flights go to a spot nearby instead.' },
     { text: 'Tighter safety checks on everything other players\' phones send you.', fix: true },

@@ -5,10 +5,10 @@
 // points an hour it's earning (r) and since when (at), so every phone works out the same total, right up to the end of the week.
 // Yours: p.con = { w, at: { [area]: { name, lat, lng, p: points, h: of which from holding, r, t, n: { kind: times }, seen: { kind: [ids] }, sent } }, wait: [] }
 // and p.conWas for the last week you scored in, with got: 1 once its rewards are collected. p.conWins counts areas won.
-import { TEAMS, distance, hash, seeded } from './rules.js?v=323';
-import { weekOf } from './events.js?v=323';
-import { rosterOf } from './npc.js?v=323';
-import { cellOf } from './store.js?v=323';
+import { TEAMS, distance, hash, seeded } from './rules.js?v=324';
+import { weekOf } from './events.js?v=324';
+import { rosterOf } from './npc.js?v=324';
+import { cellOf } from './store.js?v=324';
 
 const HOUR = 3600e3, WEEK = 168 * HOUR, START = Date.UTC(2024, 0, 1);
 // pts: what one is worth. most: how many count in one area in a week, so nobody can win by doing one thing over and over. once: each place only counts once a week.
