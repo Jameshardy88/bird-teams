@@ -2,30 +2,42 @@
 // sets off, turns back or is caught, and the others draw them. Only the team can read it.
 // Other teams get far less: see packRival.
 // Left out: ambushes (a surprise), signal fire strikes before they set off, and where secret waystations are. A path never
-// quite reaches a nest: it starts and stops a few hundred metres short, so the note doesn't give away the exact spot. The times stay
-// the same, so birds show up the moment they set off.
+// goes to a nest: it starts and ends at a pretend spot nearby (see veil), and the times are worked out to match.
 import { distance, hash } from './rules.js?v=323';
 import { ROYALS } from './royal.js?v=323';
 
 const r5 = (x) => Math.round(x * 1e5) / 1e5, HOME = new Set(['return', 'migrate', 'scout']); // flights that end at a nest
 const between = (a, b, k) => ({ lat: a.lat + (b.lat - a.lat) * k, lng: a.lng + (b.lng - a.lng) * k });
-export const short = (nestId) => 300 + (hash('short' + nestId) % 300); // metres; the same for a nest every time
+// Others never see a nest, or a path that points at one. Every flight to or from it is drawn to a pretend spot 300 to 600 metres off
+// instead: always the same one for a nest, so putting many flights together only ever finds that spot. salt is a random word in the
+// player's own save, so nobody else can work back from the spot to the nest.
+const short = (key) => 300 + (hash('short' + key) % 300);
+const pretend = (nest, salt) => { // every spot is moved its own way, so knowing one (a flight from somewhere public, say) says nothing about the others
+  const key = `${salt}:${nest.lat.toFixed(5)},${nest.lng.toFixed(5)}`, a = ((hash('way' + key) % 3600) / 3600) * 2 * Math.PI, r = short('far' + key);
+  return { lat: nest.lat + (r * Math.cos(a)) / 110540, lng: nest.lng + (r * Math.sin(a)) / (111320 * Math.cos((nest.lat * Math.PI) / 180)) };
+};
+const STARTS = new Set(['return']); // flights that don't set off from a nest; all the others do
+// The points of a flight, with pretend spots for nests. The times at them change to match, or how long a flight took would give away how far it really was.
+function veil(f, stops, salt) {
+  const pts = [{ ...f.from, arr: f.depart, dep: f.depart }, ...stops, { ...f.toPos, arr: f.arrive, dep: f.arrive }], n = pts.length - 1, real = pts.map((x) => ({ lat: x.lat, lng: x.lng }));
+  if (!STARTS.has(f.purpose)) Object.assign(pts[0], pretend(pts[0], salt));
+  if (HOME.has(f.purpose)) Object.assign(pts[n], pretend(pts[n], salt));
+  const took = (i, ms) => { const L = distance(real[i], real[i + 1]); return L > 1 ? (ms * distance(pts[i], pts[i + 1])) / L : ms; };
+  const first = took(0, pts[1].arr - pts[0].dep), last = took(n - 1, pts[n].arr - pts[n - 1].dep);
+  if (n === 1) { if (STARTS.has(f.purpose)) pts[1].arr = pts[1].dep = pts[0].dep + first; else pts[0].arr = pts[0].dep = pts[1].arr - first; } // keep the time at the end everyone can see
+  else { if (!STARTS.has(f.purpose)) pts[0].arr = pts[0].dep = pts[1].arr - first; if (HOME.has(f.purpose)) pts[n].arr = pts[n].dep = pts[n - 1].dep + last; }
+  return pts;
+}
+
+// A flight's own id has the time it set off in it, so others get a different one. Notes only say roughly when they were sent, for the same reason.
+const mask = (id, salt) => hash(`${salt}:${id}`).toString(36);
+export const roughly = (t) => Math.floor(t / 600e3) * 600e3;
 
 // One flight as [id, purpose, count, loaded, points]. Points are [lat, lng, arrives, leaves], in shared time (t + off).
 const led = (f) => (f.lead ? [[f.lead.sp, f.lead.gold ? 1 : 0]] : []); // the Royal Bird at the front, if there is one
-export function packFlight(f, { secrets = [], off = 0 } = {}) {
-  const secret = (x) => secrets.some((s) => distance(s, x) < 5);
-  const pts = [{ ...f.from, arr: f.depart, dep: f.depart }, ...(f.stops || []).filter((x) => !secret(x)), { ...f.toPos, arr: f.arrive, dep: f.arrive }];
-  const n = pts.length - 1;
-  if (f.purpose !== 'return') { // off the front, up to 40% of the first stretch
-    const a = pts[0], b = pts[1], L = distance(a, b), k = L ? Math.min(short(f.fromId || ''), 0.4 * L) / L : 0;
-    pts[0] = { ...a, ...between(a, b, k) };
-  }
-  if (HOME.has(f.purpose)) { // and off the end
-    const a = pts[n - 1], b = pts[n], L = distance(a, b), k = L ? 1 - Math.min(short(f.target?.id || f.fromId || ''), 0.4 * L) / L : 1;
-    pts[n] = { ...b, ...between(a, b, k) };
-  }
-  return [f.id, f.purpose, f.count, !!f.load || f.purpose === 'haul', pts.map((x) => [r5(x.lat), r5(x.lng), Math.round(x.arr + off), Math.round((x.dep ?? x.arr) + off)]), ...led(f)];
+export function packFlight(f, { secrets = [], off = 0, salt = '' } = {}) {
+  const secret = (x) => secrets.some((s) => distance(s, x) < 5), pts = veil(f, (f.stops || []).filter((x) => !secret(x)), salt);
+  return [mask(f.id, salt), f.purpose, f.count, !!f.load || f.purpose === 'haul', pts.map((x) => [r5(x.lat), r5(x.lng), Math.round(x.arr + off), Math.round((x.dep ?? x.arr) + off)]), ...led(f)];
 }
 export const sharable = (f, t) => f.purpose !== 'ambush' && f.purpose !== 'roost' && f.depart <= t && f.arrive > t;
 
@@ -49,8 +61,8 @@ const turn = (c, q, a) => {
 };
 // The part of the stretch between a place and the stop before (or after) it that others may see: how far along from the place, 0 to 1.
 const showPart = (place, stop, key) => { const L = distance(place, stop); return L ? Math.min(RIVAL_LEG, Math.max(L - short(key), 0.6 * L)) / L : 0; };
-export function packRival(f, { hide = [], off = 0 } = {}) {
-  const pts = [{ ...f.from, arr: f.depart, dep: f.depart }, ...(f.stops || []), { ...f.toPos, arr: f.arrive, dep: f.arrive }], n = pts.length - 1;
+export function packRival(f, { hide = [], off = 0, salt = '' } = {}) {
+  const pts = veil(f, f.stops || [], salt), n = pts.length - 1;
   const key = String((f.purpose === 'return' ? f.target?.id : f.fromId) || ''), hidden = (x) => hide.some((h) => distance(h, x) < 30);
   let out;
   if (f.purpose === 'scout') { // the way in, circling, and the way out
@@ -65,7 +77,7 @@ export function packRival(f, { hide = [], off = 0 } = {}) {
     if (home) { const t = place.dep + (stop.arr - place.dep) * k; out = [place, { ...far, arr: t, dep: t }]; }
     else { const t = place.arr - (place.arr - stop.dep) * k; out = [{ ...far, arr: t, dep: t }, place]; }
   } else return null;
-  return [f.id, f.purpose, f.count, !!f.load || f.purpose === 'haul', out.map((x) => [r5(x.lat), r5(x.lng), Math.round(x.arr + off), Math.round((x.dep ?? x.arr) + off)]), ...led(f)];
+  return [mask(f.id, salt), f.purpose, f.count, !!f.load || f.purpose === 'haul', out.map((x) => [r5(x.lat), r5(x.lng), Math.round(x.arr + off), Math.round((x.dep ?? x.arr) + off)]), ...led(f)];
 }
 function swing(key, place) { const h = (hash(`swing${key}${place.lat.toFixed(4)},${place.lng.toFixed(4)}`) % 1000) / 1000; return (h < 0.5 ? -1 : 1) * SWING * (0.4 + 0.6 * Math.abs(h * 2 - 1)); }
 // The squares of the map a packed flight passes through.

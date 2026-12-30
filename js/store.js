@@ -25,7 +25,19 @@ const TEAM_KEYS = ['eagle', 'owl', 'robin', 'flamingo'];
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 // Firebase drops empty lists and objects, so saves and map records are stored as JSON text inside a small wrapper.
 const pack = (v) => (v == null ? null : { lat: v.lat ?? null, lng: v.lng ?? null, j: JSON.stringify(v) });
-const unpack = (w) => { if (w == null) return null; if (typeof w.j !== 'string') return w; try { return JSON.parse(w.j); } catch { return null; } };
+const unpackOwn = (w) => { if (w == null) return null; if (typeof w.j !== 'string') return w; try { return JSON.parse(w.j); } catch { return null; } };
+// Everything that comes from other players' phones goes through tidy before the game sees it: it's words and numbers only, so the
+// characters web pages are written in are swapped for ones that look the same. Anything new that's read from the server must use it too.
+const ODD = /[<>"`]/, ODDS = /[<>"`]/g, SWAP = { '<': '‹', '>': '›', '"': '”', '`': '’' }, NEVER = new Set(['__proto__', 'constructor', 'prototype']);
+export function tidy(v, deep = 0) {
+  if (typeof v === 'string') return ODD.test(v) ? v.replace(ODDS, (c) => SWAP[c]) : v;
+  if (!v || typeof v !== 'object') return v;
+  if (deep > 20) return null;
+  if (Array.isArray(v)) return v.map((x) => tidy(x, deep + 1));
+  const out = {}; for (const k of Object.keys(v)) if (!ODD.test(k) && !NEVER.has(k)) out[k] = tidy(v[k], deep + 1);
+  return out;
+}
+const unpack = (w) => tidy(unpackOwn(w));
 
 // Squares about 2.2 km tall and 2 km wide in Britain.
 const CELL_LAT = 0.02, CELL_LNG = 0.03;
@@ -184,11 +196,11 @@ class FirebaseStore {
     const mine = this.db.ref('private/' + user.uid);
     let snap = await mine.get();
     if (snap.val()?.j) { await mine.child('dev').set(DEVICE); snap = await mine.get(); } // take over first, then read what the other device last saved
-    this.me = unpack(snap.val());
+    this.me = unpackOwn(snap.val());
     if (this.me) this.me.id = user.uid;
-    this.db.ref('private/' + user.uid).on('value', (s) => { if (this.isTaken(s.val())) return; const v = unpack(s.val()); if (v) { this.me = v; this.me.id = user.uid; this.emitPlayers(); } });
+    this.db.ref('private/' + user.uid).on('value', (s) => { if (this.isTaken(s.val())) return; const v = unpackOwn(s.val()); if (v) { this.me = v; this.me.id = user.uid; this.emitPlayers(); } });
     this.db.ref('inbox/' + user.uid).on('child_added', (s) => {
-      const m = s.val(); s.ref.remove();
+      const m = tidy(s.val()); s.ref.remove();
       try { this.mailFn(m); } catch (e) { console.warn('mail', e); }
     });
     this.emitPlayers();
@@ -217,7 +229,7 @@ class FirebaseStore {
     this.alertRef = this.db.ref('alerts/' + team).limitToLast(100);
     const ref = this.alertRef;
     // Refused until our team membership is saved (new players): try again shortly.
-    ref.on('child_added', (s) => { try { fn({ ...s.val(), id: s.key }); } catch (e) { console.warn('alert', e); } }, () => setTimeout(() => { if (this.alertRef === ref) this.onAlerts(team, fn); }, 5000));
+    ref.on('child_added', (s) => { try { fn(tidy({ ...s.val(), id: s.key })); } catch (e) { console.warn('alert', e); } }, () => setTimeout(() => { if (this.alertRef === ref) this.onAlerts(team, fn); }, 5000));
   }
   dropAlert(team, id) { this.db.ref(`alerts/${team}/${id}`).remove().catch(() => {}); }
   // Notes only teammates near a place need: birds in the air, and what scouts have seen. fn(square, notes) gets a square's notes each
@@ -229,7 +241,7 @@ class FirebaseStore {
     for (const k of want) {
       if (on.has(k)) continue;
       const ref = this.db.ref(`near/${team}/${k}`), x = { team, ref }; on.set(k, x);
-      ref.on('value', (s) => { this.nearWait = 0; try { fn(k, s.val() || {}); } catch (e) { console.warn('near', e); } }, () => { if (on.get(k) === x) on.delete(k); this.nearRefused(); });
+      ref.on('value', (s) => { this.nearWait = 0; try { fn(k, tidy(s.val() || {})); } catch (e) { console.warn('near', e); } }, () => { if (on.get(k) === x) on.delete(k); this.nearRefused(); });
     }
   }
   nearIsOff() { return Date.now() < (this.nearOff || 0); }
@@ -246,19 +258,19 @@ class FirebaseStore {
     const x = (this.lists ||= {})[name] ||= {};
     x.ref?.off(); clearTimeout(x.wait); x.ref = null; if (!team) return;
     const ref = x.ref = this.db.ref(`${name}/${team}`);
-    ref.on('value', (s) => fn(s.val() || {}), () => { if (x.ref === ref) x.wait = setTimeout(() => this.onList(name, team, fn, Math.min(wait * 2, 600e3)), wait); });
+    ref.on('value', (s) => fn(tidy(s.val() || {})), () => { if (x.ref === ref) x.wait = setTimeout(() => this.onList(name, team, fn, Math.min(wait * 2, 600e3)), wait); });
   }
   setList(name, team, id, rec) { return this.db.ref(`${name}/${team}/${id}`).set(rec).catch(() => {}); }
   // The team journey (journey.js): one record per player for each team and week, in cells/trek-<team>-<week>. fn(weeks ago, records) gets this
   // week's each time one changes, and the two weeks before once.
   onTrek(team, week, fn) {
     this.trekRef?.off(); const at = (w) => this.db.ref(`cells/trek-${team}-${w}/s`), ref = this.trekRef = at(week);
-    ref.on('value', (s) => fn(0, s.val() || {}), () => {});
-    for (const ago of [1, 2]) at(week - ago).get().then((s) => { if (this.trekRef === ref) fn(ago, s.val() || {}); }).catch(() => { if (this.trekRef === ref) this.trekMissed = true; });
+    ref.on('value', (s) => fn(0, tidy(s.val() || {})), () => {});
+    for (const ago of [1, 2]) at(week - ago).get().then((s) => { if (this.trekRef === ref) fn(ago, tidy(s.val() || {})); }).catch(() => { if (this.trekRef === ref) this.trekMissed = true; });
   }
   postTrek(team, week, rec) { if (this.uid && !this.taken) this.db.ref(`cells/trek-${team}-${week}/s/${this.uid}`).set(rec).catch(() => {}); }
   // The weekly contest (contest.js): one record per player for each area and week, in cells/con-<area>-<week>.
-  async contestRecs(area, week) { return (await this.db.ref(`cells/con-${area}-${week}/s`).get()).val() || {}; }
+  async contestRecs(area, week) { return tidy((await this.db.ref(`cells/con-${area}-${week}/s`).get()).val() || {}); }
   async postContest(area, week, rec) { if (!this.uid || this.taken) throw new Error('not now'); await this.db.ref(`cells/con-${area}-${week}/s/${this.uid}`).set(rec); }
   dropTrek(team, week) { if (this.uid && !this.taken) this.db.ref(`cells/trek-${team}-${week}/s/${this.uid}`).remove().catch(() => {}); }
   // Pigeon King events (king.js), in cells/king-<county-sized square>/s. fn(square, { [id]: event }) gets a square's events each time one changes.
@@ -268,7 +280,7 @@ class FirebaseStore {
     for (const sq of squares) {
       if (on.has(sq)) continue;
       const ref = this.db.ref(`cells/king-${sq}/s`); on.set(sq, ref);
-      ref.on('value', (s) => fn(sq, Object.fromEntries(Object.entries(s.val() || {}).map(([id, w]) => [id, unpack(w)]).filter(([, k]) => k))), () => {});
+      ref.on('value', (s) => fn(sq, Object.fromEntries(Object.entries(s.val() || {}).filter(([id]) => !ODD.test(id)).map(([id, w]) => [id, unpack(w)]).filter(([, k]) => k))), () => {});
     }
   }
   // Change one event. fn gets it, or null if there isn't one, and gives back the new one (null for none, undefined to leave it).
@@ -280,7 +292,7 @@ class FirebaseStore {
   }
   // Marks that somebody plays near a town (king.js), in cells/kingfolk-<square>. key: a random name, not who you are.
   putFolk(sq, key, rec) { return this.db.ref(`cells/kingfolk-${sq}/s/${key}`).set(rec); }
-  async getFolk(sq) { return Object.values((await this.db.ref(`cells/kingfolk-${sq}/s`).get()).val() || {}); }
+  async getFolk(sq) { return Object.values(tidy((await this.db.ref(`cells/kingfolk-${sq}/s`).get()).val() || {})); }
   // Rivals' birds passing through a square (see allies.js): one short note per player, kept beside the square in cells/air-<square>
   // so that only phones looking at that part of the map ever fetch it. sky(square, notes) is told of every change.
   onSky(fn) { this.sky = fn; for (const [c, x] of this.cells) if (x.air) fn(c, x.air); }
@@ -303,9 +315,9 @@ class FirebaseStore {
     if (!has) await ref.set({ lat: 0, lng: 0, uid: this.uid });
     return true;
   }
-  async findFriendCode(code) { return (await this.db.ref(`cells/friend-${code}/s/player/uid`).get()).val(); }
-  async readCard(uid) { return (await this.db.ref('public/' + uid).get()).val(); }
-  async findLinkCode(code) { return (await this.db.ref(`cells/link-${code}/s/tablet/uid`).get()).val(); }
+  async findFriendCode(code) { return tidy((await this.db.ref(`cells/friend-${code}/s/player/uid`).get()).val()); }
+  async readCard(uid) { return tidy((await this.db.ref('public/' + uid).get()).val()); }
+  async findLinkCode(code) { return tidy((await this.db.ref(`cells/link-${code}/s/tablet/uid`).get()).val()); }
   // One fixed place per sender, which the rules won't let us write over: so only one position ever waits to be read.
   sendLinkPos(pid, pos) {
     return this.db.ref(`inbox/${pid}/pos-${this.uid}`).set({ ...pos, link: 'pos', from: this.uid, at: window.firebase.database.ServerValue.TIMESTAMP });
@@ -321,7 +333,7 @@ class FirebaseStore {
     for (const id of ids) {
       if (!id || id === this.uid || id === 'pigeons' || id.startsWith('npc-') || this.cardRefs.has(id)) continue;
       const ref = this.db.ref('public/' + id); this.cardRefs.set(id, ref);
-      ref.on('value', (s) => { const v = s.val(); if (v) { this.cards[id] = { ...v, id, card: true }; this.soon('players'); } });
+      ref.on('value', (s) => { const v = tidy(s.val()); if (v) { this.cards[id] = { ...v, id, card: true }; this.soon('players'); } });
     }
   }
   // Listen to the squares around you, plus any squares with your birds or builds in.
@@ -344,9 +356,9 @@ class FirebaseStore {
       if (this.cells.has(c)) continue;
       const x = { ref: this.db.ref('cells/' + c), airRef: this.db.ref(`cells/air-${c}/s`), o: {}, s: {} };
       this.cells.set(c, x);
-      const open = (m) => Object.fromEntries(Object.entries(m || {}).map(([k, w]) => [k, unpack(w)]).filter(([, v]) => v));
+      const open = (m) => Object.fromEntries(Object.entries(m || {}).filter(([k]) => !ODD.test(k)).map(([k, w]) => [k, unpack(w)]).filter(([, v]) => v));
       x.ref.on('value', (s) => { const v = s.val() || {}; x.o = open(v.o); x.s = open(v.s); x.got = true; this.soon('cells'); });
-      x.airRef.on('value', (s) => { x.air = s.val() || {}; this.sky?.(c, x.air); });
+      x.airRef.on('value', (s) => { x.air = tidy(s.val() || {}); this.sky?.(c, x.air); });
     }
     this.soon('cells');
   }
@@ -397,7 +409,7 @@ class FirebaseStore {
   // ---- the test (tester.js) ----
   testKey() { return this.db.ref().push().key; }
   testPut(path, val) { return this.db.ref(path).set(val); }
-  testWatch(path, fn) { this.db.ref(path).on('value', (s) => fn(s.val()), () => {}); }
+  testWatch(path, fn) { this.db.ref(path).on('value', (s) => fn(tidy(s.val())), () => {}); }
   async testGet(path) { return (await this.db.ref(path).get()).val(); }
   // Delete the account itself. Your game must be gone already (txPlayer). The server only allows it soon after signing in (see fresh).
   async deleteAccount({ code, treks = [], also = [] } = {}) {
