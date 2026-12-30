@@ -101,9 +101,9 @@ export function makeViews(g) {
       const { defence, reserves } = g.outpostGuard(o); // the same sums as when an attack lands
       const nests = p.nests.filter((x) => x.birds > 0 && g.canFlyFrom(p, x, o)), power = (x) => (afar ? g.afarPower(p, o, x) : 1);
       const best = nests.sort((a, b) => b.birds * power(b) - a.birds * power(a))[0], have = best?.birds || 0, each = str * (best ? power(best) : afar ? g.afarShare(p, o) : 1);
-      const { need } = g.attackNeeds({ defence }, each), r = fight(have * each, defence), home = badge && !wait && !air && have > 0;
+      const c = best ? g.condFor(p, best, o) : null, needs = g.attackNeeds({ defence }, each, c), need = c ? needs.safe : needs.need, lv = g.attackLevel({ defence }, each, have, c), home = badge && !wait && !air && have > 0;
       if (home) n.afar++;
-      const level = !have || !r.attackerWins ? 'no' : reserves > 0 || r.ratio < 1.25 ? 'tight' : 'yes';
+      const level = lv === 'yes' && reserves > 0 ? 'tight' : lv;
       n[level]++;
       pins.push(pin(o, { color: { yes: GREEN, tight: AMBER, no: RED }[level], fill: true, tag: have || !g.homeBirds(p) ? need + (reserves > 0 ? '+' : '') : '✕', hot: level === 'yes' && !!o.owner, home: home && !afar }));
       if (level === 'yes' && o.owner) rivals++;

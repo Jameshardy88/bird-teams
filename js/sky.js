@@ -21,7 +21,7 @@ export function sunAt(date, lat, lng) {
 export const moonPhase = (date) => ((((date.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.530588853) % 1) + 1) % 1;
 
 // Turn a weather code into what we draw.
-function kindOf(code) {
+export function kindOf(code) {
   if (code >= 95) return 'storm';
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
   if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return 'rain';

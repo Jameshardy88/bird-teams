@@ -6,6 +6,7 @@
 //     before making it, so two phones never make the same move twice.
 //   - Their attacks are noted on the target like anyone else's (its `inbound` list), and any phone can settle one that has landed.
 // They play by the same rules as people: same fights, same limits, same rewards for beating them.
+import { battle, battleSay } from './conditions.js?v=327';
 import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, guardWorth, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=327';
 import { cellOf } from './store.js?v=327';
 import { wetSpot } from './places.js?v=327';
@@ -100,7 +101,8 @@ export function landHelp(o, t) {
 // An NPC's birds reach their target. Same sums as a real player's attack (landFlight in app.js).
 // env: strOf(id), bonus(o), helpers(o) -> birds' worth of help from watchtowers.
 // full: they've taken as many outposts as they can hold since setting off (several phones can send them out at once).
-export function landAttack(cur, fid, env, t, full = false) {
+// cond: the weather and sun when they land (conditions.js). Leave it out for a plain fight, with no luck either.
+export function landAttack(cur, fid, env, t, full = false, cond = null) {
   const x = cur?.inbound?.[fid]; if (!x) return null;
   const o = { ...landHelp(cur, x.at) }; o.birds = { ...(o.birds || {}) }; o.inbound = { ...o.inbound }; delete o.inbound[fid];
   // Someone else holds it now: they turn back, so nobody is attacked without a warning.
@@ -108,7 +110,7 @@ export function landAttack(cur, fid, env, t, full = false) {
   const wave = o.owner ? waveOf(o.birds) : { pigeons: o.pigeons || 0 }, defenders = Object.entries(wave);
   const held = defenders.reduce((a, [, n]) => a + n, 0), reserves = o.owner ? Object.values(o.birds).reduce((a, n) => a + n, 0) - held : 0;
   const defence = defenders.reduce((a, [id, n]) => a + n * (id === 'pigeons' ? PIGEON.strength : env.strOf(id) * guardWorth(o, id, x.at) * env.bonus(o)), 0) + (o.owner ? env.helpers(o) : 0);
-  const r = fight(x.count * (x.str || 1), defence);
+  const r = battle(x.count * (x.str || 1), defence, cond, cond && fid + o.id);
   if (!r.attackerWins) {
     const lost = lose(x.count, r.loserLossShare);
     const before = { ...o.birds };
@@ -130,12 +132,12 @@ export function landAttack(cur, fid, env, t, full = false) {
 }
 // The same for a flock sent at a banner or a watchtower (landStruct in app.js). next: null means it was knocked down.
 // env.base(st): the building's own defence, in birds.
-export function landRaid(cur, fid, env, peace = false) { // peace: the Pigeon King is about, so they turn back
+export function landRaid(cur, fid, env, peace = false, cond = null) { // peace: the Pigeon King is about, so they turn back
   const x = cur?.inbound?.[fid]; if (!x) return null;
   const st = { ...cur, birds: { ...(cur.birds || {}) }, inbound: { ...cur.inbound } }; delete st.inbound[fid];
   if (peace || st.team === x.team || st.owner !== x.vs) return { next: st, out: { type: 'home', back: x.count } };
   const defenders = Object.entries(st.birds).filter(([, n]) => n > 0);
-  const r = fight(x.count * (x.str || 1), defenders.reduce((a, [id, n]) => a + n * env.strOf(id) * guardWorth(st, id, x.at), 0) + env.base(st) + env.helpers(st));
+  const r = battle(x.count * (x.str || 1), defenders.reduce((a, [id, n]) => a + n * env.strOf(id) * guardWorth(st, id, x.at), 0) + env.base(st) + env.helpers(st), cond, cond && fid + st.id);
   if (r.attackerWins) {
     const back = x.count - lose(x.count, r.winnerLossShare);
     return { next: null, out: { type: 'down', r, back, lost: x.count - back, goneHome: defenders.map(([id, n]) => ({ id, had: n, back: n - lose(n, r.loserLossShare) })) } };
@@ -205,30 +207,30 @@ export function makeNpcs(g) {
   // A flock has reached its target: settle the fight and tell whoever it matters to.
   async function settle(o, fid) {
     const t = g.now(), x = o.inbound[fid], n = npcOf(x.by); let res = null;
-    const full = Object.values(S.outposts).filter((q) => q?.owner === x.by).length >= NPC.holdMax;
-    const r = await S.store.txOutpost(o.id, (cur) => { res = landAttack(cur, fid, g.env, t, full || (!!cur?.owner && !!g.truced?.(o, x.at))); return res ? res.next : undefined; });
+    const full = Object.values(S.outposts).filter((q) => q?.owner === x.by).length >= NPC.holdMax, cond = await g.condAt?.(o, x) || null;
+    const r = await S.store.txOutpost(o.id, (cur) => { res = landAttack(cur, fid, g.env, t, full || (!!cur?.owner && !!g.truced?.(o, x.at)), cond); return res ? res.next : undefined; });
     if (!r.committed || !res || !n) return null;
-    const out = res.out, name = o.name, news = [];
+    const out = res.out, name = o.name, news = [], why = out.r ? battleSay(out.r, cond, true) : '';
     if (out.type !== 'home') g.towersAfter(o, out, label(n));
     if (out.type === 'won') news.push({ at: x.at, team: n.team, text: `${teamed(n)} took ${name} from the ${out.wasTeam ? TEAMS[out.wasTeam].name + 's' : 'pigeons'}.` });
     else if (out.type === 'held' && out.wasOwner) news.push({ at: x.at, team: o.team, text: `The ${TEAMS[o.team].name}s held ${name} against ${teamed(n)}.` });
     for (const h of out.goneHome || []) {
       if (isNpc(h.id)) continue;
       const lost = h.had - h.back;
-      if (h.id === S.meId) { g.tell(out.type, { o, back: h.back, lost, who: label(n), reserves: out.reserves, raidCount: x.count, kill: out.lost }); continue; }
+      if (h.id === S.meId) { g.tell(out.type, { why, o, back: h.back, lost, who: label(n), reserves: out.reserves, raidCount: x.count, kill: out.lost }); continue; }
       const fate = h.back > 0 ? `${h.back} of your birds flew home` : 'your birds there were beaten';
-      g.notify(h.id, { birds: h.back, lat: o.lat, lng: o.lng, pop: 'warn', icon: '🚩', oid: o.id, def: { res: out.type === 'won' ? 'lost' : 'wave', name, who: label(n), npc: true, count: x.count, lost, back: h.back, kill: out.lost }, title: out.type === 'won' ? `You lost ${name}` : `A wave was beaten at ${name}`, text: `${label(n)} ${out.type === 'won' ? `took ${name}` : `beat a wave of defenders at ${name}`}, and ${fate}.` });
+      g.notify(h.id, { birds: h.back, lat: o.lat, lng: o.lng, pop: 'warn', icon: '🚩', oid: o.id, def: { why, res: out.type === 'won' ? 'lost' : 'wave', name, who: label(n), npc: true, count: x.count, lost, back: h.back, kill: out.lost }, title: out.type === 'won' ? `You lost ${name}` : `A wave was beaten at ${name}`, text: `${label(n)} ${out.type === 'won' ? `took ${name}` : `beat a wave of defenders at ${name}`}, and ${fate}.` });
     }
-    if (out.type === 'held' && o.birds?.[S.meId] > 0) g.tell('held', { o, who: label(n), count: x.count, lost: out.hurt?.[S.meId] || 0, kill: out.lost });
+    if (out.type === 'held' && o.birds?.[S.meId] > 0) g.tell('held', { why, o, who: label(n), count: x.count, lost: out.hurt?.[S.meId] || 0, kill: out.lost });
     return { cell: npcArea(x.by), news, lost: out.lost || 0, id: x.by, value: r.value };
   }
 
   // A flock has reached a banner or watchtower.
   async function settleRaid(st, fid) {
-    const t = g.now(), x = st.inbound[fid], n = npcOf(x.by); let res = null;
-    const r = await S.store.txStruct(st.id, (cur) => { res = landRaid(cur, fid, g.env, !!g.truced?.(st, x.at)); return res ? res.next : undefined; });
+    const t = g.now(), x = st.inbound[fid], n = npcOf(x.by); let res = null; const cond = await g.condAt?.(st, x) || null;
+    const r = await S.store.txStruct(st.id, (cur) => { res = landRaid(cur, fid, g.env, !!g.truced?.(st, x.at), cond); return res ? res.next : undefined; });
     if (!r.committed || !res || !n) return null;
-    const out = res.out, name = g.nameOf(st), what = STRUCTS[st.kind].name.toLowerCase(), news = [];
+    const out = res.out, why = out.r ? battleSay(out.r, cond, true) : '', name = g.nameOf(st), what = STRUCTS[st.kind].name.toLowerCase(), news = [];
     if (out.type !== 'home') g.towersAfter({ ...st, name }, out, label(n));
     if (out.type === 'down') {
       news.push({ at: x.at, team: n.team, text: `${teamed(n)} knocked down the ${TEAMS[st.team].name}s' ${what}${nearestTo(st)}.` });
@@ -236,12 +238,12 @@ export function makeNpcs(g) {
       for (const id of new Set([st.owner, ...Object.keys(back)])) {
         if (isNpc(id)) continue;
         const b = back[id]?.back || 0, lost = (back[id]?.had || 0) - b;
-        if (id === S.meId) g.tell('down', { o: { ...st, name }, back: b, lost, who: label(n), raidCount: x.count, kill: out.lost });
-        else g.notify(id, { birds: b, src: st.id, lat: st.lat, lng: st.lng, pop: 'warn', icon: '💥', def: { res: 'lost', name: `Your ${what}`, who: label(n), npc: true, count: x.count, lost, back: b, kill: out.lost }, title: `Your ${what} was knocked down`, text: `${label(n)} knocked down your ${what}${nearestTo(st)}.${b > 0 ? ` ${b} of your birds flew home.` : ''}` });
+        if (id === S.meId) g.tell('down', { why, o: { ...st, name }, back: b, lost, who: label(n), raidCount: x.count, kill: out.lost });
+        else g.notify(id, { birds: b, src: st.id, lat: st.lat, lng: st.lng, pop: 'warn', icon: '💥', def: { why, res: 'lost', name: `Your ${what}`, who: label(n), npc: true, count: x.count, lost, back: b, kill: out.lost }, title: `Your ${what} was knocked down`, text: `${label(n)} knocked down your ${what}${nearestTo(st)}.${b > 0 ? ` ${b} of your birds flew home.` : ''}` });
       }
     } else if (out.type === 'stood') {
       news.push({ at: x.at, team: st.team, text: `The ${TEAMS[st.team].name}s' ${what}${nearestTo(st)} stood firm against ${teamed(n)}.` });
-      if (st.owner === S.meId) g.tell('stood', { o: { ...st, name }, who: label(n), count: x.count, lost: out.hurt[S.meId] || 0, kill: out.lost });
+      if (st.owner === S.meId) g.tell('stood', { why, o: { ...st, name }, who: label(n), count: x.count, lost: out.hurt[S.meId] || 0, kill: out.lost });
     }
     return { cell: npcArea(x.by), news, lost: out.lost || 0, id: x.by, value: r.value };
   }
