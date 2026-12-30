@@ -1,6 +1,10 @@
 // What's new, shown once on a card after an update. Newest first. Add an entry with each version players would notice:
 // a few short lines in plain words. fix: true for something that was broken, new things have nothing.
 export const NEWS = [
+  { v: 322, items: [
+    { text: 'Your nest is better hidden: teammates see your flights go to a spot nearby instead.' },
+    { text: 'Tighter safety checks on everything other players\' phones send you.', fix: true },
+  ] },
   { v: 321, items: [
     { text: 'Add Bird Teams to your phone like any other app: see Settings.' },
     { text: 'Clear steps to follow if your location is blocked.' },
