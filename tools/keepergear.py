@@ -1,5 +1,6 @@
 """Sculpts what the Birdkeepers can wear besides their ordinary clothes: a backpack and a hat for each region from
-the expedition shop, and the gold and diamond backpacks for inviting friends. One small file each in
+the expedition shop, the gold and diamond backpacks for inviting friends, and the ones for finishing a
+collection of artifacts. One small file each in
 assets/chars/gear (and one ending _f to fit the woman), so a phone only loads what somebody nearby has on.
 Uses the shapes and the bodies from birdkeeper.py, and needs the same things installed.
 Run: python3 tools/keepergear.py m   and   python3 tools/keepergear.py f     (add names to make only those)"""
@@ -238,6 +239,90 @@ part('band', union(strip(2.6, -.6, 1.3), both(off(skull, 2.35), lambda p: np.max
 ends3 = [(18.4, 51.2, 1.1), (-18.4, 51.2, 1.1), (0, 51.6, -16.1)]
 part('bell', union(*[ball_(c, 1.75) for c in ends3], *[hoop(c, 1.75, .28, 1) for c in ends3]), (-21, 48, -19), (21, 55, 4), 800, .24, lambda p: S(49, 53, p[:, 1]))
 part('slot', union(*[box((c[0], c[1] - 1.1, c[2]), (1.35, .75, .22), .1) for c in ends3], *[box((c[0], c[1] - 1.1, c[2]), (.22, .75, 1.9), .1) for c in ends3]), (-21, 48, -19), (21, 52, 4), 300, .16)
+
+# ---------- for finishing a collection of artifacts (artifacts.js) ----------
+item('pack-creel', dict(wicker=['#a8743c', '#e3b878'], leather=['#6b3f22', '#9a6236'], brass=['#e9b23c', '#ffe08a'], fish=['#5f9fb8', '#d5f0f2'], fin=['#e8784a', '#ffb27a'], rod=['#4a2f1b', '#8a5a34'], cork=['#d9b27c', '#f0d6a8'], red=['#c8322b', '#f0705a'], white=['#fffaf0', '#fffaf0']))
+creel_ = smin(.8, box((0, 23.6, -11.6), (6.6, 5.6, 4.0), 2.2), box((0, 19.6, -11.4), (5.6, 2.2, 3.5), 1.6))
+wick = lambda p: np.sin(p[:, 0] * 2.6 + p[:, 2] * 1.1) * np.sin(p[:, 1] * np.pi / 1.25)
+pack('wicker', lambda p: creel_(p) - .26 * wick(p), (-9, 15, -18), (9, 31, -6), 2600, .27, lambda p: .5 + .5 * wick(p))
+pack('leather', union(both(off(box((0, 23.6, -11.6), (6.6, 5.6, 4.0), 2.2), .55), lambda p: 27.6 - p[:, 1], .3), box((0, 25.6, -15.9), (1.1, 3.6, .45), .3), both(off(creel_, .42), lambda p: np.abs(np.abs(p[:, 0]) - 4.4) - .55, .1)), (-9, 15, -18), (9, 31, -6), 1500, .28, lambda p: S(18, 30, p[:, 1]))
+pack('brass', union(box((0, 23.2, -16.3), (.95, .75, .35), .25), *[ball_((x, 26.6, -15.7), .42) for x in (-4.4, 4.4)]), (-6, 21, -18), (6, 28, -14), 260, .17, wave)
+tail_ = lambda p: smin(.6, path([(2.4, 28.6, -11.6), (3.0, 32.4, -11.8), (3.6, 35.0, -12.0)], [2.5, 1.9, .95], .6), turn(union(ell((1.7, 1.5, 0), (1.35, 2.7, .5)), ell((-1.7, 1.5, 0), (1.35, 2.7, .5))), (3.8, 36.2, -12.0), 0, 0, -.12))(p)
+pack('fish', tail_, (-2, 27, -16), (9, 42, -8), 900, .24, lambda p: S(-10.5, -13.5, p[:, 2]))
+pack('fin', turn(ell((0, 0, 0), (.4, 1.9, 1.3)), (5.4, 32.2, -11.8), 0, 0, -.5), (2, 28, -15), (9, 36, -8), 160, .2)
+pack('rod', path([(-6.8, 17.0, -12.6), (-7.2, 32.0, -12.8), (-8.4, 46.0, -13.4), (-10.6, 55.0, -14.2)], [.62, .5, .34, .16], .3), (-13, 15, -17), (-4, 57, -9), 420, .2, lambda p: S(20, 52, p[:, 1]))
+pack('cork', cap((-6.75, 17.6, -12.6), (-6.95, 23.2, -12.7), .98), (-9, 15, -15), (-4, 26, -10), 200, .22, wave)
+pack('red', both(ball_((-10.9, 47.0, -14.3), 1.5), lambda p: 47.0 - p[:, 1], .1), (-13, 44, -17), (-8, 50, -12), 160, .18); pack('white', both(ball_((-10.9, 47.0, -14.3), 1.5), lambda p: p[:, 1] - 47.0, .1), (-13, 44, -17), (-8, 50, -12), 160, .18)
+
+item('pack-explorer', dict(canvas=['#6f7f4a', '#a3b173'], flap=['#54632f', '#7f8f4d'], leather=['#6b3f22', '#a06a3a'], roll=['#b8492f', '#e0774f'], rope=['#cfae74', '#f0dcae'], brass=['#d99a2b', '#ffe08a'], tube=['#7a2f2a', '#b05246'], glass=['#8fd6e8', '#e0f8ff'], glow=['#ffd34d', '#fff3b8'], iron=['#3a3f47', '#6b7480']))
+bag_ = box((0, 24.4, -11.4), (5.7, 6.0, 3.5), 1.8)
+pack('canvas', smin(.4, bag_, sides(box((6.1, 21.8, -11.2), (1.5, 2.8, 2.3), 1.0)), box((0, 21.6, -15.2), (3.4, 2.6, 1.2), .9)), (-10, 16, -18), (10, 32, -6), 1500, .32, lambda p: S(18, 31, p[:, 1]))
+pack('flap', union(both(off(bag_, .5), lambda p: (26.2 + .05 * p[:, 0] ** 2) - p[:, 1], .3), both(off(box((0, 21.6, -15.2), (3.4, 2.6, 1.2), .9), .35), lambda p: 22.6 - p[:, 1], .2)), (-8, 20, -18), (8, 33, -6), 900, .29, lambda p: S(31, 24, p[:, 1]))
+pack('leather', union(*[box((x, 24.6, -15.3), (.6, 3.4, .4), .25) for x in (-3.9, 3.9)], *[both(off(cap((-8.2, 32.6, -11.8), (8.2, 32.6, -11.8), 2.5), .22), lambda p, x=x: np.abs(p[:, 0] - x) - .6, .1) for x in (-4.4, 4.4)]), (-9, 20, -18), (9, 37, -7), 900, .25)
+roll2 = both(cap((-9.4, 32.6, -11.8), (9.4, 32.6, -11.8), 2.5), lambda p: np.abs(p[:, 0]) - 8.6, .35)
+curl_ = lambda p: np.sin(np.hypot(p[:, 1] - 32.6, p[:, 2] + 11.8) * 5.2 - np.arctan2(p[:, 1] - 32.6, p[:, 2] + 11.8)) * (np.abs(p[:, 0]) > 8.2)
+pack('roll', lambda p: roll2(p) + .15 * curl_(p), (-10, 29, -16), (10, 36, -8), 1300, .27, lambda p: .5 + .5 * np.sin(p[:, 0] * 2.4))
+pack('brass', union(*[box((x, 22.6, -15.75), (.85, .6, .25), .2) for x in (-3.9, 3.9)], hoop((0, 0, 0), .1, .05, 1), cap((8.2, 34.2, -14.6), (9.4, 39.8, -14.8), 1.5), cap((8.05, 33.4, -14.6), (8.2, 34.2, -14.6), 1.75)), (-6, 21, -18), (12, 43, -10), 600, .22, lambda p: S(34, 40, p[:, 1]))
+pack('tube', cap((6.6, 26.0, -14.4), (8.0, 33.4, -14.6), 1.35), (4, 23, -18), (11, 36, -11), 320, .24, lambda p: .5 + .5 * np.sin(p[:, 1] * 2))
+pack('glass', ell((9.65, 41.1, -14.85), (1.25, .5, 1.25)), (7, 39, -18), (12, 43, -12), 120, .18)
+coil = union(*[turn(hoop((0, 0, 0), 2.7, .5, 1), (0, 20.9 + d, -17.1 - abs(d) * .2), 0, np.pi / 2 - .12 * i) for i, d in enumerate((-.25, .25))], box((0, 23.6, -17.2), (.55, 1.0, .7), .25))
+pack('rope', coil, (-5, 16, -20), (5, 26, -15), 900, .2, lambda p: .5 + .5 * np.sin(np.arctan2(p[:, 1] - 20.9, p[:, 0]) * 14))
+L_ = (-8.6, 21.0, -13.4)
+pack('glow', cap((L_[0], L_[1] - .9, L_[2]), (L_[0], L_[1] + .9, L_[2]), 1.15), (-11, 18, -16), (-6, 24, -11), 160, .2)
+pack('iron', union(tub((L_[0], L_[1] - 2.3, L_[2]), .55, 1.75, 1.6, 1, .2), tub((L_[0], L_[1] + 2.3, L_[2]), .6, 1.7, .8, 1, .2), *[cap((L_[0] + 1.35 * np.cos(a), L_[1] - 2.2, L_[2] + 1.35 * np.sin(a)), (L_[0] + 1.35 * np.cos(a), L_[1] + 2.2, L_[2] + 1.35 * np.sin(a)), .2) for a in np.linspace(0, 2 * np.pi, 4, endpoint=False) + .8], path([(L_[0], L_[1] + 2.8, L_[2]), (L_[0] + .5, L_[1] + 4.6, L_[2] + .2), (L_[0] + 1.6, L_[1] + 5.6, L_[2] + .6)], [.25, .25, .25], .1)), (-11, 17, -16), (-5, 28, -11), 520, .17)
+
+item('hat-straw', dict(straw=['#d19a32', '#f7dd8c'], ribbon=['#a92a26', '#e0584a'], ear=['#c98512', '#ffd873'], stalk=['#a98a35', '#e0c670'], petal=['#cf2f28', '#f2664f'], eye=['#2b2430', '#2b2430']))
+shade_y = lambda p: 48.9 - .012 * np.maximum(np.hypot(p[:, 0], p[:, 2] + .3) - 9, 0) ** 2 + .22 * np.sin(np.arctan2(p[:, 2], p[:, 0]) * 5 + .6) * S(9, 17, np.hypot(p[:, 0], p[:, 2])) + .04 * p[:, 2]
+top2 = tub((0, 52.4, -.5), 4.6, 10.2, 8.8, 1.02, 3.0)
+weave2 = lambda p: np.sin(np.arctan2(p[:, 2] + .5, p[:, 0]) * 32) * np.sin(np.where(p[:, 1] > 50.2, p[:, 1] * 3.6, np.hypot(p[:, 0], p[:, 2]) * 3.0))
+def brim2(p): a, b = np.abs(p[:, 1] - shade_y(p)) * .9, np.hypot(p[:, 0] / 1.02, p[:, 2] + .3) - 17.2 - .25 * np.sin(np.arctan2(p[:, 2], p[:, 0]) * 40); return np.hypot(a, np.maximum(b, 0)) - .6
+part('straw', lambda p: smin(.5, top2, brim2)(p) - .1 * weave2(p), (-20, 44, -20), (20, 59, 20), 4200, .3, lambda p: .5 + .5 * weave2(p))
+part('ribbon', both(off(top2, .32), lambda p: np.abs(p[:, 1] - 50.9) - 1.15, .15), HL, HH, 700, .29, wave)
+ears = [((9.4, 50.6, 4.2), .5, -.25), ((10.2, 50.6, 2.4), .15, -.42), ((10.4, 50.6, .4), -.2, -.6)]
+part('stalk', union(*[turn(cap((0, -1, 0), (0, 5, 0), .24), o, 0, t, r) for o, t, r in ears]), (6, 47, -6), (18, 60, 10), 260, .17)
+part('ear', union(*[turn(union(*[turn(ell((0, .7, 0), (.42, .95, .42)), (.42 * np.cos(k * 2.1), 4.4 + k * .62, .42 * np.sin(k * 2.1)), 0, .25 * np.sin(k * 2.1), -.25 * np.cos(k * 2.1)) for k in range(7)]), o, 0, t, r) for o, t, r in ears]), (6, 50, -8), (20, 64, 12), 1300, .17, lambda p: S(54, 60, p[:, 1]))
+part('petal', turn(union(*[ell((1.25 * np.cos(a), 1.25 * np.sin(a), .1), (1.25, 1.25, .45)) for a in np.linspace(0, 2 * np.pi, 4, endpoint=False) + .5]), (8.2, 51.0, 6.6), .85, -.1), (4, 47, 2), (13, 55, 11), 500, .2, lambda p: wave(p) * .8); part('eye', turn(ell((0, 0, .5), (.7, .7, .5)), (8.2, 51.0, 6.6), .85, -.1), (6, 49, 5), (11, 53, 9), 120, .14)
+
+item('hat-knight', dict(steel=['#7f8d9b', '#dde6ed'], edge=['#d99a2b', '#ffe08a'], slot=['#23262b', '#23262b'], plume=['#a51f2a', '#f0604f']), True)
+bowl2 = smin(1.6, off(skull, 1.9), ell((0, 52.6, -.8), (6.6, 5.4, 7.0)), tub((0, 38.6, -2.0), 5.2, 8.6, 9.0, .95, 1.4))
+gap_ = smin(.8, ell((0, 42.6, 9), (6.9, 6.4, 8.6)), box((0, 36, 8), (5.0, 7, 8), 1.2))
+shell_ = cut(cut(bowl2, off(head, .5), .3), gap_, .3)
+part('steel', shell_, (-13, 31, -13), (13, 60, 12), 2300, .33, lambda p: np.clip(S(38, 57, p[:, 1]) * .8 + .2 * wave(p), 0, 1))
+part('edge', union(both(off(bowl2, .45), lambda p: np.abs(gap_(p) - .45) - .6, .15), both(off(bowl2, .4), lambda p: np.maximum(np.abs(p[:, 0]) - .8, 49.5 - p[:, 1]), .15), both(off(bowl2, .4), lambda p: np.abs(p[:, 1] - 34.3) - .7, .15)), (-13, 31, -13), (13, 60, 13), 2000, .27, lambda p: S(36, 56, p[:, 1]))
+vis_ = both(cut(off(bowl2, 1.5), off(bowl2, .5), .15), lambda p: np.maximum(np.maximum(49.2 + .1 * np.abs(p[:, 0]) - p[:, 1], p[:, 1] - 54.4), 1.0 - p[:, 2]), .3)
+part('steel', vis_, (-13, 46, -2), (13, 58, 14), 1100, .26, lambda p: S(49, 54, p[:, 1]))
+part('slot', both(off(bowl2, 1.62), lambda p: np.maximum(np.maximum(np.abs(p[:, 1] - 51.9) - .42, 2 - p[:, 2]), np.maximum(np.abs(p[:, 0]) - 6.4, .7 - np.abs(p[:, 0]))), .08), (-9, 50, 0), (9, 54, 14), 420, .19)
+part('edge', sides(ball_((10.6, 49.6, .9), 1.25)), (-13, 47, -2), (13, 52, 4), 220, .22)
+plm = lambda p: smin(1.0, path([(0, 57.6, -.6), (0, 61.8, -1.6), (0, 64.6, -5.0), (0, 63.4, -9.6), (0, 58.6, -13.2), (0, 53.4, -14.6)], [1.1, 1.9, 2.5, 2.7, 2.2, .7], 1.2))(p) - .22 * np.sin(p[:, 2] * 3.2 + p[:, 1] * 2.4 + np.abs(p[:, 0]) * 1.5)
+part('plume', plm, (-5, 50, -19), (5, 69, 3), 1900, .28, lambda p: .5 + .5 * np.sin(p[:, 2] * 3.2 + p[:, 1] * 2.4))
+part('edge', tub((0, 57.9, -.7), .9, 1.6, 1.2, 1, .3), (-3, 56, -4), (3, 60, 2), 160, .2)
+
+item('hat-leaf', dict(vine=['#6b4a28', '#a8784a'], leaf=['#3f7a2c', '#a5d46a'], leaf2=['#6a9a2f', '#d4e27c'], gold=['#d98a1c', '#ffd873'], berry=['#c8322b', '#ff8a70']))
+ringy = lambda p, a: line(p) + 1.4
+part('vine', union(*[path([(np.sin(a) * 10.7, 48.7 + .17 * np.cos(a) * 10.4 + s * .55 * np.sin(a * 6), np.cos(a) * 10.4 - .3) for a in np.linspace(0, 2 * np.pi, 25)], [.55] * 25, .2) for s in (-1, 1)]), HL, HH, 1500, .26, wave)
+def lf(a, up, lean, z): # one leaf on the ring, a round from the front
+    b_ = V(np.sin(a) * 10.9, 48.7 + .17 * np.cos(a) * 10.6, np.cos(a) * 10.6 - .3)
+    one = smin(.3, ell((0, 2.3 * z, 0), (1.35 * z, 2.5 * z, .34)), cap((0, 3.4 * z, 0), (0, 5.0 * z, .1), .7 * z, .12))
+    vein = lambda p: one(p) + .13 * np.exp(-(p[:, 0] / .16) ** 2)
+    return turn(vein, tuple(b_), a, up, lean)
+big = np.linspace(0, 2 * np.pi, 14, endpoint=False)
+part('leaf', union(*[lf(a, .32, .5 * (-1) ** i, 1.35 - .2 * (np.cos(a) < 0)) for i, a in enumerate(big)]), (-17, 43, -17), (17, 61, 17), 3400, .24, lambda p: S(48, 56, p[:, 1]))
+part('leaf2', union(*[lf(a + .22, .75, .9 * (-1) ** (i + 1), 1.0) for i, a in enumerate(big)]), (-18, 43, -18), (18, 59, 18), 2600, .23, lambda p: S(48, 54, p[:, 1]))
+part('gold', union(turn(ell((0, -.7, 0), (1.15, 1.6, 1.15)), (0, 50.6, 11.6), 0, -.2)), (-3, 47, 9), (3, 54, 15), 220, .18, wave)
+part('vine', turn(both(ell((0, .3, 0), (1.45, 1.1, 1.45)), lambda p: -p[:, 1] - .1, .1), (0, 50.7, 11.6), 0, -.2), (-3, 49, 9), (3, 54, 15), 180, .18)
+part('berry', union(*[ball_((np.sin(a) * 11.7, 49.6 + .17 * np.cos(a) * 11, np.cos(a) * 11.3 - .3), .85) for a in (.32, .46, -.32, -.46, 1.6, -1.6, 2.6, -2.6)]), (-15, 44, -14), (15, 54, 14), 420, .2, wave)
+
+item('hat-ringmaster', dict(silk=['#23232e', '#5b5b74'], band=['#a31f2c', '#e0494a'], gold=['#e0951a', '#ffe48a'], card=['#fff6df', '#ffffff']))
+tall = tub((0, 57.6, -.6), 9.2, 9.6, 10.9, 1.02, 1.0)
+tall = cut(tall, lambda p: np.hypot(np.hypot(p[:, 0], (p[:, 2] + .6)) / 1, 0) * 0 + np.maximum(np.hypot(p[:, 0], (p[:, 2] + .6) / 1.02) - 9.2, 66.2 - p[:, 1]), .3)
+curl2 = lambda p: 48.9 + .055 * np.maximum(np.abs(p[:, 0]) - 8.5, 0) ** 2 - .006 * p[:, 2] ** 2 + .05 * p[:, 2]
+def brim3(p): a, b = np.abs(p[:, 1] - curl2(p)) * .85, np.hypot(p[:, 0] / 1.02, p[:, 2] + .3) - 14.8; return np.hypot(a, np.maximum(b, 0)) - .65
+part('silk', smin(.6, tall, brim3), (-18, 44, -18), (18, 69, 18), 3600, .32, lambda p: np.clip(S(.55, 1, np.cos(np.arctan2(p[:, 0], p[:, 2]) - .7)) * .8 + S(13, 15.5, np.hypot(p[:, 0], p[:, 2])) * .5, 0, 1))
+part('band', both(off(tall, .32), lambda p: np.abs(p[:, 1] - 51.9) - 1.9, .15), HL, HH, 700, .3, wave)
+part('gold', union(both(off(tall, .5), lambda p: np.abs(np.abs(p[:, 1] - 51.9) - 2.0) - .3, .1), lambda p: np.hypot(np.hypot(p[:, 0] / 1.02, p[:, 2] + .3) - 15.0, p[:, 1] - curl2(p)) - .75), (-18, 44, -18), (18, 56, 18), 2200, .26, wave)
+star6 = both(union(*[cap((0, 0, 0), (2.5 * np.sin(a), 2.5 * np.cos(a), 0), 1.15, .15) for a in np.linspace(0, 2 * np.pi, 5, endpoint=False)]), lambda p: np.abs(p[:, 2]) - .5, .15)
+part('gold', turn(star6, (0, 52.2, 10.0), 0, .03), (-4, 48, 8), (4, 57, 12), 320, .17, wave)
+part('card', turn(box((0, 2.6, 0), (1.9, 2.9, .22), .2), (8.6, 52.2, 5.6), 1.0, -.1, -.22), (4, 49, 1), (14, 61, 11), 180, .2)
 
 # ---------- write them out ----------
 os.makedirs(os.path.join(HERE, '..', 'assets', 'chars', 'gear'), exist_ok=True)

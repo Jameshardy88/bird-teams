@@ -131,6 +131,7 @@ export const STREAK_REWARDS = [
 // The prize for each full week in a row: one of these, your choice. It waits in the Journal until you've picked.
 export const WEEK_PRIZES = [
   { id: 'gems', name: '5 diamonds', reward: { diamonds: 5 } },
+  { id: 'art', icon: '🏺', name: 'An artifact', art: 1 }, // from the collection you choose, and likelier to be rare (artifacts.js)
   { id: 'token', icon: '🎲', name: 'A re-roll token', token: 1 }, // rolls one of a Royal Bird's stats again (royal.js)
 ];
 export const EGG_DAYS = 28; // every 4th week in a row brings an ordinary Royal Egg too

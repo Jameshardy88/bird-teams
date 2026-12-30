@@ -6,6 +6,7 @@ import { crown, trunk as trunkShape, joinUp } from './scenery.js?v=320';
 import { groundTile } from './ground.js?v=320';
 import { nestTreeModel } from './nesttree.js?v=320';
 import { royalModel, ROYAL_FEET } from './royalshapes.js?v=320';
+import { ART_DECOR, ART_SPOTS } from './artdecor.js?v=320';
 import { campTent, campBuilding, campRope, kitStage } from './campscene.js?v=320';
 
 // Which look a level gets: 0 for levels 1 to 3, 1 for 4 to 6, 2 for 7 to 9, 3 for level 10.
@@ -246,6 +247,10 @@ METALS.forEach((metal, i) => {
   };
   DECOR_SPOTS['statue' + (i + 1)] = 0; DECOR_NEAR['statue' + (i + 1)] = 96; // in the middle of the path, just inside the gate
 });
+
+// And the ones for finishing collections of artifacts.
+Object.assign(DECOR, ART_DECOR);
+for (const [k, [deg, r]] of Object.entries(ART_SPOTS)) { DECOR_SPOTS[k] = deg; DECOR_NEAR[k] = r; }
 
 // Where each building stands around the nest (angle from the front, in degrees).
 // The keepsake shelf: a wooden dresser with a shelf for each region of the world.
