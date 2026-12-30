@@ -59,13 +59,15 @@ export function areaShape(a) {
 export function conNow(p, t) {
   const w = weekOf(t);
   if (p.con?.w !== w) {
-    if (p.con && Object.values(p.con.at).some((a) => total(a, p.con.w, t))) { for (const a of Object.values(p.con.at)) { delete a.seen; delete a.sent; } p.conWas = p.con; delete p.conWas.wait; }
+    if (p.con && Object.values(p.con.at).some((a) => total(a, p.con.w, t))) { p.conPast = Object.fromEntries([...Object.entries(p.conPast || {}), [p.con.w, weekTotal(p.con, t)]].filter(([x]) => +x > w - 20)); for (const a of Object.values(p.con.at)) { delete a.seen; delete a.sent; } p.conWas = p.con; delete p.conWas.wait; }
     p.con = { w, at: {}, wait: [] };
   }
   return p.con;
 }
 const total = (a, w, t) => Math.min(MOST, (a.p || 0) + (a.r || 0) * Math.max(0, Math.min(t, endOf(w)) - Math.max(a.t || 0, startOf(w))) / HOUR);
 export const pointsAt = (k, id, t) => (k?.at[id] ? Math.floor(total(k.at[id], k.w, t) + 1e-3) : 0);
+// All your points in a week, from every area: what a season counts (seasons.js). Finished weeks are kept in p.conPast = { [week]: points }.
+export const weekTotal = (k, t) => Object.keys(k?.at || {}).reduce((n, id) => n + pointsAt(k, id, t), 0);
 const mineAt = (k, a) => (k.at[a.id] ||= { name: a.name, lat: a.lat, lng: a.lng, p: 0, h: 0, r: 0, t: 0, n: {}, seen: {} });
 const settle = (a, w, t) => { const x = total(a, w, t); a.h += x - a.p; a.p = x; a.t = t; };
 // Something that scores, at a spot. Gives the points earned, 0 if it doesn't count. Before the areas have loaded it waits its turn.

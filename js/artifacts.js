@@ -2,6 +2,7 @@
 // which of its six you get. They're only for show: finishing collections and themed sets earns titles, clothes and decorations.
 // Kept in your private save: p.arts = { id: how many you've found }, p.artAt = { placeId: the day you last looked there },
 // p.artDry = new places in a row without one, p.artDone = { collection or theme: when }. Prizes go in p.got, as in goods.js.
+import { SEASONS, TRACK_PRIZES, FIND, pickSeasonal } from './seasons.js?v=324';
 export const ARTIFACTS = {
   fresh: 1 / 3,   // chance at a place you've never looked in
   blanks: 4,      // the most new places in a row that can have nothing
@@ -64,21 +65,25 @@ export const THEMES = [
 ];
 export const GRAND = { id: 'grand', name: 'All 10 collections', title: 'Grand Collector', prize: { kind: 'decor', id: 'cabinet', name: 'Golden display cabinet' } };
 
-const ALL = [...COLLECTIONS, ...THEMES, GRAND], AT = {}, BY_LOOK = {}, BY_ID = {};
+// Each season has a small collection of its own (seasons.js). They aren't needed for the big one, as they come and go.
+export const SEASONAL = SEASONS.map((s) => s.set);
+const ALL = [...COLLECTIONS, ...THEMES, ...SEASONAL, GRAND], EARNED = [...ALL, ...TRACK_PRIZES], AT = {}, BY_LOOK = {}, BY_ID = {};
 for (const c of COLLECTIONS) { for (const l of c.looks.split(' ')) BY_LOOK[l] = c; c.items.forEach(([id, name], tier) => { BY_ID[id] = { id, name, tier, set: c }; }); }
+for (const c of SEASONAL) c.items.forEach(([id, name], i) => { BY_ID[id] = { id, name, tier: c.tiers[i], odds: c.odds[i], set: c }; });
 for (const x of ALL) AT[x.id] = x;
 export const collectionAt = (look) => BY_LOOK[look] || null; // null for wild spots, which have none
 export const artifactOf = (id) => BY_ID[id];
-export const TOTAL = Object.keys(BY_ID).length;
-export const artIds = (kind) => ALL.filter((x) => x.prize.kind === kind).map((x) => x.prize.id); // what they can earn, of one kind
-export const ART_PRIZES = ALL.map((x) => ({ ...x.prize, from: x }));
+const EVERY = COLLECTIONS.flatMap((c) => c.items.map(([id]) => id));
+export const TOTAL = EVERY.length;
+export const artIds = (kind) => EARNED.filter((x) => x.prize.kind === kind).map((x) => x.prize.id); // what they can earn, of one kind
+export const ART_PRIZES = EARNED.map((x) => ({ ...x.prize, from: x }));
 
 export const countOf = (p, id) => p?.arts?.[id] || 0;
 export const foundIn = (p, c) => c.items.filter(([id]) => countOf(p, id)).length;
 export const foundAll = (p) => COLLECTIONS.reduce((a, c) => a + foundIn(p, c), 0);
-export const needsOf = (x) => x.needs || (x.items ? x.items.map(([id]) => id) : Object.keys(BY_ID));
+export const needsOf = (x) => x.needs || (x.items ? x.items.map(([id]) => id) : EVERY);
 export const isDone = (p, x) => !!p?.artDone?.[x.id];
-export const artTitles = (p) => [...COLLECTIONS, GRAND].filter((x) => isDone(p, x)).map((x) => x.title); // the grandest last
+export const artTitles = (p) => [...COLLECTIONS, ...SEASONAL, ...TRACK_PRIZES.filter((x) => x.title), GRAND].filter((x) => isDone(p, x)).map((x) => x.title); // the grandest last
 
 export const dayOf = (t) => Math.floor(t / 864e5);
 // What a place is worth looking in for today: 'new', 'again', or null if you've looked in the last week.
@@ -93,12 +98,13 @@ export function pickTier(rnd, by = 'odds') {
 }
 // You've walked up to a place: look for an artifact. Changes p. Returns null if there's nothing to do (looked here lately, or a
 // wild spot), else { id } with id null for nothing found.
-export function lookAround(p, place, t, rnd = Math.random) {
+// season: the one that's on, if any. Some finds are then one of its own instead.
+export function lookAround(p, place, t, season = null, rnd = Math.random) {
   const c = collectionAt(place.look), how = c && lookFor(p, place.id, t); if (!how) return null;
   p.artAt = { ...p.artAt, [place.id]: dayOf(t) };
   const hit = how === 'new' ? (p.artDry || 0) >= ARTIFACTS.blanks || rnd() < ARTIFACTS.fresh : rnd() < ARTIFACTS.again;
   if (how === 'new') p.artDry = hit ? 0 : (p.artDry || 0) + 1;
-  return { id: hit ? c.items[pickTier(rnd())][0] : null };
+  return { id: hit ? season && rnd() < FIND ? pickSeasonal(season, rnd()) : c.items[pickTier(rnd())][0] : null };
 }
 // Puts one in your collection. Returns { first, done: everything it finished }, with those prizes handed over.
 export function addArtifact(p, id, t) {

@@ -63,6 +63,7 @@ import { COLLECTIONS, ART_PRIZES, RARITY, artifactOf, lookAround, addArtifact, f
 import { artPic } from './artpics.js?v=324';
 import { showArtifact } from './artshow.js?v=324';
 import { makeContest } from './contestpage.js?v=324';
+import { makeSeason } from './seasonpage.js?v=324';
 import { artPage, artCard, artRow, artLink } from './artpage.js?v=324';
 // Before daily challenges open, the day's record is an empty one (off), so nothing counts towards them or shows.
 function dailyFor(p) {
@@ -2469,7 +2470,7 @@ function bumpDaily(stat, n = 1) {
   for (const id of d.picks) {
     const c = CHALLENGES.find((x) => x.id === id);
     if (!c || d.done.includes(id) || (d.prog[c.stat] || 0) < c.goal) continue;
-    d.done.push(id);
+    d.done.push(id); season.challenge();
     const won = rewardAt(c.reward, levelOf(p.xp)); giveReward(won, 'Challenge complete!', c.text, '✅'); gainXp(25);
     log(`Daily challenge done: ${c.text}! +${rewardText(won)}.`, true);
     // the first challenge finished today keeps your streak going
@@ -2494,7 +2495,7 @@ function noteBeen(id, what) {
 // Artifacts (artifacts.js): a chance of one at each place you walk up to, once First steps are behind you.
 function lookForArtifact(p, o) {
   const look = S.places[o.id]?.look || S.outposts[o.id]?.look; if (!look || stepNow(p)) return; // no look: we don't know yet what kind of place it is
-  const got = lookAround(p, { id: o.id, look }, now()); if (!got) return;
+  const got = lookAround(p, { id: o.id, look }, now(), season.on()); if (!got) return;
   if (got.id) gotArtifact(p, got.id, o.name); savePlayer();
 }
 // The weekly team contest (contest.js has the rules, contestpage.js the page).
@@ -2503,11 +2504,16 @@ const contest = makeContest({
   show: () => (S.sheet?.kind === 'contest' || S.sheet?.kind === 'journal' ? S.sheet : null), redraw: () => { if (S.sheet?.kind === 'contest' || S.sheet?.kind === 'journal') refreshSheet(); }, pop, log: (x) => log(x, true), save: () => savePlayer(),
   give: (r, title, sub) => { giveReward(r, title, sub, '🏆'); renderHud(); }, text: rewardText, left: timeLeft, esc, emblem: emblemSvg, npcTag: (id) => npcTag(id), hidden: (p) => !!stepNow(p), open: () => { closeProfile(); openSheet('contest', {}); },
 });
-function gotArtifact(p, id, place) {
-  const a = artifactOf(id), { first, done } = addArtifact(p, id, now()), rare = RARITY[a.tier].name, from = place ? `At ${place}` : 'Your weekly prize', open = (tab) => () => openArts(tab, a.set.id);
+// The season that's on (seasons.js has them, seasonpage.js the page).
+const season = makeSeason({
+  me, now, level: (p) => levelOf(p.xp), hidden: (p) => !!stepNow(p), pop, log: (x) => log(x, true), save: () => savePlayer(), left: timeLeft, text: rewardText, tokens: addTokens, tokenPic: '🎲', art: (p, id, why) => gotArtifact(p, id, null, why),
+  give: (r, title, sub) => { giveReward(r, title, sub, '🎁'); renderHud(); }, redraw: () => { if (S.sheet?.kind === 'season' || S.sheet?.kind === 'journal') refreshSheet(); }, open: () => { closeProfile(); openSheet('season', {}); }, pics: (p) => artPrizePics(p),
+});
+function gotArtifact(p, id, place, why = 'Your weekly prize') {
+  const a = artifactOf(id), { first, done } = addArtifact(p, id, now()), rare = RARITY[a.tier].name, from = place ? `At ${place}` : why, open = (tab) => () => openArts(tab, a.set.id);
   // a new one gets the whole screen (nextPop), another of the same just a message
-  pop({ title: first ? `New artifact: ${a.name}!` : `${a.name}, now ×${countOf(p, id)}`, sub: `${from}. ${rare}, ${a.set.name} ${foundIn(p, a.set)} of ${a.set.items.length}.`, icon: artPic(id, 44), tap: open('sets'), found: first ? { id, place: place ? esc(place) : '' } : null });
-  log(`${first ? 'New artifact' : 'Another artifact'}: ${a.name} (${rare.toLowerCase()})${place ? `, found at ${place}` : ', your weekly prize'}.`, first || a.tier > 2);
+  pop({ title: first ? `New artifact: ${a.name}!` : `${a.name}, now ×${countOf(p, id)}`, sub: `${from}. ${rare}, ${a.set.name} ${foundIn(p, a.set)} of ${a.set.items.length}.`, icon: artPic(id, 44), tap: open('sets'), found: first ? { id, place: place ? esc(place) : '', why } : null });
+  log(`${first ? 'New artifact' : 'Another artifact'}: ${a.name} (${rare.toLowerCase()})${place ? `, found at ${place}` : `. ${why}`}.`, first || a.tier > 2);
   for (const x of done) {
     const earned = `${x.title ? `The title ${x.title}, and the` : 'You earned the'} ${x.prize.name[0].toLowerCase() + x.prize.name.slice(1)}`;
     pop({ title: x.id === 'grand' ? 'Every collection complete!' : `${x.name} complete!`, sub: `${earned}. Tap to see it.`, icon: '🏆', tap: open('prizes') }); log(`${x.name} complete! ${earned}.`, true);
@@ -2520,12 +2526,14 @@ function openArts(tab = 'sets', set = null) {
 const artDecorPics = ART_PRIZES.filter((x) => x.kind === 'decor').map(({ id }) => ({ kind: 'coin-' + id, make: () => decorModel(id) }));
 let artsBusy = false;
 function artsSheet() {
-  const p = me(), tab = S.sheet.tab || 'sets', color = TEAMS[p.team].color; let pics = null;
-  if (tab === 'prizes') { // their pictures are drawn the first time you look
-    const looks = ART_PRIZES.filter((x) => WORN[x.kind]).map((x) => kshopLook(p, x)), missing = looks.filter((l) => personThumb(color, l) == null); pics = structThumbsReady(artDecorPics, p.team, color);
-    if ((missing.length || !pics) && !artsBusy) { artsBusy = true; Promise.all([pics || structThumbs(artDecorPics, p.team, color), missing.length ? personThumbs(color, missing) : null]).catch(() => {}).finally(() => { artsBusy = false; if (S.sheet?.kind === 'arts') refreshSheet(); }); }
-  }
-  return artPage(p, tab, { color, pic: (x) => (WORN[x.kind] ? personThumb(color, kshopLook(p, x)) : pics?.['coin-' + x.id]) || '', on: (x) => (WORN[x.kind] ? p.look?.[x.kind] === x.id : !p.decorOff?.[x.id]) });
+  const p = me(), tab = S.sheet.tab || 'sets', color = TEAMS[p.team].color;
+  return artPage(p, tab, { color, season: season.on(), pic: tab === 'prizes' ? artPrizePics(p) : () => '', on: (x) => (WORN[x.kind] ? p.look?.[x.kind] === x.id : !p.decorOff?.[x.id]) });
+}
+// Pictures of what artifacts and seasons earn, drawn the first time you look. Gives (prize) => its picture, or ''.
+function artPrizePics(p) {
+  const color = TEAMS[p.team].color, looks = ART_PRIZES.filter((x) => WORN[x.kind]).map((x) => kshopLook(p, x)), missing = looks.filter((l) => personThumb(color, l) == null), pics = structThumbsReady(artDecorPics, p.team, color);
+  if ((missing.length || !pics) && !artsBusy) { artsBusy = true; Promise.all([pics || structThumbs(artDecorPics, p.team, color), missing.length ? personThumbs(color, missing) : null]).catch(() => {}).finally(() => { artsBusy = false; if (S.sheet?.kind === 'arts' || S.sheet?.kind === 'season') refreshSheet(); }); }
+  return (x) => (WORN[x.kind] ? personThumb(color, kshopLook(p, x)) : pics?.['coin-' + x.id]) || '';
 }
 function artsAct(act, btn) {
   const p = me(), id = btn.dataset.id;
@@ -4165,7 +4173,7 @@ async function tick() {
   for (const e of p.expeditions || []) if (!e.told && t >= e.end) { e.told = true; pop({ title: `Your flock is back from ${destOf(e.dest)?.name || 'its expedition'}!`, sub: 'Tap to open the Migration Tree and see how it went.', icon: '🧭', tap: () => openExp(e.nest || selNest(p).id) }); savePlayer(); }
   // a new week: say what's on, once
   if (!lockedAt('signal') && p.expWeek !== weekOf(t)) { p.expWeek = weekOf(t); const on = eventsNow(t); pop({ title: 'This week in the world', sub: `${on.map((v) => v.name).join(', and ')}. Better expeditions until Monday.`, icon: '🧭', tap: () => openExp(selNest(p).id) }); savePlayer(); }
-  trekTick(p); trekTell(p); contest.tick();
+  trekTick(p); trekTell(p); contest.tick(); season.tick();
   if (S.exp) renderExp(true);
   // badge points for time spent holding outposts
   for (const o of Object.values(S.outposts)) if (o.birds?.[p.id] > 0) badgePoints(o, (BADGE_POINTS.perHour * dt * speed()) / HOUR);
@@ -4609,7 +4617,7 @@ function refreshSheet(fromTick = false) {
   const s = S.sheet; if (!s) return;
   if (fromTick && s.kind === 'dir') return dirPaint();
   if (fromTick && !['birds', 'defence', 'outpost', 'journal', 'struct', 'camp', 'roost', 'mob', 'flock'].includes(s.kind)) return; // avoid redrawing forms every second
-  const html = { sky: skySheet, roost: roostSheet, mob: mobSheet, flock: flockSheet, aviary: aviarySheet, kshop: kshopSheet, arts: artsSheet, contest: () => contest.sheet(S.sheet.area), camp: campSheet, ambush: ambushSheet, scout: scoutSheet, outpost: outpostSheet, old: oldSheet, explore: () => exploreSheet() + guideRow({ lat: S.sheet.lat, lng: S.sheet.lng }), flag: flagSheet, stop: stopSheet, finds: findsSheet, nest: nestSheet, birds: birdsSheet, dir: dirSheet, defence: defenceSheet, settings: settingsSheet, journal: journalSheet, howto: howtoSheet, test: () => tester.sheet(), teams: teamsSheet, build: buildSheet, struct: () => (S.sheet.back ? `<div class="op-nav">${backBtn()}</div>` : "") + structSheet(), seed: seedSheet }[s.kind]();
+  const html = { sky: skySheet, roost: roostSheet, mob: mobSheet, flock: flockSheet, aviary: aviarySheet, kshop: kshopSheet, arts: artsSheet, contest: () => contest.sheet(S.sheet.area), season: () => season.sheet(), camp: campSheet, ambush: ambushSheet, scout: scoutSheet, outpost: outpostSheet, old: oldSheet, explore: () => exploreSheet() + guideRow({ lat: S.sheet.lat, lng: S.sheet.lng }), flag: flagSheet, stop: stopSheet, finds: findsSheet, nest: nestSheet, birds: birdsSheet, dir: dirSheet, defence: defenceSheet, settings: settingsSheet, journal: journalSheet, howto: howtoSheet, test: () => tester.sheet(), teams: teamsSheet, build: buildSheet, struct: () => (S.sheet.back ? `<div class="op-nav">${backBtn()}</div>` : "") + structSheet(), seed: seedSheet }[s.kind]();
   const body = $('#sheetBody'), spot = s.kind === 'outpost' ? outpostView(s.id) : s.kind === 'old' ? explored?.get(s.id) : null;
   body.parentElement.dataset.res = spot ? resOf(spot) : '';
   if (body._html === html) { landTimes(); return signTitle(); }
@@ -6957,7 +6965,7 @@ function journalSheet() {
   <p class="next-up">🔒 ${nextLine(featureOf('daily'), p)}</p>
   <h3>Lately</h3><ul class="journal">${items}</ul>`;
   return `<div class="head" style="--c:${TEAMS[p.team].color}"><h2>Journal</h2><p>Today's challenges and what's happened lately</p></div>
-  ${contest.card(p)}<h3>Today's challenges</h3><ul class="daily">${ch}</ul>
+  ${season.card(p)}${contest.card(p)}<h3>Today's challenges</h3><ul class="daily">${ch}</ul>
   <p class="note">${d.all ? 'All 3 done! Come back tomorrow for new ones.' : `Finish all 3 for a bonus: ${rewardText(rewardAt(ALL_THREE, L))}. Rewards grow with your level. New challenges at midnight.`}</p>
   <h3>Daily streak · ${live} day${live === 1 ? '' : 's'}</h3>
   <p class="note">Finish at least one challenge a day to keep it going. ${st.last === d.day ? "Today's day is done." : live ? 'Finish one today to keep your streak.' : 'Finish one today to start a streak.'}</p>
@@ -7244,6 +7252,8 @@ async function onAct(e) {
   if (act.startsWith('royal-')) return royalAct(act.slice(6), btn);
   if (act.startsWith('kshop-')) return kshopAct(act.slice(6), btn);
   if (act.startsWith('arts-')) return artsAct(act.slice(5), btn);
+  if (act === 'sea-open') return openSheet('season', {});
+  if (act === 'sea-collect') return season.collect();
   if (act === 'con-open') return openSheet('contest', {});
   if (act === 'con-collect') return contest.collect();
   if (act === 'con-area') { S.sheet.area = btn.dataset.id; return refreshSheet(); }

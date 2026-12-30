@@ -678,7 +678,7 @@ export const LOOKS = {
   skin: ['#f6d2b4', '#f1c19a', '#d9a07a', '#b97850', '#8d5a3b', '#5e3b26'],
   hair: ['#2b1d14', '#5a3418', '#8a5a2b', '#c98a3c', '#e8c27a', '#b04a2a', '#9aa0a6', '#f2f2f2'],
   legs: ['#3d5a80', '#2f3640', '#6b4f3a', '#5a6e3a', '#8a8f98', '#b4573a'],
-  hat: ['none', 'viking', 'pharaoh', 'bamboo', 'ranger', 'penguin', 'crown', 'jester', 'straw', 'knight', 'leaf', 'ringmaster'], // bought with trade goods (goods.js), then two with King's Coins (coins.js), then four for finishing collections of artifacts (artifacts.js)
+  hat: ['none', 'viking', 'pharaoh', 'bamboo', 'ranger', 'penguin', 'crown', 'jester', 'straw', 'knight', 'leaf', 'ringmaster', 'bobble'], // bought with trade goods (goods.js), then two with King's Coins (coins.js), then four for finishing collections of artifacts (artifacts.js)
   pack: ['brown', 'none', 'green', 'red', 'gold', 'diamond', 'vineyard', 'desert', 'blossom', 'toucan', 'reef', 'royal', 'midnight', 'founder', 'creel', 'explorer'], // gold and diamond are for inviting friends, the rest after them are bought with trade goods (goods.js) or King's Coins (coins.js)
   body: ['m', 'f'],
   hairStyle: ['short', 'buzzed', 'long', 'buns'],
