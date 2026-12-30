@@ -1,7 +1,9 @@
 """Sculpts the two Birdkeepers, the game's characters: the man (assets/chars/keeper.bin) and the woman (keeper_f.bin).
 Every part is a smooth solid made of rounded shapes, turned into a mesh here once, so the game only has to load it.
 Needs: pip install numpy scikit-image fast-simplification.   Run: python3 tools/birdkeeper.py m   and   python3 tools/birdkeeper.py f
-Units: about 58 tall. They face +z, their left is +x, their feet are on y = 0."""
+Units: about 58 tall. They face +z, their left is +x, their feet are on y = 0.
+After making new ones, put up the ?r= number in js/birdkeeper.js, or phones keep the old ones.
+"""
 import json, os, sys
 import numpy as np
 from skimage.measure import marching_cubes

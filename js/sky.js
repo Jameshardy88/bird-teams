@@ -50,7 +50,8 @@ export class Sky {
     this.canvas.className = 'weather-fx';
     document.body.appendChild(this.canvas);
     this.flash = 0; this.drops = [];
-    const fit = () => { this.canvas.width = innerWidth * devicePixelRatio; this.canvas.height = innerHeight * devicePixelRatio; };
+    // Clouds and fog are soft and rain is a blur, so one dot per screen point is plenty (phones have up to three each way).
+    const fit = () => { this.canvas.width = innerWidth; this.canvas.height = innerHeight; this.drawn = false; this.drawnAt = 0; };
     addEventListener('resize', fit); fit();
     requestAnimationFrame((t) => this.draw(t));
     setInterval(() => this.update(), 60e3);
@@ -149,8 +150,9 @@ export class Sky {
     const want = fx && !document.hidden ? Math.round(fx.amount * (fx.kind === 'snow' ? 160 : 320)) : 0;
     const still = !fx || document.hidden || (!fx.clouds && !fx.fog);
     if (!want && !this.drops.length && this.flash <= 0 && still) { if (this.drawn) { g.clearRect(0, 0, c.width, c.height); this.drawn = false; } return; }
-    this.drawn = true;
-    const W = c.width, H = c.height, k = devicePixelRatio, snow = fx?.kind === 'snow';
+    if (!want && !this.drops.length && this.flash <= 0 && t - (this.drawnAt || 0) < 90) return; // cloud and fog only drift: about 10 times a second will do
+    this.drawnAt = t; this.drawn = true;
+    const W = c.width, H = c.height, k = 1, snow = fx?.kind === 'snow';
     g.clearRect(0, 0, W, H);
     // cloud shadows drifting across the ground
     if (fx?.clouds > 0) {

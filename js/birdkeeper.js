@@ -6,7 +6,7 @@ import { birdModel, walkingBird, stride } from './birdshapes.js?v=316';
 import { TEAMS } from './rules.js?v=316';
 
 const files = {};
-const loadPart = (f) => (files[f] ||= fetch(`assets/chars/${f}.bin?v=316`).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); })
+const loadPart = (f) => (files[f] ||= fetch(`assets/chars/${f}.bin?r=1`).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); })
   .then((b) => { const n = new DataView(b).getUint32(0, true), at = 4 + n; return { b: at % 4 ? b.slice(at) : b, at: at % 4 ? 0 : at, meta: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) }; })
   .catch((e) => { delete files[f]; throw e; }));
 export const preloadKeeper = (body) => loadPart(body === 'f' ? 'keeper_f' : 'keeper');

@@ -140,6 +140,29 @@ function roofShape(r, sign) {
   return { d: 0, q: null };
 }
 
+// Things on big flat roofs: skylights, vents, water tanks and stair huts, lined up with the building and clear of the edges.
+const GLASS = new THREE.Color('#9fcbe0'), FRAME = new THREE.Color('#f3ead8'), LEAD = new THREE.Color('#a9b0b4'), HUT = new THREE.Color('#e3cfae'), TANK = new THREE.Color('#b98a5a');
+const LEADS = ['#cfc8b8', '#bcc3c6', '#d8cbb0', '#c5bdb0'].map((c) => new THREE.Color(c)); // the flat tops of big old buildings
+function roofBits(flat, y, seed, block) {
+  let long = 0, ang = 0; for (let i = 0; i < flat.length; i++) { const [x1, z1] = flat[i], [x2, z2] = flat[(i + 1) % flat.length], L = Math.hypot(x2 - x1, z2 - z1); if (L > long) { long = L; ang = Math.atan2(z2 - z1, x2 - x1); } }
+  const c = Math.cos(ang), s = Math.sin(ang), turned = flat.map(([x, z]) => [x * c + z * s, z * c - x * s]);
+  const xs = turned.map((p) => p[0]), zs = turned.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  const roomAt = (x, z) => { // how far this spot is from the edge, or -1 if it's off the roof
+    let inside = false, near = 1e9;
+    for (let i = 0, j = turned.length - 1; i < turned.length; j = i++) {
+      const [ax, az] = turned[j], [bx, bz] = turned[i], dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz, t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)) : 0;
+      near = Math.min(near, Math.hypot(ax + t * dx - x, az + t * dz - z)); if ((az > z) !== (bz > z) && x < ((bx - ax) * (z - az)) / (bz - az) + ax) inside = !inside;
+    }
+    return inside ? near : -1;
+  };
+  const gap = Math.max(8, Math.sqrt(((x1 - x0) * (z1 - z0)) / 14)); let n = 0, hut = false;
+  for (let x = x0 + gap / 2; x < x1; x += gap) for (let z = z0 + gap / 2; z < z1 && n < 14; z += gap) {
+    const h = ((Math.imul(seed + 1, 2654435761) ^ Math.imul(Math.round((x - x0) * 7) + 31 * Math.round((z - z0) * 7), 1597334677)) >>> 8) % 100, room = roomAt(x, z); if (room < 2.2 || h > 82) continue;
+    const at = (w, d, up, col, top, foot = 0) => block([[-w, -d], [w, -d], [w, d], [-w, d]].map(([a, b]) => [(x + a) * c - (z + b) * s, (x + a) * s + (z + b) * c]), y + foot, y + foot + up, col, top);
+    if (!hut && room > 4 && h > 50) { hut = true; at(2, 1.6, 2.4, HUT, LEAD); } else if (h < 42) at(1.9, 1.1, 0.5, FRAME, GLASS); else if (h < 66) at(0.8, 0.8, 1.1, LEAD, FRAME); else if (room > 3) at(1.2, 1.2, 1.9, TANK, CAP);
+    n++;
+  }
+}
 const PLAIN = [0.3125, 0.625]; // a spot in the middle of one tile, for parts of a roof that aren't tiled
 export function buildHouses(list) {
   const W = { ground: { p: [], u: [], c: [], m: [] }, upper: { p: [], u: [], c: [], m: [] }, timber: { p: [], u: [], c: [], m: [] } };
@@ -202,7 +225,12 @@ export function buildHouses(list) {
     }
     const flat = q || r, fy = q ? top : H;
     if (Math.abs(area(flat)) > 0.5) {
-      const shade = q ? roof.clone().multiplyScalar(0.92) : FLAT[b.seed % FLAT.length]; // big flat roofs are pale stone or lead, not tiles
+      const wide = Math.abs(area(flat)) > 150;
+      const shade = !q ? FLAT[b.seed % FLAT.length] : wide ? LEADS[(b.seed >> 5) % LEADS.length] : roof.clone().multiplyScalar(0.92); // big flat roofs are pale stone or lead, not tiles
+      if (wide) roofBits(flat, fy, b.seed, (p, y0, y1, side, top) => {
+        for (let i = 0; i < 4; i++) { const [ax, az] = p[i], [bx, bz] = p[(i + 1) % 4]; tri(rp, rc, [ax, y0, az], [bx, y1, bz], [bx, y0, bz], side); tri(rp, rc, [ax, y0, az], [ax, y1, az], [bx, y1, bz], side); }
+        const t = p.map(([a, c]) => [a, y1, c]); tri(rp, rc, t[0], t[2], t[1], top); tri(rp, rc, t[0], t[3], t[2], top);
+      });
       for (const [a, bb, c] of THREE.ShapeUtils.triangulateShape(flat.map(([x, z]) => new THREE.Vector2(x, z)), [])) {
         const up = area([flat[a], flat[bb], flat[c]]) < 0, [m2, m3] = up ? [bb, c] : [c, bb];
         tri(rp, rc, [flat[a][0], fy, flat[a][1]], [flat[m2][0], fy, flat[m2][1]], [flat[m3][0], fy, flat[m3][1]], shade);
