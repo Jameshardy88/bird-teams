@@ -1,66 +1,67 @@
-import { ADMIN_IDS, TESTING } from '../config.js?v=320';
+import { ADMIN_IDS, TESTING } from '../config.js?v=321';
 import {
   SHARE, remoteAt, remoteAfter, waveOf, TEAMS, PIGEON_COLOR, MILE, dist, START, RANGE, COST, BUILDINGS, PIGEON, TRICKLE, OUTPOST_UPGRADES, outpostDefence, guardWorth, tidyGuards, outpostRate, COVER_BONUS,
   mineRatePerHour, rateText, levelForNest, levelReward, nestsUnlockLevel, RESOURCES, RES_NAME, fight, lose, shareOut, defaultPigeons, distance, nearestNest, canAfford, pay,
   CAMP_KIT, kitLevel, kitTop, kitNeeds, kitCost, campBirdCost, lookoutView, EXPLORE, NEST_UPS, nestUpCost, upRank, upStat, upgradeWait, workCost, nestNumber, nestDearer, workOn, startWork, finishWork, nestRoom, upgradeCost, nestUpgradeCost, birdCap, birdStrength, protectedShare, travelMinutes, nestCap, nestStrength, normaliseNests, homeBirds, NEST_BUILDINGS, MAX_LEVEL, storageCap as nestStores, lookoutMinutes,
   costText, seeded, hash, SCOUTS, STASH, AMBUSH,
-} from './rules.js?v=320';
-import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=320';
-import { makeStore, cellOf, bigOf, bigsAround } from './store.js?v=320';
-import { rude } from './names.js?v=320';
-import { placesAround, wildIn, realIn, wetSpot, replacedSpot, checkWet, townNear, placesIn } from './places.js?v=320';
-import { KINDS as LANDMARKS } from './landmarks.js?v=320';
-import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=320';
-import { photoFor } from './photos.js?v=320';
-import { GameMap } from './gamemap.js?v=320';
-import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=320';
-import { Overview, OV_RADIUS } from './overview.js?v=320';
-import { Explored, EXPLORE_R } from './explore.js?v=320';
-import { makeViews, BEEN } from './mapviews.js?v=320';
-import { LOOT, lootNear, takeLoot, carried, handIn, CAGE, cagesLeft, cageOf, strikeCage, DAYTIME, inDaytime, WORKS, SUPPLY, workPrice, workDone, workOpen, giveWork, restHoursAt, nextWave } from './kingtown.js?v=320';
-import { SKY, SKY_KINDS, INTENTS, MOVES, newSky, pickMove, pullBack, stepSky, foesLeft } from './skyfight.js?v=320';
-import { RAID, RAID_TAIL, newRaid, raidDue, kingLvl, landsWith, addFlock, flockAt, flocksUp, circling, fighters, dropsOf, playedNow, joinFlock, hitFlock, lureWait } from './skyraid.js?v=320';
-import { FREED, FREED_STR, STAGES, SORTS, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, countKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, KING_FROM, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=320';
-import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=320';
-import { newTrail, growTrail, trailKnown, trailEnd, trailGap, trailPast, trailLength, pathR, spotR, trailLine } from './trails.js?v=320';
-import { NestScene, stageOf, decorModel } from './nestscene.js?v=320';
-import { COINS, COIN_ITEMS, coinsFor, stockNow, stockEnds, coinsOf, pretendOf, payCoins, buyItem, dropPretend, coinPic } from './coins.js?v=320';
-import { ROYAL, ROYALS, ROYAL_STATS, royalOf, royalsOf, eggsOf, addEggs, tokensOf, addTokens, dropsToken, perches, perchFree, warm, hatch, worth, perfect, royalState, canLead, spares, CHAMP, champOf, isChamp, earnChamp, raiseStat, reroll, spared, royalPic, eggPic } from './royal.js?v=320';
-import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=320';
-import { makeInvites, packsOf, waiting as giftsWaiting } from './invites.js?v=320';
-import { NEST_LOOKS } from './nesttree.js?v=320';
-import { CAMP_LOOKS, tentPic } from './campscene.js?v=320';
-import { drawEmoji } from './icons.js?v=320';
-import { sound, startSounds } from './sound.js?v=320';
-import { showHatch } from './hatch.js?v=320';
-import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=320';
-import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=320';
-import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=320';
-import { PET, petPath, petSpot } from './petflight.js?v=320';
-import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, rewardAt, WEEK_PRIZES, EGG_DAYS, streakExtras, eggIn, streakLapse, streakDay, streakKept, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=320';
+} from './rules.js?v=321';
+import { planWays, planGrow, planTowers, planBanners, allowed, inWindow, PLAN_MAX } from './planner.js?v=321';
+import { makeStore, cellOf, bigOf, bigsAround } from './store.js?v=321';
+import { rude } from './names.js?v=321';
+import { placesAround, wildIn, realIn, wetSpot, replacedSpot, checkWet, townNear, placesIn } from './places.js?v=321';
+import { KINDS as LANDMARKS } from './landmarks.js?v=321';
+import { Sky, TIME_PREVIEWS, WEATHER_PREVIEWS } from './sky.js?v=321';
+import { photoFor } from './photos.js?v=321';
+import { GameMap } from './gamemap.js?v=321';
+import { Ground, GROUND, groundSources, outpostSpread, tierOf, nextTier } from './territory.js?v=321';
+import { Overview, OV_RADIUS } from './overview.js?v=321';
+import { Explored, EXPLORE_R } from './explore.js?v=321';
+import { makeViews, BEEN } from './mapviews.js?v=321';
+import { LOOT, lootNear, takeLoot, carried, handIn, CAGE, cagesLeft, cageOf, strikeCage, DAYTIME, inDaytime, WORKS, SUPPLY, workPrice, workDone, workOpen, giveWork, restHoursAt, nextWave } from './kingtown.js?v=321';
+import { SKY, SKY_KINDS, INTENTS, MOVES, newSky, pickMove, pullBack, stepSky, foesLeft } from './skyfight.js?v=321';
+import { RAID, RAID_TAIL, newRaid, raidDue, kingLvl, landsWith, addFlock, flockAt, flocksUp, circling, fighters, dropsOf, playedNow, joinFlock, hitFlock, lureWait } from './skyraid.js?v=321';
+import { FREED, FREED_STR, STAGES, SORTS, makeKing, kingEnds, stageAt, stageOf as kingStep, skipStage, roostSpot, roostAt, roostBirds, addRoost, takeRoost, MOB, mobsLeft, mobPower, hurtBirds, ROOST_GAP, KING, hitKing, foeOf, guardsLeft, kingPay, effortOf, kingSq, squaresRound, helpers, joinKing, countKing, advance, strike, truced, CALM, calmEnds, calmed, inCalm, KING_AREAS, KING_FROM, kingOn, roundOf, roundStart, nextStart, roundId, LATEST, pickTown, pickSpots, STATUES, kingsBeaten, statueTier } from './king.js?v=321';
+import { packFlight, unpackFlight, sharable, packRival, rivalCells } from './allies.js?v=321';
+import { newTrail, growTrail, trailKnown, trailEnd, trailGap, trailPast, trailLength, pathR, spotR, trailLine } from './trails.js?v=321';
+import { NestScene, stageOf, decorModel } from './nestscene.js?v=321';
+import { COINS, COIN_ITEMS, coinsFor, stockNow, stockEnds, coinsOf, pretendOf, payCoins, buyItem, dropPretend, coinPic } from './coins.js?v=321';
+import { ROYAL, ROYALS, ROYAL_STATS, royalOf, royalsOf, eggsOf, addEggs, tokensOf, addTokens, dropsToken, perches, perchFree, warm, hatch, worth, perfect, royalState, canLead, spares, CHAMP, champOf, isChamp, earnChamp, raiseStat, reroll, spared, royalPic, eggPic } from './royal.js?v=321';
+import { FEATS, FEAT_TIERS, featOf, claimFeats, titleAt, titlesOf, titleOf, wins } from './feats.js?v=321';
+import { makeInvites, packsOf, waiting as giftsWaiting } from './invites.js?v=321';
+import { NEST_LOOKS } from './nesttree.js?v=321';
+import { CAMP_LOOKS, tentPic } from './campscene.js?v=321';
+import { drawEmoji } from './icons.js?v=321';
+import { sound, startSounds } from './sound.js?v=321';
+import { showHatch } from './hatch.js?v=321';
+import { faceSvg, resIcon, emblemSvg, weatherFace, TAB_ICON, viewIcon, teamLook, guidePinSvg } from './art.js?v=321';
+import { STEPS, freshSteps, stepsOf, stepNow, countStep, stepGot, advanceSteps, skipSteps, stepsClear } from './steps.js?v=321';
+import { FEATURES, NEEDED, ALL, featureOf, viewFeature, unlocksOf, freshUnlocks, isOpen, nextFeature, dueFeature, openFeature, markTried, lockText } from './unlocks.js?v=321';
+import { PET, petPath, petSpot } from './petflight.js?v=321';
+import { FEATHER, feathersNear, forageNear, CHALLENGES, ALL_THREE, STREAK_REWARDS, dayBefore, rewardAt, WEEK_PRIZES, EGG_DAYS, streakExtras, eggIn, streakLapse, streakDay, streakKept, dailyFor as dailyRecord, rewardText, BADGE_POINTS, BADGE_TIERS, badgeTier, badgeSvg } from './daily.js?v=321';
 import {
   STRUCTS, BUILDABLE, POST, FIRE, fireOut, ROOK, SCOUT, GIVEN, musterBy, musterCount, lentAt, lentPool, tidyLend, rookHint, postPaid, postPaidUntil, AREA, areaClash, rivalTowerClash, RIVAL_TOWER_GAP, REACH, nestReach, BUILD_NEAR, AWAY_FROM_NEST, STRUCT_GAP, BANNER, bannerLife, TABLE, tableLeft, TOWER, towerCap, TREE, STAGE_NAMES,
   birdsAt, today, treePoints, tendWorth, growTree, treeLoot, allStructures, reachSources, joinedSources, inReach, WAY, WAY_LEVELS, wayBoost, wayLevel, waySeeRange, wayLastUsed, wayFadesIn, wayOut, wayIdle, wayLinks, routeVia, routeFast, netRec, netStruct, netSame, wayNetwork, needRec, needOld, needSame, askOn, ASK_HOURS, secretCost, secretList, distToPath, wetAt, treeSpots, treeSpotOK,
-} from './structures.js?v=320';
-import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=320';
-import { GOODS, WORN, PACK_IDS, owns, decorOut } from './goods.js?v=320';
-import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=320';
-import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=320';
-import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=320';
-import { MILES, STEPS as TREK_STEPS, journeyOf, trekNow, addTrip, recOf, recSame, standing } from './journey.js?v=320';
-import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=320';
-import { askText } from './ask.js?v=320';
-import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=320';
-import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=320';
-import { makeLink } from './link.js?v=320';
-import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=320';
-import { makeTester } from './tester.js?v=320';
-import { fillOf, sharePlan, KEEP_STEP } from './topup.js?v=320';
-import { HAZE_TO } from './haze.js?v=320';
-import { COLLECTIONS, ART_PRIZES, RARITY, artifactOf, lookAround, addArtifact, foundIn, foundAll, countOf, pickTier } from './artifacts.js?v=320';
-import { artPic } from './artpics.js?v=320';
-import { artPage, artCard, artRow, artLink } from './artpage.js?v=320';
-import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=320';
+} from './structures.js?v=321';
+import { ROUTES, routeOf, destOf, missionsAt, chanceFor, birdsFor, oddsFor, keepsakeChance, lostInDisaster, BEST, KINDS, slotsFor, routeOpen, outcome, keepsakeAt, setDone, setBonus, extrasFor } from './expeditions.js?v=321';
+import { GOODS, WORN, PACK_IDS, owns, decorOut } from './goods.js?v=321';
+import { asking, answer, choiceOf, chanceWith, choiceEffect, diaryOf, progressOf } from './diary.js?v=321';
+import { NAME_MAX, TOP as LEAD_TOP, RANKS, FORGET, SKILLS, cleanName, leadLevel, leadNext, rankOf, pointsLeft, learn, leadAway, leadHome, xpFor } from './leadbird.js?v=321';
+import { eventsNow, eventAt, eventKey, eventSays, weekOf, weekEnds, POSTCARD } from './events.js?v=321';
+import { MILES, STEPS as TREK_STEPS, journeyOf, trekNow, addTrip, recOf, recSame, standing } from './journey.js?v=321';
+import { W as EXP_W, H as EXP_H, project as expProject, arc, arcPath, arcAt, baseMap } from './expmap.js?v=321';
+import { askText } from './ask.js?v=321';
+import { CAMP, campOf, realNests, campMoveAt, campWhy, makeCamp, keepCamp } from './camp.js?v=321';
+import { isNpc, landHelp, makeNpcs, carerOf, npcOf } from './npc.js?v=321';
+import { makeLink } from './link.js?v=321';
+import { TAG_MAX, tagsAt, taggedIds, setTag, dropTag, matches, tagChip, tagButton, tagIcon, tagColour, editTag, pickTags } from './tags.js?v=321';
+import { makeSetup } from './setup.js?v=321';
+import { makeTester } from './tester.js?v=321';
+import { fillOf, sharePlan, KEEP_STEP } from './topup.js?v=321';
+import { HAZE_TO } from './haze.js?v=321';
+import { strengthOf, structThumbs, structThumbsReady, personThumb, personThumbs, facePic, drawFace, PersonView, LOOKS } from './models.js?v=321';
+import { COLLECTIONS, ART_PRIZES, RARITY, artifactOf, lookAround, addArtifact, foundIn, foundAll, countOf, pickTier } from './artifacts.js?v=321';
+import { artPic } from './artpics.js?v=321';
+import { artPage, artCard, artRow, artLink } from './artpage.js?v=321';
 // Before daily challenges open, the day's record is an empty one (off), so nothing counts towards them or shows.
 function dailyFor(p) {
   if (!lockedAt('daily', p)) { if (p.daily?.off) p.daily = null; return dailyRecord(p, !S.store.shared, undefined, (c) => canChallenge(p, c)); }
@@ -1777,10 +1778,11 @@ const locateSays = (text) => { $('#locate').textContent = text; }; // the Find m
 function gpsOff(text) {
   locateSays('Try again');
   $('#gps').hidden = false; $('#gps').textContent = 'Location is off';
-  $('#findT').textContent = "We can't find you"; $('#findS').textContent = text; $('#findAgain').hidden = false;
+  $('#findT').textContent = "We can't find you"; $('#findS').textContent = text; $('#findAgain').hidden = false; $('#findHow').hidden = !/Show me how/.test(text);
 }
 $('#finding').hidden = !!lastSpot;
 $('#findAgain').onclick = () => location.reload();
+$('#findHow').onclick = () => setup.blocked();
 $('#takeBack').onclick = () => location.reload(); // opening the game takes over again
 function setPos(pos) {
   const prev = S.pos;
@@ -2028,13 +2030,17 @@ async function loadPlaces(pos, quiet = false, silent = false) { // silent: no me
 let watchId = null;
 const invites = makeInvites({ S, $, esc, toast, pop, me, now, save: () => { savePlayer(true); renderHud(); }, resIcon, teams: TEAMS, installed: isInstalled, isIOS, open: () => openProfile('friends'),
   redraw: () => { if (S.prof?.tab === 'friends' && document.activeElement?.id !== 'invCode') renderProfile(); } });
+// Help for someone who has just been sent a link (setup.js).
+const setup = makeSetup({ S, $, esc, toast, isIOS, installed: isInstalled, now, invite: () => invites.code(), found: () => !!lastSpot, signIn: { google: () => withGoogle(), email: () => withEmail() },
+  prompter: { get: () => installPrompt, used: () => { installPrompt = null; } } });
 // For testers: feedback, error reports, messages, sign-up and so on. step: how far through First steps (8 if skipped, 9 if done).
-const APP_VERSION = 320;
+const APP_VERSION = 321;
 const tester = makeTester({ S, $, esc, pop, toast, me, now, save: () => savePlayer(true), on: TESTING, version: APP_VERSION, calm: () => calmNow(), level: () => levelOf(me()?.xp), stepsClear,
   step: (p) => { const s = stepsOf(p); return s.skipped ? 8 : s.done ? 9 : s.i || 0; }, signIn: { google: () => withGoogle(), email: () => withEmail() }, installed: isInstalled,
   redraw: () => { if (S.sheet?.kind === 'test') refreshSheet(); }, openPage: (k) => { if (k === 'look') { closeSheet(); openProfile('look'); } else openSheet(k); } });
 const link = makeLink({ S, $, esc, toast, setPos, restartGps: startGps, myName: () => me()?.name || '', testWalk: () => dbg('testWalk') });
 function startGps() {
+  const wait = !dbg('testWalk') && link.role() !== 'tablet' && setup.before(); if (wait) { wait.then(() => { if (!S.pos) startGps(); }); return; } // say why before the phone asks
   if (dbg('testWalk')) {
     if (watchId != null) navigator.geolocation.clearWatch(watchId), (watchId = null);
     if (!S.pos) {
@@ -2059,8 +2065,9 @@ function startGps() {
     (p) => setPos({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }),
     (e) => {
       if (e.code === 1 && !S.pos) {
-        gpsOff('Location is blocked. Allow it for Bird Teams in your phone or browser settings, then try again.');
+        gpsOff('Location is blocked. Tap Show me how, and we\'ll help you turn it on.'); setup.blocked();
         navigator.geolocation.clearWatch(watchId); watchId = null; // so trying again asks again
+        return;
       }
       toast(e.code === 1 ? `Location is blocked. Allow it in your browser settings${testTools() ? ', or use test walk' : ', then try again'}.` : 'Still looking for your location…');
     },
@@ -4115,7 +4122,7 @@ async function tick() {
   // Mines keep paying while the game is closed: pay for all the time since we last paid.
   const t = now(), dt = settleIn(p) ? Math.max(0, t - (p.paidAt || t)) : 0; if (settledIn) p.paidAt = t;
   for (const k of RESOURCES) if (p.res[k] == null) p.res[k] = k === 'stone' ? START.stone : 0; // players from before stone and diamonds
-  sweepDrops(); renderDrops(); stepsTick(p, t); unlockTick(p, t); tester.tick(p, t);
+  sweepDrops(); renderDrops(); stepsTick(p, t); unlockTick(p, t); tester.tick(p, t); setup.tick(p, calmNow(), !stepsOf(p).done);
   launchMusters(p); revealRookeries(p);
   for (const f of p.flights || []) if (f.fire && !f.announced && f.depart <= now()) { const tr = f.target?.type === 'outpost' ? S.outposts[f.target.id] : S.structs[f.target?.id]; announceAttack(p, f, tr); }
   // Your lookout posts: pay the week's upkeep when it runs out, if you have a diamond.
@@ -7526,18 +7533,7 @@ async function onAct(e) {
     logAt({ ...target, lat: a.lat, lng: a.lng }, `${n} bird${n > 1 ? 's' : ''} flying to help at ${a.name}. They land in ${timeLeft(opt.arrive - now())}, before the attack.`, true); quick(`${n} bird${n > 1 ? 's' : ''} flying to help`, '🐦'); return refreshSheet();
   }
   if (act.startsWith('goto-')) { const o = outpostView(act.slice(5)); if (o) { if (S.sheet?.kind !== 'nest') closeNestView(); if (!map.locked) { followMe = false; map.setView([o.lat, o.lng]); } openOutpost(o.id); } return; }
-  if (act === 'install-app') {
-    if (installPrompt) {
-      const pr = installPrompt; installPrompt = null;
-      pr.prompt(); try { await pr.userChoice; } catch { /* */ }
-      return;
-    }
-    const html = isIOS()
-      ? '1. Tap the <b>Share</b> button in Safari (the square with an arrow pointing up).<br>2. Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.<br><br>If the game is open in another app or browser, open it in Safari first.'
-      : '1. Tap the <b>⋮</b> menu at the top right of Chrome.<br>2. Tap <b>Install app</b> or <b>Add to Home screen</b>.';
-    await askChoice({ title: isIOS() ? 'Two quick taps to install' : 'How to install', html, buttons: [{ label: 'OK', value: 'ok', cls: 'go' }] });
-    return;
-  }
+  if (act === 'install-app') return setup.install();
   if (act === 'copy-id') { try { await navigator.clipboard.writeText(S.store.uid); toast('Player ID copied.'); } catch { toast('Could not copy. Press and hold the ID to copy it.'); } return; }
   if (act === 'reset') {
     // Three separate checks, each in a different place with the buttons in a different order, so it can't happen by accident.
@@ -7584,9 +7580,15 @@ async function withGoogle() {
   try { if (await S.store.signInGoogle() === 'redirect') return; toast('Signed in with Google. Your progress is safe on any phone.'); } catch (e) { toast('Google sign-in failed: ' + (e.message || e.code)); }
   if (S.sheet) refreshSheet();
 }
+// The link's on its way. On an iPhone, tapping it opens Safari and not the home screen app, so there it's pasted in instead.
+async function linkSent() {
+  if (!isIOS() || !isInstalled()) return toast('Check your email and tap the link to finish signing in.');
+  const href = await askText({ title: 'Check your email', text: "Don't tap the link in it, as that opens Safari. Press and hold the link, tap Copy, then come back and paste it here.", label: 'The link from your email', placeholder: 'Paste the link', ok: 'Finish signing in' }); if (!href) return;
+  try { if (await S.store.finishEmailLink(href.trim())) location.reload(); else toast("That isn't the sign-in link. Copy the whole link from the email."); } catch (e) { toast('That link did not work: ' + (e.message || e.code)); }
+}
 async function withEmail() {
   const email = await askText({ title: 'Sign in with email', text: "We'll send you a link. Tap it to finish signing in.", label: 'Your email address', placeholder: 'you@example.com', type: 'email', ok: 'Send the link' }); if (!email) return;
-  try { await S.store.sendEmailLink(email.trim()); toast('Check your email and tap the link to finish signing in.'); } catch (e) { toast('Could not send the link: ' + (e.message || e.code)); }
+  try { await S.store.sendEmailLink(email.trim()); await linkSent(); } catch (e) { toast('Could not send the link: ' + (e.message || e.code)); }
 }
 // Delete this player's whole game, here and in the shared world.
 async function wipeGame(p) {
@@ -8231,7 +8233,7 @@ function showSignIn() {
       const email = $('#siEmail').value.trim();
       if (!/^\S+@\S+\.\S+$/.test(email)) return toast('Type your email address first.');
       busy(true);
-      try { await S.store.sendEmailLink(email); toast('Check your email and tap the link to finish signing in.'); $('#siEmailSend').textContent = 'Link sent. Check your email'; } catch (e) { toast('Could not send the link: ' + (e.message || e.code)); }
+      try { await S.store.sendEmailLink(email); $('#siEmailSend').textContent = 'Link sent. Check your email'; await linkSent(); } catch (e) { toast('Could not send the link: ' + (e.message || e.code)); }
       busy(false);
     };
   });
@@ -8294,8 +8296,9 @@ async function main() {
     );
     if (S.store.shared) {
       if (S.store.linkError) toast('That sign-in link did not work: ' + (S.store.linkError.message || S.store.linkError.code));
-      if (!S.store.uid) { invites.signIn(); await showSignIn(); }
+      if (!S.store.uid) { await setup.arrive(); invites.signIn(); await showSignIn(); }
       S.meId = S.store.uid;
+      if (!me()) await tester.hello(); // before the phone asks for anything
       link.start(); $('#linkFirst').hidden = false;
       map.setLocked(!dbg('freeCam'), true); openOnNest(); startGps();
       if (!me()) {

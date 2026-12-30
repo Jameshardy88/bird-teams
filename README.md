@@ -182,6 +182,7 @@ Once that's live, everyone who opens the game's link signs in and plays in the s
 - `js/ask.js`: a card that asks you to type something, such as your email address.
 - `js/names.js`: keeps rude words out of player names.
 - `privacy.html`: the privacy page. Keep it true when the game starts keeping or sending something new.
+- `js/setup.js`: help for someone who has just opened a link to the game: leaving another app's browser, adding it to the home screen, location, and what to know before walking.
 - `sw.js`: keeps a copy of the game's files on the phone so it opens quickly. Files marked `?v=` change with every version. Files marked `?r=` (the character models in `js/birdkeeper.js`, the map engine in `index.html`) hardly ever change: **put the r number up by one whenever you change one of those files**, or players keep the old one. `node tools/preload.mjs` updates the list of files in `index.html` after adding or removing one in `js/`.
 - `js/heavens.js`: the sky. `js/tufts.js`: grass by your feet.
 - `js/tester.js`: everything for testers. `js/whatsnew.js`: the "What's new" card, to add to with each version. `inbox.html` and `js/inbox.js`: where you read what testers send. They carry the version number (`?v=`) like the other files.

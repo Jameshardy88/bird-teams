@@ -17,9 +17,9 @@
 //   reports/{id}         players reported to whoever runs the game. Only they can read these, on inbox.html.
 //   feedback, errors, testers, tally, polls, founders, board: the test (tester.js). Testers can only write their own, and read the board.
 //                        Each phone only listens to the squares around it, plus squares where it has birds or builds.
-import { askText } from './ask.js?v=320';
-import { FIREBASE_CONFIG } from '../config.js?v=320';
-import { netRec, needRec, needSame } from './structures.js?v=320';
+import { askText } from './ask.js?v=321';
+import { FIREBASE_CONFIG } from '../config.js?v=321';
+import { netRec, needRec, needSame } from './structures.js?v=321';
 
 const TEAM_KEYS = ['eagle', 'owl', 'robin', 'flamingo'];
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
@@ -159,7 +159,7 @@ class FirebaseStore {
   }
   async start(onPlayers, onOutposts, onStructs) {
     this.onPlayers = onPlayers; this.onOutposts = onOutposts; this.onStructs = onStructs || (() => {});
-    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=320`);
+    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=321`);
     const fb = window.firebase;
     this.app = fb.initializeApp(EMULATOR ? EMU_CONFIG : FIREBASE_CONFIG);
     this.auth = this.app.auth();
@@ -483,12 +483,12 @@ class FirebaseStore {
     await this.auth.sendSignInLinkToEmail(email, { url, handleCodeInApp: true });
     localStorage.setItem('bt-email', email);
   }
-  async finishEmailLink() {
-    const href = location.href;
-    if (!this.auth.isSignInWithEmailLink(href)) return;
+  // href: the page's own address, or a link pasted in. True once signed in.
+  async finishEmailLink(href = location.href) {
+    if (!this.auth.isSignInWithEmailLink(href)) return false;
     let email = localStorage.getItem('bt-email');
     if (!email) email = await askText({ title: 'Nearly signed in', text: 'Type the email address you asked for the link with.', label: 'Your email address', placeholder: 'you@example.com', type: 'email', ok: 'Finish signing in' });
-    if (!email) return;
+    if (!email) return false;
     const cur = await new Promise((ok) => { const off = this.auth.onAuthStateChanged((u) => { off(); ok(u); }); });
     if (cur?.isAnonymous) {
       const cred = window.firebase.auth.EmailAuthProvider.credentialWithLink(email, href);
@@ -499,6 +499,7 @@ class FirebaseStore {
     } else await this.auth.signInWithEmailLink(email, href);
     localStorage.removeItem('bt-email');
     history.replaceState(null, '', location.pathname + (EMULATOR ? '?emu' : ''));
+    return true;
   }
   reload() { this.me = null; this.cards = {}; for (const r of this.cardRefs.values()) r.off(); this.cardRefs.clear(); }
   async signOut() { await this.auth.signOut(); location.reload(); }
