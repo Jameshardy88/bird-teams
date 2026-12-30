@@ -1,6 +1,6 @@
 // Getting someone going who has just opened a link to the game: out of another app's cut-down browser, on to their home screen,
 // why we ask for their location, what to do if it's blocked, and what to know before they walk. Each card shows itself once.
-import { askCard } from './ask.js?v=326';
+import { askCard } from './ask.js?v=327';
 
 const LOC = 'bt-loc', INST = 'bt-inst', OUT = 'bt-walk';
 const had = (k) => { try { return !!localStorage.getItem(k); } catch { return false; } }, mark = (k) => { try { localStorage.setItem(k, '1'); } catch { /* */ } };

@@ -1,6 +1,11 @@
 // What's new, shown once on a card after an update. Newest first. Add an entry with each version players would notice:
 // a few short lines in plain words. fix: true for something that was broken, new things have nothing.
 export const NEWS = [
+  { v: 327, items: [
+    { text: 'The Pigeon King is heading for St Ives! It starts on Wednesday 6 January at 9 am.' },
+    { text: 'When he\'s beaten, you see the big news first, then your rewards.', fix: true },
+    { text: 'Rivals\' buildings that sometimes went missing now show up.', fix: true },
+  ] },
   { v: 326, items: [
     { text: 'A new wardrobe: see every hat, bag and hairstyle on your own character, under Customise.' },
     { text: 'Try on things you don\'t have yet, and save up to 6 outfits.' },
