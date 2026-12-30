@@ -2396,6 +2396,19 @@ const popGone = () => { popQueue.shift(); setTimeout(() => { popBusy = false; ne
 function nextPop() {
   if (popBusy) return;
   for (let i = popQueue.length - 1; i >= 0; i--) if (popQueue[i].raid <= now()) popQueue.splice(i, 1); // that attack has landed, so the warning is old news
+  // Several attacks waiting to be shown (you've just come back, say): one message for the lot, and the Defence page has the rest.
+  const raids = popQueue.filter((q) => q.raid && q.lvl);
+  if (raids.length > 1) {
+    const n = raids.reduce((a, q) => a + (q.many || 1), 0), risky = raids.reduce((a, q) => a + (q.risky ?? (q.lvl === 'hold' ? 0 : 1)), 0), first = Math.min(...raids.map((q) => q.raid)), at = popQueue.indexOf(raids[0]);
+    popQueue.splice(0, popQueue.length, ...popQueue.filter((q) => !raids.includes(q)));
+    popQueue.splice(at, 0, { ...raids[0], raid: first, many: n, risky, lvl: 'many', title: `${n} attacks on the way!`, sub: `The first lands in ${timeLeft(first - now())}. ${risky ? `${risky} of your places could fall. Tap to send birds.` : 'Your birds should hold them all.'}` });
+  }
+  const full = popQueue.filter((q) => q.stash);
+  if (full.length > 1) {
+    const at = popQueue.indexOf(full[0]), n = full.reduce((a, q) => a + q.stash, 0);
+    popQueue.splice(0, popQueue.length, ...popQueue.filter((q) => !full.includes(q)));
+    popQueue.splice(at, 0, { ...full[0], stash: n, title: `${n} stashes are full`, sub: 'Send convoys to bring them home. They stop growing until you do.' });
+  }
   if (!popQueue.length) return;
   const t = performance.now(), open = pageOpen(); if (open) popFreeAt = t + 1000; // and a moment after it closes
   if (open || t < popFreeAt) {
@@ -2429,6 +2442,15 @@ function quick(text, icon = '✓') {
   el.innerHTML = `<span>${icon}</span>${esc(text)}`;
   document.body.appendChild(el); sound('tick');
   quickT = setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 250); }, 1100);
+}
+// Teammates often send help to several places at once: one message for them all.
+let helpList = [], helpT = 0;
+function helpSoon(x) {
+  helpList.push(x); clearTimeout(helpT);
+  helpT = setTimeout(() => {
+    const l = helpList; helpList = [];
+    quick(l.length === 1 ? `${l[0].who} is sending ${nBirds(l[0].count)} to ${l[0].name}` : `Teammates are sending birds to ${l.length} of your places`, '🤝');
+  }, 2500);
 }
 // what tapping a pop-up opens
 const tapOutpost = (id) => () => { closeProfile?.(); openOutpost(id); };
@@ -3268,7 +3290,7 @@ function stashTick(p, t) {
     if (mine) {
       const s = stashAt(mine, t);
       if (s.cap > 0 && s.amt >= s.cap - 0.5) {
-        if (!p.stashFull?.[o.id] && !lockedAt('convoy', p)) { p.stashFull = { ...(p.stashFull || {}), [o.id]: t }; pop({ title: `Your stash at ${o.name} is full`, sub: 'Send a convoy to bring it home. It stops growing until you do.', icon: '📦', tap: () => { closeProfile?.(); openSheet('birds', { tab: 'convoys' }); } }); }
+        if (!p.stashFull?.[o.id] && !lockedAt('convoy', p)) { p.stashFull = { ...(p.stashFull || {}), [o.id]: t }; pop({ stash: 1, title: `Your stash at ${o.name} is full`, sub: 'Send a convoy to bring it home. It stops growing until you do.', icon: '📦', tap: () => { closeProfile?.(); openSheet('birds', { tab: 'convoys' }); } }); }
       } else if (p.stashFull?.[o.id]) delete p.stashFull[o.id];
       if (Math.abs(mine.rate - rate) <= rate * 0.05 && (rate > 0) === (mine.rate > 0)) continue;
     }
@@ -4261,7 +4283,7 @@ const npcs = makeNpcs({
       logAt(o, `${who} hasn't forgotten you took ${o.name}, and is coming to take it back.`, true);
     } else if (what === 'help') {
       logAt(o, `🤝 ${who} is sending ${count} bird${count === 1 ? '' : 's'} to help hold ${o.name}. They land in ${timeLeft(at - now())}.`, true);
-      quick(`${who} is sending ${count} bird${count === 1 ? '' : 's'} to ${o.name}`, '🤝');
+      helpSoon({ who, count, name: o.name });
     }
     savePlayer(true);
   },
@@ -4539,7 +4561,7 @@ function renderHud() {
   if (inc.some((a) => !S.seenInc.has(`${a.id}:${a.at}`))) for (const { a, odds } of ratedAttacks(p, inc)) {
     const k = `${a.id}:${a.at}`; if (S.seenInc.has(k)) continue; S.seenInc.add(k);
     const who = a.who === 'Pigeons' ? `${a.count} pigeons` : `${a.count} of ${a.who}'s birds`;
-    pop({ warn: true, raid: a.at, title: `Attack on ${a.name}!`, sub: `${who} land in ${timeLeft(a.at - now())}. ${{ hold: 'Your birds there should hold it.', even: 'It will be close. Send birds to help.', fall: odds.never ? 'Birds can\'t defend it.' : 'Send birds to help defend it.' }[odds.level]}`, icon: '⚠️', tap: tapDefence });
+    pop({ warn: true, raid: a.at, lvl: odds.level, title: `Attack on ${a.name}!`, sub: `${who} land in ${timeLeft(a.at - now())}. ${{ hold: 'Your birds there should hold it.', even: 'It will be close. Send birds to help.', fall: odds.never ? 'Birds can\'t defend it.' : 'Send birds to help defend it.' }[odds.level]}`, icon: '⚠️', tap: tapDefence });
   }
   // new daily challenges: once a day, the first time the game is open after midnight
   { const d = dailyFor(p); if (!d.off && p.popDay !== d.day) { const first = !p.popDay; p.popDay = d.day; if (!first) pop({ title: 'New daily challenges!', sub: 'Three new challenges are ready. Tap to see them.', icon: '📖', tap: () => openSheet('journal') }); } }

@@ -104,7 +104,7 @@ export function standing({ id, lat, lng, w, recs, before, p, mine, t }) {
   const sizes = {}; for (const x of Object.values(before || {}).filter(ok)) sizes[x.team] = (sizes[x.team] || 0) + Math.min(1, worth(x, w - 1, endOf(w - 1)) / FULL);
   const teams = Object.keys(TEAMS).map((team) => { const l = who.filter((x) => x.team === team); return { team, sum: l.reduce((a, x) => a + x.pts, 0), size: npcs(team) + (sizes[team] || 0) }; }), big = Math.max(...teams.map((x) => x.size));
   for (const x of teams) { x.boost = Math.min(3, Math.round((big / x.size) ** 0.75 * 20) / 20); x.score = Math.round(x.sum * x.boost); }
-  teams.sort((a, b) => b.score - a.score || (a.team < b.team ? -1 : 1)); const top = teams[0].score;
+  teams.sort((a, b) => b.score - a.score || (b.team === p.team) - (a.team === p.team) || (a.team < b.team ? -1 : 1)); const top = teams[0].score;
   return { teams, who: who.filter((x) => x.pts > 0).sort((a, b) => b.pts - a.pts || (a.id < b.id ? -1 : 1)), winners: top > 0 ? teams.filter((x) => x.score === top).map((x) => x.team) : [], place: teams.filter((x) => x.score > teams.find((y) => y.team === p.team).score).length + 1 };
 }
 // Your best areas in a week, the ones that count.
