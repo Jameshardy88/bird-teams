@@ -1,8 +1,8 @@
 // Map buildings drawn in the game's own style: plaster or brick walls with windows, and sloping roofs.
 // Input: outlines in local metres ([x, z] points, outer ring only) with a wall height and a seed.
 import * as THREE from '../vendor/three.module.min.js';
-import { hazy } from './haze.js?v=312';
-import { tileMap } from './scenery.js?v=312';
+import { hazy } from './haze.js?v=315';
+import { tileMap } from './scenery.js?v=315';
 
 // Cream and plaster walls, the odd brick one; mostly soft terracotta roofs with a few slate and mossy ones.
 const WALLS = ['#fdf0da', '#f7e3c4', '#fbeed9', '#f3dcb8', '#e0a884', '#f4e2d0', '#ece4d2'].map((c) => new THREE.Color(c));
@@ -68,15 +68,17 @@ function makeTex(kind) {
   return (TEX[kind] = { t, te, w: kind === 'ground' ? 6.4 : 3.2 });
 }
 // Shared materials, so windows can be lit at night for every house at once.
+// Each has a second version that lets you see yourself through it, used only for the houses right by you.
 const MATS = {};
 let nightGlow = 0; // kept, so houses that arrive after dark have their lights on straight away
-function wallMat(kind) {
-  if (MATS[kind]) return MATS[kind];
+function wallMat(kind, see = false) {
+  const key = kind + (see ? '-see' : '');
+  if (MATS[key]) return MATS[key];
   const x = makeTex(kind);
-  return (MATS[kind] = hazy(new THREE.MeshLambertMaterial({ vertexColors: true, map: x.t, emissiveMap: x.te, emissive: '#ffffff', emissiveIntensity: nightGlow, side: THREE.DoubleSide }), { merged: true }));
+  return (MATS[key] = hazy(new THREE.MeshLambertMaterial({ vertexColors: true, map: x.t, emissiveMap: x.te, emissive: '#ffffff', emissiveIntensity: nightGlow, side: THREE.DoubleSide }), { merged: true, see }));
 }
 const SHADE_MAT = hazy(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }), { merged: true });
-const ROOF_MAT = hazy(new THREE.MeshLambertMaterial({ vertexColors: true, map: tileMap(), flatShading: true, side: THREE.DoubleSide }), { merged: true });
+const [ROOF_MAT, ROOF_SEE] = [false, true].map((see) => hazy(new THREE.MeshLambertMaterial({ vertexColors: true, map: tileMap(), flatShading: true, side: THREE.DoubleSide }), { merged: true, see }));
 // 0 in daylight, 1 at night: windows glow warm yellow.
 export function setHouseNight(k) { nightGlow = Math.max(0, k - 0.25) * 1.1; for (const m of Object.values(MATS)) m.emissiveIntensity = nightGlow; }
 
@@ -221,12 +223,14 @@ export function buildHouses(list) {
     g.setAttribute('mid', new THREE.Float32BufferAttribute(mid, 2));
     if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, material); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true;
+    const m = new THREE.Mesh(g, material); m.castShadow = true; m.receiveShadow = true;
     return m;
   };
-  const out = ['ground', 'upper', 'timber'].filter((k) => W[k].p.length).map((k) => mesh(W[k].p, W[k].c, W[k].u, W[k].m, wallMat(k)));
+  if (!rp.length) return [];
+  // userData.mats: the everyday material, and the one you can see yourself through
+  const out = ['ground', 'upper', 'timber'].filter((k) => W[k].p.length).map((k) => { const m = mesh(W[k].p, W[k].c, W[k].u, W[k].m, wallMat(k)); m.userData.mats = [m.material, wallMat(k, true)]; return m; });
   while (ru.length / 2 < rp.length / 3) ru.push(...PLAIN);
-  const roofs = mesh(rp, rc, ru, rm, ROOF_MAT); roofs.userData.roof = true;
+  const roofs = mesh(rp, rc, ru, rm, ROOF_MAT); roofs.userData.roof = true; roofs.userData.mats = [ROOF_MAT, ROOF_SEE];
   if (!sp.length) return [...out, roofs];
   const shade = mesh(sp, sc, null, sm, SHADE_MAT); shade.castShadow = shade.receiveShadow = false; shade.renderOrder = -1;
   return [...out, roofs, shade];

@@ -1,22 +1,22 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { towerPatrol, ambushPatrol, mobPatrol } from './patrols.js?v=312';
-import { buildCharacter, animateCharacter, nightLight } from './character.js?v=312';
-import { teamCloth } from './art.js?v=312';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=312';
-import { statueFigure, scarecrowFigure, towerRoof, archDoor, thatchRoof, heap, barrel, barrow } from './figures.js?v=312';
-import { birdModel, canLand, settle } from './birdshapes.js?v=312';
-import { royalFlyer, royalModel, ROYAL_FEET } from './royalshapes.js?v=312';
+import { towerPatrol, ambushPatrol, mobPatrol } from './patrols.js?v=315';
+import { buildCharacter, animateCharacter, nightLight } from './character.js?v=315';
+import { teamCloth } from './art.js?v=315';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=315';
+import { statueFigure, scarecrowFigure, towerRoof, archDoor, thatchRoof, heap, barrel, barrow } from './figures.js?v=315';
+import { birdModel, canLand, settle } from './birdshapes.js?v=315';
+import { royalFlyer, royalModel, ROYAL_FEET } from './royalshapes.js?v=315';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=312';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge } from './haze.js?v=312';
-import { TEAMS, PIGEON_COLOR } from './rules.js?v=312';
-import { ReachRipples } from './reach.js?v=312';
-import { nestTreeModel } from './nesttree.js?v=312';
-import { skyModel, skyIdle } from './skyscene.js?v=312';
-import { KINDS, landmark } from './landmarks.js?v=312';
-import { campMapModel } from './campscene.js?v=312';
+import { buildHouses, setHouseNight } from './houses.js?v=315';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge, setPeep } from './haze.js?v=315';
+import { TEAMS, PIGEON_COLOR } from './rules.js?v=315';
+import { ReachRipples } from './reach.js?v=315';
+import { nestTreeModel } from './nesttree.js?v=315';
+import { skyModel, skyIdle } from './skyscene.js?v=315';
+import { KINDS, landmark } from './landmarks.js?v=315';
+import { campMapModel } from './campscene.js?v=315';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -1205,10 +1205,14 @@ function addFloodlights(model, how = { spots: 4 }) {
   };
 }
 
+const BLOCK = 220;     // metres: houses are made and drawn in squares this big
+const PEEP_NEAR = 60;  // metres: a building further than this from you can't hide you
+const CALM_MS = 1500;  // this long after anything last moved the view, draw half as often to save battery
+let houseIds = 0;
 export class World3D {
   constructor(map) {
     this.map = map;
-    this.items = new Set();
+    this.items = new Set(); this.lively = new Set(); // lively: people, birds and sky battles, which move about
     this.origin = null;
     this.scene = new THREE.Scene();
     this.hemi = new THREE.HemisphereLight(DAY.sky, DAY.grass, DAY.fill); this.scene.add(this.hemi);
@@ -1223,7 +1227,7 @@ export class World3D {
     this.haze = new HazeSheet(this.scene); this.hazeOn = false;
     this.reach = new ReachRipples(this.scene);
     this.wind = 1; this.windT = 0; this.lastT = 0;
-    this.camera = new THREE.Camera();
+    this.camera = new THREE.Camera(); this.view = new THREE.Frustum();
     this.clock = new THREE.Clock();
     const self = this;
     this.layer = {
@@ -1267,27 +1271,56 @@ export class World3D {
         self.reach.frame(t, t - self.lastT, self.light);
         self.windT += (t - self.lastT) * self.wind; self.lastT = t;
         WIND.value = self.windT; twinkle(t);
-        for (const it of self.items) it.frame(px, t);
+        // Places outside the view rest: they aren't moved, lit or drawn until they're about to come back in.
+        self.view.setFromProjectionMatrix(self.camera.projectionMatrix);
+        for (const it of self.items) if (!it.rest(self.view, t)) it.frame(px, t);
+        self.peep();
         SWAY.value = 0.05 * Math.sqrt(self.wind); self.moveCritters(t); self.ripplePuddles(t);
-        self.aimShadows();
+        const calm = self.isCalm(); self.aimShadows(calm);
         self.renderer.resetState();
         self.renderer.render(self.scene, self.camera);
-        if (!self.paused) self.map.triggerRepaint(); // paused while your nest is on screen, to save battery
+        if (self.paused) return; // while your nest is on screen, to save battery
+        if (!calm) self.map.triggerRepaint();
+        else if (!self.nap) self.nap = setTimeout(() => { self.nap = 0; if (!self.paused) self.map.triggerRepaint(); }, 20); // about 30 times a second
       },
     };
   }
-  // pts: [{lat, lng, kind: 'tree'|'bush', r: 0..1}]. Sizes are real-ish metres, a bit generous so they read well.
   // Map buildings in the game's style. list: [{ ring: [[lng, lat]...], h, seed }]
-  setBuildings(list) {
-    for (const m of this.houses || []) { this.scene.remove(m); m.geometry.dispose(); }
-    this.houses = [];
-    if (!list.length) return;
-    const local = list.map((b) => ({ ...b, ring: b.ring.map(([lng, lat]) => this.local(lat, lng)) }));
-    this.houses = buildHouses(local);
-    for (const m of this.houses) this.scene.add(m);
-    const roof = this.houses.find((m) => m.userData.roof)?.geometry.getAttribute('color');
-    if (roof) this.roofBase = roof.array.slice();
-    this.applySnow();
+  // They're made in blocks of land, nearest first, and only the blocks where something changed are made again. This is a
+  // generator: it stops after each block so the game can carry on drawing (see scatter in gamemap.js).
+  * buildingSteps(list) {
+    const blocks = (this.blocks ||= new Map()), want = new Map(), c = this.map.getCenter(), [cx, cz] = this.local(c.lat, c.lng);
+    for (const b of list) {
+      b.id ||= ++houseIds; const [x, z] = this.local(b.y, b.x), k = Math.floor(x / BLOCK) + ',' + Math.floor(z / BLOCK);
+      if (!want.has(k)) want.set(k, []); want.get(k).push(b);
+    }
+    for (const k of blocks.keys()) if (!want.has(k)) this.dropBlock(k);
+    yield;
+    const far = (k) => { const [i, j] = k.split(',').map(Number); return Math.hypot((i + 0.5) * BLOCK - cx, (j + 0.5) * BLOCK - cz); };
+    for (const [k, l] of [...want].sort((p, q) => far(p[0]) - far(q[0]))) {
+      const sig = l.map((b) => b.id).sort((p, q) => p - q).join();
+      if (blocks.get(k)?.sig === sig) continue;
+      const meshes = buildHouses(l.map((b) => ({ ...b, ring: b.ring.map(([lng, lat]) => this.local(lat, lng)) })));
+      this.dropBlock(k);
+      const roof = meshes.find((m) => m.userData.roof)?.geometry.getAttribute('color'), block = { sig, meshes, roof, base: roof?.array.slice() };
+      for (const m of meshes) this.scene.add(m);
+      blocks.set(k, block); this.snowBlock(block); this.stale = true;
+      yield;
+    }
+  }
+  dropBlock(k) { for (const m of this.blocks?.get(k)?.meshes || []) { this.scene.remove(m); m.geometry.dispose(); } this.blocks?.delete(k); this.stale = true; }
+  clearBuildings() { for (const k of [...(this.blocks?.keys() || [])]) this.dropBlock(k); }
+  // See yourself through whatever's in the way: a soft hole in any building between the camera and you. who: your character.
+  peep() {
+    const it = this.you, mats = (near) => { for (const b of this.blocks?.values() || []) for (const m of b.meshes) if (m.userData.mats) m.material = m.userData.mats[near && near(m) ? 1 : 0]; };
+    if (!it || !this.items.has(it) || !this.renderer) { if (this.peeping) { this.peeping = false; mats(null); } return; }
+    this.peeping = true;
+    const { x, z } = it.spot(), tall = it.tall(), size = this.renderer.getContext(), W = size.drawingBufferWidth, H = size.drawingBufferHeight;
+    const e = this.camera.projectionMatrix.elements, at = (y) => { const w = e[3] * x + e[7] * y + e[11] * z + e[15]; return [((e[0] * x + e[4] * y + e[8] * z + e[12]) / w + 1) / 2 * W, ((e[1] * x + e[5] * y + e[9] * z + e[13]) / w + 1) / 2 * H, w]; };
+    const foot = at(0), head = at(tall), k = W / (this.map.getCanvas().clientWidth || W), long = Math.abs(head[1] - foot[1]);
+    const r = Math.max(34 * k, long * 0.85), up = long > 1 ? (1 / head[2] - 1 / foot[2]) / (head[1] - foot[1]) : 0;
+    setPeep((foot[0] + head[0]) / 2, (foot[1] + head[1]) / 2, foot[2] > 0 ? r : 0, r * 1.1, 1 / foot[2] - up * foot[1], up);
+    mats((m) => { const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const s = g.boundingSphere; return Math.hypot(s.center.x - x, s.center.z - z) < s.radius + PEEP_NEAR; });
   }
   // Distance haze: its colour comes from the sky, and it closes in where a dense city runs out of houses sooner.
   setHaze(col, ground) { setHaze(col, ground); }
@@ -1301,16 +1334,21 @@ export class World3D {
   }
   applySnow() {
     const k = this.snow || 0; SNOW_K.value = k;
-    const roof = (this.houses || []).find((m) => m.userData.roof)?.geometry.getAttribute('color');
-    if (roof && this.roofBase) {
-      const a = roof.array, b = this.roofBase;
-      for (let i = 0; i < a.length; i += 3) { a[i] = b[i] + (SNOW.r - b[i]) * k * 0.9; a[i + 1] = b[i + 1] + (SNOW.g - b[i + 1]) * k * 0.9; a[i + 2] = b[i + 2] + (SNOW.b - b[i + 2]) * k * 0.9; }
-      roof.needsUpdate = true;
-    }
+    for (const b of this.blocks?.values() || []) this.snowBlock(b);
     const c = new THREE.Color();
     for (const { m, base } of this.sway?.crowns || []) { base.forEach((col, i) => m.setColorAt(i, c.copy(col).lerp(SNOW, k * 0.65))); if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
+  snowBlock({ roof, base }) {
+    const k = this.snow || 0;
+    if (roof) {
+      const a = roof.array, b = base;
+      for (let i = 0; i < a.length; i += 3) { a[i] = b[i] + (SNOW.r - b[i]) * k * 0.9; a[i + 1] = b[i + 1] + (SNOW.g - b[i + 1]) * k * 0.9; a[i + 2] = b[i + 2] + (SNOW.b - b[i + 2]) * k * 0.9; }
+      roof.needsUpdate = true;
+    }
+  }
+  // pts: [{lat, lng, kind: 'tree'|'bush', r: 0..1}]. Sizes are real-ish metres, a bit generous so they read well.
   setFoliage(pts) {
+    this.stale = true;
     for (const m of this.foliage || []) { this.scene.remove(m); m.dispose?.(); }
     this.foliage = [];
     this.sway = null; this.puddles = null; this.puddleMeshes = [];
@@ -1339,8 +1377,19 @@ export class World3D {
     }
     this.applySnow();
   }
-  // Keep the shadow area centred on the part of the map you're looking at.
-  aimShadows() {
+  // Nothing on the move: the view is still, you're standing, and your bird is home. Then we can draw less often.
+  isCalm() {
+    const e = this.camera.projectionMatrix.elements, was = (this.lastView ||= new Float64Array(16)), now = performance.now(); let same = true;
+    for (let i = 0; i < 16; i++) { if (Math.abs(e[i] - was[i]) > Math.abs(e[i]) * 1e-7) same = false; was[i] = e[i]; }
+    for (const it of this.lively) if (it.busy()) same = false;
+    if (!same) this.stirred = now;
+    return now - (this.stirred || 0) > CALM_MS;
+  }
+  // Keep the shadow area centred on the part of the map you're looking at. The shadow picture is only redrawn when that
+  // moves, when scenery changes, and otherwise about 20 times a second (10 when all is calm), for things that move.
+  aimShadows(calm) {
+    const map = this.renderer.shadowMap, now = performance.now(); map.autoUpdate = false;
+    if (this.stale || now - (this.shadowAt || 0) > (calm ? 95 : 45)) { map.needsUpdate = true; this.stale = false; this.shadowAt = now; }
     const on = this.shadows && this.light > 0.15;
     this.sun.castShadow = on; this.ground.visible = on; shadowMat.visible = !on;
     if (!on || !this.origin) return;
@@ -1349,7 +1398,7 @@ export class World3D {
     const R = Math.min(450, Math.max(120, Math.hypot(ex - cx, ez - cz)));
     const key = `${Math.round(cx / 20)},${Math.round(cz / 20)},${Math.round(R / 20)}`;
     if (key === this.shadowKey) return;
-    this.shadowKey = key;
+    this.shadowKey = key; map.needsUpdate = true; this.shadowAt = now;
     const cam = this.sun.shadow.camera;
     this.sun.shadow.normalBias = 0.3 + R / 300; // the wider the view, the coarser the shadows: without this, roofs get stripes
     cam.left = -R; cam.right = R; cam.top = R; cam.bottom = -R; cam.near = 1; cam.far = R * 4 + 200; cam.updateProjectionMatrix();
@@ -1486,7 +1535,7 @@ export class World3D {
   // Measure from a new spot, moving everything already placed to match. Trees and houses are cleared, to be placed again.
   rebase(lat, lng) {
     const a = this.origin; if (!a) return;
-    this.setFoliage([]); this.setBuildings([]); this.setCritters([], []);
+    this.setFoliage([]); this.clearBuildings(); this.setCritters([], []);
     const b = this.origin = maplibregl.MercatorCoordinate.fromLngLat([lng, lat], 0);
     const sa = a.meterInMercatorCoordinateUnits(), sb = b.meterInMercatorCoordinateUnits();
     const X = (x) => (x * sa + a.x - b.x) / sb, Z = (z) => (z * sa + a.y - b.y) / sb;
@@ -1519,8 +1568,23 @@ export class World3D {
         model.group.remove(model.body); model.group.add(ch.group); model.char = ch; self.dirty = true;
       }).catch((e) => { model.body.visible = true; self.dirty = true; console.warn('Character did not load, keeping the simple one', e); });
     }
-    let size = opts.size || 1, petOut = false, at = [lat, lng];
+    let size = opts.size || 1, petOut = false, at = [lat, lng], asleep = false, reach = null;
+    const stays = kind !== 'person' && kind !== 'birds' && kind !== 'sky', ball = new THREE.Sphere(), wake = root.updateMatrixWorld;
     const it = {
+      // Out of view? Then it rests. Only for places, which stay put. Room is left for the shadow it casts and its birds.
+      rest(view, t) {
+        if (!stays || lastT == null) return false;
+        if (!reach) {
+          const b = new THREE.Box3().setFromObject(model.group), p = root.position, h = Math.max(1, b.max.y);
+          reach = { h, r: Math.max(p.x - b.min.x, b.max.x - p.x, p.z - b.min.z, b.max.z - p.z, 1) + h * 1.4 + (model.patrol ? model.patrol.rangeM * 1.3 + 180 * root.scale.x : 0) };
+        }
+        ball.center.set(root.position.x, reach.h / 2, root.position.z); ball.radius = reach.r;
+        const out = !view.intersectsSphere(ball);
+        if (out !== asleep) { asleep = out; root.visible = !out; root.updateMatrixWorld = out ? () => {} : wake; self.stale = true; if (!out) lastT = t; }
+        return out;
+      },
+      busy: () => (kind === 'person' ? walking || walkAmt > 0.02 : (kind === 'sky' && !opts.idle) || !!opts.glow),
+      tall: () => 52 * root.scale.y,
       setLatLng([la, ln]) { const [x, z] = self.local(la, ln); at = [la, ln]; root.position.set(x, 0, z); },
       faceToward([la, ln]) {
         const [x, z] = self.local(la, ln);
@@ -1559,7 +1623,7 @@ export class World3D {
         for (const l of model.route?.legs || []) { l.a = [X(l.a[0]), Z(l.a[1])]; l.b = [X(l.b[0]), Z(l.b[1])]; }
       },
       show(x) { model.show?.(x); }, count: () => model.count?.() || 0, // sky battles
-      remove() { gone = true; self.scene.remove(root); model.dispose?.(); self.items.delete(it); unjoin?.(); unjoin = null; },
+      remove() { gone = true; self.scene.remove(root); model.dispose?.(); self.items.delete(it); self.lively.delete(it); self.stale = true; unjoin?.(); unjoin = null; },
       frame(px, t) {
         root.scale.setScalar(px * size); if (glow) glow.value = self.night || 0;
         if (lights) { lights.show(FLOOD.value > 0.02); lights.place(root.position, px * size, t); }
@@ -1619,7 +1683,7 @@ export class World3D {
         }
       },
     };
-    this.items.add(it);
+    this.items.add(it); if (!stays) this.lively.add(it); this.stale = true;
     it.setLatLng([lat, lng]);
     return it;
   }
