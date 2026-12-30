@@ -1,8 +1,8 @@
 // A sky battle: two flocks fighting it out above the town, about a minute from start to finish. This is only the sums, with no
 // drawing (skyscene.js), so a slow phone never changes who wins. (Real ones are against the flocks in skyraid.js. Testers can also
 // start a practice one, with pretend birds.) You can bring up to 30, but only 10 fight at a time: the rest circle, and fill the gaps for the next round.
-import { hash } from './rules.js?v=313';
-import { fightMob } from './king.js?v=313';
+import { hash } from './rules.js?v=314';
+import { fightMob } from './king.js?v=314';
 
 export const SKY = { squad: 10, most: 30, foes: 30, rounds: 5, choose: 6500, chooseFast: 4500, clash: 4500, rest: 1500, bonus: 1.35 };
 export const SKY_KINDS = {
