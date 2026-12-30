@@ -102,10 +102,101 @@
     },
     "reports": {
       "$id": {
-        ".write": "auth != null && !data.exists() && newData.child('from').val() === auth.uid",
+        ".write": "auth != null && ((!data.exists() && newData.child('from').val() === auth.uid) || (!newData.exists() && (auth.uid === 'xjBsc4xQOMRMwFrmdoVH9vIHKdy2' || auth.uid === 'rMSVdREgzaQb5oDSVFLOnJCXF9C3' || auth.uid === 'Pf94uiM1beaYtwCItb8iy3SpW5y2')))",
         ".validate": "newData.child('who').isString() && newData.child('who').val().length <= 60 && newData.child('why').isString() && newData.child('why').val().length <= 300 && newData.child('by').isString() && newData.child('by').val().length <= 20 && newData.child('at').val() === now",
         "$other": {
           ".validate": "$other.matches(/^(from|by|who|why|at)$/)"
+        }
+      },
+      ".read": "auth != null && (auth.uid === 'xjBsc4xQOMRMwFrmdoVH9vIHKdy2' || auth.uid === 'rMSVdREgzaQb5oDSVFLOnJCXF9C3' || auth.uid === 'Pf94uiM1beaYtwCItb8iy3SpW5y2')"
+    },
+    "feedback": {
+      ".read": "auth != null && (auth.uid === 'xjBsc4xQOMRMwFrmdoVH9vIHKdy2' || auth.uid === 'rMSVdREgzaQb5oDSVFLOnJCXF9C3' || auth.uid === 'Pf94uiM1beaYtwCItb8iy3SpW5y2')",
+      "$id": {
+        ".write": "auth != null && ((auth.uid === 'xjBsc4xQOMRMwFrmdoVH9vIHKdy2' || auth.uid === 'rMSVdREgzaQb5oDSVFLOnJCXF9C3' || auth.uid === 'Pf94uiM1beaYtwCItb8iy3SpW5y2') || (newData.exists() && newData.child('from').val() === auth.uid && (!data.exists() || data.child('from').val() === auth.uid)) || (!newData.exists() && data.child('from').val() === auth.uid))",
+        ".validate": "newData.child('kind').isString() && newData.child('kind').val().matches(/^(bug|idea|confusing)$/) && newData.child('from').isString() && newData.child('from').val().length <= 128 && newData.child('by').isString() && newData.child('by').val().length <= 20 && newData.child('text').isString() && newData.child('text').val().length <= 1000 && newData.child('at').isNumber() && newData.child('v').isNumber() && newData.child('level').isNumber() && newData.child('team').isString() && newData.child('team').val().length <= 10 && newData.child('phone').isString() && newData.child('phone').val().length <= 160 && newData.child('page').isString() && newData.child('page').val().length <= 160 && (!newData.child('lat').exists() || newData.child('lat').isNumber()) && (!newData.child('lng').exists() || newData.child('lng').isNumber())",
+        "$other": {
+          ".validate": "$other.matches(/^(from|by|kind|text|at|v|level|team|phone|page|lat|lng|done)$/)"
+        }
+      }
+    },
+    "errors": {
+      ".read": "auth != null && (auth.uid === 'xjBsc4xQOMRMwFrmdoVH9vIHKdy2' || auth.uid === 'rMSVdREgzaQb5oDSVFLOnJCXF9C3' || auth.uid === 'Pf94uiM1beaYtwCItb8iy3SpW5y2')",
+      "$err": {
+        ".write": "auth != null && (auth.uid === 'xjBsc4xQOMRMwFrmdoVH9vIHKdy2' || auth.uid === 'rMSVdREgzaQb5oDSVFLOnJCXF9C3' || auth.uid === 'Pf94uiM1beaYtwCItb8iy3SpW5y2') && !newData.exists()",
+        "$phone": {
+          ".write": "auth != null && newData.exists()",
+          ".validate": "$err.length <= 12 && $phone.length <= 20 && newData.child('msg').isString() && newData.child('msg').val().length <= 300 && newData.child('at').isNumber() && newData.child('v').isNumber() && newData.child('level').isNumber() && newData.child('phone').isString() && newData.child('phone').val().length <= 160 && newData.child('page').isString() && newData.child('page').val().length <= 160 && newData.child('stack').isString() && newData.child('stack').val().length <= 800",
+          "$other": {
+            ".validate": "$other.matches(/^(msg|at|v|level|phone|page|stack)$/)"
+          }
+        }
+      }
+    },
+    "testers": {
+      ".read": "auth != null && (auth.uid === 'xjBsc4xQOMRMwFrmdoVH9vIHKdy2' || auth.uid === 'rMSVdREgzaQb5oDSVFLOnJCXF9C3' || auth.uid === 'Pf94uiM1beaYtwCItb8iy3SpW5y2')",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && (auth.uid === $uid || (!newData.exists() && (auth.uid === 'xjBsc4xQOMRMwFrmdoVH9vIHKdy2' || auth.uid === 'rMSVdREgzaQb5oDSVFLOnJCXF9C3' || auth.uid === 'Pf94uiM1beaYtwCItb8iy3SpW5y2')))",
+        ".validate": "newData.child('email').isString() && newData.child('email').val().length <= 120 && newData.child('email').val().matches(/^[^ @]+@[^ @]+\\.[^ @]+$/) && newData.child('by').isString() && newData.child('by').val().length <= 20 && newData.child('at').isNumber()",
+        "$other": {
+          ".validate": "$other.matches(/^(email|by|at)$/)"
+        }
+      }
+    },
+    "tally": {
+      ".read": "auth != null && (auth.uid === 'xjBsc4xQOMRMwFrmdoVH9vIHKdy2' || auth.uid === 'rMSVdREgzaQb5oDSVFLOnJCXF9C3' || auth.uid === 'Pf94uiM1beaYtwCItb8iy3SpW5y2')",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && (auth.uid === $uid || (!newData.exists() && (auth.uid === 'xjBsc4xQOMRMwFrmdoVH9vIHKdy2' || auth.uid === 'rMSVdREgzaQb5oDSVFLOnJCXF9C3' || auth.uid === 'Pf94uiM1beaYtwCItb8iy3SpW5y2')))",
+        ".validate": "newData.child('first').isString() && newData.child('first').val().length <= 10 && newData.child('last').isString() && newData.child('last').val().length <= 10 && newData.child('level').isNumber() && newData.child('step').isNumber() && newData.child('v').isNumber() && newData.child('days').exists()",
+        "days": {
+          "$day": {
+            ".validate": "$day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 1440"
+          }
+        },
+        "$other": {
+          ".validate": "$other.matches(/^(first|last|level|step|v)$/)"
+        }
+      }
+    },
+    "polls": {
+      ".read": "auth != null && (auth.uid === 'xjBsc4xQOMRMwFrmdoVH9vIHKdy2' || auth.uid === 'rMSVdREgzaQb5oDSVFLOnJCXF9C3' || auth.uid === 'Pf94uiM1beaYtwCItb8iy3SpW5y2')",
+      "$poll": {
+        "$uid": {
+          ".write": "auth != null && (auth.uid === $uid || (!newData.exists() && (auth.uid === 'xjBsc4xQOMRMwFrmdoVH9vIHKdy2' || auth.uid === 'rMSVdREgzaQb5oDSVFLOnJCXF9C3' || auth.uid === 'Pf94uiM1beaYtwCItb8iy3SpW5y2')))",
+          ".validate": "$poll.matches(/^d[0-9]+$/) && newData.child('score').isNumber() && newData.child('score').val() >= 1 && newData.child('score').val() <= 5 && newData.child('text').isString() && newData.child('text').val().length <= 500 && newData.child('at').isNumber() && newData.child('v').isNumber() && newData.child('level').isNumber()",
+          "$other": {
+            ".validate": "$other.matches(/^(score|text|at|v|level)$/)"
+          }
+        }
+      }
+    },
+    "founders": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.val() === true"
+      }
+    },
+    "board": {
+      ".write": "auth != null && (auth.uid === 'xjBsc4xQOMRMwFrmdoVH9vIHKdy2' || auth.uid === 'rMSVdREgzaQb5oDSVFLOnJCXF9C3' || auth.uid === 'Pf94uiM1beaYtwCItb8iy3SpW5y2')",
+      "msgs": {
+        ".read": "auth != null",
+        "$id": {
+          ".validate": "newData.child('text').isString() && newData.child('text').val().length <= 500 && newData.child('kind').val().matches(/^(known|news)$/) && newData.child('at').isNumber()"
+        }
+      },
+      "links": {
+        ".read": true,
+        "chat": {
+          ".validate": "newData.isString() && newData.val().length <= 300 && newData.val().beginsWith('https://')"
+        },
+        "contact": {
+          ".validate": "newData.isString() && newData.val().length <= 120 && newData.val().contains('@')"
+        },
+        "$other": {
+          ".validate": false
         }
       }
     }

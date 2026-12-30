@@ -14,11 +14,12 @@
 //   cells/{cell}/o/{id}  outposts, and cells/{cell}/s/{id} things players built, in squares about 2 km across.
 //   near/{team}/{big}/{id}  flights and scouts' finds, for teammates near there, in bigger squares about 27 km across.
 //   counts/{team}        how many players a team has, so nobody has to read the whole list.
-//   reports/{id}         players reported to whoever runs the game. Nobody can read these from the game.
+//   reports/{id}         players reported to whoever runs the game. Only they can read these, on inbox.html.
+//   feedback, errors, testers, tally, polls, founders, board: the test (tester.js). Testers can only write their own, and read the board.
 //                        Each phone only listens to the squares around it, plus squares where it has birds or builds.
-import { askText } from './ask.js?v=313';
-import { FIREBASE_CONFIG } from '../config.js?v=313';
-import { netRec, needRec, needSame } from './structures.js?v=313';
+import { askText } from './ask.js?v=316';
+import { FIREBASE_CONFIG } from '../config.js?v=316';
+import { netRec, needRec, needSame } from './structures.js?v=316';
 
 const TEAM_KEYS = ['eagle', 'owl', 'robin', 'flamingo'];
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
@@ -158,7 +159,7 @@ class FirebaseStore {
   }
   async start(onPlayers, onOutposts, onStructs) {
     this.onPlayers = onPlayers; this.onOutposts = onOutposts; this.onStructs = onStructs || (() => {});
-    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=313`);
+    for (const f of ['app', 'auth', 'database']) await loadScript(`vendor/firebase/firebase-${f}-compat.js?v=316`);
     const fb = window.firebase;
     this.app = fb.initializeApp(EMULATOR ? EMU_CONFIG : FIREBASE_CONFIG);
     this.auth = this.app.auth();
@@ -390,8 +391,14 @@ class FirebaseStore {
     this.teamSaved = team;
   }
   async report(who, why, name) { await this.db.ref('reports').push({ from: this.uid, by: name || '', who, why, at: window.firebase.database.ServerValue.TIMESTAMP }); }
+  // ---- the test (tester.js) ----
+  testKey() { return this.db.ref().push().key; }
+  testPut(path, val) { return this.db.ref(path).set(val); }
+  testWatch(path, fn) { this.db.ref(path).on('value', (s) => fn(s.val()), () => {}); }
+  async testGet(path) { return (await this.db.ref(path).get()).val(); }
   // Delete the account itself. Your game must be gone already (txPlayer). The server only allows it soon after signing in (see fresh).
-  async deleteAccount({ code, treks = [] } = {}) {
+  async deleteAccount({ code, treks = [], also = [] } = {}) {
+    await Promise.all(also.map((path) => this.db.ref(path).remove().catch(() => {})));
     if (code) await this.db.ref(`cells/friend-${code}/s/player`).remove().catch(() => {});
     for (const [team, week] of treks) await this.db.ref(`cells/trek-${team}-${week}/s/${this.uid}`).remove().catch(() => {});
     try { await this.auth.currentUser.delete(); return true; } catch (e) { console.warn('delete', e); await this.auth.signOut(); return false; }

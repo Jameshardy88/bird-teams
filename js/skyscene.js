@@ -2,8 +2,8 @@
 // about 40 birds, they cast no shadows, and every shape is shared with the rest of the game.
 // Each bird is told where it ought to be, and swings round towards it, so changing plan always looks like flying.
 import * as THREE from '../vendor/three.module.min.js';
-import { birdModel } from './birdshapes.js?v=313';
-import { royalModel } from './royalshapes.js?v=313';
+import { birdModel } from './birdshapes.js?v=316';
+import { royalModel } from './royalshapes.js?v=316';
 
 const UP = 235, SIZE = 1.8, FRONT = 10, SPARE = 8, PLUMES = 44; // height of the fight, birds' size, how many fight and wait on each side, loose feathers
 // A flock circling, waiting for a fight: a few pigeons, and the giant one with its sack if they're carrying treasure.

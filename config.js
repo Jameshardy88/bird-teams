@@ -21,8 +21,12 @@ export const FIREBASE_CONFIG = {
   appId: "1:292096388281:web:6546a0b1af1577656fbf68",
 };
 
+// Is the game being tested? Turns on the Feedback page, the welcome card, error reports and the rest of js/tester.js.
+export const TESTING = true;
+
 // Player IDs (shown in Settings, under "Your player ID") of the accounts that get the test switches
-// (test walk, fast time, rich mode, unlimited resources, free camera) in the shared world.
+// (test walk, fast time, rich mode, unlimited resources, free camera) in the shared world. They can also read what testers
+// send, on inbox.html: the same IDs are in database.rules.json, so change both together.
 export const ADMIN_IDS = [
   'xjBsc4xQOMRMwFrmdoVH9vIHKdy2', // Thomas
   'rMSVdREgzaQb5oDSVFLOnJCXF9C3',
