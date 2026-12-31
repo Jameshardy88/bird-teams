@@ -1,10 +1,10 @@
 // The season's page, its button in the Journal, and handing over its rewards. The rules and the seasons themselves are in seasons.js.
-import { SEASONS, CHALLENGE, FIND, seasonAt, seasonNext, seasonById, endOf, pointsIn, stepsDone, pickSeasonal } from './seasons.js?v=331';
-import { weekTotal, conNow } from './contest.js?v=331';
-import { rewardAt } from './daily.js?v=331';
-import { artPic } from './artpics.js?v=331';
-import { artSlot } from './artpage.js?v=331';
-import { countOf, isDone } from './artifacts.js?v=331';
+import { SEASONS, CHALLENGE, FIND, seasonAt, seasonNext, seasonById, endOf, pointsIn, stepsDone, pickSeasonal } from './seasons.js?v=332';
+import { weekTotal, conNow } from './contest.js?v=332';
+import { rewardAt } from './daily.js?v=332';
+import { artPic } from './artpics.js?v=332';
+import { artSlot } from './artpage.js?v=332';
+import { countOf, isDone } from './artifacts.js?v=332';
 const s_ = (n) => (n === 1 ? '' : 's');
 
 // g: what it needs from the game: me(), now(), level(p), hidden(p), give(rewards), text(rewards), tokens(p, n), art(p, id, why), pop(), log(), save(), redraw(), left(ms), open(), pics(p) their pictures, tokenPic
@@ -44,7 +44,7 @@ export function makeSeason(g) {
   function sheet() {
     const p = g.me(), t = g.now(), s = seasonAt(t) || seasonNext(t); if (!s) return '<div class="head"><h2>Seasons</h2></div><p class="note">There\'s no season on just now. Look out for the next one.</p>';
     const on = t >= s.start, n = on ? pts(p, s, t) : 0, done = stepsDone(s, n), got = on && p.season?.id === s.id ? p.season.got : 0, L = g.level(p), pic = g.pics(p), next = s.steps[done], from = done ? s.steps[done - 1].at : 0, c = s.set.color;
-    const show = (x) => (x.item ? `<img src="${pic(x.item) || ''}" alt="">` : x.art ? artPic(s.set.items[1][0], 44) : x.token ? g.tokenPic : x.r.diamonds ? '💎' : x.r.feathers ? '🪶' : '🪙');
+    const show = (x) => (x.item ? (pic(x.item) ? `<img src="${pic(x.item)}" alt="">` : '🎁') : x.art ? artPic(s.set.items[1][0], 44) : x.token ? g.tokenPic : x.r.diamonds ? '💎' : x.r.feathers ? '🪶' : '🪙');
     return `<div class="head" style="--c:${c}"><h2>${s.name}</h2><p>${on ? `${g.left(endOf(s) - t)} left` : `Starts in ${g.left(s.start - t)}`}</p></div>
     <section class="sea-top" style="--c:${c}"><p>${s.text}</p><b>${on ? `${n} season point${s_(n)}` : `${s.weeks} weeks, ${s.steps.length} rewards, ${s.set.items.length} new artifacts`}</b>${on ? `<span class="pbar"><i style="width:${next ? Math.round(((n - from) / (next.at - from)) * 100) : 100}%"></i></span><small>${next ? `${next.at - n} more for step ${done + 1}` : 'You\'ve finished the track. Well done!'}</small>` : ''}</section>
     ${done > got ? `<button class="go" data-act="sea-collect">🎁 Collect ${done - got} reward${s_(done - got)}</button>` : ''}

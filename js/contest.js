@@ -5,10 +5,10 @@
 // points an hour it's earning (r) and since when (at), so every phone works out the same total, right up to the end of the week.
 // Yours: p.con = { w, at: { [area]: { name, lat, lng, p: points, h: of which from holding, r, t, n: { kind: times }, seen: { kind: [ids] }, sent } }, wait: [] }
 // and p.conWas for the last week you scored in, with got: 1 once its rewards are collected. p.conWins counts areas won.
-import { TEAMS, distance, hash, seeded } from './rules.js?v=331';
-import { weekOf } from './events.js?v=331';
-import { rosterOf } from './npc.js?v=331';
-import { cellOf } from './store.js?v=331';
+import { TEAMS, distance, hash, seeded } from './rules.js?v=332';
+import { weekOf } from './events.js?v=332';
+import { rosterOf } from './npc.js?v=332';
+import { cellOf } from './store.js?v=332';
 
 const HOUR = 3600e3, WEEK = 168 * HOUR, START = Date.UTC(2024, 0, 1);
 // pts: what one is worth. most: how many count in one area in a week, so nobody can win by doing one thing over and over. once: each place only counts once a week.
@@ -104,7 +104,7 @@ export function standing({ id, lat, lng, w, recs, before, p, mine, t }) {
   const sizes = {}; for (const x of Object.values(before || {}).filter(ok)) sizes[x.team] = (sizes[x.team] || 0) + Math.min(1, worth(x, w - 1, endOf(w - 1)) / FULL);
   const teams = Object.keys(TEAMS).map((team) => { const l = who.filter((x) => x.team === team); return { team, sum: l.reduce((a, x) => a + x.pts, 0), size: npcs(team) + (sizes[team] || 0) }; }), big = Math.max(...teams.map((x) => x.size));
   for (const x of teams) { x.boost = Math.min(3, Math.round((big / x.size) ** 0.75 * 20) / 20); x.score = Math.round(x.sum * x.boost); }
-  teams.sort((a, b) => b.score - a.score || (a.team < b.team ? -1 : 1)); const top = teams[0].score;
+  teams.sort((a, b) => b.score - a.score || (b.team === p.team) - (a.team === p.team) || (a.team < b.team ? -1 : 1)); const top = teams[0].score;
   return { teams, who: who.filter((x) => x.pts > 0).sort((a, b) => b.pts - a.pts || (a.id < b.id ? -1 : 1)), winners: top > 0 ? teams.filter((x) => x.score === top).map((x) => x.team) : [], place: teams.filter((x) => x.score > teams.find((y) => y.team === p.team).score).length + 1 };
 }
 // Your best areas in a week, the ones that count.

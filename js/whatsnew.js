@@ -6,6 +6,13 @@ export const NEWS = [
     { text: 'See your odds and the forecast before you attack. It\'s the weather when your birds land that counts.' },
     { text: 'Close fights now have some luck in them. Send plenty of birds and you\'ll still win.' },
   ] },
+  { v: 331, items: [
+    { text: 'New team logos: the small badges now match the 3D birds.' },
+  ] },
+  { v: 330, items: [
+    { text: 'Coming back after a break is calmer: attacks, full stashes and help from teammates are each one message.', fix: true },
+    { text: 'Your team comes first in the contest table when it\'s level with another.', fix: true },
+  ] },
   { v: 329, items: [
     { text: 'Got more than one nest? Decorate each one its own way.' },
     { text: 'Like how one looks? Copy its layout to all your nests in one tap.' },

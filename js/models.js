@@ -1,24 +1,24 @@
 // 3D models on the map: you, outposts and nests. Built from simple shapes with three.js,
 // drawn inside the MapLibre map so they tilt and turn with it.
 import * as THREE from '../vendor/three.module.min.js';
-import { towerPatrol, ambushPatrol, mobPatrol } from './patrols.js?v=331';
-import { buildCharacter, animateCharacter, nightLight } from './character.js?v=331';
-import { teamCloth } from './art.js?v=331';
-import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=331';
-import { statueFigure, scarecrowFigure, towerRoof, archDoor, thatchRoof, heap, barrel, barrow } from './figures.js?v=331';
-import { birdModel, canLand, settle } from './birdshapes.js?v=331';
-import { royalFlyer, royalModel, ROYAL_FEET } from './royalshapes.js?v=331';
+import { towerPatrol, ambushPatrol, mobPatrol } from './patrols.js?v=332';
+import { buildCharacter, animateCharacter, nightLight } from './character.js?v=332';
+import { teamCloth } from './art.js?v=332';
+import { crown, trunk, leafMap, outpostScene, outpostPile, outpostToken, joinUp, joinSame } from './scenery.js?v=332';
+import { statueFigure, scarecrowFigure, towerRoof, archDoor, thatchRoof, heap, barrel, barrow } from './figures.js?v=332';
+import { birdModel, canLand, settle } from './birdshapes.js?v=332';
+import { royalFlyer, royalModel, ROYAL_FEET } from './royalshapes.js?v=332';
 export { birdModel };
-import { buildHouses, setHouseNight } from './houses.js?v=331';
-import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge, setPeep } from './haze.js?v=331';
-import { TEAMS, PIGEON_COLOR } from './rules.js?v=331';
-import { ReachRipples } from './reach.js?v=331';
-import { Heavens } from './heavens.js?v=331';
-import { Tufts } from './tufts.js?v=331';
-import { nestTreeModel } from './nesttree.js?v=331';
-import { skyModel, skyIdle } from './skyscene.js?v=331';
-import { KINDS, landmark } from './landmarks.js?v=331';
-import { campMapModel } from './campscene.js?v=331';
+import { buildHouses, setHouseNight } from './houses.js?v=332';
+import { hazy, hazeLandmark, hazeLight, FOOT_MIST, HazeSheet, setHaze, setHazeEdge, setPeep } from './haze.js?v=332';
+import { TEAMS, PIGEON_COLOR } from './rules.js?v=332';
+import { ReachRipples } from './reach.js?v=332';
+import { Heavens } from './heavens.js?v=332';
+import { Tufts } from './tufts.js?v=332';
+import { nestTreeModel } from './nesttree.js?v=332';
+import { skyModel, skyIdle } from './skyscene.js?v=332';
+import { KINDS, landmark } from './landmarks.js?v=332';
+import { campMapModel } from './campscene.js?v=332';
 
 const g = {
   box: new THREE.BoxGeometry(1, 1, 1),

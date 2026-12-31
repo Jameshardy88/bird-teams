@@ -6,12 +6,12 @@
 //     before making it, so two phones never make the same move twice.
 //   - Their attacks are noted on the target like anyone else's (its `inbound` list), and any phone can settle one that has landed.
 // They play by the same rules as people: same fights, same limits, same rewards for beating them.
-import { battle, battleSay } from './conditions.js?v=331';
-import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, guardWorth, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=331';
-import { cellOf } from './store.js?v=331';
-import { wetSpot } from './places.js?v=331';
-import { levelFor } from './unlocks.js?v=331';
-import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, growTree, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=331';
+import { battle, battleSay } from './conditions.js?v=332';
+import { TEAMS, SHARE, STASH, PIGEON, MILE, waveOf, guardWorth, outpostDefence, outpostRate, birdStrength, fight, lose, distance, hash, seeded, defaultPigeons, travelMinutes, AMBUSH } from './rules.js?v=332';
+import { cellOf } from './store.js?v=332';
+import { wetSpot } from './places.js?v=332';
+import { levelFor } from './unlocks.js?v=332';
+import { allStructures, areaClash, rivalTowerClash, birdsAt, towerCap, distToPath, today, growTree, TOWER, TREE, STRUCTS, STAGE_NAMES, STRUCT_GAP, AWAY_FROM_NEST } from './structures.js?v=332';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
 export const NPC = {

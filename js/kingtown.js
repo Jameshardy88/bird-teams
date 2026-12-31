@@ -5,9 +5,9 @@
 // event itself for a test one):  loot: { n: worth carried, taken: { id: until }, traded }, opened: { cage id: guards left }, follow: freed birds
 // walking with you, aid: what you've given to the upgrades. The upgrades are in the event's own record, so everyone has them:
 //   k.works = { nurse: { n: given so far, done }, lookout, scare }
-import { hash } from './rules.js?v=331';
-import { spawnsNear } from './daily.js?v=331';
-import { MOB, landWave, wavesBy, stageOf, fightMob, helpers, joinKing, STAGES } from './king.js?v=331';
+import { hash } from './rules.js?v=332';
+import { spawnsNear } from './daily.js?v=332';
+import { MOB, landWave, wavesBy, stageOf, fightMob, helpers, joinKing, STAGES } from './king.js?v=332';
 
 const britishHour = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: 'numeric', hourCycle: 'h23' });
 export const DAYTIME = [8, 21]; // from 8 in the morning to 9 at night, so nothing needs a walk in the dark. Test events don't wait for morning

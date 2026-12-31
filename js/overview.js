@@ -3,9 +3,9 @@
 // (mapviews.js). "Map" is the plain map, with switches behind the Show button to show
 // or hide outposts by resource and holder, the things players have built, territory, how far your birds reach,
 // and birds in the air with the paths they're flying.
-import { emblemSvg, resIcon, viewIcon, TAB_ICON, guidePinSvg } from './art.js?v=331';
-import { VIEWS, MAIN_VIEWS, AFAR_MARK } from './mapviews.js?v=331';
-import { trailLayers, trailFeatures } from './trails.js?v=331';
+import { teamLogo, resIcon, viewIcon, TAB_ICON, guidePinSvg } from './art.js?v=332';
+import { VIEWS, MAIN_VIEWS, AFAR_MARK } from './mapviews.js?v=332';
+import { trailLayers, trailFeatures } from './trails.js?v=332';
 
 export const OV_RADIUS = 2000; // metres around you
 
@@ -32,7 +32,7 @@ const NAMES = [
   nameLayer('names-place', 'place', { filter: ['in', ['get', 'class'], ['literal', ['city', 'town', 'village', 'suburb', 'hamlet']]], layout: { 'text-size': ['match', ['get', 'class'], ['city', 'town'], 16, 12] } }),
 ];
 
-const STRUCT_ICON = { tree: '🌳', tower: '🗼', waystation: '🛖', secret: '💎', banner: '🚩', table: '🐦', post: '🔭', scout: '🔭', fire: '🔥', rookery: '🪶', ambush: '🌩', roost: '👑', mob: emblemSvg('pigeon', 20), guard: '🛡️', king: '👑' };
+const STRUCT_ICON = { tree: '🌳', tower: '🗼', waystation: '🛖', secret: '💎', banner: '🚩', table: '🐦', post: '🔭', scout: '🔭', fire: '🔥', rookery: '🪶', ambush: '🌩', roost: '👑', mob: teamLogo('pigeon', 20), guard: '🛡️', king: '👑' };
 export const OV_FILTERS = [
   { group: 'Show', items: [['territory', 'Territory'], ['range', 'Bird range'], ['scouted', 'Scouted'], ['birds', 'Birds'], ['paths', 'Flight paths'], ['old', 'Found before']] },
   { group: 'Resources', items: [['wood', 'Wood'], ['grain', 'Grain'], ['stone', 'Stone'], ['diamonds', 'Diamonds']] },
