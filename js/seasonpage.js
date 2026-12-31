@@ -1,10 +1,10 @@
 // The season's page, its button in the Journal, and handing over its rewards. The rules and the seasons themselves are in seasons.js.
-import { SEASONS, CHALLENGE, FIND, seasonAt, seasonNext, seasonById, endOf, pointsIn, stepsDone, pickSeasonal } from './seasons.js?v=330';
-import { weekTotal, conNow } from './contest.js?v=330';
-import { rewardAt } from './daily.js?v=330';
-import { artPic } from './artpics.js?v=330';
-import { artSlot } from './artpage.js?v=330';
-import { countOf, isDone } from './artifacts.js?v=330';
+import { SEASONS, CHALLENGE, FIND, seasonAt, seasonNext, seasonById, endOf, pointsIn, stepsDone, pickSeasonal } from './seasons.js?v=331';
+import { weekTotal, conNow } from './contest.js?v=331';
+import { rewardAt } from './daily.js?v=331';
+import { artPic } from './artpics.js?v=331';
+import { artSlot } from './artpage.js?v=331';
+import { countOf, isDone } from './artifacts.js?v=331';
 const s_ = (n) => (n === 1 ? '' : 's');
 
 // g: what it needs from the game: me(), now(), level(p), hidden(p), give(rewards), text(rewards), tokens(p, n), art(p, id, why), pop(), log(), save(), redraw(), left(ms), open(), pics(p) their pictures, tokenPic
