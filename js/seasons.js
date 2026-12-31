@@ -3,7 +3,7 @@
 // (tools/keepergear.py). Points: every weekly contest point you score, in any town, and CHALLENGE for each daily challenge you finish.
 // Yours: p.season = { id, ch: challenges finished, got: steps collected, told: steps you've been told about }. Contest points come from p.con
 // and p.conPast (contest.js), so there's only one count of them.
-import { weekOf } from './events.js?v=332';
+import { weekOf } from './events.js?v=333';
 
 const WEEK = 7 * 86400e3;
 export const CHALLENGE = 5;

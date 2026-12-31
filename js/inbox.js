@@ -1,6 +1,6 @@
 // The page where whoever runs the game reads what testers send (inbox.html). Only the accounts in config.js (ADMIN_IDS) can
 // see anything here: the server's rules check, not just this page. Everything shown was typed by players, so it all goes through esc.
-import { FIREBASE_CONFIG, ADMIN_IDS } from '../config.js?v=332';
+import { FIREBASE_CONFIG, ADMIN_IDS } from '../config.js?v=333';
 
 const $ = (s) => document.querySelector(s), esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const EMU = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('emu'); // the practice server
@@ -14,7 +14,7 @@ const none = (t) => `<p class="say">${t}</p>`;
 
 function script(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
 async function open() {
-  for (const f of ['app', 'auth', 'database']) await script(`vendor/firebase/firebase-${f}-compat.js?v=332`);
+  for (const f of ['app', 'auth', 'database']) await script(`vendor/firebase/firebase-${f}-compat.js?v=333`);
   const app = window.firebase.initializeApp(EMU ? { apiKey: 'demo-key', authDomain: 'demo-bird.firebaseapp.com', projectId: 'demo-bird', databaseURL: 'http://127.0.0.1:9000?ns=demo-bird-default-rtdb', appId: 'demo' } : FIREBASE_CONFIG);
   auth = app.auth(); db = app.database();
   if (EMU) { auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); db.useEmulator('127.0.0.1', 9000); window.btAuth = auth; }

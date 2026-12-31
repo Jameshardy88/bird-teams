@@ -4,13 +4,13 @@
 // To add something new, put it where it's earned (goods.js, coins.js, artifacts.js or seasons.js) and it turns up here by itself.
 // How each nest is decorated is in js/goods.js (layoutOf).
 // Saved outfits are in p.outfits: { a: look, b: look, ... }.
-import { LOOKS } from './models.js?v=332';
-import { GOODS, owns } from './goods.js?v=332';
-import { ROUTES } from './expeditions.js?v=332';
-import { COIN_ITEMS, coinsOf, pretendOf, stockNow } from './coins.js?v=332';
-import { ART_PRIZES, needsOf, countOf } from './artifacts.js?v=332';
-import { TIERS, FRIEND_LEVEL, packsOf } from './invites.js?v=332';
-import { STATUES, statueTier } from './king.js?v=332';
+import { LOOKS } from './models.js?v=333';
+import { GOODS, owns } from './goods.js?v=333';
+import { ROUTES } from './expeditions.js?v=333';
+import { COIN_ITEMS, coinsOf, pretendOf, stockNow } from './coins.js?v=333';
+import { ART_PRIZES, needsOf, countOf } from './artifacts.js?v=333';
+import { TIERS, FRIEND_LEVEL, packsOf } from './invites.js?v=333';
+import { STATUES, statueTier } from './king.js?v=333';
 
 const svg = (d) => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const CATS = {
